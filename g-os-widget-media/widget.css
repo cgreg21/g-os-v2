@@ -1,0 +1,25 @@
+.g-os-desktop-widget-media {
+    spacing: 8px;
+}
+
+.g-os-media-view {
+	spacing: 8px;
+	padding: 8px;
+}
+.g-os-media-header { spacing: 8px; }
+.g-os-media-info { spacing: 2px; }
+.g-os-media-title { font-weight: bold; }
+.g-os-media-artist, .g-os-media-identity { font-size: 0.9em; }
+.g-os-media-controls { spacing: 4px; }
+.g-os-media-cover, .g-os-media-control {
+	padding: 0;
+	min-width: 0;
+	min-height: 0;
+}
+.g-os-media-compact, .g-os-media-square {
+	padding: 0;
+	spacing: 4px;
+}
+.g-os-media-compact .g-os-media-header { spacing: 4px; }
+.g-os-media-compact .g-os-media-info { spacing: 0; }
+.g-os-media-compact .g-os-media-controls { spacing: 0; }

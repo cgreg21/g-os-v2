@@ -1,0 +1,61 @@
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import Pango from 'gi://Pango';
+import type St from 'gi://St';
+import {Component, input} from 'gnome-extension-framework/runtime';
+import {mountShellView} from 'gnome-extension-framework/ui';
+import type {DesktopItem} from '../services/items.ts';
+import type {IconButton} from '../services/selection.ts';
+import type {InputProps} from 'gnome-extension-framework/runtime';
+
+/** Label positions of the `desktop-icons-label-position` setting. */
+const LABEL_LEFT = 0;
+const LABEL_BELOW = 2;
+
+/** One icon of the desktop: its picture and its name, to the left, right or below. */
+@Component({selector: 'g-os-desktop-icon', templateUrl: './desktop-icon.gtpl'})
+export class DesktopIcon {
+    readonly item = input.required<DesktopItem>();
+    readonly iconSize = input(48);
+    readonly labelPosition = input(LABEL_BELOW);
+    readonly width = input(96);
+    readonly cell = input(96);
+    /** Called when the label's style changes: the icons are placed again from their new heights. */
+    readonly onRelayout = input<() => void>(() => {});
+
+    readonly refs = {
+        label: (label: St.Label) => {
+            const text = label.clutter_text;
+            text.y_align = Clutter.ActorAlign.CENTER;
+            text.line_wrap = true;
+            text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+            text.ellipsize = Pango.EllipsizeMode.END;
+            (text as any).max_lines = this.horizontal() ? 3 : 2;
+            label.connect('style-changed', () => this.onRelayout()());
+        },
+    };
+
+    horizontal(): boolean {
+        return this.labelPosition() !== LABEL_BELOW;
+    }
+
+    icon(): Gio.Icon {
+        const item = this.item();
+        return item.iconName ? new Gio.ThemedIcon({name: item.iconName}) : item.icon ?? new Gio.ThemedIcon({name: 'text-x-generic'});
+    }
+
+    labelWidth(): number {
+        return this.horizontal() ? Math.max(24, this.width() - this.iconSize() - 12) : this.cell() - 8;
+    }
+
+    labelStyle(): string {
+        return `text-align: ${this.labelPosition() === LABEL_LEFT ? 'right' : this.horizontal() ? 'left' : 'center'};`;
+    }
+}
+
+/** Creates the button of a desktop icon (destroying it destroys the component). */
+export function createDesktopIcon(inputs: InputProps<Pick<DesktopIcon, 'item' | 'iconSize' | 'labelPosition' | 'width' | 'cell' | 'onRelayout'>>): IconButton {
+    const view = mountShellView(DesktopIcon, inputs as Record<string, unknown>);
+    const button = view.view.node as IconButton;
+    return button;
+}

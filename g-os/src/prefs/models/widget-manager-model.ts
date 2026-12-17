@@ -1,0 +1,91 @@
+import type Gio from 'gi://Gio';
+import {buildCatalog, type Catalog, type CatalogEntry} from '../../widget-system/models/catalog.ts';
+import {GioFileSystem} from '../../widget-system/services/gio-file-system.ts';
+import {WidgetStore} from '../../widget-system/models/store.ts';
+import {bundledWidgetRoot, userWidgetRoot} from '../../widget-system/services/paths.ts';
+import {readWidgetInstances, removeWidgetState, widgetMinimumSize, type Area, type WidgetInstance} from '../../widget-system/models/instances.ts';
+
+export type Target = 'desktop' | 'dock';
+export interface Monitor {
+    id: string;
+    name: string;
+    width?: number;
+    height?: number;
+    workArea?: Area;
+}
+
+function readJSON<T>(text: string, fallback: T): T {
+    try { return JSON.parse(text) as T; } catch { return fallback; }
+}
+
+/**
+ * What the widget manager reads and writes: the catalog (bundled and user widgets, as the Shell builds it),
+ * the instances, the monitors published by the Shell, and the user store for imports and uninstalls.
+ */
+export class WidgetManagerModel {
+    readonly userStore = new WidgetStore(new GioFileSystem(), userWidgetRoot());
+    private readonly bundledStore: WidgetStore;
+    catalog: Catalog = {entries: new Map(), errors: []};
+
+    constructor(readonly settings: Gio.Settings, extensionPath: string) {
+        this.bundledStore = new WidgetStore(new GioFileSystem(), bundledWidgetRoot(extensionPath));
+        this.reload();
+    }
+
+    reload(): void {
+        this.catalog = buildCatalog([{origin: 'bundled', store: this.bundledStore}, {origin: 'user', store: this.userStore}]);
+    }
+
+    /** Tells the Shell to read the catalog again. */
+    catalogChanged(): void {
+        this.reload();
+        this.settings.set_int('widget-catalog-revision', this.settings.get_int('widget-catalog-revision') + 1);
+    }
+
+    entry(id: string): CatalogEntry | undefined {
+        return this.catalog.entries.get(id);
+    }
+
+    monitors(): Monitor[] {
+        return readJSON<Monitor[]>(this.settings.get_string('widget-monitors'), []);
+    }
+
+    grid(): number {
+        return this.settings.get_int('widget-grid-size');
+    }
+
+    writable(): boolean {
+        return this.settings.is_writable('widget-instances');
+    }
+
+    instances(): WidgetInstance[] {
+        return readWidgetInstances(this.settings.get_string('widget-instances'))
+            .map(instance => widgetMinimumSize(instance, this.entry(instance.widget)?.manifest.minimum, this.grid()));
+    }
+
+    /** Saves the instances and forgets the state of the removed ones. */
+    write(values: WidgetInstance[]): void {
+        if (!this.writable())
+            return;
+        const removed = this.instances().filter(instance => !values.some(value => value.id === instance.id));
+        this.settings.set_string('widget-instances', JSON.stringify(values));
+        if (removed.length === 0 || !this.settings.is_writable('widget-state'))
+            return;
+        let state = this.settings.get_string('widget-state');
+        for (const instance of removed)
+            state = removeWidgetState(state, instance.id) ?? state;
+        this.settings.set_string('widget-state', state);
+    }
+
+    update(id: string, changes: Partial<WidgetInstance>): void {
+        this.write(this.instances().map(instance => instance.id === id ? {...instance, ...changes} : instance));
+    }
+
+    /** Errors to show: catalog problems and widgets that failed in the Shell. */
+    errors(): [string, string][] {
+        const failures: Record<string, string> = {...readJSON(this.settings.get_string('widget-errors'), {})};
+        for (const error of this.catalog.errors)
+            failures[error.id] = error.message;
+        return Object.entries(failures).map(([id, message]) => [id, String(message)]);
+    }
+}

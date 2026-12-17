@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os",
+  "projects": {
+    "g-os": {
+      "projectType": "extension",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/extension.ts",
+      "outputPath": "dist"
+    }
+  }
+}

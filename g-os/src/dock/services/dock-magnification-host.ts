@@ -1,0 +1,303 @@
+import St from 'gi://St';
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
+import {DockMagnification} from '../models/dock-magnification.ts';
+import {fitMagnificationWave} from '../models/magnification-wave.ts';
+import {disconnect} from 'gnome-extension-framework/runtime';
+
+const laters = global.compositor.get_laters();
+
+
+export function withDockMagnification(Base) {
+    return class extends Base {
+        _applyDockMetrics(screen) {
+            if (!screen.dock || !screen.dockContainer)
+                return;
+            const magnified = this._settings.get_int('dock-hover-animation') === 4;
+            const horizontal = screen.position === 0;
+            const spacing = this._settings.get_int('dock-item-spacing');
+            const horizontalPadding = this._settings.get_int('dock-padding-horizontal');
+            const paddingTop = this._settings.get_int('dock-padding-top');
+            const paddingBottom = this._settings.get_int('dock-padding-bottom');
+            // Style lengths are logical pixels while actor geometry is in stage pixels.
+            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+            let reach = 0;
+            let fit = {amplitude: 0, peakScale: 1, axisHeadroom: 0, crossHeadroom: 0};
+            if (magnified) {
+                const itemSize = this._settings.get_int('icon-size') + this._settings.get_int('dock-icon-padding') * 2;
+                reach = (this._settings.get_int('dock-magnify-icons') + 0.5) * (itemSize + spacing);
+                const children = screen.dock.get_children().filter(child => child.visible);
+                let content = 0;
+                let crossSize = 0;
+                for (const child of children) {
+                    const [, width] = child.get_preferred_width(-1);
+                    const [, height] = child.get_preferred_height(-1);
+                    content += horizontal ? width : height;
+                    crossSize = Math.max(crossSize, horizontal ? height : width);
+                }
+                const row = content / scale + spacing * Math.max(0, children.length - 1) +
+                    (horizontal ? horizontalPadding * 2 : paddingTop + paddingBottom);
+                fit = fitMagnificationWave({
+                    peakScale: this._settings.get_int('dock-magnify-max') / 100,
+                    reach,
+                    itemSize,
+                    crossSize: crossSize / scale,
+                    room: (this._dockAxisLimit(screen) / scale - row) / 2,
+                });
+            }
+            screen.magnificationPadding = fit.crossHeadroom * scale;
+            screen.magnificationAxisPadding = fit.axisHeadroom * scale;
+            screen.magnificationAmplitude = fit.amplitude;
+            screen.magnificationReach = reach * scale;
+            screen.magnificationPeak = fit.peakScale;
+            const top = paddingTop + (horizontal ? fit.crossHeadroom : fit.axisHeadroom);
+            const bottom = paddingBottom + (horizontal ? 0 : fit.axisHeadroom);
+            const left = horizontalPadding +
+                (horizontal ? fit.axisHeadroom : screen.position === 2 ? fit.crossHeadroom : 0);
+            const right = horizontalPadding +
+                (horizontal ? fit.axisHeadroom : screen.position === 1 ? fit.crossHeadroom : 0);
+            screen.dockContainer.set_style(magnified ? 'padding: 0;' : '');
+            screen.dock.set_style(`padding: ${top}px ${right}px ${bottom}px ${left}px; spacing: ${spacing}px;`);
+            if (magnified) {
+                screen.dock.clip_to_allocation = false;
+            }
+            this._prepareMagnificationIcons(screen, magnified ? fit.peakScale : 1);
+            screen.dockContainer.clip_to_allocation = true;
+            screen.magnification?.refresh();
+        }
+
+        _configureDockMagnification(screen) {
+            this._applyDockMetrics(screen);
+            if (this._settings.get_int('dock-hover-animation') !== 4) {
+                screen.magnification?.reset();
+                return;
+            }
+            const magnification = this._ensureDockMagnification(screen);
+            // Items grow away from the screen edge and stay centred along the dock axis.
+            const [pivotX, pivotY] = screen.position === 0 ? [0.5, 1] : screen.position === 1 ? [0, 0.5] : [1, 0.5];
+            for (const button of screen.dock.get_children().filter(candidate => candidate.dockFocusKey)) {
+                button.set_pivot_point(pivotX, pivotY);
+                (button.icon?.icon ?? button.get_child()).set_pivot_point(pivotX, pivotY);
+                button._dockMagnificationWake ??= button.connect('notify::hover', () => magnification.refresh());
+            }
+            magnification.refresh();
+        }
+
+        _ensureDockMagnification(screen) {
+            if (screen.magnification)
+                return screen.magnification;
+            const magnification = new DockMagnification({
+                requestFrame: callback => laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
+                    callback();
+                    return GLib.SOURCE_REMOVE;
+                }),
+                cancelFrame: id => laters.remove(id),
+                now: () => GLib.get_monotonic_time() / 1000,
+                pointer: () => global.get_pointer(),
+            }, {
+                items: () => this._dockMagnificationItems(screen),
+                layout: () => this._dockMagnificationLayout(screen),
+                surfaceChanged: (shift, growth) => {
+                    screen.magnificationStart = shift;
+                    screen.magnificationGrowth = growth;
+                    this._updateMagnificationBackground(screen);
+                },
+                itemsChanged: () => {
+                    for (const {actor} of this._dockMagnificationItems(screen)) {
+                        this._syncDockMagnificationDecorations(actor);
+                        if (actor.hover || actor.has_key_focus())
+                            actor.updateDockTooltip?.();
+                    }
+                },
+            }, screen.position !== 0);
+            screen.magnification = magnification;
+            screen.lifecycle.add(() => magnification.destroy());
+            screen.lifecycle.add(disconnect(screen.dockContainer,
+                screen.dockContainer.connect('notify::hover', () => magnification.refresh())));
+            const motion = St.Settings.get();
+            screen.lifecycle.add(disconnect(motion, motion.connect('notify', () => magnification.refresh())));
+            return magnification;
+        }
+
+        _syncDockMagnificationDecorations(button) {
+            if (!button.notificationBadge)
+                return;
+            const scale = button.scale_x > 0 ? button.scale_x : 1;
+            const inverse = 1 / scale;
+            button.notificationBadge.set_scale(inverse, inverse);
+            if (button._dot) {
+                button._dot.set_scale(inverse, inverse);
+                button._dot.translation_x = (button.get_child().width / 2 -
+                    (button._dot.x + button._dot.width / 2)) * (1 - inverse);
+                button._dot.translation_y = button._dot.get_theme_node().get_length('offset-y') * inverse;
+            }
+            this._positionNotificationBadge(button);
+        }
+
+        _dockMagnificationItems(screen) {
+            if (screen.disposed || !screen.dock)
+                return [];
+            return screen.dock.get_children()
+                .filter(actor => actor.dockFocusKey && actor.visible)
+                .map(actor => ({actor, fixed: Boolean(actor.dockWidgetType)}));
+        }
+
+        _dockMagnificationLayout(screen) {
+            const {dock, dockContainer} = screen;
+            if (screen.disposed || !dock || !dockContainer || dockContainer.visible === false)
+                return null;
+            // Reading the allocation resolves any pending relayout of the dock or its
+            // content, so every geometry read during this frame is current.
+            dockContainer.get_allocation_box();
+            if (!dock.has_allocation())
+                return null;
+            const [x, y] = dockContainer.get_transformed_position();
+            const [width, height] = dockContainer.get_transformed_size();
+            const origin = dock.get_transformed_position();
+            if (![x, y, width, height, ...origin].every(Number.isFinite))
+                return null;
+            const bounds = {x, y, width, height};
+            const motion = St.Settings.get();
+            const reduced = 'ReducedMotion' in St &&
+                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
+            const animated = motion.enable_animations && !reduced;
+            return {
+                bounds,
+                surface: this._dockSurfaceRectangle(screen, bounds),
+                origin,
+                amplitude: screen.magnificationAmplitude ?? 0,
+                reach: screen.magnificationReach ?? 0,
+                duration: animated ? this._settings.get_int('dock-hover-duration') : 0,
+                allowed: animated && !screen.reorder && !screen.dockHiding && !screen.monitor.inFullscreen &&
+                    !(screen.shortcutMenus ?? []).some(menu => menu.isOpen) &&
+                    !(screen.appButtons ?? []).some(button => button._menu?.isOpen),
+            };
+        }
+
+        _dockSurfaceRectangle(screen, bounds) {
+            const cross = screen.magnificationPadding ?? 0;
+            const axis = screen.magnificationAxisPadding ?? 0;
+            if (screen.position === 0) {
+                return {x: bounds.x + axis, y: bounds.y + cross,
+                    width: Math.max(0, bounds.width - axis * 2), height: Math.max(0, bounds.height - cross)};
+            }
+            return {x: bounds.x + (screen.position === 2 ? cross : 0), y: bounds.y + axis,
+                width: Math.max(0, bounds.width - cross), height: Math.max(0, bounds.height - axis * 2)};
+        }
+
+        _prepareMagnificationIcons(screen, peakScale) {
+            for (const button of screen.dock.get_children()) {
+                if (button.dockFocusKey)
+                    this._prepareMagnificationIcon(button.icon?.icon ?? button.get_child(), peakScale);
+            }
+        }
+
+        _prepareMagnificationIcon(actor, peakScale) {
+            if (actor instanceof St.Icon && actor.icon_size > 0) {
+                const icon = actor as St.Icon & {
+                    _dockMagnificationBaseSize?: number;
+                    _dockMagnificationAppliedSize?: number;
+                    _dockSmoothingSignal?: number;
+                };
+                const smooth = texture => texture.set_content_scaling_filters(
+                    Clutter.ScalingFilter.TRILINEAR, Clutter.ScalingFilter.LINEAR);
+                smooth(icon);
+                for (const child of icon.get_children())
+                    smooth(child);
+                icon._dockSmoothingSignal ??= icon.connect('child-added', (_icon, child) => smooth(child));
+                if (icon.icon_size !== icon._dockMagnificationAppliedSize)
+                    icon._dockMagnificationBaseSize = icon.icon_size;
+                const size = icon._dockMagnificationBaseSize ?? icon.icon_size;
+                // Supersample even at rest, then interpolate during reduction and hover.
+                icon._dockMagnificationAppliedSize = Math.ceil(size * Math.max(2, peakScale));
+                if (icon.icon_size !== icon._dockMagnificationAppliedSize)
+                    icon.icon_size = icon._dockMagnificationAppliedSize;
+                icon.set_size(size, size);
+            } else {
+                for (const child of actor.get_children())
+                    this._prepareMagnificationIcon(child, peakScale);
+            }
+        }
+
+        _updateMagnificationBackground(screen) {
+            const background = screen.magnificationBackground;
+            if (!background || screen.disposed)
+                return;
+            // Both actors share the same parent, so parent coordinates stay valid while the dock slides.
+            const [x, y] = screen.dockContainer.get_position();
+            const [width, height] = screen.dockContainer.get_size();
+            const shift = screen.magnificationStart ?? 0;
+            const growth = screen.magnificationGrowth ?? 0;
+            if (![x, y, width, height, shift, growth].every(Number.isFinite))
+                return;
+            const surface = this._dockSurfaceRectangle(screen, {x, y, width, height});
+            if (surface.width <= 0 || surface.height <= 0)
+                return;
+            const horizontal = screen.position === 0;
+            const start = Math.round((horizontal ? surface.x : surface.y) + shift);
+            const end = Math.round((horizontal ? surface.x + surface.width : surface.y + surface.height) +
+                shift + growth);
+            const geometry = horizontal
+                ? {x: start, y: Math.round(surface.y), width: end - start, height: Math.round(surface.height)}
+                : {x: Math.round(surface.x), y: start, width: Math.round(surface.width), height: end - start};
+            if (screen.magnificationBackgroundGeometry && Object.entries(geometry).every(
+                ([key, value]) => screen.magnificationBackgroundGeometry[key] === value))
+                return;
+            screen.magnificationBackgroundGeometry = geometry;
+            background.set_position(geometry.x, geometry.y);
+            background.set_size(geometry.width, geometry.height);
+        }
+
+        _animateDockLaunch(button) {
+            if (!this._settings.get_boolean('dock-launch-animation'))
+                return;
+            const icon = button.icon?.icon ?? button.get_child();
+            const motion = St.Settings.get();
+            const reduced = 'ReducedMotion' in St &&
+                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
+            if (!motion.enable_animations || reduced) {
+                button.dockLaunchAnimating = false;
+                icon.ease({
+                    scale_x: 1,
+                    scale_y: 1,
+                    translation_y: 0,
+                    duration: 0,
+                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                });
+                button._dockHoverAnimationUpdate?.(true);
+                return;
+            }
+            if (button.dockLaunchAnimating)
+                return;
+            button.dockLaunchAnimating = true;
+            icon.remove_all_transitions();
+            const duration = this._settings.get_int('dock-launch-duration');
+            const liftDuration = Math.round(duration * 100 / 520);
+            const strength = this._settings.get_int('dock-launch-strength') / 100;
+            icon.ease({
+                scale_x: 0.82 + 0.18 * (1 - strength),
+                scale_y: 0.72 + 0.28 * (1 - strength),
+                translation_y: -12 * strength,
+                duration: liftDuration,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onComplete: () => {
+                    if (button.destroyed)
+                        return;
+                    icon.ease({
+                        scale_x: 1,
+                        scale_y: 1,
+                        translation_y: 0,
+                        duration: duration - liftDuration,
+                        mode: Clutter.AnimationMode.EASE_OUT_BOUNCE,
+                        onComplete: () => {
+                            button.dockLaunchAnimating = false;
+                            button._dockHoverAnimationUpdate?.(true);
+                        },
+                    });
+                },
+            });
+        }
+
+    };
+}

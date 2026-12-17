@@ -1,0 +1,72 @@
+<AdwPreferencesPage name="panel" title="Barre" icon-name="view-more-symbolic">
+  <g-os-details-toggle [m]="m()" />
+
+  <AdwPreferencesGroup title="Apparence de la barre" description="La même configuration est appliquée à la barre supérieure de chaque écran.">
+    <GosSwitchRow key="panel-style" title="Utiliser le thème GNOME Shell pour la barre supérieure" />
+    <GosSwitchRow key="panel-blur" title="Flouter l’arrière-plan de la barre supérieure" />
+    <GosSwitchRow key="menu-blur" title="Flouter l’arrière-plan des menus" />
+    <GosSpinRow key="panel-height" title="Hauteur de la barre (px)" range="24 48 1" />
+    <GosSpinRow key="panel-text-scale" title="Taille du texte de la barre (%)" range="50 100 5"
+      subtitle="100 % suit la hauteur de la barre ; les icônes restent inchangées." />
+    <GosExpanderRow title="Réglages avancés — Apparence de la barre" subtitle="Marges, espacement des boutons et intensité du flou."
+      [expanded]="true" [visible]="m().details.get() || m().s['panel-blur'] || m().s['menu-blur']">
+      <GosSpinRow key="panel-blur-radius" title="Intensité du flou de la barre supérieure" range="4 24 1" [subtitle]="blurNote"
+        [visible]="m().details.get() || m().s['panel-blur']" />
+      <GosSpinRow key="menu-blur-radius" title="Intensité du flou des menus" range="4 24 1" [subtitle]="blurNote"
+        [visible]="m().details.get() || m().s['menu-blur']" />
+      <GosSpinRow key="panel-padding-horizontal" title="Marge intérieure horizontale (px)" range="0 32 1" [visible]="m().details.get()" />
+      <GosSpinRow key="panel-padding-vertical" title="Marge intérieure verticale (px)" range="0 12 1" [visible]="m().details.get()" />
+      <GosSpinRow key="panel-icon-padding" title="Marge intérieure des boutons (px)" range="0 24 1" [visible]="m().details.get()" />
+      <GosSpinRow key="panel-item-spacing" title="Espacement entre les éléments (px)" range="0 24 1" [visible]="m().details.get()" />
+    </GosExpanderRow>
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Date et heure" description="Choisissez un format prêt à utiliser ou créez le vôtre avec un aperçu.">
+    <GosSwitchRow key="panel-show-clock" title="Afficher l’horloge" />
+    <g-os-clock-format [m]="m()" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Applications et recherche">
+    <g-os-launcher-icon [m]="m()" target="panel" title="Icône de la topbar" />
+    <GosSwitchRow key="show-active-app" title="Afficher le nom de l’application active" />
+    <GosSwitchRow key="panel-show-search" title="Afficher le bouton de recherche" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Menu global" description="Affiche les menus des applications compatibles dans la barre supérieure.">
+    <GosSwitchRow key="global-menu-enabled" title="Afficher le menu global des applications compatibles" />
+    <GosExpanderRow title="Réglages avancés — Menu global" subtitle="Compatibilité avec les applications X11 et XWayland."
+      [expanded]="true" [visible]="m().details.get()">
+      <GosSwitchRow key="global-menu-dbus-enabled" title="DBusMenu pour les applications X11 / XWayland" />
+    </GosExpanderRow>
+  </AdwPreferencesGroup>
+
+  @for (group of groups; track group.title) {
+    <AdwPreferencesGroup [title]="group.title" [description]="group.description">
+      @for (row of group.switches; track row.key) {
+        <AdwSwitchRow [title]="row.title" [(active)]="m().s[row.key]" [sensitive]="m().enabled(row.key)" />
+      }
+      @for (indicator of indicators(group.id); track indicator.id) {
+        <AdwSwitchRow [title]="indicator.title" [(active)]="m().s['panel-show-' + indicator.id]"
+          [sensitive]="m().enabled('panel-show-' + indicator.id)" />
+      }
+      @if (group.id === 'notifications') {
+        <GosComboRow key="notification-position" title="Position des notifications GNOME"
+          choices="Haut centre|Haut gauche|Haut droite|Milieu gauche|Centre|Milieu droite|Bas gauche|Bas centre|Bas droite" />
+        <GosExpanderRow title="Réglages avancés — Notifications" subtitle="Intensité du flou des bannières."
+          [expanded]="true" [visible]="m().details.get() || m().s['notification-blur']">
+          <GosSpinRow key="notification-blur-radius" title="Intensité du flou des notifications" range="4 24 1" [subtitle]="blurNote" />
+        </GosExpanderRow>
+      }
+      @if (group.id === 'tools') {
+        <AdwActionRow title="Un même minuteur, plusieurs vues"
+          subtitle="Le minuteur de la barre est partagé par défaut avec les widgets. Choisissez une source indépendante dans la configuration du widget si nécessaire." />
+      }
+      @if (group.id === 'weather') {
+        <g-os-weather-location [m]="m()" />
+      }
+    </AdwPreferencesGroup>
+  }
+
+  <g-os-panel-collapse [m]="m()" />
+  <g-os-background-apps [m]="m()" />
+</AdwPreferencesPage>

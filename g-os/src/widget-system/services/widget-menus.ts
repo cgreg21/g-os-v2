@@ -1,0 +1,135 @@
+import St from 'gi://St';
+import Clutter from 'gi://Clutter';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { bindContextMenu } from 'gnome-extension-framework/runtime';
+import { ownPopupMenu } from 'gnome-extension-framework/runtime';
+import { appendCustomizationActions } from 'gnome-extension-framework/ui';
+import { appendLayoutActions } from '../../core/services/layout-menu.ts';
+import type { LayoutService } from '../../core/services/layout-service.ts';
+import type { WidgetInstancesService } from './instances-service.ts';
+import type { WidgetInstance } from '../models/instances.ts';
+import type { WidgetManagerBridge } from '../models/manager-bridge.ts';
+import { createMenuAnchor } from 'gnome-extension-framework/ui';
+
+const MENU_TITLE = 'Configuration des widgets du bureau';
+
+/** Right-click menu of a desktop widget: configure, hide, reset position, lock, layout actions. */
+export function attachWidgetMenu(actor: St.Widget, handle: St.Widget | undefined, instance: WidgetInstance,
+  instances: WidgetInstancesService, manager: WidgetManagerBridge, layout: LayoutService, writable: boolean): void {
+  const menu = new PopupMenu.PopupMenu(actor, 0.5, St.Side.TOP);
+  menu.actor.add_style_class_name('g-os-popup');
+  appendCustomizationActions(menu, {
+    configure: { label: 'Configurer ce widget', activate: () => manager.open(instance.target, instance.monitor) },
+    hide: writable ? { label: 'Masquer ce widget', activate: () => instances.update(instance.id, { enabled: false }) } : undefined,
+    reset: writable ? { label: 'Réinitialiser la position', activate: () => instances.update(instance.id, { column: 0, row: 0 }) } : undefined,
+  });
+  const lock = new PopupMenu.PopupSwitchMenuItem('Verrouiller ce widget', instance.locked);
+  lock.setSensitive(writable);
+  lock.connect('toggled', (_item: unknown, checked: boolean) => instances.update(instance.id, { locked: checked }));
+  menu.addMenuItem(lock);
+  appendLayoutActions(menu, layout);
+  const source = handle ?? actor;
+  source.reactive = true;
+  const unbind = bindContextMenu({ actor: source, menu, Clutter, keyboard: false });
+  ownPopupMenu({ source: actor, menu, uiGroup: Main.uiGroup, menuManager: Main.panel.menuManager, onDestroy: unbind });
+}
+
+type BackgroundManager = { backgroundActor?: { _backgroundMenu?: PopupMenu.PopupMenu }; connect(signal: 'changed', callback: () => void): number; disconnect(id: number): void };
+
+/**
+ * Adds "Configuration des widgets du bureau" and the layout actions to the GNOME desktop background menus.
+ * When GNOME shows no background menu, a right click on the desktop opens a small menu of our own.
+ */
+export class DesktopBackgroundMenu {
+  private readonly scope = new ResourceScope();
+  private readonly items = new Map<PopupMenu.PopupMenu, PopupMenu.PopupBaseMenuItem>();
+  private readonly managers = new Set<BackgroundManager>();
+  private fallback: ResourceScope | undefined;
+
+  constructor(private readonly manager: WidgetManagerBridge, private readonly layout: LayoutService) {}
+
+  /** Attaches to the background menus of every monitor; call again when monitors change. */
+  refresh(): void {
+    const managers: BackgroundManager[] = (Main.layoutManager as any)._bgManagers ?? [];
+    let attached = false;
+    for (const [index, manager] of managers.entries()) {
+      const attach = () => {
+        const menu = manager.backgroundActor?._backgroundMenu;
+        if (!menu) return;
+        attached = true;
+        if (this.items.has(menu)) return;
+        const item = menu.addAction(MENU_TITLE, () => {
+          const monitor = Main.layoutManager.monitors[index] as any;
+          this.manager.open('desktop', monitor?.connector || `monitor-${index}`);
+        });
+        appendLayoutActions(menu, this.layout);
+        this.items.set(menu, item);
+        item.connect('destroy', () => this.items.delete(menu));
+      };
+      attach();
+      if (!this.managers.has(manager)) {
+        const id = manager.connect('changed', attach);
+        this.managers.add(manager);
+        this.scope.add(() => {
+          try {
+            manager.disconnect(id);
+          } catch {
+            // The background manager may already be gone with its monitor.
+          }
+        });
+      }
+    }
+    if (attached) {
+      this.fallback?.dispose();
+      this.fallback = undefined;
+    } else if (!this.fallback) {
+      this.fallback = this.createFallback();
+    }
+  }
+
+  private createFallback(): ResourceScope {
+    const scope = new ResourceScope();
+    const background = (Main.layoutManager as any)._backgroundGroup;
+    if (!background) return scope;
+    const reactive = background.reactive;
+    background.reactive = true;
+    const anchor = createMenuAnchor();
+    Main.layoutManager.addTopChrome(anchor);
+    const menu = new PopupMenu.PopupMenu(anchor, 0.5, St.Side.TOP);
+    menu.actor.add_style_class_name('g-os-popup');
+    menu.addAction(MENU_TITLE, () => {
+      const [x, y] = global.get_pointer();
+      const monitor = Main.layoutManager.monitors.find((value: any) => x >= value.x && x < value.x + value.width && y >= value.y && y < value.y + value.height) as any;
+      this.manager.open('desktop', monitor ? monitor.connector || `monitor-${monitor.index}` : null);
+    });
+    appendLayoutActions(menu, this.layout);
+    Main.uiGroup.add_child(menu.actor);
+    Main.panel.menuManager.addMenu(menu);
+    const gesture = new Clutter.ClickGesture({ required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true });
+    gesture.connect('recognize', () => {
+      const [x, y] = global.get_pointer();
+      anchor.set_position(x, y);
+      menu.open();
+    });
+    background.add_action(gesture);
+    scope.add(() => {
+      background.remove_action(gesture);
+      background.reactive = reactive;
+      Main.panel.menuManager.removeMenu(menu);
+      menu.destroy();
+      anchor.destroy();
+    });
+    return scope;
+  }
+
+  destroy(): void {
+    for (const item of [...this.items.values()]) item.destroy();
+    this.items.clear();
+    this.managers.clear();
+    this.fallback?.dispose();
+    this.fallback = undefined;
+    this.scope.dispose();
+  }
+}

@@ -1,0 +1,3 @@
+g-os 2 : code migré (g-os + 13 widgets), copié le 16/12/2026 à 21 h 30.
+Construire : cd g-os-widget-<nom> && npm ci && npm run package, puis cd g-os && npm ci && npm run package.
+Ou installer directement : gnome-extensions install --force g-os-2@greg.local.shell-extension.zip

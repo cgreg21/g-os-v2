@@ -1,0 +1,178 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+import Clutter from 'gi://Clutter';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {DockItem} from '../models/dock-item.ts';
+import {createDockButton} from '../components/dock-button.ts';
+import {readAppFolders} from '../../common/models/app-folders.ts';
+import {gnomeLogo, launcherIcon, openLocation} from '../../core/services/apps.ts';
+
+/** Builds the items of every Dock: applications, launcher, shortcuts, folders, stacks and widgets. */
+export function withDockBuild(Base) {
+    return class extends Base {
+        _rebuildDock() {
+            const focus = this._captureDockFocus();
+            const favorites = this._favorites.getFavorites();
+            const favoriteIds = new Set(favorites.map(app => app.get_id()));
+            const running = this._settings.get_boolean('show-running-apps')
+                ? this._appSystem.get_running() : [];
+            const workspaceApps = this._settings.get_boolean('dock-current-workspace');
+            const workspace = workspaceApps ? global.workspace_manager.get_active_workspace() : null;
+            const tracking = this._settings.get_boolean('show-dock') && this._settings.get_boolean('show-running-apps');
+            this._syncWorkspaceSignals(tracking ? workspace : null);
+            this._syncRunningAppSignals(workspaceApps && tracking ? running : []);
+            const iconSize = this._settings.get_int('icon-size');
+            const iconPadding = this._settings.get_int('dock-icon-padding');
+            const dockFolders = this._settings.get_strv('dock-folders');
+            const appFolders = readAppFolders(this._settings);
+            const groupedApps = new Set(appFolders.flatMap(folder => folder.apps));
+            const visibleFavorites = favorites.filter(app => !groupedApps.has(app.get_id()));
+            const shortcuts = new Set(this._settings.get_boolean('show-dock-shortcuts')
+                ? ['overview', 'desktop', 'files', 'downloads', 'trash']
+                    .filter(name => this._settings.get_boolean(`shortcut-${name}`)) : []);
+            const downloads = shortcuts.has('downloads')
+                ? GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) : null;
+            if (!downloads)
+                shortcuts.delete('downloads');
+
+            for (const screen of this._screens) {
+                if (!screen.dock)
+                    continue;
+                const menuOpen = (screen.appButtons ?? []).some(button => button._menu?.isOpen) ||
+                    (screen.appButtons ?? []).some(button => button.windowPreview?.isOpen) ||
+                    (screen.shortcutMenus ?? []).some(menu => menu.isOpen);
+                if (menuOpen || screen.reorder) {
+                    screen.rebuildPending = true;
+                    for (const button of screen.appButtons ?? []) {
+                        if (button.app.state === Shell.AppState.STARTING)
+                            button.add_style_pseudo_class('starting');
+                        else
+                            button.remove_style_pseudo_class('starting');
+                    }
+                    continue;
+                }
+                screen.rebuildPending = false;
+                const existingAppButtons = new Map<string, any>();
+                for (const button of (screen.appButtons ?? []) as (any)[])
+                    existingAppButtons.set(button.app.get_id(), button);
+                for (const button of existingAppButtons.values()) {
+                    if (button.get_parent() === screen.dock)
+                        screen.dock.remove_child(button);
+                }
+                screen.tooltip.hide();
+                screen.hoverAnimationUpdates.clear();
+                screen.dock.destroy_all_children();
+                screen.appButtons = [];
+                screen.shortcutMenus = [];
+                screen.desktopButton = null;
+                screen.trashButton = null;
+                screen.folderButtons = [];
+                const apps = [...visibleFavorites, ...running.filter(app =>
+                    !groupedApps.has(app.get_id()) && !favoriteIds.has(app.get_id()) && (!workspaceApps || app.get_windows().some(window =>
+                        !window.skip_taskbar && window.located_on_workspace(workspace))))];
+                for (const app of apps) {
+                    const existingButton = existingAppButtons.get(app.get_id());
+                    if (existingButton?.app === app) {
+                        existingAppButtons.delete(app.get_id());
+                        DockItem.for(existingButton, screen).setIdentity(`app:${app.get_id()}`, 'application')
+                            .setContextMenu(existingButton._menu, '_menu');
+                        existingButton.accessible_name = this._appDescription(app, screen);
+                        existingButton.icon.setIconSize(iconSize);
+                        existingButton.set_style(`padding: ${iconPadding}px;`);
+                        existingButton.progressBar.set_style(`width: ${iconSize}px;`);
+                        if (app.state === Shell.AppState.STARTING)
+                            existingButton.add_style_pseudo_class('starting');
+                        else
+                            existingButton.remove_style_pseudo_class('starting');
+                        if (!existingButton._dockHoverAnimationUpdate)
+                            this._attachMagnification(screen, existingButton, existingButton.icon.icon);
+                        existingButton._dockHoverAnimationUpdate?.(true);
+                        if (existingButton._dockHoverAnimationUpdate)
+                            screen.hoverAnimationUpdates.add(existingButton._dockHoverAnimationUpdate);
+                        screen.appButtons.push(existingButton);
+                        screen.dock.add_child(existingButton);
+                        this._positionNotificationBadge(existingButton);
+                        this._positionTransferProgress(existingButton);
+                        continue;
+                    }
+                    if (existingButton) {
+                        existingAppButtons.delete(app.get_id());
+                        existingButton.destroy();
+                    }
+                    const button = this._createDockAppButton(screen, app, iconSize, iconPadding);
+                    screen.appButtons.push(button);
+                    screen.dock.add_child(button);
+                }
+                for (const button of existingAppButtons.values())
+                    button.destroy();
+
+                this._addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding);
+                this._locationShortcuts?.(screen, iconSize);
+                for (const uri of dockFolders)
+                    this._addDockFolder(screen, uri, iconSize, iconPadding);
+                for (const kind of ['recent', 'downloads'] as const) {
+                    if (this._settings.get_boolean(`dock-smart-${kind}`))
+                        this._addDockSmartStack(screen, kind, iconSize, iconPadding);
+                }
+                for (const folder of appFolders)
+                    this._addDockAppFolder(screen, folder, iconSize, iconPadding);
+                this._addDockWidgetInstances(screen, iconSize, iconPadding);
+                this._configureDockOrder(screen);
+                this._configureDockMagnification(screen);
+                this._setDockInteraction(screen, this._settings.get_int('dock-background-style') !== 3);
+            }
+            this._positionDock();
+            this._updateDockIconGeometries();
+            this._updateDockActiveApp();
+            this._updateNotificationCounts();
+            this._updateTransferIndicators();
+            this._updateTrashButtons();
+            this._updateAttentionIndicators();
+            this._restoreDockFocus(focus);
+        }
+
+        _addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding) {
+            const showApps = createDockButton({name: 'Afficher les applications', styleClass: 'g-os-show-apps',
+                icon: launcherIcon(this._settings, 'dock', this._dir), fallbackGicon: gnomeLogo(this._dir), iconSize, padding: iconPadding});
+            DockItem.for(showApps, screen).setIdentity('shortcut:applications', 'launcher')
+                .configureActions({
+                    Clutter,
+                    onClick: () => this._toggleAppGrid(),
+                    onScroll: () => false,
+                });
+            this._attachLaunchpadMenu(screen, showApps);
+            this._attachTooltip(screen, showApps, 'Applications');
+            screen.dock.add_child(showApps);
+            if (shortcuts.size > 0) {
+                if (shortcuts.has('overview')) {
+                    const workspacesButton = this._addDockShortcut(screen, 'Fenêtres et espaces de travail',
+                        'view-grid', iconSize, () => Main.overview.show());
+                    this._workspacesShortcutButtons.add(workspacesButton);
+                    workspacesButton.connect('destroy', () => this._workspacesShortcutButtons.delete(workspacesButton));
+                    workspacesButton.visible = !this._isAppGridOpen();
+                }
+                if (shortcuts.has('desktop'))
+                    screen.desktopButton = this._addDockShortcut(screen, () => this._desktop.actionName(),
+                        'user-desktop', iconSize, () => this._desktop.toggle());
+                if (shortcuts.has('files')) {
+                    const filesApp = this._appSystem.lookup_app('org.gnome.Nautilus.desktop');
+                    const filesIcon = filesApp?.get_icon() ?? 'folder';
+                    const button = this._addDockShortcut(screen, 'Fichiers', filesIcon, iconSize,
+                        () => openLocation(Gio.File.new_for_path(GLib.get_home_dir()).get_uri()), 'files');
+                    this._attachPlacesMenu(screen, button);
+                }
+                if (shortcuts.has('downloads')) {
+                    const button = this._addDockShortcut(screen, 'Téléchargements', 'folder-download', iconSize,
+                        () => openLocation(Gio.File.new_for_path(downloads).get_uri()));
+                    this._attachDownloadsMenu(screen, button, downloads);
+                }
+                if (shortcuts.has('trash')) {
+                    screen.trashButton = this._addDockShortcut(screen, () => this._trashDescription(), 'user-trash', iconSize,
+                        () => openLocation('trash:///'));
+                    this._attachTrashMenu(screen, screen.trashButton);
+                }
+            }
+        }
+    };
+}

@@ -1,0 +1,61 @@
+# Contrat des widgets g-os 2
+
+g-os 2 reprend le contrat des widgets JavaScript de g-os 1 (`WIDGETS.md`, `apiVersion: 1`) : `widget.json`, `widget.js` qui exporte `create(context)` et retourne `{actor, dragHandle?, update?, destroy?}`, le même `context` et la même `api`. Un widget créé avec `gef new <nom> --type g-os-widget` le respecte déjà.
+
+## Ce qui change dans `widget.json`
+
+Deux champs deviennent obligatoires :
+
+```json
+{
+  "apiVersion": 1,
+  "id": "clock",
+  "version": "1.0.0",
+  "requires": {"g-os": ">=2.0.0-alpha.0 <3.0.0"},
+  "...": "le reste est identique à g-os 1"
+}
+```
+
+| Champ | Règle |
+| --- | --- |
+| `version` | Version semver stricte du paquet (`1.2.0`, `1.3.0-beta.1`). Une version installée n'est jamais remplacée : chaque publication a une nouvelle version. |
+| `requires.g-os` | Intervalle de versions de g-os accepté : comparateurs (`>=2.0.0 <3.0.0`), `^2.1.0`, `~2.1.0`, alternatives avec `\|\|`. Comme pour npm, une préversion de g-os ne satisfait qu'un intervalle qui nomme une préversion de la même version. |
+
+Les règles de g-os 1 sont vérifiées par `validateGosWidgetManifest` de gef, la même fonction que `gef widget-check`. g-os 2 ajoute seulement les deux champs ci-dessus (`src/widget-system/contract.ts`).
+
+## Compatibilité
+
+- g-os refuse un widget dont `apiVersion` n'est pas pris en charge ou dont `requires.g-os` exclut la version installée. Le widget apparaît dans Erreurs et ses instances sont conservées.
+- Le contrat `apiVersion: 1` ne reçoit que des ajouts (nouveaux champs du contexte, nouvelles fonctions de l'`api`). Un changement cassant crée `apiVersion: 2`, et g-os garde la version 1 en parallèle pendant toute la série 2.x.
+- g-os suit semver : un widget qui déclare `>=2.0.0 <3.0.0` fonctionne avec toute la série 2.
+
+## Installation et chargement
+
+```
+<extension>/widgets/              widgets fournis, construits depuis widgets.lock.json (lecture seule)
+~/.local/share/g-os-2/widgets/    widgets installés par l'utilisateur
+  index.json                      version active de chaque widget
+  clock/1.0.0/                    un dossier par version
+  clock/1.1.0/
+~/.local/share/g-os-2/instances.json   instances, configuration et état
+```
+
+- Pour chaque identifiant, g-os utilise la plus haute version compatible, qu'elle soit fournie ou installée. Désinstaller la version de l'utilisateur fait revenir la version fournie.
+- GJS garde un module importé pour toute la session. Comme chaque version a son propre dossier, son `widget.js` a une nouvelle URI : une mise à jour charge le nouveau module sans changer d'identifiant ni relancer la session. L'ancien module reste en mémoire jusqu'à la fin de la session.
+- g-os garde la version précédente pour un retour arrière (`WidgetStore.activate`) et supprime les plus anciennes.
+- Le CSS du widget est chargé une seule fois par identifiant : celui de la version utilisée.
+- Chaque widget embarque son runtime gef (environ 60 fichiers). Deux widgets peuvent donc utiliser des versions de gef différentes.
+
+## Widgets fournis
+
+`widgets.lock.json` fige la version et le SHA-256 de chaque widget fourni :
+
+```json
+{"version": 1, "widgets": {"clock": {"repository": "cgreg21/g-os-widget-clock", "version": "1.0.0", "sha256": "…"}}}
+```
+
+`npm run widgets:fetch` télécharge `https://github.com/<repository>/releases/download/v<version>/<id>-<version>.zip`, vérifie le SHA-256 et installe le paquet dans `build/bundled-widgets/`. En développement, `widgets.local.json` (non versionné) remplace une release par un dossier local :
+
+```json
+{"clock": "../g-os-widget-clock/dist-widget/clock"}
+```

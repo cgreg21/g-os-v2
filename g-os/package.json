@@ -1,0 +1,28 @@
+{
+  "name": "g-os",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clean": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && npm run config && gef build",
+    "test": "npm run build && node scripts/check-lines.mjs && node --test tests/*.test.mjs",
+    "widgets:fetch": "node scripts/fetch-widgets.mjs",
+    "package": "npm run build && npm run widgets:fetch && node scripts/package.mjs",
+    "config": "node scripts/generate-config.mjs",
+    "test:gtk": "npm run package && GSETTINGS_BACKEND=memory xvfb-run -a gjs -m tests/gtk/prefs-smoke.js"
+  },
+  "dependencies": {
+    "gnome-extension-framework": "file:../../gef"
+  },
+  "devDependencies": {
+    "@girs/gjs": "^5.6.0",
+    "@girs/gnome-shell": "^51.0.1",
+    "@girs/soup-3.0": "^5.6.0",
+    "typescript": "^5.9.3"
+  },
+  "description": "g-os 2 sur gef : systeme de widgets, chaque widget est un projet independant.",
+  "engines": {
+    "node": ">=22"
+  }
+}

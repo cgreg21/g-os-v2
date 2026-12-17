@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "widgets": {
+    "clock": {
+      "repository": "cgreg21/g-os-widget-clock",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "calendar": {
+      "repository": "cgreg21/g-os-widget-calendar",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "media": {
+      "repository": "cgreg21/g-os-widget-media",
+      "version": "1.1.0",
+      "sha256": null
+    },
+    "notes": {
+      "repository": "cgreg21/g-os-widget-notes",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "tasks": {
+      "repository": "cgreg21/g-os-widget-tasks",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "calculator": {
+      "repository": "cgreg21/g-os-widget-calculator",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "timer": {
+      "repository": "cgreg21/g-os-widget-timer",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "stopwatch": {
+      "repository": "cgreg21/g-os-widget-stopwatch",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "world-clock": {
+      "repository": "cgreg21/g-os-widget-world-clock",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "system-monitor": {
+      "repository": "cgreg21/g-os-widget-system-monitor",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "system-dashboard": {
+      "repository": "cgreg21/g-os-widget-system-dashboard",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "storage": {
+      "repository": "cgreg21/g-os-widget-storage",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "weather": {
+      "repository": "cgreg21/g-os-widget-weather",
+      "version": "1.0.0",
+      "sha256": null
+    }
+  }
+}

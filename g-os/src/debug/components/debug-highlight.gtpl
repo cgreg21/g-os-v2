@@ -1,0 +1,1 @@
+<StWidget name="g-os-debug-highlight-overlay" style="border: 2px solid #ff453a; background-color: rgba(255, 69, 58, 0.08);" [x]="x()" [y]="y()" [width]="width()" [height]="height()" [reactive]="false" />

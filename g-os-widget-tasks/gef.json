@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-tasks",
+  "projects": {
+    "g-os-widget-tasks": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.js",
+      "outputPath": "dist"
+    }
+  }
+}

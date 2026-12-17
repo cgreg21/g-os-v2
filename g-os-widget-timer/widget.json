@@ -1,0 +1,52 @@
+{
+  "apiVersion": 1,
+  "id": "timer",
+  "name": "Minuteur",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Compte a rebours partage ou independant avec pause et notification.",
+  "entry": "widget.js",
+  "preview": "preview.svg",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "dock"
+  ],
+  "size": {
+    "columns": 7,
+    "rows": 6
+  },
+  "minimum": {
+    "width": 192,
+    "height": 160
+  },
+  "configuration": [
+    {
+      "key": "source",
+      "title": "Source du minuteur",
+      "type": "select",
+      "choices": [
+        "shared",
+        "independent"
+      ],
+      "default": "shared"
+    },
+    {
+      "key": "minutes",
+      "title": "Duree (minutes)",
+      "type": "number",
+      "min": 1,
+      "max": 240,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "key": "notify",
+      "title": "Notification de fin (independant)",
+      "type": "switch",
+      "default": true
+    }
+  ]
+}

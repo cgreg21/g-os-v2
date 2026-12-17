@@ -1,0 +1,23 @@
+{
+  "name": "g-os-widget-notes",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "gef build",
+    "check": "gef widget-check",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "release": "npm run check && npm test && npm run package && node scripts/release.mjs"
+  },
+  "dependencies": {
+    "gnome-extension-framework": "^0.1.0-alpha.9"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "description": "Widget Notes pour g-os 2 (bureau et Dock).",
+  "engines": {
+    "node": ">=22"
+  }
+}

@@ -1,0 +1,1 @@
+<StWidget [xExpand]="true" />

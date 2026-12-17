@@ -1,0 +1,23 @@
+/* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-clock. */
+.g-os-clock {
+  padding: 8px;
+}
+
+.g-os-clock .g-os-clock-time {
+  font-size: 32px;
+  font-weight: bold;
+}
+
+.g-os-clock .g-os-clock-date {
+  font-size: 13px;
+}
+
+.g-os-clock .g-os-clock-time-dock {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.g-os-clock .g-os-clock-time-square {
+  font-size: 11px;
+  font-weight: bold;
+}

@@ -1,0 +1,26 @@
+{
+  "apiVersion": 1,
+  "id": "weather",
+  "name": "Météo",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Conditions actuelles et prévisions Open-Meteo pour la ville de la barre.",
+  "entry": "widget.js",
+  "preview": "preview.svg",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "dock"
+  ],
+  "size": {
+    "columns": 9,
+    "rows": 7
+  },
+  "minimum": {
+    "width": 240,
+    "height": 192
+  },
+  "configuration": []
+}

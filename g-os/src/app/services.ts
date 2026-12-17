@@ -1,0 +1,78 @@
+import type { Provider, Token } from 'gnome-extension-framework/runtime';
+import { EXTENSION } from '../core/services/tokens.ts';
+import { SettingsService } from '../core/services/settings-service.ts';
+import { ScreensService } from '../core/services/screens-service.ts';
+import { ClockService } from '../core/services/clock-service.ts';
+import { LayoutService } from '../core/services/layout-service.ts';
+import { WidgetInstancesService } from '../widget-system/services/instances-service.ts';
+import { WidgetApiExtensions } from '../widget-system/models/api-extensions.ts';
+import { WidgetCatalogService } from '../widget-system/services/catalog-service.ts';
+import { WidgetFactory } from '../widget-system/services/widget-factory.ts';
+import { WidgetManagerBridge } from '../widget-system/models/manager-bridge.ts';
+import { DesktopWidgetsService } from '../widget-system/services/desktop-widgets-service.ts';
+import { FocusService } from '../core/services/focus-service.ts';
+import { DesktopToggleService } from '../core/services/desktop-toggle-service.ts';
+import { DesktopMenuService } from '../core/services/desktop-menu-service.ts';
+import { NotificationSourcesService } from '../core/services/notification-sources-service.ts';
+import { WindowButtonsService } from '../core/services/window-buttons-service.ts';
+import { SearchShortcutService } from '../core/services/search-shortcut-service.ts';
+import { PanelDataService } from '../panel/services/panel-data-service.ts';
+import { TrayService } from '../panel/services/tray-service.ts';
+import { PanelService } from '../panel/services/panel-service.ts';
+import { NotificationPositionService } from '../panel/services/notification-position-service.ts';
+import { DockService } from '../dock/services/dock-service.ts';
+import { MediaService } from '../media/services/media-service.ts';
+import { DesktopIconsService } from '../desktop-icons/services/desktop-icons-service.ts';
+import { CoverflowService } from '../switcher/services/coverflow-service.ts';
+import { BlurService } from '../blur/services/blur-service.ts';
+import { DebugRuntimeService } from '../debug/services/debug-runtime-service.ts';
+import type { Service } from './service.ts';
+
+interface ServiceEntry {
+  readonly name: string;
+  readonly provide: Token<Service>;
+  readonly deps: readonly Token[];
+}
+
+/**
+ * Every g-os service, in start order. Each entry is a gef provider; `deps` lists the services its constructor
+ * receives. Adding a feature means adding one line here, never touching another service.
+ */
+export const SERVICES: readonly ServiceEntry[] = [
+  { name: 'settings', provide: SettingsService, deps: [EXTENSION] },
+  { name: 'screens', provide: ScreensService, deps: [] },
+  { name: 'clock', provide: ClockService, deps: [] },
+  { name: 'layout', provide: LayoutService, deps: [SettingsService, ScreensService] },
+  { name: 'focus', provide: FocusService, deps: [] },
+  { name: 'desktop-toggle', provide: DesktopToggleService, deps: [] },
+  { name: 'desktop-menu', provide: DesktopMenuService, deps: [] },
+  { name: 'notification-sources', provide: NotificationSourcesService, deps: [] },
+  { name: 'window-buttons', provide: WindowButtonsService, deps: [SettingsService] },
+  { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService] },
+  { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
+  { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
+  { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },
+  { name: 'widget-factory', provide: WidgetFactory, deps: [SettingsService, ClockService, WidgetCatalogService, WidgetInstancesService, WidgetApiExtensions] },
+  { name: 'widget-manager', provide: WidgetManagerBridge, deps: [EXTENSION, SettingsService, WidgetApiExtensions] },
+  { name: 'media', provide: MediaService, deps: [SettingsService, WidgetInstancesService, WidgetApiExtensions] },
+  { name: 'panel-data', provide: PanelDataService, deps: [SettingsService, WidgetApiExtensions] },
+  { name: 'tray', provide: TrayService, deps: [SettingsService] },
+  { name: 'panel', provide: PanelService,
+    deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
+      NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions] },
+  { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
+  { name: 'dock', provide: DockService,
+    deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,
+      ClockService, WidgetInstancesService, WidgetCatalogService, WidgetFactory, WidgetManagerBridge, WidgetApiExtensions] },
+  { name: 'desktop-widgets', provide: DesktopWidgetsService,
+    deps: [SettingsService, ScreensService, LayoutService, ClockService, WidgetCatalogService, WidgetInstancesService, WidgetFactory, WidgetManagerBridge] },
+  { name: 'coverflow', provide: CoverflowService, deps: [SettingsService, DockService] },
+  { name: 'desktop-icons', provide: DesktopIconsService,
+    deps: [SettingsService, ScreensService, LayoutService, DesktopMenuService, DockService, DesktopWidgetsService] },
+  { name: 'debug-runtime', provide: DebugRuntimeService, deps: [] },
+  { name: 'blur', provide: BlurService, deps: [SettingsService, DesktopWidgetsService] },
+];
+
+export function serviceProviders(): Provider[] {
+  return SERVICES.map(({ provide, deps }) => ({ provide, useClass: provide as new (...args: any[]) => Service, deps }));
+}

@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_PANEL_LAYOUT, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry, backgroundAppLayoutId }
+  from '../dist/panel/models/panel-layout.js';
+import { calculatePanelButtonMetrics } from '../dist/panel/models/panel-button-metrics.js';
+
+test('an empty saved layout gives the default layout', () => {
+  assert.deepEqual(normalizePanelLayout([]), DEFAULT_PANEL_LAYOUT);
+});
+
+test('moving an item places it before its new neighbour, and reset puts it back', () => {
+  const layout = normalizePanelLayout([]);
+  const moved = placePanelLayoutEntry(layout, 'clock', 'left', 'launcher');
+  assert.equal(moved.find((entry) => entry.endsWith(':clock')), 'left:clock');
+  assert.ok(moved.indexOf('left:clock') < moved.indexOf('left:launcher'));
+  const reset = resetPanelLayoutEntry(moved, 'clock');
+  assert.equal(reset.find((entry) => entry.endsWith(':clock')), DEFAULT_PANEL_LAYOUT.find((entry) => entry.endsWith(':clock')));
+});
+
+test('background application icons join the layout', () => {
+  const id = backgroundAppLayoutId('org.example.App');
+  assert.ok(normalizePanelLayout([], [id]).some((entry) => entry.endsWith(`:${id}`)));
+});
+
+test('button metrics fit the panel height', () => {
+  const metrics = calculatePanelButtonMetrics({ panelHeight: 32, panelVerticalPadding: 2, buttonPadding: 4, itemSpacing: 6, textScale: 100 });
+  assert.ok(metrics.iconSize > 0 && metrics.iconSize <= 32);
+  assert.ok(metrics.fontSize > 0);
+});
+

@@ -1,0 +1,214 @@
+import Gio from 'gi://Gio';
+import St from 'gi://St';
+import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import Clutter from 'gi://Clutter';
+import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { disconnect } from 'gnome-extension-framework/runtime';
+import {expandHorizontally} from '../models/menu-rows.ts';
+
+export class SoundStatusMenu {
+    [key: string]: any;
+    constructor(menu, icon, {control, openSettings}) {
+        this.menu = menu;
+        this.icon = icon;
+        this.control = control;
+        this.destroyed = false;
+        this.soundSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.sound'});
+        this.cleanup = new ResourceScope();
+        this.streamCleanup = new ResourceScope();
+        this.toolkit = {St, Clutter, PopupMenu};
+        this.header = createMenuHeader(this.toolkit, {iconName: 'audio-volume-high-symbolic', title: 'Son', checked: true});
+        this.cleanup.add(disconnect(this.header.item, this.header.item.connect('toggled', (_item, enabled) => {
+            if (!this.destroyed && this.stream && enabled === this._isMuted())
+                this.toggleMute();
+        })));
+        menu.addMenuItem(this.header.item);
+
+        this.slider = new Slider.Slider(0);
+        expandHorizontally(this.slider);
+        this.slider.accessible_name = 'Volume de sortie';
+        this.cleanup.add(disconnect(this.slider,
+            this.slider.connect('notify::value', () => this.changeVolume())));
+        this.volumeRow = createMenuControlRow(this.toolkit,
+            {iconName: 'audio-volume-high-symbolic', control: this.slider, value: 'Volume indisponible'});
+        this.volumeIcon = this.volumeRow.controlIcon;
+        this.percentage = this.volumeRow.controlValue;
+        menu.addMenuItem(this.volumeRow);
+
+        menu.addMenuItem(createMenuSection(this.toolkit, 'Sortie'));
+        this.devices = new PopupMenu.PopupMenuSection();
+        menu.addMenuItem(this.devices);
+
+        this.inputTitle = createMenuSection(this.toolkit, 'Entrée');
+        this.inputRow = createMenuRow(this.toolkit, {iconName: 'audio-input-microphone-symbolic', label: ''});
+        this.inputTitle.visible = false;
+        this.inputRow.visible = false;
+        menu.addMenuItem(this.inputTitle);
+        menu.addMenuItem(this.inputRow);
+        addMenuFooter(menu, this.toolkit, 'Paramètres du son', openSettings);
+        this.cleanup.add(disconnect(menu, menu.connect('open-state-changed', (actor, open) => {
+            if (this.destroyed)
+                return;
+            if (open)
+                this.syncOutput();
+        })));
+        for (const signal of ['state-changed', 'default-sink-changed', 'default-source-changed', 'stream-added', 'stream-removed', 'output-added', 'output-removed', 'input-added', 'input-removed'])
+            this.cleanup.add(disconnect(control, control.connect(signal, () => this.syncOutput())));
+        this.cleanup.add(disconnect(this.soundSettings, this.soundSettings.connect(
+            'changed::allow-volume-above-100-percent', () => this._syncAmplification())));
+        this.syncOutput();
+    }
+
+    syncOutput() {
+        if (this.destroyed)
+            return;
+        const stream = this.control.get_default_sink();
+        if (stream !== this.stream) {
+            this.streamCleanup.dispose();
+            this.stream = stream;
+            if (stream) {
+                for (const signal of ['notify::volume', 'notify::is-muted'])
+                    this.streamCleanup.add(disconnect(stream, stream.connect(signal, () => this.refresh())));
+            }
+        }
+        this.refresh();
+        this.refreshDevices();
+        this.refreshInput();
+    }
+
+    refresh() {
+        if (this.destroyed)
+            return;
+        const normalMaximum = this.control.get_vol_max_norm() || 1;
+        const maximum = this._maximumVolume();
+        const level = this.stream ? Math.max(0, this.stream.volume / normalMaximum) : 0;
+        const volume = this.stream ? Math.max(0, Math.min(1, this.stream.volume / maximum)) : 0;
+        const muted = !this.stream || this.stream.is_muted || volume === 0;
+        this.syncing = true;
+        this.slider.value = volume;
+        this.syncing = false;
+        this.volumeRow.visible = Boolean(this.stream);
+        this.slider.reactive = Boolean(this.stream);
+        this.slider.can_focus = Boolean(this.stream);
+        this.header.item.setToggleState(!muted);
+        this.header.item.setSensitive(Boolean(this.stream));
+        const icon = muted ? 'audio-volume-muted-symbolic' : volume < 0.34 ? 'audio-volume-low-symbolic'
+            : volume < 0.67 ? 'audio-volume-medium-symbolic' : 'audio-volume-high-symbolic';
+        this.icon.icon_name = icon;
+        this.header.icon.icon_name = icon;
+        this.volumeIcon.icon_name = icon;
+        this.percentage.text = this.stream ? `${Math.round(level * 100)} %${muted ? ' - Muet' : ''}` : '—';
+    }
+
+    changeVolume() {
+        if (this.destroyed || this.syncing || !this.stream)
+            return;
+        const volume = Math.round(Math.max(0, Math.min(1, this.slider.value)) * this._maximumVolume());
+        this.stream.set_volume(volume);
+        this.stream.push_volume();
+        this.stream.change_is_muted(volume === 0);
+        this.refresh();
+    }
+
+    _maximumVolume() {
+        const normal = this.control.get_vol_max_norm() || 1;
+        if (!this.soundSettings.get_boolean('allow-volume-above-100-percent'))
+            return normal;
+        return Math.max(normal, this.control.get_vol_max_amplified() || normal);
+    }
+
+    _syncAmplification() {
+        if (this.destroyed)
+            return;
+        const normal = this.control.get_vol_max_norm() || 1;
+        if (!this.soundSettings.get_boolean('allow-volume-above-100-percent') &&
+            this.stream && this.stream.volume > normal) {
+            this.stream.set_volume(normal);
+            this.stream.push_volume();
+        }
+        this.refresh();
+    }
+
+    adjustVolume(direction) {
+        if (this.destroyed || !this.stream)
+            return Clutter.EVENT_STOP;
+        const change = direction === Clutter.ScrollDirection.UP ? 1
+            : direction === Clutter.ScrollDirection.DOWN ? -1 : 0;
+        if (change === 0)
+            return Clutter.EVENT_STOP;
+        const maximum = this._maximumVolume();
+        const step = 0.05 * (this.control.get_vol_max_norm() || 1) / maximum;
+        const current = Math.max(0, Math.min(1, this.stream.volume / maximum));
+        this.syncing = true;
+        this.slider.value = Math.max(0, Math.min(1, current + change * step));
+        this.syncing = false;
+        this.changeVolume();
+        return Clutter.EVENT_STOP;
+    }
+
+    _isMuted() {
+        return Boolean(this.stream) && (this.stream.is_muted || this.stream.volume === 0);
+    }
+
+    toggleMute() {
+        if (this.destroyed || !this.stream)
+            return;
+        const muted = this._isMuted();
+        if (muted && this.stream.volume === 0) {
+            this.stream.set_volume(Math.round(this.control.get_vol_max_norm() * 0.25));
+            this.stream.push_volume();
+        }
+        this.stream.change_is_muted(!muted);
+        this.refresh();
+    }
+
+    refreshDevices() {
+        if (this.destroyed)
+            return;
+        this.devices.removeAll();
+        const available = this.control.get_sinks().map(stream => ({
+            stream, device: this.control.lookup_device_from_stream(stream),
+            label: stream.get_description() || stream.get_name() || 'Sortie audio',
+        })).filter(entry => entry.device);
+        for (const entry of available) {
+            this.devices.addMenuItem(createMenuRow(this.toolkit, {
+                iconName: /headphone|casque/i.test(entry.label)
+                    ? 'audio-headphones-symbolic' : 'audio-speakers-symbolic',
+                label: entry.label,
+                checked: entry.stream === this.stream,
+                onActivate: () => {
+                    if (!this.destroyed)
+                        this.control.change_output(entry.device.get_id());
+                },
+            }));
+        }
+        if (!available.length)
+            this.devices.addMenuItem(createMenuRow(this.toolkit, {label: 'Aucune sortie audio disponible'}));
+    }
+
+    refreshInput() {
+        if (this.destroyed || !this.inputRow)
+            return;
+        const sources = this.control.get_sources?.() ?? [];
+        const source = this.control.get_default_source?.();
+        this.inputTitle.visible = sources.length > 0;
+        this.inputRow.visible = sources.length > 0;
+        if (!source) {
+            this.inputRow.rowLabel.text = sources.length ? 'Entrée audio disponible' : '';
+            return;
+        }
+        const device = this.control.lookup_input_id?.(source.get_id?.());
+        this.inputRow.rowLabel.text = source.get_description?.() || source.get_name?.() ||
+            device?.get_description?.() || 'Microphone';
+    }
+
+    destroy() {
+        if (this.destroyed)
+            return;
+        this.destroyed = true;
+        this.cleanup.dispose();
+        this.streamCleanup.dispose();
+    }
+}

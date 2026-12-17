@@ -1,0 +1,87 @@
+/* Shared geometry. Appearance comes from GNOME Shell and the active theme. */
+
+.g-os-active-app { max-width: 180px; }
+.g-os-notification-dot { width: 6px; height: 6px; }
+.g-os-notification-list { spacing: 12px; }
+.g-os-notification-header { spacing: 8px; }
+.g-os-notification-clear { padding: 4px; }
+.g-os-notification-empty { padding: 18px 0; }
+.g-os-dock-tooltip { max-width: 240px; }
+.g-os-window-preview-list { spacing: 12px; }
+.g-os-window-preview { spacing: 8px; }
+.g-os-window-preview-header { spacing: 6px; }
+.g-os-window-preview-close { padding: 2px; }
+.g-os-notification-badge { min-width: 12px; min-height: 12px; padding: 1px 2px; }
+.g-os-transfer-progress { height: 4px; }
+.g-os-download-label { width: 260px; }
+.g-os-desktop-icon-content { spacing: 4px; padding: 4px; }
+
+.g-os-menu-status .popup-menu-content {
+	width: 320px;
+}
+.g-os-menu-notifications .popup-menu-content { width: 360px; }
+.g-os-menu-session .user-icon { icon-size: 32px; }
+.g-os-menu-session .user-icon StIcon { padding: 6px; }
+.g-os-menu-segments { spacing: 4px; }
+.g-os-menu-segments .g-os-menu-segment { padding-left: 4px; padding-right: 4px; }
+.g-os-network-traffic-graph { height: 56px; }
+
+/* Common widget card geometry. */
+/* Common widget card geometry. The Shell theme paints native card, entry,
+   button and label classes; G-Os only defines structure and usable bounds. */
+.g-os-utility-widget {
+	spacing: 8px;
+	padding: 10px;
+}
+.g-os-utility-header {
+	spacing: 6px;
+	margin-bottom: 4px;
+}
+.g-os-utility-title {
+	x-expand: true;
+	font-weight: bold;
+}
+.g-os-utility-body {
+	spacing: 6px;
+	x-expand: true;
+}
+.g-os-utility-value {
+	font-size: 1.5em;
+	font-weight: bold;
+}
+.g-os-widget-entry {
+	min-width: 120px;
+}
+.g-os-widget-button {
+	padding: 4px 8px;
+}
+.g-os-widget-sparkline,
+.g-os-widget-ring-drawing {
+	x-expand: true;
+}
+.g-os-widget-progress-ring {
+	x-expand: true;
+	x-align: center;
+	y-align: center;
+}
+.g-os-widget-ring-label {
+	text-align: center;
+	font-weight: bold;
+}
+.g-os-task-row {
+	spacing: 6px;
+	min-height: 32px;
+}
+.g-os-desktop-widget-clock,
+.g-os-desktop-widget-calendar,
+.g-os-desktop-widget-media {
+	spacing: 8px;
+}
+
+
+/* Rubber band drawn while selecting desktop icons. */
+.g-os-desktop-selection {
+	background-color: rgba(53, 132, 228, 0.2);
+	border: 1px solid rgba(53, 132, 228, 0.8);
+	border-radius: 4px;
+}

@@ -1,0 +1,26 @@
+{
+  "apiVersion": 1,
+  "id": "media",
+  "name": "Lecteur media",
+  "version": "1.1.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Pochette, informations et commandes MPRIS adaptées au bureau et au Dock.",
+  "entry": "widget.js",
+  "preview": "preview.svg",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "dock"
+  ],
+  "size": {
+    "columns": 8,
+    "rows": 5
+  },
+  "minimum": {
+    "width": 120,
+    "height": 120
+  },
+  "configuration": []
+}

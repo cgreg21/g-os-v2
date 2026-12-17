@@ -1,0 +1,5 @@
+.storage-widget .storage-widget-summary { spacing: 10px; }
+.storage-widget .storage-widget-details { spacing: 8px; }
+.storage-widget .g-os-utility-value { font-size: 1.25em; font-weight: bold; }
+.storage-widget .g-os-widget-ring-label { font-size: 1.15em; font-weight: bold; }
+.storage-widget .storage-widget-path { font-size: 0.85em; }

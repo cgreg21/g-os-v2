@@ -1,0 +1,4 @@
+<StButton class="g-os-dock-widget" [accessibleName]="accessibleName()" [width]="width()" [height]="height()"
+  [reactive]="true" [canFocus]="true" [trackHover]="true" [ref]="refs.button">
+  <StWidget [width]="width()" [height]="height()" [ref]="refs.viewport" />
+</StButton>

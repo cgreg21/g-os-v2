@@ -1,0 +1,15 @@
+{
+  "clock": "../g-os-widget-clock/dist-widget/clock",
+  "calendar": "../g-os-widget-calendar/dist-widget/calendar",
+  "media": "../g-os-widget-media/dist-widget/media",
+  "notes": "../g-os-widget-notes/dist-widget/notes",
+  "tasks": "../g-os-widget-tasks/dist-widget/tasks",
+  "calculator": "../g-os-widget-calculator/dist-widget/calculator",
+  "timer": "../g-os-widget-timer/dist-widget/timer",
+  "stopwatch": "../g-os-widget-stopwatch/dist-widget/stopwatch",
+  "world-clock": "../g-os-widget-world-clock/dist-widget/world-clock",
+  "system-monitor": "../g-os-widget-system-monitor/dist-widget/system-monitor",
+  "system-dashboard": "../g-os-widget-system-dashboard/dist-widget/system-dashboard",
+  "storage": "../g-os-widget-storage/dist-widget/storage",
+  "weather": "../g-os-widget-weather/dist-widget/weather"
+}

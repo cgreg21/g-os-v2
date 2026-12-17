@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-stopwatch",
+  "projects": {
+    "g-os-widget-stopwatch": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.js",
+      "outputPath": "dist"
+    }
+  }
+}

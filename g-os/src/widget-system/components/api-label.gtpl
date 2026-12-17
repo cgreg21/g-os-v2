@@ -1,0 +1,1 @@
+<StLabel [text]="text()" />

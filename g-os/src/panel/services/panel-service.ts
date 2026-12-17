@@ -1,0 +1,191 @@
+import GLib from 'gi://GLib';
+import GnomeDesktop from 'gi://GnomeDesktop';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import type { Service } from '../../app/service.ts';
+import type { ExtensionInfo } from '../../core/services/tokens.ts';
+import type { SettingsService } from '../../core/services/settings-service.ts';
+import type { Screen, ScreensService } from '../../core/services/screens-service.ts';
+import type { LayoutService } from '../../core/services/layout-service.ts';
+import type { FocusService } from '../../core/services/focus-service.ts';
+import type { DesktopToggleService } from '../../core/services/desktop-toggle-service.ts';
+import type { DesktopMenuService } from '../../core/services/desktop-menu-service.ts';
+import type { NotificationSourcesService } from '../../core/services/notification-sources-service.ts';
+import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
+import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import { GOSCache } from 'gnome-extension-framework/runtime';
+import { gnomeLogo, launcherIcon } from '../../core/services/apps.ts';
+import { clockFormatNeedsSeconds, formatClock } from 'gnome-extension-framework/runtime';
+import type { PanelDataService } from './panel-data-service.ts';
+import type { TrayService } from './tray-service.ts';
+import type { PanelDependencies } from './context.ts';
+import { PanelBar } from './panel-bar.ts';
+import { applyMetrics } from '../models/metrics.ts';
+import { applyLayout, finishDrag, reloadLayout, syncCollapse } from './layout.ts';
+import { syncAppTitleVisibility, syncGlobalMenu, updateAppTitle } from './app-title.ts';
+import { updateNotifications } from './notifications.ts';
+import { updateLauncherIcon } from './launcher.ts';
+import { syncNativeItems } from './native-items.ts';
+import { syncTrayItems } from './tray-items.ts';
+import { syncBackgroundItems } from './background-items.ts';
+
+/** Keys applied to the existing bars; any other panel-* key rebuilds them. */
+const LIVE: Record<string, (bar: PanelBar) => void> = {
+  'panel-height': applyMetrics,
+  'panel-text-scale': applyMetrics,
+  'panel-padding-horizontal': applyMetrics,
+  'panel-padding-vertical': applyMetrics,
+  'panel-icon-padding': applyMetrics,
+  'panel-item-spacing': applyMetrics,
+  'panel-layout': reloadLayout,
+  'panel-collapse-items': (bar) => { finishDrag(bar, false); syncCollapse(bar); },
+  'panel-collapsed': (bar) => { finishDrag(bar, false); syncCollapse(bar); },
+  'global-menu-enabled': (bar) => { syncGlobalMenu(bar); applyMetrics(bar); },
+  'background-app-icon-overrides': syncBackgroundItems,
+  'show-active-app': syncAppTitleVisibility,
+  'panel-show-notifications': updateNotifications,
+  'panel-launcher-icon-name': updateLauncherIcon,
+  'panel-launcher-icon-file': updateLauncherIcon,
+};
+/** Keys the bars write themselves, or that only the data service reads. */
+const IGNORED = new Set(['panel-collapse-detected', 'background-apps-detected', 'panel-clock-format']);
+
+const geometry = (screens: readonly Screen[]) => JSON.stringify(screens.map(({ id, index, primary, x, y, width, height }) =>
+  [id, index, primary, x, y, width, height]));
+
+/**
+ * The top bar: hides the Shell panel and shows one PanelBar per monitor. The bars are rebuilt when the
+ * monitors or a structural setting change, and updated in place for the others (see LIVE).
+ */
+export class PanelService implements Service {
+  private readonly scope = new ResourceScope();
+  private readonly tasks = createGLibTaskScheduler();
+  private bars: PanelBar[] = [];
+  private wallClock: any;
+  private invalidFormat: string | null = null;
+  /** Monitor geometry the bars were built for: work area changes (the bar's own struts) do not rebuild. */
+  private shape = '';
+  private nativePanel: { visible: boolean; reactive: boolean } | undefined;
+
+  constructor(
+    private readonly extension: ExtensionInfo,
+    private readonly settings: SettingsService,
+    private readonly screens: ScreensService,
+    private readonly layout: LayoutService,
+    private readonly focus: FocusService,
+    private readonly desktop: DesktopToggleService,
+    private readonly desktopMenu: DesktopMenuService,
+    private readonly notifications: NotificationSourcesService,
+    private readonly data: PanelDataService,
+    private readonly tray: TrayService,
+    private readonly extensions: WidgetApiExtensions,
+  ) {}
+
+  start(): void {
+    const panel = Main.panel as any;
+    this.nativePanel = { visible: panel.visible ?? true, reactive: panel.reactive ?? true };
+    panel.hide();
+    panel.reactive = false;
+    this.scope.add(() => {
+      panel.visible = this.nativePanel!.visible;
+      panel.reactive = this.nativePanel!.reactive;
+    });
+    const cache = new GOSCache(256, 5 * 60 * 1000);
+    this.scope.add(() => cache.clear());
+    const settings = this.settings.settings;
+    const dependencies: PanelDependencies = {
+      extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
+      desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions, cache,
+      launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
+      gnomeLogo: () => gnomeLogo(this.extension.dir),
+    };
+    this.wallClock = new GnomeDesktop.WallClock({ time_only: true });
+    // Cleanups run in reverse order: the disposal is registered first so that the signal is disconnected before
+    // the clock is disposed (disconnecting a handler of a disposed clock fails and aborts the whole disable).
+    this.scope.add(() => this.wallClock.run_dispose());
+    connectGObjectSignal(this.wallClock, 'notify::clock', () => this.updateClocks(), this.scope);
+
+    const rebuild = () => this.tasks.idle('rebuild', () => this.rebuild(dependencies));
+    this.scope.add(this.screens.screens.subscribe((screens) => {
+      if (geometry(screens) !== this.shape) rebuild();
+    }));
+    this.settings.watch((key) => key.startsWith('panel-') || key === 'show-active-app' || key.startsWith('global-menu-'), (key) => {
+      if (key === 'panel-clock-format') this.updateClocks();
+      if (IGNORED.has(key)) return;
+      const live = LIVE[key];
+      if (live) for (const bar of this.bars) live(bar);
+      else if (key !== 'global-menu-dbus-enabled') rebuild();
+    }, this.scope);
+    const each = (callback: (bar: PanelBar) => void) => () => {
+      for (const bar of this.bars) callback(bar);
+    };
+    this.scope.add(this.tray.tray.subscribe(each(syncTrayItems)));
+    this.scope.add(this.tray.background.subscribe(each(syncBackgroundItems)));
+    this.scope.add(this.tray.gameMode.subscribe(each((bar) => bar.updateGameMode())));
+    this.scope.add(this.tray.registrar.subscribe(each((bar) => { syncGlobalMenu(bar); applyMetrics(bar); })));
+    this.scope.add(this.focus.focus.subscribe(each((bar) => { updateAppTitle(bar); applyMetrics(bar); })));
+    this.scope.add(this.notifications.revision.subscribe(each(updateNotifications)));
+    connectGObjectSignal(Main.sessionMode, 'updated', each(syncNativeItems), this.scope);
+    this.scope.add(() => this.destroyBars());
+    // Build after GNOME Shell completes the enable/startup layout pass.
+    rebuild();
+  }
+
+  stop(): void {
+    this.tasks.destroy();
+    this.scope.dispose();
+  }
+
+  private rebuild(dependencies: PanelDependencies): void {
+    this.destroyBars();
+    this.shape = geometry(this.screens.screens.get());
+    for (const screen of this.screens.screens.get()) {
+      try {
+        const bar = new PanelBar(screen, dependencies);
+        bar.closeOtherCalendars = (owner) => {
+          for (const other of this.bars) if (other !== owner) other.calendarMenu?.close();
+        };
+        bar.publishDetected = () => this.publishDetected();
+        this.bars.push(bar);
+        updateAppTitle(bar);
+      } catch (error) {
+        console.error(`g-os: barre de l'écran ${screen.id}`, error);
+      }
+    }
+    this.updateClocks();
+    for (const bar of this.bars) applyLayout(bar);
+  }
+
+  private destroyBars(): void {
+    for (const bar of this.bars) bar.destroy();
+    this.bars = [];
+  }
+
+  /** Tray and background icons of every bar, offered by the preferences as items that can be collapsed. */
+  private publishDetected(): void {
+    const detected = Object.fromEntries(this.bars.flatMap((bar) => [...bar.items]
+      .filter(([id]) => /^(?:tray|background)-/.test(id))
+      .map(([id, actor]) => [id, actor.accessible_name || id]))
+      .sort(([first], [second]) => first.localeCompare(second)));
+    const settings = this.settings.settings;
+    const saved = settings.get_value('panel-collapse-detected').deep_unpack();
+    if (settings.is_writable('panel-collapse-detected') && JSON.stringify(saved) !== JSON.stringify(detected))
+      settings.set_value('panel-collapse-detected', new GLib.Variant('a{ss}', detected));
+  }
+
+  private updateClocks(): void {
+    const pattern = this.settings.string('panel-clock-format');
+    let text: string;
+    try {
+      text = formatClock(GLib.DateTime.new_now_local(), pattern);
+      this.invalidFormat = null;
+    } catch (error) {
+      if (this.invalidFormat !== pattern) console.warn('g-os : format de l’horloge invalide', error);
+      this.invalidFormat = pattern;
+      text = 'Format d’horloge invalide';
+    }
+    const seconds = this.settings.bool('panel-show-clock') && this.invalidFormat === null && clockFormatNeedsSeconds(pattern);
+    if (this.wallClock && this.wallClock.force_seconds !== seconds) this.wallClock.force_seconds = seconds;
+    for (const bar of this.bars) if (bar.clock.text !== text) bar.clock.text = text;
+  }
+}

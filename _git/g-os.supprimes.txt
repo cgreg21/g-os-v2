@@ -1,0 +1,5 @@
+src/gjs.d.ts
+src/widget-system/desktop-surface.ts
+src/widget-system/loader.ts
+src/widget-system/widget-api.ts
+src/widget-system/widget-system.ts

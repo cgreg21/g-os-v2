@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-weather",
+  "projects": {
+    "g-os-widget-weather": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.js",
+      "outputPath": "dist"
+    }
+  }
+}

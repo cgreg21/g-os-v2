@@ -1,0 +1,193 @@
+import GLib from 'gi://GLib';
+import St from 'gi://St';
+import Clutter from 'gi://Clutter';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
+import {ChromeActorManager} from 'gnome-extension-framework/runtime';
+import {LifecycleScope} from 'gnome-extension-framework/runtime';
+import {disconnect} from 'gnome-extension-framework/runtime';
+import {screenId} from '../../core/services/screens-service.ts';
+import {createDockTooltip} from '../components/dock-tooltip.ts';
+import {createDockBox, createDockContainer, createDockStrip, createDockViewport} from '../components/dock-frame.ts';
+
+/** One Dock per monitor: its actors, created from the settings and destroyed before every full rebuild. */
+export function withDockScreens(Base) {
+    return class extends Base {
+        _createDockScreens() {
+            if (!this._settings.get_boolean('show-dock'))
+                return;
+            for (const monitor of Main.layoutManager.monitors)
+                this._screens.push(this._createDockScreen(monitor));
+        }
+
+        _createDockScreen(monitor) {
+            const position = this._settings.get_int('dock-position');
+            let topChromeActor = null;
+            const chrome = new ChromeActorManager<St.Widget>(
+                (actor, options) => actor === topChromeActor
+                    ? Main.layoutManager.addTopChrome(actor, options)
+                    : Main.layoutManager.addChrome(actor, options),
+                actor => Main.layoutManager.removeChrome(actor));
+            const screen: any = {monitor, position, dockDocked: false, dockViewport: null,
+                popupSide: [St.Side.TOP, St.Side.LEFT, St.Side.RIGHT][position],
+                hoverAnimationUpdates: new Set(),
+                lifecycle: new LifecycleScope(undefined, chrome),
+                dockAdjustmentCleanup: new ResourceScope(),
+                interactionDnd: this._layout.dnd(screenId(monitor)),
+                appButtons: [], shortcutMenus: [], folderButtons: []};
+            screen.lifecycle.add(() => screen.dockAdjustmentCleanup.dispose());
+            screen.tooltip = createDockTooltip();
+            topChromeActor = screen.tooltip;
+            chrome.add(screen.tooltip);
+            const padding = (key: string) => this._settings.get_int(key);
+            screen.dock = createDockBox({vertical: position !== 0, style:
+                `padding-top: ${padding('dock-padding-top')}px; padding-bottom: ${padding('dock-padding-bottom')}px; ` +
+                `padding-left: ${padding('dock-padding-horizontal')}px; padding-right: ${padding('dock-padding-horizontal')}px; ` +
+                `spacing: ${padding('dock-item-spacing')}px;`});
+            let content = screen.dock;
+            if (this._settings.get_int('dock-hover-animation') === 4) {
+                screen.dockViewport = createDockViewport(screen.dock);
+                content = screen.dockViewport;
+            }
+            // Attach the scroll view to the stage before parenting its content: St.ScrollView may allocate its
+            // child while set_child() runs, before addChrome() can stage the actor.
+            screen.dockContainer = createDockContainer(position !== 0);
+            chrome.add(screen.dockContainer, {trackFullscreen: true});
+            screen.dockContainer.set_child(content);
+            screen.lifecycle.add(disconnect(screen.dockContainer, screen.dockContainer.connect('notify::hover', () => {
+                for (const update of screen.hoverAnimationUpdates)
+                    update();
+            })));
+            this._configureDockBackground(screen);
+            this._watchDockScroll(screen);
+            if (this._settings.get_boolean('reserve-dock-space'))
+                screen.dockReservation = createDockStrip({reactive: false});
+            if (this._settings.get_boolean('dock-autohide') || this._settings.get_boolean('dock-hide-when-covered'))
+                this._createDockEdge(screen);
+            Main.ctrlAltTabManager.addGroup(screen.dockContainer, `Dock - écran ${monitor.index + 1}`, 'shell-focus-dash-symbolic', {
+                proxy: screen.edge ?? screen.dockContainer,
+                focusCallback: () => {
+                    if (screen.monitor.inFullscreen)
+                        return;
+                    this._revealDock(screen);
+                    screen.dockContainer.navigate_focus(null, St.DirectionType.TAB_FORWARD, false);
+                },
+            });
+            screen.dockKeyController = new Clutter.KeyController();
+            screen.lifecycle.add(disconnect(screen.dockKeyController, screen.dockKeyController.connect('key-press', () => {
+                const [, key] = screen.dockKeyController.get_key();
+                if (key !== Clutter.KEY_Escape)
+                    return Clutter.EVENT_PROPAGATE;
+                screen.tooltip.hide();
+                global.display.focus_default_window(global.get_current_time());
+                this._queueDockHide(screen);
+                return Clutter.EVENT_STOP;
+            })));
+            screen.dockContainer.add_action(screen.dockKeyController);
+            return screen;
+        }
+
+        /** Window icon geometries follow the scroll position of the Dock. */
+        _watchDockScroll(screen) {
+            for (const adjustment of [screen.dockContainer.hadjustment, screen.dockContainer.vadjustment]) {
+                if (adjustment)
+                    screen.dockAdjustmentCleanup.add(disconnect(adjustment,
+                        adjustment.connect('notify::value', () => this._updateDockIconGeometries(screen))));
+            }
+        }
+
+        /** Thin reactive strip along the screen edge that reveals a hidden Dock. */
+        _createDockEdge(screen) {
+            screen.edge = createDockStrip({reactive: true, size: 10});
+            screen.lifecycle.chrome.add(screen.edge, {trackFullscreen: true});
+            screen.lifecycle.add(disconnect(screen.edge, screen.edge.connect('notify::hover', () => {
+                if (screen.edge.hover) {
+                    if (screen.dockCovered)
+                        screen.dockPeek = true;
+                    this._revealDock(screen);
+                } else {
+                    this._queueDockHide(screen);
+                }
+            })));
+            screen.lifecycle.add(disconnect(screen.dockContainer, screen.dockContainer.connect('notify::hover', () => {
+                if (screen.dockContainer.hover)
+                    this._revealDock(screen);
+                else
+                    this._queueDockHide(screen);
+            })));
+            if (this._settings.get_boolean('dock-autohide'))
+                this._hideDock(screen);
+        }
+
+        _destroyDockScreens() {
+            for (const screen of this._screens) {
+                screen.disposed = true;
+                screen.lifecycle.destroy();
+                for (const id of screen.dropSources ?? [])
+                    GLib.source_remove(id);
+                screen.dropSources?.clear();
+                this._clearDockIconGeometry(screen);
+                this._cancelDockHide(screen);
+                for (const actor of [screen.edge, screen.dockReservation, screen.magnificationBackground]) {
+                    if (!actor)
+                        continue;
+                    actor.get_parent()?.remove_child(actor);
+                    actor.destroy();
+                }
+                // Dispose Dock children while the JS runtime is active: detaching the Dock without destroying
+                // it leaves AppIcon destroy callbacks for the garbage collector.
+                screen.dock?.destroy();
+                screen.dock = null;
+                if (screen.dockViewport) {
+                    screen.dockViewport.get_parent()?.remove_child(screen.dockViewport);
+                    screen.dockViewport.destroy();
+                    screen.dockViewport = null;
+                }
+                if (screen.dockContainer) {
+                    Main.ctrlAltTabManager.removeGroup?.(screen.dockContainer);
+                    screen.dockContainer.get_parent()?.remove_child(screen.dockContainer);
+                    screen.dockContainer.destroy();
+                    screen.dockContainer = null;
+                }
+                screen.tooltip?.destroy();
+            }
+            this._screens = [];
+        }
+
+        /** Destroys and creates every Dock, then fills them; keyboard focus stays on the same item. */
+        _rebuildDockScreens() {
+            const focus = this._captureDockFocus();
+            this._destroyDockScreens();
+            this._normalizeDockAppFolders();
+            this._createDockScreens();
+            this._syncDockCoverageWindows();
+            this._rebuildDock();
+            this._syncTrashTracking();
+            this._updateDockCoverage();
+            this._restoreDockFocus(focus);
+        }
+
+        /** Active application highlight, attention state and window geometries, from the focused window. */
+        _updateDockActiveApp() {
+            const window = this._focus.focus.get().window;
+            const focused = global.display.focus_window;
+            if (focused)
+                this._forgetAttentionWindow(focused);
+            const app = window ? Shell.WindowTracker.get_default().get_window_app(window) : null;
+            for (const screen of this._screens) {
+                for (const button of screen.appButtons ?? []) {
+                    const active = button.app === app;
+                    if (button._dockActiveApp === active)
+                        continue;
+                    button._dockActiveApp = active;
+                    if (active)
+                        button.add_style_pseudo_class('active-app');
+                    else
+                        button.remove_style_pseudo_class('active-app');
+                }
+            }
+            this._updateDockIconGeometries();
+        }
+    };
+}

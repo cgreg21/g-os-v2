@@ -1,0 +1,48 @@
+const withDock = (keys: string[], ...more: string[]): [string, string[]][] => keys.map(key => [key, ['show-dock', ...more]]);
+
+/** Each key's control is enabled only while every listed boolean key is on. */
+export const DEPENDENCIES = new Map<string, string[]>([
+    ['panel-weather-location', ['panel-show-weather']],
+    ['panel-blur-radius', ['panel-blur']],
+    ['menu-blur-radius', ['menu-blur']],
+    ['dock-blur-radius', ['show-dock', 'dock-blur']],
+    ['desktop-widget-blur-radius', ['desktop-widget-blur']],
+    ['notification-blur-radius', ['notification-blur']],
+    ['window-blur-radius', ['window-blur']],
+    ['window-native-blur-radius', ['window-native-blur-customize']],
+    ['coverflow-current-workspace-only', ['coverflow-enabled']],
+    ['coverflow-animation-duration', ['coverflow-enabled']],
+    ['dock-window-preview-delay', ['show-dock', 'dock-window-previews']],
+    ['global-menu-dbus-enabled', ['global-menu-enabled']],
+    ['panel-show-battery-level', ['panel-show-battery']],
+    ...withDock(['dock-window-previews', 'dock-smart-recent', 'dock-smart-downloads', 'dock-smart-days', 'reserve-dock-space',
+        'dock-position', 'icon-size', 'dock-icon-padding', 'dock-border-radius', 'dock-edge-margin', 'dock-item-spacing',
+        'dock-padding-top', 'dock-show-border', 'dock-show-shadow', 'dock-background-style', 'dock-blur', 'dock-padding-horizontal',
+        'dock-padding-bottom', 'dock-hover-animation', 'dock-autohide', 'dock-hide-when-covered', 'dock-cycle-windows',
+        'show-running-apps', 'show-dock-shortcuts', 'dock-slide-duration', 'dock-slide-curve', 'dock-hover-duration',
+        'dock-hover-strength', 'dock-magnify-icons', 'dock-magnify-max', 'dock-launch-animation',
+        'dock-icons-show-home', 'dock-icons-show-removable', 'dock-icons-show-network']),
+    ...withDock(['dock-maximize-slide', 'dock-window-margin'], 'reserve-dock-space'),
+    ...withDock(['dock-maximize-slide-duration'], 'reserve-dock-space', 'dock-maximize-slide'),
+    ...withDock(['dock-launch-mode', 'dock-launch-duration', 'dock-launch-strength'], 'dock-launch-animation'),
+    ...withDock(['dock-current-workspace'], 'show-running-apps'),
+    ...withDock(['shortcut-overview', 'shortcut-desktop', 'shortcut-files', 'shortcut-downloads', 'shortcut-trash'], 'show-dock-shortcuts'),
+    ...withDock(['dock-hide-delay'], 'dock-autohide'),
+]);
+
+/** Rules that depend on a number setting (the hover animation and the launch mode). `s` is `PrefsModel.s`. */
+export function extraRule(s: Record<string, any>, key: string): boolean {
+    const hover = s['dock-hover-animation'];
+    switch (key) {
+    case 'dock-hover-duration': return hover !== 0;
+    case 'dock-hover-strength': return hover > 0 && hover < 4;
+    case 'dock-magnify-icons':
+    case 'dock-magnify-max': return hover === 4;
+    case 'dock-launch-duration':
+    case 'dock-launch-strength': {
+        const mode = s['dock-launch-mode'];
+        return mode === 1 || (mode === 0 && hover === 3);
+    }
+    default: return true;
+    }
+}

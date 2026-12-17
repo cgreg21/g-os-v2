@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-system-dashboard",
+  "projects": {
+    "g-os-widget-system-dashboard": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.js",
+      "outputPath": "dist"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "uuid": "g-os-2@greg.local",
+  "name": "G-Os 2",
+  "description": "g-os 2 sur gef : barre, Dock, bureau et widgets. Les widgets sont des paquets independants.",
+  "settings-schema": "org.gnome.shell.extensions.g-os-2",
+  "shell-version": [
+    "51"
+  ],
+  "version": 1
+}
