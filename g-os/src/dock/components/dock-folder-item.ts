@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {mountShellView} from 'gnome-extension-framework/ui';
+import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {InputProps} from 'gnome-extension-framework/runtime';
 
 /** A file of a Dock folder or stack menu: its icon and its name, side by side in a stack (fan), stacked in a grid. */
@@ -25,7 +25,7 @@ export class DockFolderItem {
     };
 
     icon(): Gio.Icon {
-        return this.file().icon ?? new Gio.ThemedIcon({name: this.file().isDirectory ? 'folder' : 'text-x-generic'});
+        return gioIcon(this.file().icon ?? (this.file().isDirectory ? 'folder' : 'text-x-generic'));
     }
 
     labelClass(): string {

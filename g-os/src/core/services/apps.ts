@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { errorMessage } from 'gnome-extension-framework/runtime';
+import { gioIcon } from 'gnome-extension-framework/ui';
 
 /** Small actions on applications shared by the panel, the Dock and the desktop. */
 export function lookupApp(...ids: string[]): Shell.App | null {
@@ -45,7 +46,7 @@ export function launcherIcon(settings: Gio.Settings, target: 'panel' | 'dock', d
   const file = settings.get_string(`${target}-launcher-icon-file`);
   if (file) return new Gio.FileIcon({ file: Gio.File.new_for_path(file) });
   const name = settings.get_string(`${target}-launcher-icon-name`);
-  return name && name !== 'gnome-logo-symbolic' ? new Gio.ThemedIcon({ name }) : gnomeLogo(dir);
+  return name && name !== 'gnome-logo-symbolic' ? gioIcon(name) : gnomeLogo(dir);
 }
 
 export function gnomeLogo(dir: Gio.File): Gio.Icon {

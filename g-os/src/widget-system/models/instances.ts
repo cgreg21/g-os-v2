@@ -1,4 +1,4 @@
-import { GOS_WIDGET_PACKAGE_LIMITS, type GosWidgetConfigValue } from 'gnome-extension-framework/runtime';
+import { GOS_WIDGET_PACKAGE_LIMITS, clamp, type GosWidgetConfigValue } from 'gnome-extension-framework/runtime';
 
 /** Default size of a desktop grid cell, in logical pixels (setting `widget-grid-size`). */
 export const WIDGET_GRID_SIZE = 32;
@@ -50,7 +50,6 @@ export interface Area {
   readonly height: number;
 }
 
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Validated configuration of an instance: declared fields plus appearance fields, with defaults and bounds. */
 export function widgetConfiguration(fields: readonly ConfigurationField[], stored: Readonly<Record<string, unknown>> = {}): Record<string, GosWidgetConfigValue> {

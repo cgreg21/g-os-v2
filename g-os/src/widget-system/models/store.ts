@@ -1,4 +1,4 @@
-import { GOS_WIDGET_PACKAGE_LIMITS } from 'gnome-extension-framework/runtime';
+import { GOS_WIDGET_PACKAGE_LIMITS, copyFileTree } from 'gnome-extension-framework/runtime';
 import { manifestFiles, validateWidgetManifest, type WidgetManifest } from './contract.ts';
 import { compareVersionStrings } from 'gnome-extension-framework/runtime';
 import { joinPath, type WidgetFileSystem } from './file-system.ts';
@@ -64,16 +64,6 @@ export function checkPackage(fs: WidgetFileSystem, directory: string): WidgetMan
     if (!files.has(path)) throw new Error(`« ${path} », indique dans widget.json, est absent du paquet.`);
   }
   return manifest;
-}
-
-function copyTree(fs: WidgetFileSystem, source: string, destination: string): void {
-  fs.makeDirectory(destination);
-  for (const entry of fs.list(source)) {
-    const from = joinPath(source, entry.name);
-    const to = joinPath(destination, entry.name);
-    if (entry.type === 'directory') copyTree(fs, from, to);
-    else if (entry.type === 'file') fs.copyFile(from, to);
-  }
 }
 
 /**
@@ -142,7 +132,7 @@ export class WidgetStore {
     const staging = joinPath(widgetDirectory, `.staging-${manifest.version}`);
     this.fs.remove(staging);
     try {
-      copyTree(this.fs, source, staging);
+      copyFileTree(this.fs, source, staging);
       this.fs.rename(staging, directory);
     } catch (error) {
       this.fs.remove(staging);

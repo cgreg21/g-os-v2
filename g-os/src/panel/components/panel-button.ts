@@ -4,7 +4,7 @@ import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {ownPopupMenu} from 'gnome-extension-framework/runtime';
-import {mountShellView} from 'gnome-extension-framework/ui';
+import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {InputProps} from 'gnome-extension-framework/runtime';
 
 /**
@@ -59,7 +59,7 @@ export class PanelButton {
 
     icon(): Gio.Icon | null {
         const iconName = this.iconName();
-        return this.gicon() ?? (iconName ? new Gio.ThemedIcon({name: iconName}) : null);
+        return this.gicon() ?? (iconName ? gioIcon(iconName) : null);
     }
 }
 

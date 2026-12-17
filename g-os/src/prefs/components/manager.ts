@@ -1,12 +1,12 @@
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
-import {duplicateWidgetInstance, nextWidgetGridCell, widgetMinimumSize, type WidgetInstance} from '../../widget-system/models/instances.ts';
+import type {WidgetInstance} from '../../widget-system/models/instances.ts';
 import type {CatalogEntry} from '../../widget-system/models/catalog.ts';
 import {stringList} from '../services/host.ts';
 import type {PrefsModel} from '../models/model.ts';
-import {editInstance} from './instance-editor.ts';
+import {editInstance} from '../services/instance-dialog.ts';
+import {addWidget, catalogDescription, catalogIcon, duplicateWidget, monitorsWithSaved, placementText, reorderDockWidget} from '../services/widget-manager.ts';
 import {uninstallWidget} from '../services/widget-import.ts';
 import type {Monitor, Target, WidgetManagerModel} from '../models/widget-manager-model.ts';
 
@@ -37,14 +37,8 @@ export class WidgetManager {
     /** Live monitors, plus the disconnected ones that still hold desktop widgets. */
     monitors(): Monitor[] {
         this.m().s['widget-monitors'];
-        const monitors = this.model().monitors();
-        const selected = this.monitor.get();
         const saved = this.all().filter(instance => instance.target === 'desktop').map(instance => instance.monitor);
-        for (const id of selected ? [...saved, selected] : saved) {
-            if (!monitors.some(monitor => monitor.id === id))
-                monitors.push({id, name: `${id} (deconnecte)`});
-        }
-        return monitors;
+        return monitorsWithSaved(this.model().monitors(), saved, this.monitor.get());
     }
 
     monitorLabels(): Gtk.StringList {
@@ -85,9 +79,7 @@ export class WidgetManager {
     }
 
     placement(instance: WidgetInstance): string {
-        if (this.target() === 'desktop')
-            return `Colonne ${instance.column}, ligne ${instance.row} - ${instance.columns}x${instance.rows}`;
-        return instance.dockSize === 1 ? '1x1' : 'Large';
+        return placementText(instance, this.target());
     }
 
     setEnabled(instance: WidgetInstance, enabled: boolean): void {
@@ -105,18 +97,7 @@ export class WidgetManager {
 
     /** Moves a Dock widget before or after its neighbour (and in the Dock order). */
     reorder(instance: WidgetInstance, direction: number): void {
-        const values = this.model().instances();
-        const shown = new Set(this.instances().map(value => value.id));
-        const indices = values.map((value, index) => shown.has(value.id) ? index : -1).filter(index => index >= 0);
-        const position = indices.findIndex(index => values[index].id === instance.id);
-        const neighbor = indices[position + direction];
-        if (neighbor === undefined)
-            return;
-        [values[indices[position]], values[neighbor]] = [values[neighbor], values[indices[position]]];
-        const keys = values.filter(value => value.target === 'dock').map(value => `widget-instance:${value.id}`);
-        if (this.m().writable('dock-item-order'))
-            this.m().s['dock-item-order'] = [...(this.m().s['dock-item-order'] as string[]).filter(key => !keys.includes(key)), ...keys];
-        this.model().write(values);
+        reorderDockWidget(this.model(), this.m(), new Set(this.instances().map(value => value.id)), instance, direction);
     }
 
     edit(instance: WidgetInstance): void {
@@ -124,10 +105,7 @@ export class WidgetManager {
     }
 
     duplicate(instance: WidgetInstance): void {
-        const copy = duplicateWidgetInstance(instance, this.model().instances(), this.model().monitors() as any, this.model().grid(), GLib.uuid_string_random());
-        if (copy)
-            this.model().write([...this.model().instances(), copy]);
-        else
+        if (!duplicateWidget(this.model(), instance))
             this.notify()('Pas de zone libre sur cet ecran');
     }
 
@@ -141,7 +119,7 @@ export class WidgetManager {
     }
 
     description(entry: CatalogEntry): string {
-        return `${entry.manifest.description ?? ''} — ${entry.manifest.version}${entry.origin === 'user' ? ' (importe)' : ''}`;
+        return catalogDescription(entry);
     }
 
     previewFile(entry: CatalogEntry): Gio.File {
@@ -149,7 +127,7 @@ export class WidgetManager {
     }
 
     previewIcon(entry: CatalogEntry): string {
-        return (entry.manifest.icon || 'applications-utilities').replace(/-symbolic$/, '');
+        return catalogIcon(entry);
     }
 
     canAdd(): boolean {
@@ -159,23 +137,8 @@ export class WidgetManager {
     }
 
     add(entry: CatalogEntry): void {
-        const {manifest} = entry;
-        let instance = widgetMinimumSize({id: GLib.uuid_string_random(), widget: manifest.id, target: this.target(),
-            monitor: this.selectedMonitor() ?? '*', column: 1, row: 2, columns: manifest.size?.columns ?? 7, rows: manifest.size?.rows ?? 4,
-            locked: false, foreground: false, enabled: true, dockSize: 0, config: {}}, manifest.minimum, this.model().grid());
-        if (this.target() === 'desktop') {
-            const monitor = this.model().monitors().find(value => value.id === instance.monitor);
-            const area = monitor?.workArea ?? monitor;
-            const cell = area?.width && area.height
-                ? nextWidgetGridCell(this.model().instances(), instance.monitor, instance.columns, instance.rows, this.model().grid(), area.width, area.height)
-                : null;
-            if (!cell) {
-                this.notify()('Pas de zone libre sur cet ecran');
-                return;
-            }
-            instance = {...instance, ...cell};
-        }
-        this.model().write([...this.model().instances(), instance]);
+        if (!addWidget(this.model(), entry, this.target(), this.selectedMonitor() ?? '*'))
+            this.notify()('Pas de zone libre sur cet ecran');
     }
 
     uninstall(entry: CatalogEntry): void {

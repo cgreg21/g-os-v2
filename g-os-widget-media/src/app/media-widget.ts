@@ -1,18 +1,8 @@
-import Gio from 'gi://Gio';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
+import {mediaViewMetrics} from '../services/media-metrics.ts';
+import {EMPTY, mediaControls, mediaControlsShown, mediaCover, mediaInfoShown, mediaRootClass, mediaVertical, type MediaState} from '../services/media-view.ts';
+export type {MediaState} from '../services/media-view.ts';
 
-export type MediaState = {
-    player: any;
-    title: string;
-    artist: string;
-    identity: string;
-    cover: string;
-    playing: boolean;
-    canPlay: boolean;
-    canPrevious: boolean;
-    canNext: boolean;
-    playerCount: number;
-};
 
 /** The media part of the widget api, provided by g-os (the MPRIS players of the message list). */
 interface MediaApi {
@@ -22,35 +12,6 @@ interface MediaApi {
     watchMedia(callback: () => void): void;
 }
 
-const EMPTY: MediaState = {player: null, title: 'Aucune lecture', artist: 'Aucun lecteur actif', identity: 'Lecteur média',
-    cover: '', playing: false, canPlay: false, canPrevious: false, canNext: false, playerCount: 0};
-
-const CONTROLS = [
-    ['previous', 'media-skip-backward', 'Piste précédente'],
-    ['playPause', 'media-playback-start', 'Lire'],
-    ['next', 'media-skip-forward', 'Piste suivante'],
-    ['cycle', 'multimedia-player', 'Lecteur suivant'],
-] as const;
-
-/** Sizes of the cover, the controls and their icons for a width, a height and a format. */
-export function mediaViewMetrics({width, height, iconSize, compact, square, constrainedHeight}: {width: number; height: number;
-    iconSize: number; compact: boolean; square: boolean; constrainedHeight: boolean}) {
-    if (square)
-        return {cover: Math.max(1, iconSize), control: 0, controlIcon: 0, showArtist: false, showIdentity: false};
-    if (compact) {
-        const size = Math.max(12, Math.min(32, iconSize - 4));
-        const control = Math.max(12, Math.min(24, iconSize - 4));
-        return {cover: size, control, controlIcon: Math.max(10, Math.min(16, control - 6)),
-            showArtist: iconSize >= 32, showIdentity: false};
-    }
-    const innerWidth = Math.max(1, width - 16);
-    const control = Math.max(20, Math.min(36, Math.floor((innerWidth - 12) / 4)));
-    const maxHeight = constrainedHeight && height > 0 ? Math.max(24, height - 16 - control - 8) : 88;
-    const cover = Math.max(24, Math.min(88, Math.floor(innerWidth * 0.3), maxHeight));
-    return {cover, control, controlIcon: Math.max(12, Math.min(20, control - 10)),
-        showArtist: !constrainedHeight || height <= 0 || height >= 80,
-        showIdentity: innerWidth >= 180 && (!constrainedHeight || height <= 0 || height >= 130)};
-}
 
 /**
  * Cover, title, artist and controls of the current MPRIS player. On the desktop it is the whole widget; in the
@@ -114,20 +75,24 @@ export class MediaWidgetComponent {
     }
 
     infoShown(): boolean {
-        return !this.verticalDock() && !(this.isCompact() && this.hovered.get());
+        return mediaInfoShown(this.layout());
     }
 
     controlsShown(): boolean {
-        return !this.isCompact() || this.verticalDock() || this.hovered.get();
+        return mediaControlsShown(this.layout());
     }
 
     vertical(): boolean {
-        return !this.isCompact() || this.verticalDock();
+        return mediaVertical(this.layout());
     }
 
     rootClass(): string {
-        return `g-os-media-view${this.isCompact() ? ' g-os-media-compact' : ''}${this.isSquare() ? ' g-os-media-square' : ''}` +
-            `${this.verticalDock() ? ' g-os-media-vertical' : ''}`;
+        return mediaRootClass(this.layout());
+    }
+
+    /** The view's layout flags, from its context and its hover state. */
+    private layout() {
+        return {compact: this.isCompact(), square: this.isSquare(), verticalDock: this.verticalDock(), hovered: this.hovered.get()};
     }
 
     state(): MediaState {
@@ -141,25 +106,11 @@ export class MediaWidgetComponent {
     }
 
     cover(): any {
-        const uri = this.state().cover;
-        try {
-            return uri ? new Gio.FileIcon({file: Gio.File.new_for_uri(uri)}) : null;
-        } catch (error) {
-            console.warn('G-OS media artwork:', error);
-            return null;
-        }
+        return mediaCover(this.state().cover);
     }
 
     controls() {
-        const state = this.state();
-        const enabled: Record<string, boolean> = {previous: state.canPrevious, playPause: state.canPlay, next: state.canNext,
-            cycle: state.playerCount > 1};
-        return CONTROLS.map(([action, icon, name]) => ({
-            action, enabled: enabled[action], visible: action !== 'cycle' || state.playerCount > 1,
-            icon: action === 'playPause' && state.playing ? 'media-playback-pause' : icon,
-            name: action === 'playPause' && state.playing ? 'Mettre en pause' : name,
-            style: action === 'playPause' ? 'button g-os-media-control g-os-media-control-primary' : 'icon-button g-os-media-control',
-        }));
+        return mediaControls(this.state());
     }
 
     run(action: string): void {

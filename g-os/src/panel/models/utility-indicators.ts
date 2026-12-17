@@ -1,7 +1,7 @@
 import type {IndicatorContext} from './indicator-types.ts';
 import {createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
 import { disconnect } from 'gnome-extension-framework/runtime';
-import { errorMessage as message } from 'gnome-extension-framework/runtime';
+import { errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
 function addRow(context: IndicatorContext, menu: any, label: string, onActivate?: () => void,
@@ -15,10 +15,6 @@ function addHeader(context: IndicatorContext, menu: any, title: string, iconName
 
 function connect(context: IndicatorContext, emitter: any, signal: string, callback: (...args: any[]) => any): void {
     context.cleanup.add(disconnect(emitter, emitter.connect(signal, callback)));
-}
-
-function formatTime(seconds: number): string {
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 export function createUtilityIndicators(context: IndicatorContext, service: UtilityIndicatorService): void {
@@ -164,9 +160,9 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             const state = service.timer;
             handle.setVisible(true);
             handle.setIcon('alarm-symbolic');
-            handle.setLabel(state.running || state.paused ? formatTime(state.seconds) : '');
+            handle.setLabel(state.running || state.paused ? formatMinutesSeconds(state.seconds) : '');
             handle.setAccessibleName(state.running || state.paused ?
-                `Minuteur ${state.paused ? 'en pause' : 'en cours'} : ${formatTime(state.seconds)}` : 'Minuteur : inactif');
+                `Minuteur ${state.paused ? 'en pause' : 'en cours'} : ${formatMinutesSeconds(state.seconds)}` : 'Minuteur : inactif');
             const signature = `${state.running}:${state.paused}:${state.phase}:${state.nextPhase}`;
             if (signature === rendered)
                 return;

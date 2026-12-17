@@ -2,7 +2,8 @@ import GLib from 'gi://GLib';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { disconnect } from 'gnome-extension-framework/runtime';
-import {createWindowPreviewList, previewRow} from '../components/window-preview-list.ts';
+import {createWindowPreviewList} from '../components/window-preview-list.ts';
+import {previewRow} from './window-preview-rows.ts';
 import {createScrollBox} from 'gnome-extension-framework/ui';
 
 export class DockWindowPreview {

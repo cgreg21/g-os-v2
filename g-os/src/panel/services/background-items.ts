@@ -12,6 +12,7 @@ import { readBackgroundAppIconOverrides, readDetectedBackgroundApps, writeDetect
 import { addButton } from './buttons.ts';
 import { attachLayoutItem, reloadLayout } from './layout.ts';
 import type { PanelBar } from './panel-bar.ts';
+import { gioIcon } from 'gnome-extension-framework/ui';
 
 /**
  * One icon per application GNOME reports as running in the background without a window (the list of Quick
@@ -75,8 +76,8 @@ function createBackgroundButton(bar: PanelBar, app: any): any {
   applyNativeMenuTheme(menu, 'g-os-popup');
   Main.uiGroup.add_child(menu.actor);
   menu.actor.hide();
-  menu.addAction(`Ouvrir ${app.get_name()}`, open, new Gio.ThemedIcon({ name: 'window-new-symbolic' }));
-  menu.addAction('Quitter', () => quit(app), new Gio.ThemedIcon({ name: 'application-exit-symbolic' }));
+  menu.addAction(`Ouvrir ${app.get_name()}`, open, gioIcon('window-new-symbolic'));
+  menu.addAction('Quitter', () => quit(app), gioIcon('application-exit-symbolic'));
   Main.panel.menuManager.addMenu(menu);
   button.connect('clicked', open);
   button.connect('popup-menu', () => menu.open());

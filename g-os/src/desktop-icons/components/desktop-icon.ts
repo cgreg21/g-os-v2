@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {mountShellView} from 'gnome-extension-framework/ui';
+import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {DesktopItem} from '../services/items.ts';
 import type {IconButton} from '../services/selection.ts';
 import type {InputProps} from 'gnome-extension-framework/runtime';
@@ -41,7 +41,7 @@ export class DesktopIcon {
 
     icon(): Gio.Icon {
         const item = this.item();
-        return item.iconName ? new Gio.ThemedIcon({name: item.iconName}) : item.icon ?? new Gio.ThemedIcon({name: 'text-x-generic'});
+        return item.iconName ? gioIcon(item.iconName) : item.icon ?? gioIcon('text-x-generic');
     }
 
     labelWidth(): number {

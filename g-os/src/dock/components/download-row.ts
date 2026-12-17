@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {mountShellView} from 'gnome-extension-framework/ui';
+import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {InputProps} from 'gnome-extension-framework/runtime';
 
 /** The content of a row of the downloads menu: the file icon, its name and its details (type, date). */
@@ -26,7 +26,7 @@ export class DownloadRow {
         const gicon = this.gicon();
         if (!this.partial() && gicon)
             return gicon;
-        return new Gio.ThemedIcon({name: this.partial() ? 'document-save-symbolic' : 'text-x-generic-symbolic'});
+        return gioIcon(this.partial() ? 'document-save-symbolic' : 'text-x-generic-symbolic');
     }
 }
 

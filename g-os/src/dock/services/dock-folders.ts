@@ -6,9 +6,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
 import {DockItem} from '../models/dock-item.ts';
-import {createDockButton} from '../components/dock-button.ts';
+import {createDockButton} from './dock-buttons.ts';
 import {createTextButton, mountShellView} from 'gnome-extension-framework/ui';
-import {DockAppFolderButton, folderPreviewRows} from '../components/dock-app-folder-button.ts';
+import {DockAppFolderButton} from '../components/dock-app-folder-button.ts';
+import {folderPreviewRows} from './folder-preview.ts';
 import {SmartStackReader, type SmartStackKind} from './smart-stacks.ts';
 import {errorMessage} from 'gnome-extension-framework/runtime';
 
@@ -203,8 +204,7 @@ export function withDockFolders(Base) {
         _addDockAppFolder(screen, folder, iconSize, iconPadding) {
             const inputs = {name: folder.name, iconSize, padding: iconPadding};
             const button = folder.icon
-                ? createDockButton<DockFolderButton>({...inputs, styleClass: 'g-os-dock-app-folder', icon: folder.icon.startsWith('file:')
-                    ? new Gio.FileIcon({file: Gio.File.new_for_uri(folder.icon)}) : folder.icon})
+                ? createDockButton<DockFolderButton>({...inputs, styleClass: 'g-os-dock-app-folder', icon: folder.icon})
                 : mountShellView(DockAppFolderButton, {...inputs, rows: folderPreviewRows(folder.apps
                     .map(id => this._appSystem.lookup_app(id)?.get_icon?.() ?? null))}).view.node as DockFolderButton;
             button.dockFocusKey = `app-folder:${folder.id}`;

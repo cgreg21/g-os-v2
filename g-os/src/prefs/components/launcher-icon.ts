@@ -4,6 +4,7 @@ import Gtk from 'gi://Gtk';
 import {Component, computed, input, signal, type ComputedSignal} from 'gnome-extension-framework/runtime';
 import {LOGO, stringList} from '../services/host.ts';
 import type {PrefsModel} from '../models/model.ts';
+import {browseLauncherImage, chooseLauncherIcon, launcherFileKey, launcherIconNames, launcherNameKey, launcherPreview, launcherWritable, resetLauncherIcon} from '../services/launcher-icon.ts';
 
 /** The icon of the Applications launcher (top bar or Dock): a theme icon or an image file. */
 @Component({selector: 'g-os-launcher-icon', templateUrl: './launcher-icon.gtpl'})
@@ -22,9 +23,7 @@ export class LauncherIcon {
         /** The theme icons, the GNOME logo first; a new list only when the theme changes. */
         this.icons = computed(() => {
             this.themeChanges.get();
-            const name = this.name();
-            return [LOGO, ...[...new Set([...this.theme.get_icon_names(), name])].filter(icon => icon !== LOGO)
-                .sort((first, second) => first.localeCompare(second))];
+            return launcherIconNames(this.theme.get_icon_names(), this.name());
         });
         this.names = computed(() => stringList(this.icons.get()));
     }
@@ -35,11 +34,11 @@ export class LauncherIcon {
     }
 
     nameKey(): string {
-        return `${this.target()}-launcher-icon-name`;
+        return launcherNameKey(this.target());
     }
 
     fileKey(): string {
-        return `${this.target()}-launcher-icon-file`;
+        return launcherFileKey(this.target());
     }
 
     name(): string {
@@ -51,7 +50,7 @@ export class LauncherIcon {
     }
 
     writable(): boolean {
-        return this.m().writable(this.nameKey()) && this.m().writable(this.fileKey());
+        return launcherWritable(this.m(), this.target());
     }
 
     selectedIndex(): number {
@@ -59,37 +58,22 @@ export class LauncherIcon {
     }
 
     /** The chosen image, the GNOME logo shipped with g-os, or a theme icon. */
+    /** The chosen image, the GNOME logo shipped with g-os, or a theme icon. */
     preview(): Gio.Icon {
-        const file = this.file() || (this.name() === LOGO ? `${this.m().path}/icons/${LOGO}.svg` : '');
-        return file ? new Gio.FileIcon({file: Gio.File.new_for_path(file)}) : new Gio.ThemedIcon({name: this.name()});
+        return launcherPreview(this.m(), this.target());
     }
 
     pick(index: number): void {
-        const name = this.icons.get()[index];
-        if (!name || !this.writable() || name === this.name() && !this.file())
-            return;
-        this.m().s[this.nameKey()] = name;
-        this.m().s[this.fileKey()] = '';
+        chooseLauncherIcon(this.m(), this.target(), this.icons.get()[index] ?? '');
     }
 
     browse(): void {
-        if (!this.m().writable(this.fileKey()))
-            return;
         this.request?.cancel();
         this.request = new Gio.Cancellable();
-        const filter = new Gtk.FileFilter({name: 'Images'});
-        filter.add_mime_type('image/*');
-        new Gtk.FileDialog({title: this.title(), default_filter: filter}).open(this.m().window, this.request, (dialog: any, result) => {
-            try {
-                const file = dialog.open_finish(result).get_path();
-                if (file && this.m().writable(this.fileKey()))
-                    this.m().s[this.fileKey()] = file;
-            } catch {}
-        });
+        browseLauncherImage(this.m(), this.target(), this.title(), this.request);
     }
 
     reset(): void {
-        this.m().s[this.fileKey()] = '';
-        this.m().s[this.nameKey()] = LOGO;
+        resetLauncherIcon(this.m(), this.target());
     }
 }

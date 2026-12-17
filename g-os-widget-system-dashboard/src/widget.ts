@@ -1,6 +1,6 @@
 // g-os importe ce module sous le nom widget.js et appelle create(context) pour chaque instance.
 // Le contexte et les acteurs St sont manipulés dynamiquement : ils sont typés any.
-import { cpuUsage, errorMessage } from './helpers.ts';
+import { cpuUsage, errorMessage } from 'gnome-extension-framework/runtime';
 export function create(context: any) {
     const { api, config } = context;
     const dock = context.target === 'dock';

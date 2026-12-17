@@ -2,18 +2,10 @@ import Gdk from 'gi://Gdk?version=4.0';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
-import {setBackgroundAppIconOverride, symbolicIconNames} from '../../panel/models/background-app-icon-settings.ts';
-import {AUTOMATIC_ICON, FALLBACK_ICON, stringList} from '../services/host.ts';
+import {setBackgroundAppIconOverride} from '../../panel/models/background-app-icon-settings.ts';
+import {AUTOMATIC_ICON, FALLBACK_ICON} from '../services/host.ts';
+import {backgroundAppRows, type BackgroundAppRow} from '../services/background-app-rows.ts';
 import type {PrefsModel} from '../models/model.ts';
-
-interface BackgroundApp {
-    id: string;
-    name: string;
-    override: string;
-    names: string[];
-    model: Gtk.StringList;
-    selected: number;
-}
 
 /** One row per application running in the background (as GNOME reports it), to choose its top bar icon. */
 @Component({selector: 'g-os-background-apps', templateUrl: './background-apps.gtpl'})
@@ -32,19 +24,13 @@ export class BackgroundApps {
         return this.m().writable('background-app-icon-overrides');
     }
 
-    apps(): BackgroundApp[] {
+    apps(): BackgroundAppRow[] {
         this.themeChanges.get();
-        const detected = this.m().s['background-apps-detected'] as Record<string, string>;
-        const overrides = this.m().s['background-app-icon-overrides'] as Record<string, string>;
-        const themeNames = this.theme.get_icon_names();
-        return Object.entries(detected).sort(([first], [second]) => first.localeCompare(second)).map(([id, name]) => {
-            const override = overrides[id] || '';
-            const names = [AUTOMATIC_ICON, ...symbolicIconNames(themeNames, override)];
-            return {id, name: name || id, override, names, model: stringList(names), selected: override ? names.indexOf(override) : 0};
-        });
+        return backgroundAppRows(this.m().s['background-apps-detected'] as Record<string, string>,
+            this.m().s['background-app-icon-overrides'] as Record<string, string>, this.theme.get_icon_names());
     }
 
-    pick(app: BackgroundApp, index: number): void {
+    pick(app: BackgroundAppRow, index: number): void {
         const name = app.names[index];
         if (name && this.writable())
             setBackgroundAppIconOverride(GLib, this.m().settings, app.id, name === AUTOMATIC_ICON ? null : name);

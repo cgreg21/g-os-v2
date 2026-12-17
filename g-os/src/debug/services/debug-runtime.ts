@@ -1,6 +1,7 @@
 import type Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import {errorMessage} from 'gnome-extension-framework/runtime';
 import {snapshotStage} from 'gnome-extension-framework/ui';
 import {highlightActor} from '../components/debug-highlight.ts';
 
@@ -12,7 +13,6 @@ type Message = {type?: string; id?: number; actorId?: number; maxDepth?: number;
     protocolVersion?: number; message?: string};
 type Options = {socketPath: string; token: string; stageProvider?: () => Clutter.Actor | null};
 
-const errorText = (error: unknown) => error instanceof Error ? error.message : String(error);
 const isId = (value: unknown): value is number => Number.isSafeInteger(value);
 
 /** One authenticated connection to a debug inspector: answers its requests line by line, in JSON. */
@@ -122,7 +122,7 @@ export class DebugRuntime {
 
     private async attempt(id: number, code: string, reply: () => Record<string, unknown>): Promise<void> {
         let message: Record<string, unknown>;
-        try { message = reply(); } catch (error) { message = {type: 'error', id, code, message: errorText(error)}; }
+        try { message = reply(); } catch (error) { message = {type: 'error', id, code, message: errorMessage(error)}; }
         await this.write(message);
     }
 

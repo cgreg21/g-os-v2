@@ -1,4 +1,4 @@
-import type {Rectangle} from 'gnome-extension-framework/runtime';
+import {rectangleContains, type Rectangle} from 'gnome-extension-framework/runtime';
 import {approachIntensity, computeMagnificationWave, type MagnificationWave} from './magnification-wave.ts';
 
 /** Actor surface the magnification needs; satisfied by Clutter actors and by test doubles. */
@@ -55,11 +55,6 @@ export interface DockMagnificationClock {
 
 const FIRST_STEP_MS = 16;
 const LONGEST_STEP_MS = 50;
-
-function contains(rectangle: Rectangle, x: number, y: number): boolean {
-    return x >= rectangle.x && x < rectangle.x + rectangle.width &&
-        y >= rectangle.y && y < rectangle.y + rectangle.height;
-}
 
 /**
  * Drives the magnification of one dock.
@@ -187,7 +182,7 @@ export class DockMagnification {
 
     private pointerOnDock(layout: DockMagnificationLayout, items: readonly MagnifiedItem[],
         x: number, y: number): boolean {
-        if (!contains(layout.bounds, x, y))
+        if (!rectangleContains(layout.bounds, x, y))
             return false;
         const {surface} = layout;
         const magnified = this.vertical
@@ -196,7 +191,7 @@ export class DockMagnification {
             : {x: surface.x + this.surfaceShift, y: surface.y,
                 width: surface.width + this.surfaceGrowth, height: surface.height};
         // A magnified icon reaches above the surface: its own hover state keeps it engaged.
-        return contains(magnified, x, y) || items.some(item => item.actor.hover === true);
+        return rectangleContains(magnified, x, y) || items.some(item => item.actor.hover === true);
     }
 
     private apply(items: readonly MagnifiedItem[], wave: MagnificationWave | null): void {

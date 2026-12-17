@@ -12,9 +12,9 @@
           style="-st-icon-style: regular;" [iconSize]="metrics().cover" [gicon]="cover()" />
       </StButton>
       <StBoxLayout class="g-os-media-info" [orientation]="1" [xExpand]="true" [yAlign]="2" [visible]="infoShown()" [ref]="refs.info">
-        <g-os-scrolling-label styleClass="g-os-media-title" [text]="state().title" [visible]="!verticalDock()" />
-        <g-os-scrolling-label styleClass="g-os-media-artist" [text]="state().artist" [visible]="!verticalDock() && metrics().showArtist" />
-        <g-os-scrolling-label styleClass="g-os-media-identity" [text]="state().identity" [visible]="!verticalDock() && metrics().showIdentity" />
+        <GefScrollingLabel styleClass="g-os-media-title" [text]="state().title" [visible]="!verticalDock()" />
+        <GefScrollingLabel styleClass="g-os-media-artist" [text]="state().artist" [visible]="!verticalDock() && metrics().showArtist" />
+        <GefScrollingLabel styleClass="g-os-media-identity" [text]="state().identity" [visible]="!verticalDock() && metrics().showIdentity" />
       </StBoxLayout>
     </StBoxLayout>
     <StBoxLayout class="g-os-media-controls" [orientation]="verticalDock() ? 1 : 0" [xAlign]="2" [yAlign]="2" [visible]="controlsShown()">

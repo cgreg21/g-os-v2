@@ -1,9 +1,9 @@
-import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {WIDGET_APPEARANCE_FIELDS, widgetConfiguration, widgetMinimumSize, type ConfigurationField,
     type WidgetInstance} from '../../widget-system/models/instances.ts';
 import {stringList} from '../services/host.ts';
+import {instanceChanges} from '../services/instance-dialog.ts';
 import type {PrefsModel} from '../models/model.ts';
 import type {Monitor, Target, WidgetManagerModel} from '../models/widget-manager-model.ts';
 
@@ -60,27 +60,7 @@ export class InstanceEditor {
     }
 
     changes(): Partial<WidgetInstance> {
-        const {column, row, columns, rows, dockSize} = this.numbers;
-        return {
-            ...(this.target() === 'desktop' ? {column, row, columns, rows} : {dockSize}),
-            monitor: this.target() === 'desktop' ? this.monitors()[this.screen]?.id ?? this.instance().monitor : '*',
-            locked: this.locked, foreground: this.foreground, config: {...this.config},
-        } as Partial<WidgetInstance>;
+        return instanceChanges(this.target(), this.monitors(), this.screen, this.instance(), this.numbers, {locked: this.locked, foreground: this.foreground, config: this.config});
     }
 }
 
-/** Edits one instance in a dialog; saved on "Enregistrer". */
-export function editInstance(m: PrefsModel, model: WidgetManagerModel, target: Target, monitors: Monitor[], instance: WidgetInstance): void {
-    const form = m.mount(InstanceEditor, {model, target, monitors, instance});
-    const editor = new Adw.AlertDialog({heading: model.entry(instance.widget)?.manifest.name ?? instance.widget, extra_child: form.view.node,
-        default_response: 'save', close_response: 'cancel'});
-    editor.add_response('cancel', 'Annuler');
-    editor.add_response('save', 'Enregistrer');
-    editor.set_response_appearance('save', Adw.ResponseAppearance.SUGGESTED);
-    editor.connect('response', (_alert, response) => {
-        if (response === 'save')
-            model.update(instance.id, form.instance.changes());
-    });
-    editor.connect('closed', () => form.destroy());
-    editor.present(m.window);
-}

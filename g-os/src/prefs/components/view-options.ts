@@ -25,7 +25,7 @@ export class ViewOptions {
     private readonly widgets = new Map<string, {choices: Gtk.StringList | null; adjustment: Gtk.Adjustment | null}>();
 
     options(): Option[] {
-        const values = this.values();
+        const values = this.values()();
         return Object.entries(FOLDER_VIEW_OPTIONS[this.view()])
             .filter(([key, spec]) => !this.excluded().includes(key) && !(spec.filesOnly && this.files() === 'hide'))
             .map(([key, spec]) => {

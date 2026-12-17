@@ -1,6 +1,6 @@
 import type St from 'gi://St';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
-import {foreground} from './chart-foreground.ts';
+import {foreground} from '../services/chart-colors.ts';
 
 /** Circular progress from 0 to 100 % with its percentage in the middle. */
 @Component({selector: 'g-os-progress-ring', templateUrl: './progress-ring.gtpl'})

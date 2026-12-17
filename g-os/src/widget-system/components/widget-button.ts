@@ -1,5 +1,5 @@
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {regular} from './regular-icon.ts';
+import {regular} from '../services/regular-icon.ts';
 
 /** A small flat button with an icon, for the actions of a widget. */
 @Component({selector: 'g-os-widget-button', templateUrl: './widget-button.gtpl'})

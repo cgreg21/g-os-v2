@@ -1,16 +1,16 @@
 // GTK smoke test of the preferences templates: `npm run test:gtk` (needs gjs, GTK 4, libadwaita and xvfb-run).
-// It builds the real windows from the packaged extension with an in-memory GSettings backend.
+// It builds the real windows from the compiled extension (staged by tests/gtk/stage-prefs.mjs) with an in-memory GSettings backend.
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 import System from 'system';
 
-const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'g-os-2@greg.local']);
+const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {fillPreferences} = await import(`file://${extension}/prefs/services/window.js`);
-const {editAppFolder} = await import(`file://${extension}/prefs/components/app-folder-dialog.js`);
+const {editAppFolder} = await import(`file://${extension}/prefs/services/app-folders.js`);
 const {openWidgetManager} = await import(`file://${extension}/prefs/services/manager-dialog.js`);
-const {editFolderViewOptions} = await import(`file://${extension}/prefs/components/folder-options-dialog.js`);
+const {editFolderViewOptions} = await import(`file://${extension}/prefs/services/folder-options.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
 

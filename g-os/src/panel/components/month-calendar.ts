@@ -2,9 +2,9 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
-import {Component, computed, effect, input, signal, type ReadonlySignal} from 'gnome-extension-framework/runtime';
+import {buildCalendarMonth, dayOnly, sameDay, shiftMonth, weekdaysFrom, Component, computed, effect, input, signal, type ReadonlySignal} from 'gnome-extension-framework/runtime';
 import {mountShellView} from 'gnome-extension-framework/ui';
-import {buildCalendarMonth, sameDay, shiftMonth, weekdaysFrom} from '../models/calendar-month.ts';
+import {calendarDayStyle, calendarMonthTitle} from '../services/calendar-text.ts';
 
 interface Cell {
     key: string;
@@ -15,7 +15,6 @@ interface Cell {
     ref: ((button: St.Button) => void) | null;
 }
 
-const dayOnly = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 /**
  * The calendar of the clock and of the calendar widget: today's date, then a month to browse. It shows no events
@@ -113,9 +112,7 @@ export class MonthCalendar {
 
     /** The year is only worth showing when it is not the current one. */
     monthText(): string {
-        const selected = this.selectedDay.get();
-        return selected.toLocaleDateString(this.locale(),
-            selected.getFullYear() === this.todayDay.get().getFullYear() ? {month: 'long'} : {month: 'long', year: 'numeric'});
+        return calendarMonthTitle(this.selectedDay.get(), this.todayDay.get(), this.locale());
     }
 
     /** Selects a day and shows its month. */
@@ -152,9 +149,7 @@ export class MonthCalendar {
         return buildCalendarMonth(shown, {weekStart: this.getWeekStart()(), today}).map((week, index) => {
             // Same classes as the Shell's calendar, in the same order.
             const cells = week.days.map((day, column) => {
-                const style = [column === 0 ? 'calendar-day-left' : '', index === 0 ? 'calendar-day-top' : '', 'calendar-day',
-                    day.weekend ? 'calendar-weekend' : 'calendar-weekday',
-                    day.today ? 'calendar-today' : day.otherMonth ? 'calendar-other-month' : ''].filter(Boolean).join(' ');
+                const style = calendarDayStyle(day, column, index);
                 const key = `${version}-${day.date.toDateString()}`;
                 const cell = this.cell(key, String(day.date.getDate()), day.date.toLocaleDateString(this.locale(),
                     {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}), day.date, style);

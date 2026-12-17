@@ -1,5 +1,5 @@
 import {Component, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
-import { DATE_PATTERN, timePattern, type ClockFormat } from './clock-format.ts';
+import { clockShowsDate, clockTexts, type ClockFormat } from './clock-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface ClockConfig {
@@ -16,10 +16,9 @@ export default class ClockWidgetComponent {
 
   onInit(): void {
     const update = () => {
-      const now = this.context().api.now();
-      const pattern = timePattern(this.context().config.format);
-      this.time.set(pattern ? now.format(pattern) : this.context().api.clockTimeText());
-      this.date.set(now.format(DATE_PATTERN));
+      const texts = clockTexts(this.context().api.now(), this.context().config.format, this.context().api.clockTimeText());
+      this.time.set(texts.time);
+      this.date.set(texts.date);
     };
     // Disconnected by g-os when the view is destroyed.
     this.context().api.watchClock(update);
@@ -28,6 +27,6 @@ export default class ClockWidgetComponent {
 
   /** The date is shown on the desktop and in the Dock detail panel, not in the compact Dock formats. */
   showDate(): boolean {
-    return this.context().config['show-date'] && this.context().target === 'desktop';
+    return clockShowsDate(this.context().config['show-date'], this.context().target);
   }
 }

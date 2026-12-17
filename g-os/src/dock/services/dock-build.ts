@@ -4,7 +4,7 @@ import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DockItem} from '../models/dock-item.ts';
-import {createDockButton} from '../components/dock-button.ts';
+import {createDockButton} from './dock-buttons.ts';
 import {readAppFolders} from '../../common/models/app-folders.ts';
 import {gnomeLogo, launcherIcon, openLocation} from '../../core/services/apps.ts';
 

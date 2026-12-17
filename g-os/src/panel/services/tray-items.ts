@@ -1,4 +1,3 @@
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GdkPixbuf from 'gi://GdkPixbuf?version=2.0';
 import Clutter from 'gi://Clutter';
@@ -8,6 +7,7 @@ import { trayLayoutIds } from '../models/panel-layout.ts';
 import { addButton } from './buttons.ts';
 import { attachLayoutItem, reloadLayout } from './layout.ts';
 import type { PanelBar } from './panel-bar.ts';
+import { gioIcon } from 'gnome-extension-framework/ui';
 
 const hasMenu = (item: any) => item.properties.Menu && item.properties.Menu !== '/';
 
@@ -48,7 +48,7 @@ export function syncTrayItems(bar: PanelBar): void {
     const iconName = attention ? properties.AttentionIconName : properties.IconName;
     const pixmaps = attention ? properties.AttentionIconPixmap : properties.IconPixmap;
     const name = iconName || properties.Id || 'application-x-executable-symbolic';
-    button.statusIcon.gicon = createStatusNotifierPixbuf(pixmaps, GdkPixbuf, GLib, bar.deps.cache as any) ?? new Gio.ThemedIcon({ name });
+    button.statusIcon.gicon = createStatusNotifierPixbuf(pixmaps, GdkPixbuf, GLib, bar.deps.cache as any) ?? gioIcon(name);
     button.accessible_name = properties.Title || properties.Id || 'Application indicator';
     const tooltip = properties.ToolTip;
     button.tooltip_text = Array.isArray(tooltip)

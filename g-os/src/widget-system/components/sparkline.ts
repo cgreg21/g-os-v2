@@ -1,6 +1,6 @@
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {foreground} from './chart-foreground.ts';
+import {foreground} from '../services/chart-colors.ts';
 
 /** Line chart of the last 32 values (0 to 100), drawn in the theme foreground color. */
 @Component({selector: 'g-os-sparkline', templateUrl: './sparkline.gtpl'})

@@ -1,6 +1,6 @@
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {regular} from './regular-icon.ts';
+import {regular} from '../services/regular-icon.ts';
 
 /** The frame of a utility widget: a header (on the desktop only, it is the drag handle) above its body. */
 @Component({selector: 'g-os-widget-card', templateUrl: './widget-card.gtpl'})

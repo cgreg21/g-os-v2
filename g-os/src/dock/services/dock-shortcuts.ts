@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DockItem} from '../models/dock-item.ts';
-import {createDockButton} from '../components/dock-button.ts';
+import {createDockButton} from './dock-buttons.ts';
 import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
 
 /** Shortcut buttons of the Dock (overview, desktop, files, downloads, trash), trash state and application folders. */
