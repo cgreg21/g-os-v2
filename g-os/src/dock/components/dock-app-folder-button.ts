@@ -1,7 +1,5 @@
 import Gio from 'gi://Gio';
-import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {mountShellView} from 'gnome-extension-framework/ui';
 
 interface PreviewRow {
     readonly key: number;
@@ -22,12 +20,8 @@ export class DockAppFolderButton {
     }
 }
 
-/** Creates the button (destroying it destroys the component) from the icons of the folder's apps. */
-export function createDockAppFolderButton<T>(icons: readonly (Gio.Icon | null)[],
-    inputs: {name: string; iconSize: number; padding: number}): St.Button & T {
+/** The preview rows of a folder button: the icons of its first four apps, two by two. */
+export function folderPreviewRows(icons: readonly (Gio.Icon | null)[]): PreviewRow[] {
     const cells = icons.slice(0, 4).map((gicon, key) => ({key, gicon}));
-    const rows = [0, 2].filter(start => start < cells.length).map(start => ({key: start, cells: cells.slice(start, start + 2)}));
-    const view = mountShellView(DockAppFolderButton, {...inputs, rows});
-    const button = view.view.node as St.Button & T;
-    return button;
+    return [0, 2].filter(start => start < cells.length).map(start => ({key: start, cells: cells.slice(start, start + 2)}));
 }
