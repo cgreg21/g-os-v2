@@ -2,7 +2,7 @@ import {Component, input, signal} from 'gnome-extension-framework/runtime';
 import {folderViewOptions} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
 import type {FolderView} from './view-options.ts';
-import {storeFolderViewOptions} from '../services/folder-options.ts';
+import {storeFolderViewOptions} from '../models/folder-view-store.ts';
 
 /** The options of one folder, edited in the dialog and saved together. */
 @Component({selector: 'g-os-folder-options-form', templateUrl: './folder-options-dialog.gtpl'})

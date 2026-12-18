@@ -1,3 +1,4 @@
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Gio from 'gi://Gio';
 import { ResourceScope, signal, type GosWidgetRawContext, type GosWidgetResult, type ReadonlySignal } from 'gnome-extension-framework/runtime';
@@ -11,6 +12,7 @@ import { WidgetStore } from '../models/store.ts';
 import { bundledWidgetRoot, userWidgetRoot } from './paths.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import { createSimpleWidget } from '../models/simple-widget.ts';
+import { resolveFrameworkMarkers, usesFrameworkMarkers } from '../models/framework-markers.ts';
 
 export type CreateWidget = (context: GosWidgetRawContext & Record<string, any>) => GosWidgetResult;
 
@@ -31,11 +33,14 @@ export class WidgetCatalogService implements Service {
   private readonly creators = new Map<string, CreateWidget>();
   private readonly styles = new Map<string, () => void>();
   private readonly scope = new ResourceScope();
+  private readonly extensionPath: string;
   private generation = 0;
+  private loads = 0;
   readonly catalog: ReadonlySignal<Catalog> = this.current;
   readonly loaded: ReadonlySignal<number> = this.loadedSignal;
 
   constructor(extension: ExtensionInfo, private readonly settings: SettingsService, private readonly instances: WidgetInstancesService) {
+    this.extensionPath = extension.path;
     this.bundledStore = new WidgetStore(this.fs, bundledWidgetRoot(extension.path));
   }
 
@@ -83,7 +88,7 @@ export class WidgetCatalogService implements Service {
     if (manifest.language === 'simple') {
       this.creators.set(manifest.id, (context) => createSimpleWidget(manifest as any, context as any) as unknown as GosWidgetResult);
     } else {
-      import(this.fs.uri(joinPath(directory, manifest.entry!))).then((module) => {
+      this.importModule(joinPath(directory, manifest.entry!)).then((module) => {
         if (generation !== this.generation) return;
         if (typeof module.create !== 'function') throw new Error('widget.js doit exporter create(context).');
         this.creators.set(manifest.id, module.create);
@@ -92,6 +97,23 @@ export class WidgetCatalogService implements Service {
         if (generation === this.generation) this.instances.report(manifest.id, error);
       });
     }
+  }
+
+  /**
+   * Imports a widget module. A module that imports the framework by its marker (`gef:runtime`, `gef:ui`) is copied
+   * with the URI of g-os's shared framework in place of the marker, so the widget and g-os use one copy of it.
+   * The copy goes to the user cache, under a name unique to this load (a module is cached by its URI).
+   */
+  private importModule(path: string): Promise<any> {
+    const source = this.fs.readText(path);
+    if (!usesFrameworkMarkers(source))
+      return import(this.fs.uri(path));
+    const folder = joinPath(GLib.get_user_cache_dir(), 'g-os-2', 'widget-modules');
+    this.fs.makeDirectory(folder);
+    const copy = joinPath(folder, `${++this.loads}-${GLib.uuid_string_random()}.js`);
+    const resolved = resolveFrameworkMarkers(source, (name) => this.fs.uri(joinPath(this.extensionPath, 'gef', `${name}.js`)));
+    this.fs.writeTextAtomic(copy, resolved);
+    return import(this.fs.uri(copy));
   }
 
   /** One stylesheet per widget id, the one of the version in use. */

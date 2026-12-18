@@ -1,6 +1,7 @@
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
 import {mediaViewMetrics} from '../services/media-metrics.ts';
-import {EMPTY, mediaControls, mediaControlsShown, mediaCover, mediaInfoShown, mediaRootClass, mediaVertical, type MediaState} from '../services/media-view.ts';
+import {mediaCover} from '../services/media-cover.ts';
+import {EMPTY, mediaControls, mediaControlsShown, mediaInfoShown, mediaRootClass, mediaVertical, type MediaState} from '../services/media-view.ts';
 export type {MediaState} from '../services/media-view.ts';
 
 

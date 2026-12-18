@@ -1,9 +1,8 @@
 import Adw from 'gi://Adw';
 import type {PrefsModel} from '../models/model.ts';
 import {FolderOptionsForm} from '../components/folder-options-dialog.ts';
-import type {FolderView} from '../components/view-options.ts';
+export {storeFolderViewOptions} from '../models/folder-view-store.ts';
 
-const VIEWS: FolderView[] = ['pile', 'grille'];
 
 /** Combo index of a stored view: 0 default, 1 stack, 2 grid. */
 export const viewIndex = (value: number | undefined) => value === 0 || value === 1 ? value + 1 : 0;
@@ -24,23 +23,4 @@ export function editFolderViewOptions(m: PrefsModel, folderKey: string, title: s
     });
     dialog.connect('closed', () => form.destroy());
     dialog.present(m.window);
-}
-
-/**
- * Saves the options shown for a folder in both views, without the excluded ones (`save`), or removes the folder's own
- * options so that the defaults apply again (`reset`).
- */
-export function storeFolderViewOptions(m: PrefsModel, folderKey: string, response: 'save' | 'reset',
-    shownValues: (view: FolderView) => Record<string, number>, excluded: string[]): void {
-    const stored = {...m.s['dock-view-options']};
-    for (const view of VIEWS) {
-        const key = `${folderKey}:${view}`;
-        if (response === 'reset') {
-            delete stored[key];
-        } else {
-            const values = shownValues(view);
-            stored[key] = Object.fromEntries(Object.entries(values).filter(([name]) => !excluded.includes(name)));
-        }
-    }
-    m.s['dock-view-options'] = stored;
 }
