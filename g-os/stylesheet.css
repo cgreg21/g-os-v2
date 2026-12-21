@@ -79,6 +79,14 @@
 }
 
 
+/* The stack (pile) of a Dock folder: no background behind its items, the theme fill is removed on the box and its content. */
+.g-os-dock-folder-menu-fan,
+.g-os-dock-folder-menu-fan .popup-menu-content {
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+}
+
 /* Rubber band drawn while selecting desktop icons. */
 .g-os-desktop-selection {
 	background-color: rgba(53, 132, 228, 0.2);
