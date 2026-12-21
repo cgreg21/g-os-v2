@@ -1,4 +1,4 @@
-<StButton [class]="fan() ? 'g-os-dock-folder-item g-os-dock-folder-fan()-item' : 'g-os-dock-folder-item'"
+<StButton [class]="fan() ? 'g-os-dock-folder-item g-os-dock-folder-fan-item' : 'g-os-dock-folder-item'"
   [accessibleName]="file().name" [canFocus]="true" [reactive]="true" [trackHover]="true" (clicked)="onOpen()(file())">
   <StBoxLayout class="g-os-dock-folder-item-content" [orientation]="fan() ? 0 : 1">
     @if (fan()) {
