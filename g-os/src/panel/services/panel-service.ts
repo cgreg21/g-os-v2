@@ -23,6 +23,7 @@ import type { PanelDataService } from './panel-data-service.js';
 import type { TrayService } from './tray-service.js';
 import type { PanelDependencies } from './context.js';
 import { PanelBar } from './panel-bar.js';
+import { PanelEdgeWatcher } from './panel-edge-watcher.js';
 import { applyMetrics } from '../models/metrics.js';
 import { applyLayout, finishDrag, reloadLayout, syncCollapse } from './layout.js';
 import { syncAppTitleVisibility, syncGlobalMenu, updateAppTitle } from './app-title.js';
@@ -69,6 +70,8 @@ export class PanelService implements Service {
   /** Monitor geometry the bars were built for: work area changes (the bar's own struts) do not rebuild. */
   private shape = '';
   private nativePanel: { visible: boolean; reactive: boolean } | undefined;
+  /** Monitors where a window is maximized: their floating bar lies flush. Kept so that rebuilt bars match. */
+  private pressed: ReadonlySet<number> = new Set<number>();
 
   constructor(
     private readonly extension: ExtensionInfo,
@@ -133,6 +136,12 @@ export class PanelService implements Service {
     this.scope.add(this.notifications.revision.subscribe(each(updateNotifications)));
     connectGObjectSignal(Main.sessionMode, 'updated', each(syncNativeItems), this.scope);
     this.scope.add(() => this.destroyBars());
+    const edges = new PanelEdgeWatcher((pressed) => {
+      this.pressed = pressed;
+      for (const bar of this.bars) bar.setFlush(pressed.has(bar.screen.index));
+    });
+    edges.start();
+    this.scope.add(() => edges.stop());
     // Build after GNOME Shell completes the enable/startup layout pass.
     rebuild();
   }
@@ -148,6 +157,7 @@ export class PanelService implements Service {
     for (const screen of this.screens.screens.get()) {
       try {
         const bar = new PanelBar(screen, dependencies);
+        bar.setFlush(this.pressed.has(screen.index));
         bar.closeOtherCalendars = (owner) => {
           for (const other of this.bars) if (other !== owner) other.calendarMenu?.close();
         };
