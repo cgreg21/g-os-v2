@@ -220,7 +220,7 @@ export class DesktopIconsService implements Service {
             if (!enabled.has(item.category))
                 continue;
             const themed = item.icon instanceof Gio.ThemedIcon ? item.icon.get_names()[0] : null;
-            add(item.name, item.iconName || themed || 'drive-removable-media-symbolic', () => openDesktopItem(item), `location:${item.id}`);
+            add(item.name, item.iconName || themed || 'drive-removable-media', () => openDesktopItem(item), `location:${item.id}`);
         }
     }
 }

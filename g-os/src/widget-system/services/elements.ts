@@ -1,3 +1,4 @@
+import type { WidgetTarget } from '../models/targets.ts';
 import type St from 'gi://St';
 import type { ViewScope } from '../models/view-scope.ts';
 import { createWidgetButton, createWidgetCard } from '../components/widget-parts.ts';
@@ -7,7 +8,7 @@ import { createScrollBox } from 'gnome-extension-framework/ui';
 export interface ElementOptions {
   readonly scope: ViewScope;
   readonly widget: string;
-  readonly target: 'desktop' | 'dock';
+  readonly target: WidgetTarget;
   /** Adds a tooltip to a button (Dock style). */
   readonly tooltip: (actor: St.Widget, title: string | (() => string)) => void;
 }

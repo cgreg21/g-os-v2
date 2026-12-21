@@ -1,9 +1,11 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
+import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -22,7 +24,7 @@ export default class GOsExtension extends Extension {
 
   override enable(): void {
     if (this.host) return;
-    configureShell({ St, Clutter, Cogl, GObject, Gio, Meta, Mtk, DND, Main, PopupMenu, global });
+    configureShell({ St, Clutter, Cogl, GObject, Gio, GLib, Pango, Meta, Mtk, DND, Main, PopupMenu, global });
     const injector = new Injector([{ provide: EXTENSION, useValue: this }, ...serviceProviders()]);
     const host = new ServiceHost(
       SERVICES.map(({ name, provide }) => [name, () => injector.get(provide)] as const),

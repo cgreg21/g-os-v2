@@ -209,7 +209,9 @@ export function withDockMagnification(Base) {
                 if (icon.icon_size !== icon._dockMagnificationAppliedSize)
                     icon._dockMagnificationBaseSize = icon.icon_size;
                 const size = icon._dockMagnificationBaseSize ?? icon.icon_size;
-                // Supersample even at rest, then interpolate during reduction and hover.
+                // Ask the icon theme for the size the icon reaches at peak magnification, so it picks the
+                // largest-resolution variant instead of upscaling a small one. Supersample at least 2x at
+                // rest, so reduction and hover interpolate down from a sharper texture.
                 icon._dockMagnificationAppliedSize = Math.ceil(size * Math.max(2, peakScale));
                 if (icon.icon_size !== icon._dockMagnificationAppliedSize)
                     icon.icon_size = icon._dockMagnificationAppliedSize;

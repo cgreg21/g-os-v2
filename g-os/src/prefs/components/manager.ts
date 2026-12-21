@@ -4,6 +4,7 @@ import {Component, input, signal} from 'gnome-extension-framework/runtime';
 import type {WidgetInstance} from '../../widget-system/models/instances.ts';
 import type {CatalogEntry} from '../../widget-system/models/catalog.ts';
 import {stringList} from '../services/host.ts';
+import {provideRowActions, type RowAction} from '../services/row-menu.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {editInstance} from '../services/instance-dialog.ts';
 import {addWidget, catalogDescription, catalogIcon, duplicateWidget, monitorsWithSaved, placementText, reorderDockWidget} from '../services/widget-manager.ts';
@@ -43,7 +44,7 @@ export class WidgetManager {
 
     monitorLabels(): Gtk.StringList {
         const monitors = this.monitors();
-        return stringList(monitors.length > 0 ? monitors.map(monitor => `${monitor.name} (${monitor.id})`) : ['Aucun ecran disponible']);
+        return stringList(monitors.length > 0 ? monitors.map(monitor => `${monitor.name} (${monitor.id})`) : ['Aucun écran disponible']);
     }
 
     monitorIndex(): number {
@@ -100,13 +101,37 @@ export class WidgetManager {
         reorderDockWidget(this.model(), this.m(), new Set(this.instances().map(value => value.id)), instance, direction);
     }
 
+    /**
+     * The key of the "⋯" menu of a row, which registers the row's actions. They are read when the menu opens, from the
+     * widget as it is then, so the lock and the foreground labels are never stale.
+     */
+    rowKey(instance: WidgetInstance): string {
+        return provideRowActions(`widget-row-${instance.id}`, this.actionsOf(instance));
+    }
+
+    private actionsOf(instance: WidgetInstance): () => RowAction[] {
+        return () => {
+            const current = this.all().find(value => value.id === instance.id) ?? instance;
+            const actions: RowAction[] = [
+                {label: current.locked ? 'Déverrouiller' : 'Verrouiller', run: () => this.toggleLock(current)},
+            ];
+            if (this.target() === 'desktop')
+                actions.push({label: current.foreground ? 'Retirer du premier plan' : 'Mettre au premier plan', run: () => this.toggleForeground(current)});
+            else
+                actions.push({label: 'Déplacer avant', run: () => this.reorder(current, -1)}, {label: 'Déplacer après', run: () => this.reorder(current, 1)});
+            actions.push({label: 'Dupliquer', run: () => this.duplicate(current), separator: true});
+            actions.push({label: 'Retirer', run: () => this.remove(current)});
+            return actions;
+        };
+    }
+
     edit(instance: WidgetInstance): void {
         editInstance(this.m(), this.model(), this.target(), this.monitors(), instance);
     }
 
     duplicate(instance: WidgetInstance): void {
         if (!duplicateWidget(this.model(), instance))
-            this.notify()('Pas de zone libre sur cet ecran');
+            this.notify()('Pas de zone libre sur cet écran');
     }
 
     remove(instance: WidgetInstance): void {
@@ -138,7 +163,7 @@ export class WidgetManager {
 
     add(entry: CatalogEntry): void {
         if (!addWidget(this.model(), entry, this.target(), this.selectedMonitor() ?? '*'))
-            this.notify()('Pas de zone libre sur cet ecran');
+            this.notify()('Pas de zone libre sur cet écran');
     }
 
     uninstall(entry: CatalogEntry): void {

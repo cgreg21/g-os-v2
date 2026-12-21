@@ -5,6 +5,7 @@ import { disconnect } from 'gnome-extension-framework/runtime';
 import {createWindowPreviewList} from '../components/window-preview-list.ts';
 import {previewRow} from './window-preview-rows.ts';
 import {createScrollBox} from 'gnome-extension-framework/ui';
+import {anchorDockMenu} from './dock-menu-anchor.ts';
 
 export class DockWindowPreview {
     [key: string]: any;
@@ -76,6 +77,8 @@ export class DockWindowPreview {
         if (this.menu)
             return;
         this.menu = new PopupMenu.PopupMenu(this.button, 0.5, this.screen.popupSide);
+        this.menuCleanup = new ResourceScope();
+        anchorDockMenu(this.menu, this.screen, this.button, this.menuCleanup);
         this.menu.actor.add_style_class_name('g-os-popup');
         this.menu.actor.add_style_class_name('g-os-window-previews');
         this.menu.actor.reactive = true;
@@ -147,9 +150,13 @@ export class DockWindowPreview {
         }
         if (typeof this.button.app?.connect === 'function')
             this.windowCleanup.add(disconnect(this.button.app, this.button.app.connect('windows-changed', () => this.refresh())));
-        const scroll = createScrollBox(box, {hPolicy: horizontal ? 1 : 2, vPolicy: horizontal ? 2 : 1,
+        // No scrollbar unless the windows overflow the popup; then it floats over the thumbnails.
+        const gap = 12;
+        const contentWidth = windows.length * width + (windows.length - 1) * gap;
+        const overflows = horizontal && contentWidth > availableWidth;
+        const scroll = createScrollBox(box, {hPolicy: overflows ? 1 : 2, vPolicy: horizontal ? 2 : 1, overlay: true,
             style: `max-height: ${Math.max(height + 36, Math.min(480, this.screen.monitor.height - 80))}px;`});
-        scroll.width = horizontal ? Math.min(availableWidth, windows.length * (width + 12)) : width;
+        scroll.width = horizontal ? Math.min(availableWidth, contentWidth) : width;
         const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
         item.add_child(scroll);
         this.menu.addMenuItem(item);
@@ -159,11 +166,22 @@ export class DockWindowPreview {
     show() {
         if (this.disposed || !this.allowed() || !this.getWindows().length)
             return;
+        // A menu still closing keeps its last position and size: reopening it starts from there and jumps.
+        // A closed menu is rebuilt, so its anchor and position are computed afresh.
+        if (this.menu && !this.menu.isOpen)
+            this._retireMenu();
         this._ensureMenu();
         if (this._render()) {
             this.onOpen();
             this.menu.open(0);
         }
+    }
+
+    _retireMenu() {
+        this.menuCleanup?.dispose();
+        this.menuCleanup = null;
+        this.menu?.destroy();
+        this.menu = null;
     }
 
     refresh() {
@@ -186,6 +204,7 @@ export class DockWindowPreview {
         this.disposed = true;
         this.close();
         this._disconnectWindows();
+        this.menuCleanup?.dispose();
         if (this.menu) {
             this.menu.destroy();
         }

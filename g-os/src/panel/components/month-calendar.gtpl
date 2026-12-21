@@ -1,4 +1,4 @@
-<StBoxLayout [orientation]="1">
+<StBoxLayout class="g-os-month-calendar" [orientation]="1">
   <StButton class="datemenu-today-button" [xExpand]="true" [canFocus]="true" [reactive]="!sameDay(selected(), today())"
     [accessibleName]="dayName() + ' ' + dateText()" (clicked)="showToday()">
     <StBoxLayout [orientation]="1" [xExpand]="true">

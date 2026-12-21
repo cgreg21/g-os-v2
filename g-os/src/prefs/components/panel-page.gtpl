@@ -2,12 +2,22 @@
   <g-os-details-toggle [m]="m()" />
 
   <AdwPreferencesGroup title="Apparence de la barre" description="La même configuration est appliquée à la barre supérieure de chaque écran.">
-    <GosSwitchRow key="panel-style" title="Utiliser le thème GNOME Shell pour la barre supérieure" />
+    <GosComboRow key="panel-background-mode" title="Fond de la barre" choices="Thème|Transparent|Personnalisé" />
+    <g-os-color-setting [m]="m()" key="panel-background-color" title="Couleur du fond de la barre"
+      subtitle="Pour le fond Personnalisé. Transparence incluse." [active]="m().s['panel-background-mode'] === 2" />
     <GosSwitchRow key="panel-blur" title="Flouter l’arrière-plan de la barre supérieure" />
     <GosSwitchRow key="menu-blur" title="Flouter l’arrière-plan des menus" />
     <GosSpinRow key="panel-height" title="Hauteur de la barre (px)" range="24 48 1" />
     <GosSpinRow key="panel-text-scale" title="Taille du texte de la barre (%)" range="50 100 5"
       subtitle="100 % suit la hauteur de la barre ; les icônes restent inchangées." />
+    <g-os-font-setting [m]="m()" key="panel-font" title="Police de la barre"
+      subtitle="Police du thème si aucune n’est choisie. La taille reste réglée ci-dessus." />
+    <GosSwitchRow key="panel-icons-shadow" title="Ombre sous les icônes de la barre" />
+    <GosSwitchRow key="panel-text-shadow" title="Ombre sous les textes de la barre" />
+    <GosSwitchRow key="panel-shadow" title="Ombre sous la barre supérieure" />
+    <GosSwitchRow key="panel-floating" title="Barre flottante" subtitle="Détache la barre des bords de l’écran, comme le Dock." />
+    <GosSpinRow key="panel-edge-margin" title="Distance de la barre aux bords (px)" range="0 48 1" />
+    <GosSpinRow key="panel-border-radius" title="Rayon des coins de la barre (px)" range="0 48 1" />
     <GosExpanderRow title="Réglages avancés — Apparence de la barre" subtitle="Marges, espacement des boutons et intensité du flou."
       [expanded]="true" [visible]="m().details.get() || m().s['panel-blur'] || m().s['menu-blur']">
       <GosSpinRow key="panel-blur-radius" title="Intensité du flou de la barre supérieure" range="4 24 1" [subtitle]="blurNote"

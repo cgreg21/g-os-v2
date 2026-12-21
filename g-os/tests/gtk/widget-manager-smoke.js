@@ -20,7 +20,7 @@ const check = (condition, message) => {
 const monitor = {id: 'DP-1', name: 'Test', width: 1920, height: 1080, workArea: {x: 0, y: 0, width: 1920, height: 1080}};
 settings.set_string('widget-monitors', JSON.stringify([monitor]));
 settings.set_string('widget-instances', '[]');
-settings.set_string('dock-item-order', '[]');
+settings.set_strv('dock-item-order', []);
 
 const model = new WidgetManagerModel(settings, extension);
 const clock = model.entry('clock');

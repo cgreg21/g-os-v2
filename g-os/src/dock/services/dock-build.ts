@@ -1,3 +1,4 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -60,7 +61,7 @@ export function withDockBuild(Base) {
                     if (button.get_parent() === screen.dock)
                         screen.dock.remove_child(button);
                 }
-                screen.tooltip.hide();
+                conceal(screen.tooltip);
                 screen.hoverAnimationUpdates.clear();
                 screen.dock.destroy_all_children();
                 screen.appButtons = [];
@@ -79,7 +80,7 @@ export function withDockBuild(Base) {
                             .setContextMenu(existingButton._menu, '_menu');
                         existingButton.accessible_name = this._appDescription(app, screen);
                         existingButton.icon.setIconSize(iconSize);
-                        existingButton.set_style(`padding: ${iconPadding}px;`);
+                        this._styleDockButton(existingButton, iconPadding);
                         existingButton.progressBar.set_style(`width: ${iconSize}px;`);
                         if (app.state === Shell.AppState.STARTING)
                             existingButton.add_style_pseudo_class('starting');
@@ -120,7 +121,7 @@ export function withDockBuild(Base) {
                 this._addDockWidgetInstances(screen, iconSize, iconPadding);
                 this._configureDockOrder(screen);
                 this._configureDockMagnification(screen);
-                this._setDockInteraction(screen, this._settings.get_int('dock-background-style') !== 3);
+                this._setDockInteraction(screen, this._settings.get_int('dock-background-mode') !== 1);
             }
             this._positionDock();
             this._updateDockIconGeometries();
@@ -148,28 +149,34 @@ export function withDockBuild(Base) {
                 if (shortcuts.has('overview')) {
                     const workspacesButton = this._addDockShortcut(screen, 'Fenêtres et espaces de travail',
                         'view-grid', iconSize, () => Main.overview.show());
+                    workspacesButton.dockSetting = 'shortcut-overview';
                     this._workspacesShortcutButtons.add(workspacesButton);
                     workspacesButton.connect('destroy', () => this._workspacesShortcutButtons.delete(workspacesButton));
                     workspacesButton.visible = !this._isAppGridOpen();
                 }
-                if (shortcuts.has('desktop'))
+                if (shortcuts.has('desktop')) {
                     screen.desktopButton = this._addDockShortcut(screen, () => this._desktop.actionName(),
                         'user-desktop', iconSize, () => this._desktop.toggle());
+                    screen.desktopButton.dockSetting = 'shortcut-desktop';
+                }
                 if (shortcuts.has('files')) {
                     const filesApp = this._appSystem.lookup_app('org.gnome.Nautilus.desktop');
                     const filesIcon = filesApp?.get_icon() ?? 'folder';
                     const button = this._addDockShortcut(screen, 'Fichiers', filesIcon, iconSize,
                         () => openLocation(Gio.File.new_for_path(GLib.get_home_dir()).get_uri()), 'files');
+                    button.dockSetting = 'shortcut-files';
                     this._attachPlacesMenu(screen, button);
                 }
                 if (shortcuts.has('downloads')) {
                     const button = this._addDockShortcut(screen, 'Téléchargements', 'folder-download', iconSize,
                         () => openLocation(Gio.File.new_for_path(downloads).get_uri()));
+                    button.dockSetting = 'shortcut-downloads';
                     this._attachDownloadsMenu(screen, button, downloads);
                 }
                 if (shortcuts.has('trash')) {
                     screen.trashButton = this._addDockShortcut(screen, () => this._trashDescription(), 'user-trash', iconSize,
                         () => openLocation('trash:///'));
+                    screen.trashButton.dockSetting = 'shortcut-trash';
                     this._attachTrashMenu(screen, screen.trashButton);
                 }
             }

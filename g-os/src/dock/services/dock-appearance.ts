@@ -1,28 +1,34 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
+import {parseCustomColor} from '../../common/services/custom-color.ts';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DockWindowPreview} from './window-previews.ts';
 import {DockItem} from '../models/dock-item.ts';
-import {dockBackgroundHasColor, dockBackgroundStyle} from '../models/dock-background.ts';
+import {DOCK_BACKGROUND_CUSTOM, DOCK_BACKGROUND_TRANSPARENT, dockBackgroundHasColor, dockBackgroundStyle, dockBadgeStyle} from '../models/dock-background.ts';
 import {roundedBackdropClass} from 'gnome-extension-framework/ui';
 import {disconnect} from 'gnome-extension-framework/runtime';
 import {createDockBackground} from '../components/dock-frame.ts';
+import {setIconShadows} from '../../common/services/icon-shadow.ts';
+import {accentColor, onAccentColor} from '../../common/services/accent-color.ts';
 
 export function withDockAppearance(Base) {
     return class extends Base {
         _attachTooltip(screen, button, text, {magnify = true, scroll = true} = {}) {
+            this._attachHoverHighlight(screen, button);
             if (magnify)
                 this._attachMagnification(screen, button, button.icon?.icon ?? button.get_child());
+            setIconShadows(button, this._settings.get_boolean('dock-icons-shadow'));
             const update = (coordinates: any = null) => {
                 if (button.windowPreview?.isOpen) {
-                    screen.tooltip.hide();
+                    conceal(screen.tooltip);
                     return;
                 }
                 const hovered = button.hover && (!button.shouldShowTooltip || button.shouldShowTooltip());
                 const focused = button.has_key_focus() && !button._menu?.isOpen && !button.shortcutMenu?.isOpen;
                 if (!hovered && !focused) {
-                    screen.tooltip.hide();
+                    conceal(screen.tooltip);
                     return;
                 }
                 const tooltipText = typeof text === 'function' ? text() : text;
@@ -36,7 +42,7 @@ export function withDockAppearance(Base) {
                     });
                     screen.lifecycle.add(disconnect(screen.tooltip, screen.tooltipMeasureSignal));
                 }
-                screen.tooltip.show();
+                reveal(screen.tooltip);
                 const [buttonX, buttonY] = coordinates ?? button.get_transformed_position();
                 const [buttonWidth, buttonHeight] = button.get_transformed_size();
                 if (screen.tooltipMeasureText !== tooltipText) {
@@ -68,7 +74,7 @@ export function withDockAppearance(Base) {
                 onHover: () => update(),
                 onFocusIn: () => update(scroll ? this._scrollDockButtonIntoView(screen, button) : null),
                 onFocusOut: () => update(),
-                onClick: () => screen.tooltip.hide(),
+                onClick: () => conceal(screen.tooltip),
             });
             if (button.app && this._settings.get_boolean('dock-window-previews')) {
                 button.windowPreview = new DockWindowPreview(button, screen, {
@@ -86,7 +92,7 @@ export function withDockAppearance(Base) {
                                     candidate.windowPreview?.close();
                             }
                         }
-                        screen.tooltip.hide();
+                        conceal(screen.tooltip);
                         this._revealDock(screen);
                     },
                     onClose: () => { if (!screen.disposed) this._queueDockHide(screen); },
@@ -113,6 +119,40 @@ export function withDockAppearance(Base) {
                 Math.min(adjustment.upper - adjustment.page_size, previous + delta));
             const shift = adjustment.value - previous;
             return horizontal ? [buttonX - shift, buttonY] : [buttonX, buttonY - shift];
+        }
+
+        /** The button's style: its padding, and the GNOME-style highlight while it is hovered or focused. */
+        _styleDockButton(button, padding = this._settings.get_int('dock-icon-padding')) {
+            button.set_style(`padding: ${padding}px;${this._dockHighlightStyle(button)}`);
+        }
+
+        _dockHighlightStyle(button) {
+            if (!this._settings.get_boolean('dock-hover-highlight') || !(button.hover || button.has_key_focus()))
+                return '';
+            const alpha = this._settings.get_int('dock-hover-highlight-opacity') / 100;
+            const radius = this._settings.get_int('dock-hover-highlight-radius');
+            return ` background-color: rgba(255, 255, 255, ${alpha}); border-radius: ${radius}px;`;
+        }
+
+        _attachHoverHighlight(screen, button) {
+            if (button._dockHighlightUpdate)
+                return;
+            let applied = '';
+            const update = () => {
+                if (!button.get_stage())
+                    return;
+                const style = this._dockHighlightStyle(button);
+                if (style === applied)
+                    return;
+                applied = style;
+                this._styleDockButton(button);
+            };
+            button._dockHighlightUpdate = update;
+            screen.hoverAnimationUpdates.add(update);
+            button.connect('notify::hover', () => update());
+            button.connect('key-focus-in', () => update());
+            button.connect('key-focus-out', () => update());
+            button.connect('destroy', () => screen.hoverAnimationUpdates.delete(update));
         }
 
         _attachMagnification(screen, button, icon) {
@@ -180,7 +220,7 @@ export function withDockAppearance(Base) {
         }
 
         _setDockInteraction(screen, enabled) {
-            const transparent = this._settings.get_int('dock-background-style') === 3;
+            const transparent = this._settings.get_int('dock-background-mode') === DOCK_BACKGROUND_TRANSPARENT;
             const magnifying = this._settings.get_int('dock-hover-animation') === 4;
             const isDockButton = actor => {
                 if (!actor)
@@ -243,6 +283,8 @@ export function withDockAppearance(Base) {
             screen.lifecycle.add(disconnect(screen.dockBackgroundTheme,
                 screen.dockBackgroundTheme.connect('style-changed', () => this._syncDockAppearance(screen))));
             this._syncDockAppearance(screen);
+            this._syncDockBadges(screen);
+            screen.lifecycle.add(onAccentColor(() => this._syncDockBadges(screen)));
             const update = () => {
                 if (screen.disposed || screen.magnificationBackgroundSource)
                     return;
@@ -263,26 +305,49 @@ export function withDockAppearance(Base) {
             });
         }
 
+        /** The style of the notification badges: the GNOME accent colour, as libadwaita draws it. */
+        _dockBadgeStyle() {
+            return dockBadgeStyle(accentColor());
+        }
+
+        _syncDockBadges(screen) {
+            const style = this._dockBadgeStyle();
+            const visit = actor => {
+                if (actor.notificationBadge)
+                    actor.notificationBadge.set_style(style);
+                for (const child of actor.get_children?.() ?? [])
+                    visit(child);
+            };
+            if (screen.dock)
+                visit(screen.dock);
+        }
+
         _syncDockAppearance(screen) {
             if (!screen.dock || !screen.dockBackgroundSurface || !screen.dockBackgroundTheme)
                 return;
-            const color = screen.dockBackgroundTheme.get_theme_node().get_background_color();
-            const backgroundStyle = this._settings.get_int('dock-background-style');
+            const mode = this._settings.get_int('dock-background-mode');
+            const themeColor = screen.dockBackgroundTheme.get_theme_node().get_background_color();
+            const color = mode === DOCK_BACKGROUND_CUSTOM
+                ? parseCustomColor(this._settings.get_string('dock-background-color')) ?? themeColor
+                : themeColor;
             screen.dockBackgroundSurface.set_style(dockBackgroundStyle({
                 radius: this._settings.get_int('dock-border-radius'),
-                style: backgroundStyle,
+                mode,
                 showBorder: this._settings.get_boolean('dock-show-border'),
                 showShadow: this._settings.get_boolean('dock-show-shadow'),
                 blur: this._settings.get_boolean('dock-blur'),
             }, color));
             if (screen.dockBlur) {
-                screen.dockBlur.enabled = dockBackgroundHasColor(backgroundStyle, color);
+                screen.dockBlur.enabled = dockBackgroundHasColor(mode, color);
                 screen.dockBlur.cornerRadius = this._settings.get_int('dock-border-radius') *
                     St.ThemeContext.get_for_stage(global.stage).scale_factor;
                 screen.dockBlur.queue_repaint();
             }
             this._setDockInteraction(screen, screen.dockContainer.visible !== false &&
                 screen.dockContainer.opacity > 0);
+            const iconShadow = this._settings.get_boolean('dock-icons-shadow');
+            for (const child of screen.dock?.get_children?.() ?? [])
+                setIconShadows(child, iconShadow);
         }
 
     };

@@ -1,0 +1,61 @@
+{
+  "apiVersion": 1,
+  "id": "network",
+  "name": "Vitesse réseau",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Débit de réception et d'émission des interfaces réseau actives, lu depuis /proc.",
+  "category": "Système",
+  "entry": "widget.js",
+  "preview": "preview.png",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "topbar"
+  ],
+  "size": {
+    "columns": 5,
+    "rows": 3
+  },
+  "minimum": {
+    "width": 120,
+    "height": 96
+  },
+  "configuration": [
+    {
+      "key": "interval",
+      "title": "Rafraîchissement (secondes)",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "key": "show-upload",
+      "title": "Afficher l'émission",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "rate-size",
+      "title": "Taille des débits (px)",
+      "type": "number",
+      "min": 8,
+      "max": 200,
+      "step": 1,
+      "default": 26
+    },
+    {
+      "key": "color",
+      "title": "Couleur",
+      "type": "color",
+      "default": "#ffffff"
+    }
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
+}

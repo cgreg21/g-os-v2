@@ -1,0 +1,49 @@
+{
+  "manifest_version": 2,
+  "name": "Rouge encre",
+  "version": "1.0.0",
+  "description": "Thème Firefox papier crème et encre rouge.",
+  "theme": {
+    "colors": {
+      "frame": "#7a1c1c",
+      "frame_inactive": "#9c3b3b",
+      "tab_background_text": "#2b1d1a",
+      "tab_background_separator": "#c9b8a6",
+      "tab_selected": "#fbf6ee",
+      "tab_text": "#2b1d1a",
+      "tab_line": "#a4161a",
+      "toolbar": "#f3ebdf",
+      "toolbar_text": "#2b1d1a",
+      "toolbar_field": "#fffdf9",
+      "toolbar_field_text": "#2b1d1a",
+      "toolbar_field_border": "#cbb9a6",
+      "toolbar_field_focus": "#ffffff",
+      "toolbar_field_border_focus": "#a4161a",
+      "toolbar_field_highlight": "#a4161a",
+      "toolbar_field_highlight_text": "#fffdf9",
+      "toolbar_top_separator": "#d8c7b3",
+      "toolbar_bottom_separator": "#d8c7b3",
+      "button": "#e9dccb",
+      "button_hover": "#dccbb5",
+      "button_active": "#cdb89f",
+      "icons": "#7a1c1c",
+      "icons_attention": "#a4161a",
+      "ntp_background": "#fbf6ee",
+      "ntp_text": "#2b1d1a",
+      "popup": "#fffdf9",
+      "popup_text": "#2b1d1a",
+      "popup_border": "#cbb9a6",
+      "popup_highlight": "#f3e3d6",
+      "popup_highlight_text": "#7a1c1c",
+      "sidebar": "#f3ebdf",
+      "sidebar_text": "#2b1d1a",
+      "sidebar_border": "#d8c7b3",
+      "bookmark_text": "#2b1d1a"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "rouge-encre@theme.local"
+    }
+  }
+}

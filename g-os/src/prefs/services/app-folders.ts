@@ -1,7 +1,7 @@
 import Adw from 'gi://Adw';
 import GLib from 'gi://GLib';
 import {effect} from 'gnome-extension-framework/runtime';
-import {readAppFolders, writeAppFolders, type AppFolder} from '../../common/models/app-folders.ts';
+import {DEFAULT_FOLDER_PRESENTATION, readAppFolders, writeAppFolders, type AppFolder} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {AppFolderForm} from '../components/app-folder-dialog.ts';
 
@@ -26,7 +26,7 @@ export function editAppFolder(m: PrefsModel, id: string | null): void {
     const existing = readAppFolders(m.settings).find(folder => folder.id === id);
     if (id && !existing)
         return;
-    const folder = existing ?? {id: GLib.uuid_string_random(), name: 'Applications', apps: [], icon: '', view: -1};
+    const folder = existing ?? {id: GLib.uuid_string_random(), name: 'Applications', apps: [], icon: '', view: -1, presentation: {...DEFAULT_FOLDER_PRESENTATION}};
     const form = m.mount(AppFolderForm, {m, folder});
     const dialog = new Adw.AlertDialog({heading: existing ? 'Modifier le dossier' : 'Nouveau dossier d’applications',
         extra_child: form.view.node, default_response: 'save', close_response: 'cancel'});

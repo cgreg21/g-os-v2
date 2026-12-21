@@ -21,6 +21,8 @@ export interface PreviewRow {
     scale: number;
     cloneX: number;
     cloneY: number;
+    /** The thumbnail's height: the window's ratio at the thumbnail's width, at most `height`. */
+    viewportHeight: number;
     previewRef: (button: St.Button) => void;
     closeRef: (button: St.Button) => void;
     viewportRef: (viewport: St.Widget) => void;
@@ -33,12 +35,13 @@ export function previewRow(id: number, window: any, width: number, height: numbe
     const frame = window.get_frame_rect?.();
     const [sourceWidth, sourceHeight] = source?.get_size?.() ?? [frame?.width ?? 0, frame?.height ?? 0];
     const hasSource = Boolean(source) && sourceWidth > 0 && sourceHeight > 0;
-    const scale = hasSource ? Math.min(width / sourceWidth, height / sourceHeight) : 1;
+    // The thumbnail takes the full width; its height follows the window's ratio, and a very tall window is cut at `height`.
+    const scale = hasSource ? width / sourceWidth : 1;
     const row: PreviewRow = {
         id, window, title: window.get_title?.() || 'Fenêtre', name: window.get_title?.() || 'la fenêtre',
         preview: null, close: null, viewport: null, clone: null, source: source ?? null, hasSource,
-        cloneWidth: sourceWidth, cloneHeight: sourceHeight, scale,
-        cloneX: Math.round((width - sourceWidth * scale) / 2), cloneY: Math.round((height - sourceHeight * scale) / 2),
+        cloneWidth: sourceWidth, cloneHeight: sourceHeight, scale, cloneX: 0, cloneY: 0,
+        viewportHeight: hasSource ? Math.min(height, Math.round(sourceHeight * scale)) : height,
         previewRef: button => { row.preview = button; },
         closeRef: button => { row.close = button; },
         viewportRef: viewport => { row.viewport = viewport; },

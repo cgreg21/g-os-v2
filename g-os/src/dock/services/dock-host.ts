@@ -75,6 +75,10 @@ class DockHostBase {
         this._manager.open(target, monitor);
     }
 
+    _openWidgetGallery(target, monitor) {
+        this._manager.openGallery(target, monitor);
+    }
+
     _appendLayoutActions(menu) {
         return appendLayoutActions(menu, this._layout);
     }

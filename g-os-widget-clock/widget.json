@@ -7,12 +7,20 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Heure et date synchronisees avec GNOME.",
+  "category": "Horloges",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
+  "previews": {
+    "desktop/7x4": "assets/previews/desktop-7x4.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
+    "topbar": "assets/previews/topbar.png"
+  },
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 7,
@@ -27,7 +35,11 @@
       "key": "format",
       "title": "Format de l'heure",
       "type": "select",
-      "choices": ["Systeme", "24 h", "12 h"],
+      "choices": [
+        "Systeme",
+        "24 h",
+        "12 h"
+      ],
       "default": "Systeme"
     },
     {

@@ -1,7 +1,38 @@
+/* St CSS, loaded into the GNOME Shell theme. Desktop: a macOS-style calendar card. The month in red, the day
+ * large and light, the weekday quiet. The month view reuses the g-os calendar, styled in g-os (stylesheet.css). */
 .g-os-desktop-widget-calendar {
-    spacing: 4px;
+    spacing: 2px;
+    text-align: center;
+}
+
+.g-os-desktop-widget-month {
+    font-size: 13px;
+    font-weight: 700;
+    color: #ff453a;
+}
+
+.g-os-desktop-widget-day {
+    font-size: 60px;
+    font-weight: 300;
+    letter-spacing: -2px;
+    color: #f5f5f7;
+}
+
+.g-os-desktop-widget-weekday {
+    font-size: 14px;
+    font-weight: 500;
+    color: rgba(245, 245, 247, 0.7);
 }
 
 .g-os-calendar-drag-handle {
-    font-weight: bold;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(245, 245, 247, 0.6);
+    text-align: center;
+}
+
+/* Top bar: today's date on one line. */
+.g-os-calendar-topbar {
+    font-size: 13px;
+    font-weight: 600;
 }

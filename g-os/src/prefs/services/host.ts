@@ -3,6 +3,8 @@ import Gtk from 'gi://Gtk';
 import {createGtkRenderHost} from 'gnome-extension-framework/runtime';
 import {adwList, markPrefix, suffixRow} from './adw-lists.ts';
 import {createIconListFactory} from './icon-list-factory.ts';
+import {createIconGridPicker} from './icon-grid-picker.ts';
+import {createRowMenu} from './row-menu.ts';
 import type {PrefsModel} from '../models/model.ts';
 
 export const LOGO = 'gnome-logo-symbolic';
@@ -46,11 +48,12 @@ function guarded<T>(widget: T): T {
  *   setting named by `key`, greyed out by the sensitivity rules;
  * - `AdwPreferencesPage`, `AdwPreferencesGroup` and `GosExpanderRow` (rows, not suffixes) accept `@for`,
  *   `@if` and several children (see adw-lists.ts);
- * - `GosIconPicker kind="launcher|background"`: a searchable icon drop-down;
+ * - `GosIconPicker kind="launcher|background|grid"`: a searchable icon drop-down, or with `grid` a popover grid of 64 px icons;
  * - `GosPreviewPicture`, `GosPreviewIcon`: a 96x64 preview before the title of a row;
- * - `GosSwitch`, `GosColorButton`: guarded controls for row suffixes;
+ * - `GosSwitch`, `GosColorButton`, `GosFontButton` (a font family, with its dialog): guarded controls for row suffixes;
  * - `GosScrolledList`: a vertical scrolled area (220 to 500 px high);
  * - `GosButton` (flat, centred) and `GosImage` (24 px, centred) for the suffixes of a row;
+ * - `GosRowMenu [name]="key"`: the "⋯" button of a row, whose actions were registered under the key (row-menu.ts);
  * - `GosChoiceRow choices="a|b"` (or `[model]`), `GosNumberRow` (`[adjustment]`), `GosDropDown choices="a|b"`, `GosCheckButton`, `GosEntryRow`: widgets whose
  *   events only report the user's actions (see `guarded`).
  */
@@ -96,7 +99,9 @@ export function createPrefsHost(model: PrefsModel) {
                 return adwList(row, 'add_suffix', child => add_row.call(row, child), child => remove.call(row, child));
             },
             GosIconPicker: function ({kind, ...props}: Props) {
-                const picker = new Gtk.DropDown({enable_search: true, valign: Gtk.Align.CENTER, width_request: 220, ...props});
+                if (kind === 'grid')
+                    return guarded(createIconGridPicker(props, showIcon('launcher')));
+                const picker = new Gtk.DropDown({enable_search: true, valign: Gtk.Align.CENTER, width_request: 160, ...props});
                 picker.expression = Gtk.PropertyExpression.new(Gtk.StringObject.$gtype, null, 'string');
                 picker.list_factory = createIconListFactory(Gtk, showIcon(String(kind)));
                 return guarded(picker);
@@ -104,7 +109,17 @@ export function createPrefsHost(model: PrefsModel) {
             GosButton: function (props: Props) {
                 const button = new Gtk.Button({valign: Gtk.Align.CENTER, ...props});
                 button.add_css_class('flat');
+                // An icon-only button has no text for a screen reader: its tooltip gives it the accessible name.
+                const nameFromTooltip = (): void => {
+                    const tooltip = button.get_tooltip_text();
+                    if (!button.get_label() && tooltip) button.update_property([Gtk.AccessibleProperty.LABEL], [tooltip]);
+                };
+                button.connect('notify::tooltip-text', nameFromTooltip);
+                nameFromTooltip();
                 return button;
+            },
+            GosRowMenu: function (props: Props) {
+                return createRowMenu(props);
             },
             GosImage: function (props: Props) {
                 return new Gtk.Image({valign: Gtk.Align.CENTER, pixel_size: 24, ...props});
@@ -114,6 +129,11 @@ export function createPrefsHost(model: PrefsModel) {
             },
             GosColorButton: function (props: Props) {
                 return guarded(new Gtk.ColorDialogButton({dialog: new Gtk.ColorDialog({with_alpha: true}), valign: Gtk.Align.CENTER, ...props}));
+            },
+            GosFontButton: function (props: Props) {
+                // Only the family is chosen; the button and its dialog show it in that font.
+                const dialog = new Gtk.FontDialog({modal: true, title: 'Choisir la police'});
+                return guarded(new Gtk.FontDialogButton({dialog, level: Gtk.FontLevel.FAMILY, use_font: true, valign: Gtk.Align.CENTER, ...props}));
             },
             GosPreviewPicture: function (props: Props) {
                 return markPrefix(new Gtk.Picture({width_request: 96, height_request: 64, can_shrink: true,

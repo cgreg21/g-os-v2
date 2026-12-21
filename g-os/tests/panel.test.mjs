@@ -28,3 +28,20 @@ test('button metrics fit the panel height', () => {
   assert.ok(metrics.fontSize > 0);
 });
 
+
+test('a floating bar lies flush while a window is maximized under it', async () => {
+  const { panelInset, panelPlacement } = await import('../dist/panel/models/panel-placement.js');
+  assert.equal(panelInset(true, 12), 12);
+  assert.equal(panelInset(true, 12, true), 0);
+  assert.equal(panelInset(false, 12, false), 0);
+  assert.deepEqual(panelPlacement({ x: 0, y: 0, width: 1920 }, true, 12, true), { x: 0, y: 0, width: 1920 });
+  assert.deepEqual(panelPlacement({ x: 0, y: 0, width: 1920 }, true, 12), { x: 12, y: 12, width: 1896 });
+});
+
+test('a floating bar reserves its height plus twice its gap at the top of the monitor, flush otherwise', async () => {
+  const { panelReservation } = await import('../dist/panel/models/panel-placement.js');
+  const screen = { x: 0, y: 0, width: 1920 };
+  assert.deepEqual(panelReservation(screen, 32, true, 12), { x: 0, y: 0, width: 1920, height: 32 + 24 });
+  assert.deepEqual(panelReservation(screen, 32, true, 12, true), { x: 0, y: 0, width: 1920, height: 32 });
+  assert.deepEqual(panelReservation(screen, 32, false, 12), { x: 0, y: 0, width: 1920, height: 32 });
+});

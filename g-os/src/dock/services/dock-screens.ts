@@ -1,3 +1,4 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
@@ -30,7 +31,8 @@ export function withDockScreens(Base) {
                     : Main.layoutManager.addChrome(actor, options),
                 actor => Main.layoutManager.removeChrome(actor));
             const screen: any = {monitor, position, dockDocked: false, dockViewport: null,
-                popupSide: [St.Side.TOP, St.Side.LEFT, St.Side.RIGHT][position],
+                // The side of a popup's arrow: the bottom dock's popups open above it, so their arrow is on the bottom.
+                popupSide: [St.Side.BOTTOM, St.Side.LEFT, St.Side.RIGHT][position],
                 hoverAnimationUpdates: new Set(),
                 lifecycle: new LifecycleScope(undefined, chrome),
                 dockAdjustmentCleanup: new ResourceScope(),
@@ -59,6 +61,26 @@ export function withDockScreens(Base) {
                 for (const update of screen.hoverAnimationUpdates)
                     update();
             })));
+            // At startup GNOME Shell lays out the chrome after the first rebuild and can leave the Dock at its
+            // origin (top left) with the position set before that. Position it again once it has its allocation.
+            screen.lifecycle.add(disconnect(screen.dockContainer, screen.dockContainer.connect('notify::allocation', () => {
+                if (screen.dockPositionSource || screen.disposed)
+                    return;
+                const [width, height] = screen.dockContainer.get_size();
+                if (width <= 0 || height <= 0)
+                    return;
+                screen.dockPositionSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                    screen.dockPositionSource = 0;
+                    if (!screen.disposed)
+                        this._positionDock(false, screen);
+                    return GLib.SOURCE_REMOVE;
+                });
+            })));
+            screen.lifecycle.add(() => {
+                if (screen.dockPositionSource)
+                    GLib.source_remove(screen.dockPositionSource);
+                screen.dockPositionSource = 0;
+            });
             this._configureDockBackground(screen);
             this._watchDockScroll(screen);
             if (this._settings.get_boolean('reserve-dock-space'))
@@ -79,7 +101,7 @@ export function withDockScreens(Base) {
                 const [, key] = screen.dockKeyController.get_key();
                 if (key !== Clutter.KEY_Escape)
                     return Clutter.EVENT_PROPAGATE;
-                screen.tooltip.hide();
+                conceal(screen.tooltip);
                 global.display.focus_default_window(global.get_current_time());
                 this._queueDockHide(screen);
                 return Clutter.EVENT_STOP;

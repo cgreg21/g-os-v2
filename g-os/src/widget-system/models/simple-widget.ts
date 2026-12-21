@@ -64,7 +64,7 @@ export function validateSimpleWidget(value: SimpleWidgetDescription): void {
 }
 
 interface SimpleWidgetContext {
-    target: 'desktop' | 'dock';
+    target: 'desktop' | 'dock' | 'topbar';
     square?: boolean;
     iconSize?: number;
     config: Record<string, unknown>;

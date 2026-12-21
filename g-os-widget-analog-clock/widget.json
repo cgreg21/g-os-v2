@@ -1,0 +1,55 @@
+{
+  "apiVersion": 1,
+  "id": "analog-clock",
+  "name": "Horloge analogique",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Horloge analogique dessinée avec Cairo : aiguilles, graduations et secondes optionnelles.",
+  "category": "Horloges",
+  "entry": "widget.js",
+  "preview": "preview.png",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "topbar"
+  ],
+  "size": {
+    "columns": 4,
+    "rows": 4
+  },
+  "minimum": {
+    "width": 96,
+    "height": 96
+  },
+  "configuration": [
+    {
+      "key": "show-face",
+      "title": "Afficher le cadran",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "show-seconds",
+      "title": "Afficher la trotteuse",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "color",
+      "title": "Couleur des aiguilles",
+      "type": "color",
+      "default": "#ffffff"
+    },
+    {
+      "key": "accent-color",
+      "title": "Couleur de la trotteuse",
+      "type": "color",
+      "default": "#ff453a"
+    }
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
+}

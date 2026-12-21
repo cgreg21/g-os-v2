@@ -1,3 +1,4 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
@@ -26,7 +27,7 @@ export function withDockAppButton(Base) {
             if (app.state === Shell.AppState.STARTING)
                 button.add_style_pseudo_class('starting');
             button.icon.setIconSize(iconSize);
-            button.set_style(`padding: ${iconPadding}px;`);
+            this._styleDockButton(button, iconPadding);
             const updateIconGeometry = () => this._queueDockIconGeometry(screen, button);
             button.connect('notify::allocation', updateIconGeometry);
             button.connect('destroy', () => this._clearAppDockIconGeometry(screen, app));
@@ -57,6 +58,7 @@ export function withDockAppButton(Base) {
                     ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
             });
             button.notificationBadge = mountActor<St.Label>(DockAppBadge, {});
+            button.notificationBadge.set_style(this._dockBadgeStyle());
             button.notificationBadge.set_pivot_point(0.5, 0.5);
             button._dot?.set_pivot_point(0.5, 1);
             button._dot?.connect('style-changed', () => this._syncDockMagnificationDecorations(button));
@@ -112,7 +114,7 @@ export function withDockAppButton(Base) {
                     disconnectSummary();
                     return;
                 }
-                screen.tooltip.hide();
+                conceal(screen.tooltip);
                 if (opened) {
                     button._menu.actor.add_style_class_name('g-os-popup');
                     this._revealDock(screen);

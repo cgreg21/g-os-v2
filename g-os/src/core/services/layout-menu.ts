@@ -1,7 +1,7 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { effect } from 'gnome-extension-framework/runtime';
-import type { LayoutService } from './layout-service.ts';
+import type { LayoutService } from './layout-service.js';
 import { errorMessage } from 'gnome-extension-framework/runtime';
 
 /**
@@ -34,16 +34,19 @@ export function appendLayoutActions(menu: PopupMenu.PopupMenu, layout: LayoutSer
   });
   const live = new Set<{ destroy(): void; connect(signal: string, callback: () => void): number }>([separator, toggle, undo] as any);
   for (const item of live) item.connect('destroy', () => live.delete(item));
-  let disposed = false;
-  const dispose = () => {
-    if (disposed) return;
-    disposed = true;
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
     stopEffect();
     if (live.has(toggle as any)) toggle.disconnect(signal);
+  };
+  // When the menu goes, or removeAll() of a menu rebuilt on open destroys the items, the menu destroys them
+  // itself: only stop following the layout mode, so that no item is destroyed while the menu walks its list.
+  menu.connect('destroy', stop);
+  toggle.connect('destroy', stop);
+  return () => {
+    stop();
     for (const item of [...live]) item.destroy();
   };
-  menu.connect('destroy', dispose);
-  // removeAll() of a menu rebuilt on open destroys the items: the section stops following the layout mode.
-  toggle.connect('destroy', dispose);
-  return dispose;
 }

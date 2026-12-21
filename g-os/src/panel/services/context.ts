@@ -6,6 +6,9 @@ import type { FocusService } from '../../core/services/focus-service.ts';
 import type { DesktopToggleService } from '../../core/services/desktop-toggle-service.ts';
 import type { DesktopMenuService } from '../../core/services/desktop-menu-service.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
+import type { WidgetFactory } from '../../widget-system/services/widget-factory.ts';
+import type { WidgetInstancesService } from '../../widget-system/services/instances-service.ts';
+import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.ts';
 import type { PanelDataService } from './panel-data-service.ts';
 import type { TrayService } from './tray-service.ts';
 
@@ -20,6 +23,10 @@ export interface PanelDependencies {
   readonly data: PanelDataService;
   readonly tray: TrayService;
   readonly extensions: WidgetApiExtensions;
+  /** Top bar widgets: their views, their instances and the gallery that adds them. */
+  readonly factory: WidgetFactory;
+  readonly instances: WidgetInstancesService;
+  readonly manager: WidgetManagerBridge;
   /** Cache of decoded tray icons, shared by the panels. */
   readonly cache: unknown;
   launcherIcon(): Gio.Icon;

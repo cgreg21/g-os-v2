@@ -3,15 +3,14 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { bindContextMenu } from 'gnome-extension-framework/runtime';
-import { ownPopupMenu } from 'gnome-extension-framework/runtime';
-import { appendCustomizationActions } from 'gnome-extension-framework/ui';
-import { appendLayoutActions } from '../../core/services/layout-menu.ts';
-import type { LayoutService } from '../../core/services/layout-service.ts';
-import type { WidgetInstancesService } from './instances-service.ts';
-import type { WidgetInstance } from '../models/instances.ts';
-import type { WidgetManagerBridge } from '../models/manager-bridge.ts';
-import { createMenuAnchor } from 'gnome-extension-framework/ui';
+import { removeAction } from '../../core/models/signals.js';
+import { bindContextMenu, ownPopupMenu } from 'gnome-extension-framework/runtime';
+import { appendCustomizationActions, createMenuAnchor } from 'gnome-extension-framework/ui';
+import { appendLayoutActions } from '../../core/services/layout-menu.js';
+import type { LayoutService } from '../../core/services/layout-service.js';
+import type { WidgetInstancesService } from './instances-service.js';
+import type { WidgetInstance } from '../models/instances.js';
+import type { WidgetManagerBridge } from '../models/manager-bridge.js';
 
 const MENU_TITLE = 'Configuration des widgets du bureau';
 
@@ -44,7 +43,8 @@ type BackgroundManager = { backgroundActor?: { _backgroundMenu?: PopupMenu.Popup
  */
 export class DesktopBackgroundMenu {
   private readonly scope = new ResourceScope();
-  private readonly items = new Map<PopupMenu.PopupMenu, PopupMenu.PopupBaseMenuItem>();
+  /** Removes what was added to each GNOME background menu: these menus outlive g-os. */
+  private readonly added = new Map<PopupMenu.PopupMenu, () => void>();
   private readonly managers = new Set<BackgroundManager>();
   private fallback: ResourceScope | undefined;
 
@@ -59,14 +59,18 @@ export class DesktopBackgroundMenu {
         const menu = manager.backgroundActor?._backgroundMenu;
         if (!menu) return;
         attached = true;
-        if (this.items.has(menu)) return;
+        if (this.added.has(menu)) return;
         const item = menu.addAction(MENU_TITLE, () => {
           const monitor = Main.layoutManager.monitors[index] as any;
           this.manager.open('desktop', monitor?.connector || `monitor-${index}`);
         });
-        appendLayoutActions(menu, this.layout);
-        this.items.set(menu, item);
-        item.connect('destroy', () => this.items.delete(menu));
+        const removeLayoutActions = appendLayoutActions(menu, this.layout);
+        const gone = item.connect('destroy', () => this.added.delete(menu));
+        this.added.set(menu, () => {
+          item.disconnect(gone);
+          item.destroy();
+          removeLayoutActions();
+        });
       };
       attach();
       if (!this.managers.has(manager)) {
@@ -115,7 +119,7 @@ export class DesktopBackgroundMenu {
     });
     background.add_action(gesture);
     scope.add(() => {
-      background.remove_action(gesture);
+      removeAction(background, gesture);
       background.reactive = reactive;
       Main.panel.menuManager.removeMenu(menu);
       menu.destroy();
@@ -125,8 +129,8 @@ export class DesktopBackgroundMenu {
   }
 
   destroy(): void {
-    for (const item of [...this.items.values()]) item.destroy();
-    this.items.clear();
+    for (const remove of [...this.added.values()]) remove();
+    this.added.clear();
     this.managers.clear();
     this.fallback?.dispose();
     this.fallback = undefined;

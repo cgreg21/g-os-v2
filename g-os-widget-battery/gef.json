@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-battery",
+  "projects": {
+    "g-os-widget-battery": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.ts",
+      "outputPath": "dist"
+    }
+  }
+}

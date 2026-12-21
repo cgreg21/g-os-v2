@@ -1,11 +1,13 @@
 import { GOS_WIDGET_PACKAGE_LIMITS, clamp, type GosWidgetConfigValue } from 'gnome-extension-framework/runtime';
+import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
+import { anchorFraction, isAnchor, storedAnchorPoint, type Anchor } from './desktop-geometry.ts';
 
 /** Default size of a desktop grid cell, in logical pixels (setting `widget-grid-size`). */
 export const WIDGET_GRID_SIZE = 32;
 
 /** Fields g-os adds to every widget for its card appearance. A package cannot declare these keys. */
 export const WIDGET_APPEARANCE_FIELDS = [
-  { key: 'background-style', title: 'Fond du widget', type: 'select', choices: ['auto', 'solid', 'dynamic', 'transparent'], default: 'auto' },
+  { key: 'background-style', title: 'Fond du widget', type: 'select', choices: ['theme', 'transparent', 'custom'], default: 'theme' },
   { key: 'background-color', title: 'Couleur du fond', type: 'color', default: '#3978c880' },
   { key: 'shadow', title: 'Ombre', type: 'select', choices: ['none', 'soft', 'strong'], default: 'soft' },
 ] as const;
@@ -28,11 +30,17 @@ export interface ConfigurationField {
 export interface WidgetInstance {
   readonly id: string;
   readonly widget: string;
-  readonly target: 'desktop' | 'dock';
-  /** Monitor id (connector or `monitor-<index>`) on the desktop, `*` in the Dock. */
+  readonly target: WidgetTarget;
+  /** Monitor id (connector or `monitor-<index>`) on the desktop and in the top bar, `*` in the Dock. */
   readonly monitor: string;
+  /** Grid cell of the anchor point (the top-left corner unless `anchor` says otherwise). */
   readonly column: number;
   readonly row: number;
+  /** Point of the widget that `column`/`row` measure from. Default `tl`, the top-left corner. */
+  readonly anchor?: Anchor;
+  /** Pixels between the anchor point and its grid cell, set when the anchor is snapped to a centre line. */
+  readonly offsetX?: number;
+  readonly offsetY?: number;
   readonly columns: number;
   readonly rows: number;
   readonly locked: boolean;
@@ -52,9 +60,15 @@ export interface Area {
 
 
 /** Validated configuration of an instance: declared fields plus appearance fields, with defaults and bounds. */
+/** Card styles saved before the theme, transparent and custom choices. */
+const LEGACY_BACKGROUND_STYLES: Readonly<Record<string, string>> = { auto: 'theme', solid: 'custom', dynamic: 'custom' };
+
 export function widgetConfiguration(fields: readonly ConfigurationField[], stored: Readonly<Record<string, unknown>> = {}): Record<string, GosWidgetConfigValue> {
   return Object.fromEntries([...fields, ...WIDGET_APPEARANCE_FIELDS].map((field: ConfigurationField) => {
-    const value = stored[field.key] ?? field.default;
+    const saved = stored[field.key];
+    const value = field.key === 'background-style' && typeof saved === 'string' && Object.hasOwn(LEGACY_BACKGROUND_STYLES, saved)
+      ? LEGACY_BACKGROUND_STYLES[saved]
+      : saved ?? field.default;
     switch (field.type) {
       case 'switch': return [field.key, typeof value === 'boolean' ? value : Boolean(field.default)];
       case 'number': return [field.key, clamp(Number.isFinite(value) ? value as number : field.min!, field.min!, field.max!)];
@@ -78,7 +92,7 @@ export function readWidgetInstances(text: string): WidgetInstance[] {
   return values.slice(0, 256).filter((instance) => {
     if (!instance || typeof instance.id !== 'string' || instance.id.length > 128 || ids.has(instance.id)
       || typeof instance.widget !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(instance.widget)
-      || !['desktop', 'dock'].includes(instance.target) || typeof instance.monitor !== 'string') return false;
+      || !WIDGET_TARGETS.includes(instance.target) || typeof instance.monitor !== 'string') return false;
     ids.add(instance.id);
     return true;
   }).map((instance) => ({
@@ -88,6 +102,9 @@ export function readWidgetInstances(text: string): WidgetInstance[] {
     monitor: instance.target === 'dock' ? '*' : instance.monitor,
     column: clamp(Math.round(Number(instance.column) || 0), 0, 1024),
     row: clamp(Math.round(Number(instance.row) || 0), 0, 1024),
+    anchor: isAnchor(instance.anchor) ? instance.anchor : 'tl',
+    offsetX: clamp(Math.round(Number(instance.offsetX) || 0), -256, 256),
+    offsetY: clamp(Math.round(Number(instance.offsetY) || 0), -256, 256),
     columns: clamp(Math.round(Number(instance.columns) || 7), 1, 40),
     rows: clamp(Math.round(Number(instance.rows) || 4), 1, 40),
     locked: Boolean(instance.locked),
@@ -135,31 +152,49 @@ export function removeWidgetState(text: string, id: string): string | undefined 
   }
 }
 
-function cellSize(grid: number): number {
+export function cellSize(grid: number): number {
   return clamp(Math.round(Number(grid) || WIDGET_GRID_SIZE), 8, 128);
 }
 
-/** Pixel rectangle of a desktop instance in a monitor work area. */
+/** Pixel rectangle of a desktop instance in a monitor work area: its anchor point sits on its stored position. */
 export function widgetGridPlacement(instance: WidgetInstance, area: Area, grid = WIDGET_GRID_SIZE): Area {
   const cell = cellSize(grid);
   const width = Math.min(area.width, instance.columns * cell);
   const height = Math.min(area.height, instance.rows * cell);
+  const [fx, fy] = anchorFraction(instance.anchor ?? 'tl');
+  const anchor = storedAnchorPoint({column: instance.column, row: instance.row,
+    offsetX: instance.offsetX ?? 0, offsetY: instance.offsetY ?? 0}, cell);
+  const left = clamp(anchor.x - fx * width, 0, Math.max(0, area.width - width));
+  const top = clamp(anchor.y - fy * height, 0, Math.max(0, area.height - height));
+  return {x: area.x + left, y: area.y + top, width, height};
+}
+
+/** Cells of the minimum size declared by a widget, at least 1. */
+export function widgetMinimumCells(minimum: { width?: number; height?: number } | undefined, grid: number): {columns: number; rows: number} {
+  const cell = cellSize(grid);
   return {
-    x: area.x + Math.min(instance.column * cell, Math.max(0, area.width - width)),
-    y: area.y + Math.min(instance.row * cell, Math.max(0, area.height - height)),
-    width,
-    height,
+    columns: Math.max(1, Math.ceil((minimum?.width ?? 96) / cell)),
+    rows: Math.max(1, Math.ceil((minimum?.height ?? 64) / cell)),
   };
 }
 
 /** Grows a desktop instance to the minimum size declared by its widget. */
 export function widgetMinimumSize(instance: WidgetInstance, minimum: { width?: number; height?: number } | undefined, grid: number): WidgetInstance {
   if (instance.target !== 'desktop') return instance;
-  const cell = cellSize(grid);
+  const cells = widgetMinimumCells(minimum, grid);
   return {
     ...instance,
-    columns: Math.max(instance.columns, Math.ceil((minimum?.width ?? 96) / cell)),
-    rows: Math.max(instance.rows, Math.ceil((minimum?.height ?? 64) / cell)),
+    columns: Math.max(instance.columns, cells.columns),
+    rows: Math.max(instance.rows, cells.rows),
+  };
+}
+
+/** Top-left grid cell of a desktop instance, from its anchor (the cell its rectangle starts in). */
+function topLeftCell(instance: WidgetInstance, cell: number): {column: number; row: number} {
+  const [fx, fy] = anchorFraction(instance.anchor ?? 'tl');
+  return {
+    column: Math.round((instance.column * cell + (instance.offsetX ?? 0) - fx * instance.columns * cell) / cell),
+    row: Math.round((instance.row * cell + (instance.offsetY ?? 0) - fy * instance.rows * cell) / cell),
   };
 }
 
@@ -171,7 +206,8 @@ export function nextWidgetGridCell(instances: readonly WidgetInstance[], monitor
   const rowCount = clamp(Math.floor(height / cell), 1, 1024);
   const spanX = Math.min(columns, columnCount);
   const spanY = Math.min(rows, rowCount);
-  const occupied = instances.filter((instance) => instance.enabled && instance.target === 'desktop' && instance.monitor === monitor);
+  const occupied = instances.filter((instance) => instance.enabled && instance.target === 'desktop' && instance.monitor === monitor)
+    .map((instance) => ({...topLeftCell(instance, cell), columns: instance.columns, rows: instance.rows}));
   for (let row = 0; row <= rowCount - spanY; row++) {
     for (let column = 0; column <= columnCount - spanX; column++) {
       if (occupied.every((other) => column + spanX <= other.column || column >= other.column + other.columns
@@ -184,8 +220,10 @@ export function nextWidgetGridCell(instances: readonly WidgetInstance[], monitor
 /** Copy of an instance with a new id, unlocked and placed on the first free cell of its monitor. */
 export function duplicateWidgetInstance(instance: WidgetInstance, instances: readonly WidgetInstance[],
   monitors: readonly { id: string; workArea?: Area; width: number; height: number }[], grid: number, id: string): WidgetInstance | null {
-  const duplicate: WidgetInstance = { ...instance, id, config: JSON.parse(JSON.stringify(instance.config ?? {})), locked: false, enabled: true };
-  if (duplicate.target !== 'desktop') return duplicate;
+  const copy: WidgetInstance = { ...instance, id, config: JSON.parse(JSON.stringify(instance.config ?? {})), locked: false, enabled: true };
+  if (copy.target !== 'desktop') return copy;
+  // The copy is placed by its top-left cell, which is found below.
+  const duplicate: WidgetInstance = {...copy, anchor: 'tl', offsetX: 0, offsetY: 0};
   const monitor = monitors.find((value) => value.id === duplicate.monitor);
   const area = monitor?.workArea ?? monitor;
   if (!area || !Number.isFinite(area.width) || !Number.isFinite(area.height)) return null;

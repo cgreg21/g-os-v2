@@ -78,14 +78,18 @@ export class SoundStatusMenu {
         this.refreshInput();
     }
 
-    refresh() {
+    /**
+     * `pendingMute` is the state just requested by the user: the server confirms it later through
+     * `notify::is-muted`, so the icon and the switch show it at once instead of the stale stream state.
+     */
+    refresh(pendingMute: boolean | null = null) {
         if (this.destroyed)
             return;
         const normalMaximum = this.control.get_vol_max_norm() || 1;
         const maximum = this._maximumVolume();
         const level = this.stream ? Math.max(0, this.stream.volume / normalMaximum) : 0;
         const volume = this.stream ? Math.max(0, Math.min(1, this.stream.volume / maximum)) : 0;
-        const muted = !this.stream || this.stream.is_muted || volume === 0;
+        const muted = pendingMute ?? (!this.stream || this.stream.is_muted || volume === 0);
         this.syncing = true;
         this.slider.value = volume;
         this.syncing = false;
@@ -161,7 +165,7 @@ export class SoundStatusMenu {
             this.stream.push_volume();
         }
         this.stream.change_is_muted(!muted);
-        this.refresh();
+        this.refresh(!muted);
     }
 
     refreshDevices() {

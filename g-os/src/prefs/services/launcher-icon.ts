@@ -15,6 +15,11 @@ export function launcherIconNames(themeNames: readonly string[], current: string
         .sort((first, second) => first.localeCompare(second))];
 }
 
+/** The Dock's icon names: the same list, without the theme's symbolic icons (the current one stays, to be selected). */
+export function launcherGridIconNames(themeNames: readonly string[], current: string): string[] {
+    return launcherIconNames(themeNames.filter(icon => !icon.endsWith('-symbolic') || icon === current), current);
+}
+
 export function launcherWritable(m: PrefsModel, target: LauncherTarget): boolean {
     return m.writable(launcherNameKey(target)) && m.writable(launcherFileKey(target));
 }

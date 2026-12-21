@@ -1,1 +1,26 @@
+/* St CSS, loaded into the GNOME Shell theme. The stopwatch reads like the macOS one: a large, light time, the laps
+ * quiet below it. Top bar: one line, medium weight. */
+.stopwatch-widget .g-os-utility-value {
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    color: #f5f5f7;
+}
+
+.stopwatch-widget .g-os-widget-ring-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(245, 245, 247, 0.7);
+}
+
+.stopwatch-widget .g-os-stopwatch-lap {
+    font-size: 12px;
+    color: rgba(245, 245, 247, 0.55);
+}
+
 .stopwatch-widget .g-os-utility-body { spacing: 8px; }
+
+.g-os-stopwatch-topbar {
+    font-size: 13px;
+    font-weight: 600;
+}

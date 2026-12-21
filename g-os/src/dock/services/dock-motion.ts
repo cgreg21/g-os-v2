@@ -1,3 +1,6 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
+import {panelInset} from '../../panel/models/panel-placement.ts';
+import {dockGap, dockReservation} from '../models/dock-reservation.ts';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
@@ -64,7 +67,7 @@ export function withDockMotion(Base) {
             this._cancelDockHide(screen);
             const dock = screen.dockContainer;
             const background = screen.magnificationBackground;
-            const transparent = this._settings.get_int('dock-background-style') === 3;
+            const transparent = this._settings.get_int('dock-background-mode') === 1;
             const slide = !dock.visible || screen.dockHiding || dock.opacity === 0;
             const token = (screen.dockAnimationToken ?? 0) + 1;
             screen.dockAnimationToken = token;
@@ -143,7 +146,7 @@ export function withDockMotion(Base) {
                 screen.magnificationBackground.track_hover = false);
             screen.magnification?.reset();
             this._clearDockIconGeometry(screen);
-            screen.tooltip.hide();
+            conceal(screen.tooltip);
             const duration = immediate ? 0 : this._dockSlideDuration();
             const [offsetX, offsetY] = this._dockSlideOffset(screen);
             const token = (screen.dockAnimationToken ?? 0) + 1;
@@ -206,13 +209,20 @@ export function withDockMotion(Base) {
             }
         }
 
+        /** Space the top bar takes from the top of the monitor: its height, plus its gap when it floats. */
+        _panelTop(screen) {
+            const {monitor} = screen;
+            const [, panelHeight] = (screen.panel ?? Main.panel).get_preferred_height(monitor.width);
+            return panelHeight + (screen.panel ? panelInset(this._settings.get_boolean('panel-floating'),
+                this._settings.get_int('panel-edge-margin')) : 0);
+        }
+
         /** Longest extent the dock may take along its axis on this screen. */
         _dockAxisLimit(screen) {
             const {monitor} = screen;
             if (screen.position === 0)
                 return Math.max(1, monitor.width - 24);
-            const [, panelHeight] = (screen.panel ?? Main.panel).get_preferred_height(monitor.width);
-            return Math.max(1, monitor.height - panelHeight - 24);
+            return Math.max(1, monitor.height - this._panelTop(screen) - 24);
         }
 
         _positionDock(animate = false, targetScreen: any = null) {
@@ -224,8 +234,7 @@ export function withDockMotion(Base) {
                 continue;
 
             if (screen.position !== 0) {
-                const panel = screen.panel ?? Main.panel;
-                const [, panelHeight] = panel.get_preferred_height(monitor.width);
+                const panelHeight = this._panelTop(screen);
                 const availableHeight = this._dockAxisLimit(screen);
                 const [, naturalHeight] = dock.get_preferred_height(-1);
                 const height = Math.min(naturalHeight, availableHeight);
@@ -264,27 +273,15 @@ export function withDockMotion(Base) {
 
         /** Keeps windows clear of the dock background, whatever headroom the container adds around it. */
         _positionDockReservation(screen, container) {
-            const {monitor, position} = screen;
             const reservation = screen.dockReservation;
             if (!reservation)
                 return;
-            const {width: dockWidth, height: dockHeight} =
-                this._dockSurfaceRectangle(screen, {x: 0, y: 0, ...container});
-            const margin = this._settings.get_boolean('dock-maximize-slide') ? 0 : this._settings.get_int('dock-edge-margin') +
-                this._settings.get_int('dock-window-margin');
-
-            if (position === 0) {
-                const height = dockHeight + margin;
-                reservation.set_width(monitor.width);
-                reservation.set_height(height);
-                reservation.set_position(monitor.x, monitor.y + monitor.height - height);
-            } else {
-                const width = dockWidth + margin;
-                reservation.set_width(width);
-                reservation.set_height(monitor.height);
-                reservation.set_position(position === 1 ? monitor.x : monitor.x + monitor.width - width,
-                    monitor.y);
-            }
+            const gap = dockGap(this._settings.get_boolean('dock-maximize-slide'),
+                this._settings.get_int('dock-edge-margin'), this._settings.get_int('dock-window-margin'));
+            const strip = dockReservation(screen.monitor, screen.position,
+                this._dockSurfaceRectangle(screen, {x: 0, y: 0, ...container}), gap);
+            reservation.set_size(strip.width, strip.height);
+            reservation.set_position(strip.x, strip.y);
             this._setDockReservationRegistered(screen, !Main.overview.visible);
         }
 

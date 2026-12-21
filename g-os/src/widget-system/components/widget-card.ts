@@ -6,7 +6,7 @@ import {regular} from '../services/regular-icon.ts';
 @Component({selector: 'g-os-widget-card', templateUrl: './widget-card.gtpl'})
 export class WidgetCard {
     readonly widget = input('');
-    readonly target = input<'desktop' | 'dock'>('desktop');
+    readonly target = input<'desktop' | 'dock' | 'topbar'>('desktop');
     readonly title = input('');
     readonly iconName = input('applications-utilities');
     readonly parts = {actor: null as St.BoxLayout | null, header: null as St.BoxLayout | null, body: null as St.BoxLayout | null};

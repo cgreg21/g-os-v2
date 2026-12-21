@@ -6,15 +6,58 @@
 .g-os-notification-header { spacing: 8px; }
 .g-os-notification-clear { padding: 4px; }
 .g-os-notification-empty { padding: 18px 0; }
-.g-os-dock-tooltip { max-width: 240px; }
+/* Dock tooltip: a small dark, translucent label with a hairline edge, as on macOS (it fades, see common/services/motion.ts). */
+.g-os-dock-tooltip {
+	max-width: 240px;
+	padding: 5px 10px;
+	border-radius: 7px;
+	font-size: 12px;
+	font-weight: 500;
+	color: #f5f5f7;
+	background-color: rgba(30, 30, 32, 0.9);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
 .g-os-window-preview-list { spacing: 12px; }
 .g-os-window-preview { spacing: 8px; }
 .g-os-window-preview-header { spacing: 6px; }
 .g-os-window-preview-close { padding: 2px; }
-.g-os-notification-badge { min-width: 12px; min-height: 12px; padding: 1px 2px; }
+.g-os-notification-badge {
+	min-width: 14px;
+	min-height: 14px;
+	padding: 0 4px;
+	border-radius: 7px;
+	font-size: 9px;
+	font-weight: bold;
+	color: #ffffff;
+}
 .g-os-transfer-progress { height: 4px; }
 .g-os-download-label { width: 260px; }
 .g-os-desktop-icon-content { spacing: 4px; padding: 4px; }
+/* Texts of the top bar when `panel-text-shadow` is on: the same soft shadow as the desktop icon names. */
+.g-os-panel-text-shadow StLabel { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+
+/* Application folders in the Dock: the background behind the preview, and the count badge in a corner. */
+.g-os-dock-app-folder-tile { background-color: rgba(255, 255, 255, 0.14); border-radius: 12px; }
+.g-os-dock-app-folder-frame { border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; }
+.g-os-dock-app-folder-badge {
+	min-width: 14px;
+	padding: 0 4px;
+	border-radius: 7px;
+	font-size: 9px;
+	font-weight: bold;
+	color: #ffffff;
+	background-color: rgba(0, 0, 0, 0.6);
+}
+
+/* The stack (pile) of a Dock folder: no background behind its items, the theme fill is removed on the box and its content. */
+.g-os-dock-folder-menu-fan,
+.g-os-dock-folder-menu-fan .popup-menu-content {
+	background-color: transparent;
+	background-image: none;
+	box-shadow: none;
+}
+
 
 .g-os-menu-status .popup-menu-content {
 	width: 320px;
@@ -49,11 +92,37 @@
 	font-size: 1.5em;
 	font-weight: bold;
 }
+/* Cover Flow: a translucent black scene, over the blurred backdrop placed below it. */
+.g-os-coverflow-scene {
+	background-color: rgba(0, 0, 0, 0.45);
+}
 .g-os-widget-entry {
 	min-width: 120px;
+	padding: 6px 10px;
+	border-radius: 8px;
+	color: #f5f5f7;
+	background-color: rgba(255, 255, 255, 0.08);
+	border: 1px solid transparent;
 }
+.g-os-widget-entry:focus {
+	border-color: rgba(10, 132, 255, 0.9);
+	background-color: rgba(255, 255, 255, 0.12);
+}
+/* Widget buttons are small round controls, as the macOS widgets' ones. */
 .g-os-widget-button {
-	padding: 4px 8px;
+	padding: 0;
+	min-width: 26px;
+	min-height: 26px;
+	border-radius: 999px;
+	color: #f5f5f7;
+	background-color: rgba(255, 255, 255, 0.1);
+	border: none;
+}
+.g-os-widget-button:hover {
+	background-color: rgba(255, 255, 255, 0.18);
+}
+.g-os-widget-button:active {
+	background-color: rgba(255, 255, 255, 0.26);
 }
 .g-os-widget-sparkline,
 .g-os-widget-ring-drawing {
@@ -71,6 +140,11 @@
 .g-os-task-row {
 	spacing: 6px;
 	min-height: 32px;
+	padding: 4px 6px;
+	border-radius: 8px;
+}
+.g-os-task-row:hover {
+	background-color: rgba(255, 255, 255, 0.06);
 }
 .g-os-desktop-widget-clock,
 .g-os-desktop-widget-calendar,
@@ -79,12 +153,44 @@
 }
 
 
-/* The stack (pile) of a Dock folder: no background behind its items, the theme fill is removed on the box and its content. */
-.g-os-dock-folder-menu-fan,
-.g-os-dock-folder-menu-fan .popup-menu-content {
+/*
+ * Layout editing of a desktop widget (desktop-editor.ts): a thin outline that follows the widget's corner radius,
+ * resize zones that show a faint highlight under the pointer, a round "−" button on the top-left corner and the
+ * anchor point in the accent blue, as on macOS. Sizes are set by the code; these rules give the look.
+ */
+.g-os-edit-outline {
+	border: 1px solid rgba(255, 255, 255, 0.55);
+	border-radius: 18px;
+	background-color: rgba(255, 255, 255, 0.03);
+}
+.g-os-edit-handle {
 	background-color: transparent;
-	background-image: none;
-	box-shadow: none;
+	border-radius: 6px;
+}
+.g-os-edit-handle:hover {
+	background-color: rgba(255, 255, 255, 0.14);
+}
+.g-os-edit-anchor {
+	background-color: #0a84ff;
+	border: 2px solid rgba(255, 255, 255, 0.95);
+	border-radius: 999px;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.g-os-edit-close {
+	padding: 0;
+	border-radius: 999px;
+	font-size: 15px;
+	font-weight: 600;
+	color: #ffffff;
+	background-color: rgba(44, 44, 48, 0.92);
+	border: 1px solid rgba(255, 255, 255, 0.35);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.g-os-edit-close:hover {
+	background-color: rgba(72, 72, 78, 0.98);
+}
+.g-os-edit-close:active {
+	background-color: rgba(28, 28, 30, 1);
 }
 
 /* Rubber band drawn while selecting desktop icons. */
@@ -92,4 +198,251 @@
 	background-color: rgba(53, 132, 228, 0.2);
 	border: 1px solid rgba(53, 132, 228, 0.8);
 	border-radius: 4px;
+}
+
+/*
+ * Visual language, inspired by macOS: translucent dark surfaces, hairline borders, soft shadows, one accent colour
+ * (#0a84ff), 12 to 18 px radii, and system weights. St has no CSS transitions: motion is set in services
+ * (surface-motion.ts), and every state here is a plain :hover, :active or :focus rule, so nothing blinks.
+ */
+
+/* Widget gallery */
+.g-os-gallery {
+	background-color: rgba(28, 28, 32, 0.66);
+	border: 1px solid rgba(255, 255, 255, 0.10);
+	border-radius: 18px;
+	box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+	padding: 18px;
+	spacing: 14px;
+	color: #f5f5f7;
+}
+.g-os-gallery-header {
+	spacing: 12px;
+}
+.g-os-gallery-title {
+	font-size: 15px;
+	font-weight: 600;
+	color: #f5f5f7;
+}
+.g-os-gallery-chips {
+	spacing: 4px;
+}
+.g-os-gallery-chip {
+	padding: 4px 12px;
+	border-radius: 999px;
+	font-size: 12px;
+	color: rgba(245, 245, 247, 0.82);
+	background-color: rgba(255, 255, 255, 0.06);
+	border: 1px solid transparent;
+}
+.g-os-gallery-chip:hover {
+	background-color: rgba(255, 255, 255, 0.12);
+	color: #f5f5f7;
+}
+.g-os-gallery-chip:active {
+	background-color: rgba(255, 255, 255, 0.18);
+}
+.g-os-gallery-chip-selected,
+.g-os-gallery-chip-selected:hover {
+	background-color: #0a84ff;
+	color: #ffffff;
+}
+.g-os-gallery-body {
+	spacing: 14px;
+}
+.g-os-gallery-sidebar {
+	spacing: 2px;
+}
+.g-os-gallery-category {
+	padding: 6px 10px;
+	border-radius: 8px;
+	font-size: 13px;
+	color: rgba(245, 245, 247, 0.82);
+	background-color: transparent;
+	border: none;
+}
+.g-os-gallery-category:hover {
+	background-color: rgba(255, 255, 255, 0.08);
+	color: #f5f5f7;
+}
+.g-os-gallery-category:active {
+	background-color: rgba(255, 255, 255, 0.14);
+}
+.g-os-gallery-category-selected,
+.g-os-gallery-category-selected:hover {
+	background-color: #0a84ff;
+	color: #ffffff;
+}
+.g-os-gallery-done {
+	padding: 6px 16px;
+	border-radius: 999px;
+	font-weight: 600;
+	color: #ffffff;
+	background-color: #0a84ff;
+	border: none;
+}
+.g-os-gallery-done:hover {
+	background-color: #2a94ff;
+}
+.g-os-gallery-done:active {
+	background-color: #0a74e0;
+}
+.g-os-gallery-search {
+	padding: 8px 12px;
+	border-radius: 10px;
+	color: #f5f5f7;
+	background-color: rgba(255, 255, 255, 0.07);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.g-os-gallery-search:focus {
+	border-color: rgba(10, 132, 255, 0.9);
+	background-color: rgba(255, 255, 255, 0.10);
+}
+.g-os-gallery-empty {
+	padding: 40px 0;
+	spacing: 6px;
+}
+.g-os-gallery-empty-title {
+	font-size: 14px;
+	font-weight: 600;
+	color: #f5f5f7;
+}
+.g-os-gallery-empty-hint {
+	font-size: 13px;
+	color: rgba(245, 245, 247, 0.6);
+}
+.g-os-gallery-tile-button {
+	padding: 0;
+	border: none;
+	background-color: transparent;
+}
+.g-os-gallery-tile {
+	spacing: 8px;
+	padding: 10px;
+	border-radius: 14px;
+	background-color: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.g-os-gallery-tile-button:hover .g-os-gallery-tile,
+.g-os-gallery-tile-button:focus .g-os-gallery-tile {
+	background-color: rgba(255, 255, 255, 0.09);
+	border-color: rgba(10, 132, 255, 0.55);
+}
+.g-os-gallery-tile-button:active .g-os-gallery-tile {
+	background-color: rgba(255, 255, 255, 0.13);
+}
+.g-os-gallery-preview {
+	min-height: 128px;
+	border-radius: 10px;
+}
+.g-os-gallery-tile-name {
+	font-size: 13px;
+	font-weight: 600;
+	color: #f5f5f7;
+}
+.g-os-gallery-tile-description {
+	font-size: 11px;
+	color: rgba(245, 245, 247, 0.6);
+}
+
+/* Desktop widgets: each card is a floating, rounded panel, as macOS widgets are. */
+.g-os-desktop-widget.g-os-utility-widget {
+	padding: 14px;
+	border-radius: 18px;
+	background-color: rgba(28, 28, 32, 0.62);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+.g-os-widget-error {
+	padding: 12px;
+	spacing: 6px;
+	border-radius: 18px;
+	color: #ffd60a;
+	background-color: rgba(28, 28, 32, 0.62);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	font-size: 12px;
+}
+.g-os-desktop-widget.g-os-utility-widget .g-os-utility-title {
+	font-size: 12px;
+	font-weight: 600;
+	color: rgba(245, 245, 247, 0.72);
+}
+
+/*
+ * Top bar buttons, as in the macOS menu bar: a rounded highlight under the pointer, a stronger one while the
+ * button is pressed or its menu is open. Plain :hover, :active and :checked rules, so nothing blinks.
+ */
+.g-os-panel-button {
+	border-radius: 6px;
+}
+.g-os-panel-button:hover {
+	background-color: rgba(255, 255, 255, 0.12);
+}
+.g-os-panel-button:active,
+.g-os-panel-button:checked {
+	background-color: rgba(255, 255, 255, 0.2);
+}
+
+/*
+ * The month calendar (panel/components/month-calendar.gtpl), as in the macOS calendar: a quiet header, small
+ * weekday headings, round day cells, today in the accent blue, the days of other months faded. Scoped to the
+ * component's own class, so the Shell's calendar keeps its theme.
+ */
+.g-os-month-calendar .calendar-month-label {
+	font-size: 14px;
+	font-weight: 600;
+	color: #f5f5f7;
+}
+.g-os-month-calendar .calendar-day-heading {
+	font-size: 11px;
+	font-weight: 600;
+	color: rgba(245, 245, 247, 0.5);
+	padding: 4px 0;
+}
+.g-os-month-calendar .calendar-day {
+	min-width: 30px;
+	min-height: 30px;
+	padding: 0;
+	margin: 1px;
+	border-radius: 999px;
+	border: none;
+	font-size: 12px;
+	color: #f5f5f7;
+	background-color: transparent;
+}
+.g-os-month-calendar .calendar-day:hover {
+	background-color: rgba(255, 255, 255, 0.12);
+}
+.g-os-month-calendar .calendar-weekend {
+	color: rgba(245, 245, 247, 0.62);
+}
+.g-os-month-calendar .calendar-other-month {
+	color: rgba(245, 245, 247, 0.25);
+}
+.g-os-month-calendar .calendar-today,
+.g-os-month-calendar .calendar-today:hover {
+	color: #ffffff;
+	font-weight: 700;
+	background-color: #0a84ff;
+}
+.g-os-month-calendar .calendar-week-number {
+	font-size: 10px;
+	color: rgba(245, 245, 247, 0.35);
+}
+.g-os-month-calendar .pager-button {
+	min-width: 24px;
+	min-height: 24px;
+	padding: 0;
+	border-radius: 999px;
+	background-color: transparent;
+	color: rgba(245, 245, 247, 0.8);
+}
+.g-os-month-calendar .pager-button:hover {
+	background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* One line of text in the top bar, for every widget: the size of the bar's text, medium weight. */
+.g-os-topbar-text {
+	font-size: 13px;
+	font-weight: 600;
 }

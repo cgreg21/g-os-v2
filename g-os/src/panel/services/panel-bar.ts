@@ -1,4 +1,5 @@
 import St from 'gi://St';
+import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
@@ -17,9 +18,11 @@ import { adoptNativeItems, restoreNativeItems } from './native-items.ts';
 import { initializeLayout } from './layout.ts';
 import { syncTrayItems } from './tray-items.ts';
 import { syncBackgroundItems } from './background-items.ts';
-import { applyMetrics, setupBlur } from '../models/metrics.ts';
+import { syncTopbarWidgets, type TopbarWidgetButton } from './topbar-widgets.ts';
+import { PANEL_BACKGROUND_THEME, applyMetrics, setupBlur } from '../models/metrics.ts';
 import { createPanelBox, createPanelSpacer } from '../components/panel-frame.ts';
 import { createCollapseSlot } from '../components/collapse-slot.ts';
+import { panelPlacement, panelReservation } from '../models/panel-placement.ts';
 
 /**
  * The bar of one monitor. Its parts live in the files of this folder, as functions that receive the bar; the
@@ -34,6 +37,8 @@ export class PanelBar {
   readonly items = new Map<string, any>();
   readonly trayButtons = new Map<string, any>();
   readonly backgroundButtons = new Map<string, any>();
+  /** Top bar widgets of this monitor, by instance id. */
+  readonly widgetButtons = new Map<string, TopbarWidgetButton>();
   readonly indicators = new Map<string, any>();
   readonly statusButtons: any[] = [];
   nativeItems = new Map<string, { actor: any; parent: any; index: number }>();
@@ -41,6 +46,8 @@ export class PanelBar {
   layout: string[] = [];
   zones: Map<string, { zone: any; content: any }> | null = null;
   collapse: PanelCollapse | null = null;
+  /** A window is maximized on this monitor: the bar lies flush with the edges even when it floats. */
+  flush = false;
   dragState: any = null;
   dragPreview: any = null;
   dropZone: any = null;
@@ -58,6 +65,8 @@ export class PanelBar {
   notificationButton: any;
   notificationController: any;
   searchButton: any;
+  /** Invisible strip at the top of the monitor that holds the work area for the bar, floating or not. */
+  reservation: St.Widget | null = null;
   preferencesButton: any;
   gameModeButton: any;
   collapseButton: any;
@@ -68,9 +77,9 @@ export class PanelBar {
 
   constructor(readonly screen: Screen, readonly deps: PanelDependencies) {
     const settings = deps.settings;
-    // With panel-style, GNOME Shell's native panel classes let the active theme supply background, colors and borders.
+    // In the theme mode, GNOME Shell's native panel classes let the active theme supply background, colors and borders.
     this.panel = createPanelBox({ height: settings.int('panel-height'), reactive: true,
-      styleClass: settings.bool('panel-style') ? 'g-os-secondary-panel panel g-os-panel' : 'g-os-secondary-panel' });
+      styleClass: settings.int('panel-background-mode') === PANEL_BACKGROUND_THEME ? 'g-os-secondary-panel panel g-os-panel' : 'g-os-secondary-panel' });
     // Released last: panel controls are destroyed while the panel is still on stage, then it leaves the chrome.
     this.scope.add(() => {
       if (this.panel.get_parent()) Main.layoutManager.removeChrome(this.panel);
@@ -80,6 +89,10 @@ export class PanelBar {
       for (const child of this.panel.get_children()) child.destroy();
     });
     this.scope.add(() => restoreNativeItems(this));
+    this.scope.add(() => {
+      if (this.reservation?.get_parent()) Main.layoutManager.removeChrome(this.reservation);
+      this.reservation?.destroy();
+    });
     this.build();
   }
 
@@ -130,11 +143,58 @@ export class PanelBar {
     // Tray and background-app icons join the layout as items of their own, so they come after it exists.
     syncTrayItems(this);
     syncBackgroundItems(this);
+    syncTopbarWidgets(this);
     applyMetrics(this);
-    this.panel.set_position(this.screen.x, this.screen.y);
-    this.panel.set_width(this.screen.width);
-    Main.layoutManager.addChrome(this.panel, { affectsStruts: true, trackFullscreen: true });
+    this.reservation = new St.Widget({ reactive: false });
+    this.place();
+    Main.layoutManager.addChrome(this.panel, { trackFullscreen: true });
+    Main.layoutManager.addChrome(this.reservation, { affectsStruts: true, trackFullscreen: true });
     setupBlur(this);
+    applyMetrics(this);
+  }
+
+  /**
+   * Sets the bar on its monitor: inset when it floats, flush while a window is maximized under it. The frame moves
+   * at once, and so does the reservation that holds the work area; with `animate`, the bar glides from where it was.
+   */
+  private place(animate = false): void {
+    const settings = this.deps.settings;
+    const from = { x: this.panel.x + this.panel.translation_x, y: this.panel.y + this.panel.translation_y };
+    const placement = panelPlacement(this.screen, settings.bool('panel-floating'), settings.int('panel-edge-margin'), this.flush);
+    this.panel.set_position(placement.x, placement.y);
+    this.panel.set_width(placement.width);
+    const reservation = panelReservation(this.screen, settings.int('panel-height'), settings.bool('panel-floating'), settings.int('panel-edge-margin'), this.flush);
+    this.reservation?.set_position(reservation.x, reservation.y);
+    this.reservation?.set_size(reservation.width, reservation.height);
+    if (animate) this.glide(from, placement);
+  }
+
+  /** Slides the bar from `from` to its frame, like the Dock slides to its edge: the same duration setting. */
+  private glide(from: { x: number; y: number }, to: { x: number; y: number }): void {
+    this.panel.remove_all_transitions();
+    const offsetX = from.x - to.x;
+    const offsetY = from.y - to.y;
+    const duration = this.deps.settings.int('dock-maximize-slide-duration') || 240;
+    if (!St.Settings.get().enable_animations || duration <= 0 || (offsetX === 0 && offsetY === 0)) {
+      this.panel.translation_x = 0;
+      this.panel.translation_y = 0;
+      return;
+    }
+    this.panel.translation_x = offsetX;
+    this.panel.translation_y = offsetY;
+    this.panel.ease({
+      translationX: 0,
+      translationY: 0,
+      duration,
+      mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
+    });
+  }
+
+  /** Called by the panel service when a window is maximized on this monitor, or is not anymore. */
+  setFlush(flush: boolean): void {
+    if (this.flush === flush) return;
+    this.flush = flush;
+    this.place(true);
     applyMetrics(this);
   }
 

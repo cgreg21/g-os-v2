@@ -1,10 +1,10 @@
 import Adw from 'gi://Adw';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
-import type {PrefsModel, WidgetTarget} from './prefs/models/model.ts';
-import {fillPreferences} from './prefs/services/window.ts';
+import type {PrefsModel, WidgetTarget} from './prefs/models/model.js';
+import {fillPreferences} from './prefs/services/window.js';
 
 /**
- * The g-os preferences: one GEF component and GTPL template per page (prefs/pages). The Shell opens the
+ * The g-os preferences: one GEF component and GTPL template per page (prefs/components). The Shell opens the
  * widget manager through the `widget-manager-request` setting.
  */
 export default class GOsPreferences extends ExtensionPreferences {
@@ -14,7 +14,7 @@ export default class GOsPreferences extends ExtensionPreferences {
         // eslint-disable-next-line prefer-const -- assigned once the pages exist; used by openWidgetManager.
         let model: PrefsModel;
         const openWidgetManager = (target: WidgetTarget, monitor: string | null = null) => {
-            import('./prefs/services/manager-dialog.ts').then(module => {
+            import('./prefs/services/manager-dialog.js').then(module => {
                 manager?.close();
                 manager = module.openWidgetManager(model, target, monitor);
             }).catch(error => {

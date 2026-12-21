@@ -65,6 +65,36 @@
       "repository": "cgreg21/g-os-widget-weather",
       "version": "1.0.0",
       "sha256": null
+    },
+    "reclock": {
+      "repository": "cgreg21/g-os-widget-reclock",
+      "version": "2.0.0",
+      "sha256": null
+    },
+    "battery": {
+      "repository": "cgreg21/g-os-widget-battery",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "network": {
+      "repository": "cgreg21/g-os-widget-network",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "analog-clock": {
+      "repository": "cgreg21/g-os-widget-analog-clock",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "batteries": {
+      "repository": "cgreg21/g-os-widget-batteries",
+      "version": "1.0.0",
+      "sha256": null
+    },
+    "topbar-battery": {
+      "repository": "cgreg21/g-os-widget-topbar-battery",
+      "version": "1.0.0",
+      "sha256": null
     }
   }
 }

@@ -1,0 +1,77 @@
+{
+  "apiVersion": 1,
+  "id": "batteries",
+  "name": "Batteries",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Niveau de la batterie de l'ordinateur et des appareils Bluetooth, en anneaux ou en liste, lu depuis UPower.",
+  "category": "Système",
+  "entry": "widget.js",
+  "preview": "preview.png",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "topbar"
+  ],
+  "size": {
+    "columns": 7,
+    "rows": 4
+  },
+  "minimum": {
+    "width": 160,
+    "height": 96
+  },
+  "configuration": [
+    {
+      "key": "style",
+      "title": "Affichage",
+      "type": "select",
+      "choices": [
+        "Anneaux",
+        "Liste"
+      ],
+      "default": "Anneaux"
+    },
+    {
+      "key": "ring-size",
+      "title": "Taille des anneaux (px)",
+      "type": "number",
+      "min": 24,
+      "max": 200,
+      "step": 1,
+      "default": 56
+    },
+    {
+      "key": "text-size",
+      "title": "Taille du texte (px)",
+      "type": "number",
+      "min": 8,
+      "max": 60,
+      "step": 1,
+      "default": 14
+    },
+    {
+      "key": "color",
+      "title": "Couleur du texte",
+      "type": "color",
+      "default": "#ffffff"
+    },
+    {
+      "key": "accent-color",
+      "title": "Couleur de la charge",
+      "type": "color",
+      "default": "#30d158"
+    },
+    {
+      "key": "low-color",
+      "title": "Couleur en niveau bas",
+      "type": "color",
+      "default": "#ff9f1c"
+    }
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
+}

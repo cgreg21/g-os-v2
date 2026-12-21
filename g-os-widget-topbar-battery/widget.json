@@ -1,0 +1,27 @@
+{
+  "apiVersion": 1,
+  "id": "topbar-battery",
+  "name": "Batterie (barre)",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Niveau de la batterie, affiché sur une ligne dans la barre supérieure.",
+  "category": "Système",
+  "entry": "widget.js",
+  "preview": "assets/previews/topbar.png",
+  "targets": [
+    "topbar"
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  },
+  "configuration": [
+    {
+      "key": "color",
+      "title": "Couleur du texte",
+      "type": "color",
+      "default": "#ffffff"
+    }
+  ]
+}

@@ -30,7 +30,7 @@ export interface ViewTarget {
   readonly config: Readonly<Record<string, unknown>>;
   /** Dock screen, when the view is in the Dock or its detail panel. */
   readonly screen?: unknown;
-  /** Called by `setDynamicLevel` with a 0..1 level, for the `dynamic` background. */
+  /** Called by `setDynamicLevel` with a 0..1 level. The card no longer animates with it. */
   readonly setDynamicLevel: (level: number) => void;
 }
 
@@ -68,9 +68,14 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     clockText: () => clock.full?.clock ?? '',
     clockTimeText: () => clock.time?.clock ?? '',
     watchClock: (callback: () => void) => {
-      const wallClock = clock.full!;
-      const id = wallClock.connect('notify::clock', scope.guard(callback));
-      scope.add(() => wallClock.disconnect(id));
+      // The panel clock (`time`) and the full clock (`full`) notify in no fixed order: listening to both makes the
+      // callback read the new minute from the time text even when it runs before the panel clock has changed.
+      const guarded = scope.guard(callback);
+      for (const wallClock of [clock.time, clock.full]) {
+        if (!wallClock) continue;
+        const id = wallClock.connect('notify::clock', guarded);
+        scope.add(() => wallClock.disconnect(id));
+      }
     },
     onCleanup: (callback: () => void) => scope.add(callback),
     connect: (object: any, signal: string, callback: (...args: unknown[]) => unknown) => {

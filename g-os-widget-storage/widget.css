@@ -3,3 +3,14 @@
 .storage-widget .g-os-utility-value { font-size: 1.25em; font-weight: bold; }
 .storage-widget .g-os-widget-ring-label { font-size: 1.15em; font-weight: bold; }
 .storage-widget .storage-widget-path { font-size: 0.85em; }
+
+/* macOS widget values: large and light, the digits steady. Added after the rules above, which they replace. */
+.storage-widget .g-os-utility-value {
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    color: #f5f5f7;
+}
+
+.storage-widget .g-os-widget-ring-label { font-size: 12px; font-weight: 500; color: rgba(245, 245, 247, 0.7); }
+.storage-widget .storage-widget-path { color: rgba(245, 245, 247, 0.55); }

@@ -1,1 +1,21 @@
+/* St CSS, loaded into the GNOME Shell theme. The countdown reads like the macOS timer: large and light, with the
+ * ring around it and round controls. Top bar: one line, medium weight. */
+.timer-widget .g-os-utility-value {
+    font-size: 30px;
+    font-weight: 300;
+    letter-spacing: -1px;
+    color: #f5f5f7;
+}
+
+.timer-widget .g-os-widget-ring-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(245, 245, 247, 0.7);
+}
+
+.g-os-timer-topbar {
+    font-size: 13px;
+    font-weight: 600;
+}
+
 .timer-widget .g-os-utility-body { spacing: 8px; }

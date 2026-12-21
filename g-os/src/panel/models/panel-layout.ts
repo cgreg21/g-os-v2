@@ -20,6 +20,17 @@ export const DEFAULT_PANEL_LAYOUT = PANEL_INDICATOR_REGISTRY.map(({zone, id}) =>
 
 const DEFAULT_IDS = new Set(DEFAULT_PANEL_LAYOUT.map(entry => entry.split(':')[1]));
 const APP_ICON_ID = /^(?:tray|background)-[A-Za-z0-9._-]+$/;
+const WIDGET_ID = /^widget-[A-Za-z0-9-]+$/;
+
+/** Layout id of a widget of the top bar, from the id of its instance. */
+export function widgetLayoutId(instanceId: string): string {
+    return `widget-${idPart(instanceId)}`;
+}
+
+/** Whether a layout id belongs to a top bar widget. */
+export function isWidgetLayoutId(id: string): boolean {
+    return WIDGET_ID.test(id);
+}
 
 function idPart(name: string | undefined): string {
     return (name ?? '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
@@ -62,7 +73,8 @@ function entryId(entry: string): string {
  * items the saved layout does not know take their default place, and application
  * icons (`appIconIds`, tray and background) without a saved place line up at the
  * tray anchor. Saved places of applications that are not running are kept for
- * their return.
+ * their return. Top bar widgets are the exception: a saved widget is kept only while
+ * `appIconIds` lists it, that is while its instance exists.
  */
 export function normalizePanelLayout(saved: readonly string[], appIconIds: readonly string[] = []): string[] {
     const layout: string[] = [];
@@ -70,7 +82,9 @@ export function normalizePanelLayout(saved: readonly string[], appIconIds: reado
     for (const entry of saved) {
         const [group, id, ...extra] = entry.split(':');
         if (!group || !id || extra.length || !PANEL_LAYOUT_GROUPS.includes(group) || seen.has(id) ||
-            !(DEFAULT_IDS.has(id) || APP_ICON_ID.test(id)))
+            !(DEFAULT_IDS.has(id) || APP_ICON_ID.test(id) || WIDGET_ID.test(id)))
+            continue;
+        if (WIDGET_ID.test(id) && !appIconIds.includes(id))
             continue;
         layout.push(`${group}:${id}`);
         seen.add(id);
@@ -80,7 +94,7 @@ export function normalizePanelLayout(saved: readonly string[], appIconIds: reado
             layout.push(entry);
     }
     for (const id of appIconIds) {
-        if (seen.has(id) || !APP_ICON_ID.test(id))
+        if (seen.has(id) || !(APP_ICON_ID.test(id) || WIDGET_ID.test(id)))
             continue;
         const anchor = layout.findIndex(entry => entryId(entry) === TRAY_ANCHOR);
         layout.splice(anchor, 0, `${layout[anchor]!.split(':')[0]}:${id}`);

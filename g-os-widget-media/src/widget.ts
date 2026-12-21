@@ -10,5 +10,10 @@ export const create = defineGosWidget({
   St: St as StNamespace,
   clutter: Clutter as StClutterNamespace,
   components: createStUiRegistry,
-  dragHandle: (_root, instance) => (instance as MediaWidgetComponent).info ?? undefined,
+  // GEF calls this once the root actor exists: the widget takes the root here, and its information box is the drag handle.
+  dragHandle: (root, instance) => {
+    const widget = instance as MediaWidgetComponent;
+    widget.attach(root);
+    return widget.info ?? undefined;
+  },
 });

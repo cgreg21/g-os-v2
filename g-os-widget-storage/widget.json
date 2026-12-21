@@ -7,12 +7,14 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Espace libre et utilise du disque contenant un dossier.",
+  "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 8,
@@ -38,5 +40,8 @@
       "step": 5,
       "default": 30
     }
-  ]
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
 }

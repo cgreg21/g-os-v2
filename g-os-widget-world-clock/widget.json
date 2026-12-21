@@ -7,12 +7,14 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Heure et date d'un fuseau horaire au choix.",
+  "category": "Horloges",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 7,
@@ -41,5 +43,8 @@
       "type": "switch",
       "default": false
     }
-  ]
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
 }

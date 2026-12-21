@@ -10,7 +10,7 @@
       </StBoxLayout>
       <StButton [canFocus]="true" [trackHover]="true" [accessibleName]="'Activer ' + row.name" [ref]="row.previewRef"
         (clicked)="activate(row.window)">
-        <StWidget [width]="width()" [height]="height()" [clipToAllocation]="true" [ref]="row.viewportRef">
+        <StWidget [width]="width()" [height]="row.viewportHeight" [clipToAllocation]="true" [ref]="row.viewportRef">
           @if (row.hasSource) {
             <ClutterClone [source]="row.source" [reactive]="false" [width]="row.cloneWidth" [height]="row.cloneHeight"
               [scaleX]="row.scale" [scaleY]="row.scale" [x]="row.cloneX" [y]="row.cloneY" [ref]="row.cloneRef" />

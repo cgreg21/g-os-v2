@@ -89,7 +89,7 @@ export function withDockDownloads(Base) {
                 const token = new Gio.Cancellable();
                 request = token;
                 if (!populated)
-                    reset('Chargement...');
+                    reset('Chargement…');
                 try {
                     const files = await this._readRecentDownloads(folder, token);
                     if (disposed || request !== token || !menu.isOpen)

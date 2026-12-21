@@ -7,7 +7,7 @@ export function mediaViewMetrics({width, height, iconSize, compact, square, cons
         const size = Math.max(12, Math.min(32, iconSize - 4));
         const control = Math.max(12, Math.min(24, iconSize - 4));
         return {cover: size, control, controlIcon: Math.max(10, Math.min(16, control - 6)),
-            showArtist: iconSize >= 32, showIdentity: false};
+            showArtist: true, showIdentity: false};
     }
     const innerWidth = Math.max(1, width - 16);
     const control = Math.max(20, Math.min(36, Math.floor((innerWidth - 12) / 4)));

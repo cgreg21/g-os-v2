@@ -7,12 +7,14 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Chronometre avec pause et tours sauvegardes.",
+  "category": "Outils",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 7,
@@ -22,5 +24,8 @@
     "width": 208,
     "height": 208
   },
-  "configuration": []
+  "configuration": [],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
 }

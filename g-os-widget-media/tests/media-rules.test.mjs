@@ -26,12 +26,12 @@ test('a square widget has a cover the size of its icon and no controls', () => {
     { cover: 40, control: 0, controlIcon: 0, showArtist: false, showIdentity: false });
 });
 
-test('the compact Dock item keeps its cover between 12 and 32 px, and shows the artist from 32 px', () => {
+test('the compact Dock item keeps its cover between 12 and 32 px, and always shows the artist under the title', () => {
   const compact = mediaViewMetrics({ ...desktop, iconSize: 64, compact: true });
   assert.equal(compact.cover, 32);
   assert.equal(compact.showArtist, true);
   assert.equal(mediaViewMetrics({ ...desktop, iconSize: 20, compact: true }).cover, 16);
-  assert.equal(mediaViewMetrics({ ...desktop, iconSize: 20, compact: true }).showArtist, false);
+  assert.equal(mediaViewMetrics({ ...desktop, iconSize: 20, compact: true }).showArtist, true);
 });
 
 test('the root classes follow the layout', () => {

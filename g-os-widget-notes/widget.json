@@ -7,12 +7,14 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Bloc-notes personnel persistant.",
+  "category": "Productivité",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 8,
@@ -29,5 +31,11 @@
       "type": "text",
       "default": "Notes"
     }
-  ]
+  ],
+  "previews": {
+    "desktop/8x8": "assets/previews/desktop-8x8.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
+    "topbar": "assets/previews/topbar.png"
+  }
 }

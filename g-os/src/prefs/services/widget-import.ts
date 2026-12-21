@@ -59,8 +59,8 @@ export function importWidget(parent: Gtk.Window, model: WidgetManagerModel, noti
  * and the instances stay; otherwise they are removed too.
  */
 export function uninstallWidget(parent: Gtk.Widget, model: WidgetManagerModel, entry: CatalogEntry, notify: Notify, done: () => void): void {
-    confirm(parent, `Desinstaller ${entry.manifest.name} ?`, 'Le paquet importe sera retire. Sans version fournie avec g-os, ses instances aussi.',
-        ['remove', 'Desinstaller'], true, () => {
+    confirm(parent, `Désinstaller ${entry.manifest.name}\u00a0?`, 'Le paquet importé sera retiré. Sans version fournie avec g-os, ses instances aussi.',
+        ['remove', 'Désinstaller'], true, () => {
             try {
                 model.userStore.uninstall(entry.manifest.id);
                 model.catalogChanged();

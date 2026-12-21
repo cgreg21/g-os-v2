@@ -5,7 +5,7 @@ import {ResourceScope, bindGSettingsValue, effect, equalUnpackedVariants, signal
 import {DEPENDENCIES, extraRule} from './sensitivity.ts';
 import type {Mount} from '../services/views.ts';
 
-export type WidgetTarget = 'desktop' | 'dock';
+export type WidgetTarget = 'desktop' | 'dock' | 'topbar';
 
 /**
  * What every preferences template receives (`m`): the settings as reactive values, the "detailed settings"

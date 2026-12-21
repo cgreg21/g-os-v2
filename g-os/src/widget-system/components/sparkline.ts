@@ -1,8 +1,8 @@
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {foreground} from '../services/chart-colors.ts';
+import {CHART_COLOR} from '../services/chart-colors.ts';
 
-/** Line chart of the last 32 values (0 to 100), drawn in the theme foreground color. */
+/** Line chart of the last 32 values (0 to 100), drawn in the chart accent color. */
 @Component({selector: 'g-os-sparkline', templateUrl: './sparkline.gtpl'})
 export class Sparkline {
     readonly width = input(192);
@@ -20,7 +20,7 @@ export class Sparkline {
         const values = this.values;
         const context = area.get_context();
         const [surfaceWidth, surfaceHeight] = area.get_surface_size();
-        const [red, green, blue, alpha] = foreground(area, [0.30, 0.60, 0.43]);
+        const [red, green, blue, alpha] = CHART_COLOR;
         if (values.length > 0 && surfaceWidth > 0 && surfaceHeight > 0) {
             const points = values.map((value, index) => [
                 values.length === 1 ? 0 : index * surfaceWidth / (values.length - 1),

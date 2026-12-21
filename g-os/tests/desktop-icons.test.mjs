@@ -20,3 +20,14 @@ test('network and removable mounts are told apart', () => {
   assert.equal(classifyDesktopMount('smb://server/share'), 'network');
   assert.equal(classifyDesktopMount('file:///media/usb', true), 'removable');
 });
+
+test('icons keep one column and one row free around the screen', () => {
+  const area = { width: 640, height: 480 };
+  for (let index = 0; index < 20; index++) {
+    const position = desktopIconGridPosition(index, area, 64, null, 1, 0, 64, 32);
+    assert.ok(position.x >= 32 && position.x <= area.width - 32 - 64, `x=${position.x}`);
+    assert.ok(position.y >= 32 && position.y <= area.height - 32 - 64, `y=${position.y}`);
+  }
+  const first = desktopIconGridPosition(0, area, 64, null, 1, 0, 64, 32);
+  assert.deepEqual(first, { x: 32, y: 32 });
+});

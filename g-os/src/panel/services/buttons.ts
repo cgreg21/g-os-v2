@@ -3,6 +3,7 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { applyPanelButtonMetrics } from '../models/panel-button-metrics.ts';
+import { setIconShadow } from '../../common/services/icon-shadow.ts';
 import { createPanelButton, createPanelMenuButton, type PanelButtonOptions } from '../components/panel-button.ts';
 import { applyNativeMenuTheme } from '../models/menu-theme.ts';
 import { alignMenuRows } from '../models/menu-rows.ts';
@@ -14,6 +15,7 @@ export function addButton(bar: PanelBar, options: PanelButtonOptions): any {
   bar.sized.add(button);
   button.connect('destroy', () => bar.sized.delete(button));
   if (bar.metrics) applyPanelButtonMetrics(button, bar.metrics);
+  setIconShadow(button.panelIcon, bar.deps.settings.bool('panel-icons-shadow'));
   return button;
 }
 
@@ -24,6 +26,7 @@ export function addMenuButton(bar: PanelBar, options: Parameters<typeof createPa
   bar.trackMenu(button.menu);
   bar.sized.add(button.container);
   button.container.connect('destroy', () => bar.sized.delete(button.container));
+  setIconShadow(button.panelIcon, bar.deps.settings.bool('panel-icons-shadow'));
   alignRowsOnOpen(button.menu);
   return button;
 }

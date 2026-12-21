@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import {resolveActiveTransfers} from '../models/transfer-progress.ts';
+import {setNotificationBadgeCount} from './notification-badge.ts';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { disconnect } from 'gnome-extension-framework/runtime';
 
@@ -114,11 +115,9 @@ export function withDockActivity(Base) {
             }
         }
 
-        _updateNotificationCounts(appsNeedingAttention: any = null) {
-            const counts = new Map();
-            const attentionApps = appsNeedingAttention ?? this._attentionApps ??
-                new Set([...this._attentionWindows.values()].map(entry => entry.app));
-            const descriptions = new Map();
+        /** The unread notifications of each application, by desktop id. */
+        _notificationCountsByApp(): Map<string, number> {
+            const counts = new Map<string, number>();
             for (const source of this._notificationService.list()) {
                 const count = source.count;
                 const appId = source.app?.get_id() ?? source.policy?.id;
@@ -127,15 +126,18 @@ export function withDockActivity(Base) {
                     counts.set(id, (counts.get(id) ?? 0) + count);
                 }
             }
+            return counts;
+        }
+
+        _updateNotificationCounts(appsNeedingAttention: any = null) {
+            const counts = this._notificationCountsByApp();
+            const attentionApps = appsNeedingAttention ?? this._attentionApps ??
+                new Set([...this._attentionWindows.values()].map(entry => entry.app));
+            const descriptions = new Map();
             for (const screen of this._screens) {
                 for (const button of screen.appButtons ?? []) {
                     const count = counts.get(button.app.get_id()) ?? 0;
-                    const badgeText = count > 99 ? '99+' : String(count);
-                    if (button.notificationBadge.text !== badgeText)
-                        button.notificationBadge.text = badgeText;
-                    const badgeVisible = count > 0;
-                    if (button.notificationBadge.visible !== badgeVisible)
-                        button.notificationBadge.visible = badgeVisible;
+                    setNotificationBadgeCount(button.notificationBadge, count);
                     if (!descriptions.has(button.app))
                         descriptions.set(button.app, this._appDescription(button.app, screen, attentionApps));
                     const appDescription = descriptions.get(button.app);
@@ -146,6 +148,7 @@ export function withDockActivity(Base) {
                         button.accessible_name = accessibleName;
                 }
             }
+            this._syncDockFolderBadges(counts);
         }
 
         _syncWorkspaceSignals(workspace) {
@@ -307,6 +310,7 @@ export function withDockActivity(Base) {
         }
 
         _handleAppStateChanged(app) {
+            this._syncAppFolderDots();
             if (!app || app.state === Shell.AppState.STOPPED || !this._favorites.isFavorite(app.get_id())) {
                 this._queueDockRebuild();
                 return;

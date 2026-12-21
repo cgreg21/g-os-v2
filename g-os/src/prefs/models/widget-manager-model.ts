@@ -5,7 +5,7 @@ import {WidgetStore} from '../../widget-system/models/store.ts';
 import {bundledWidgetRoot, userWidgetRoot} from '../../widget-system/services/paths.ts';
 import {readWidgetInstances, removeWidgetState, widgetMinimumSize, type Area, type WidgetInstance} from '../../widget-system/models/instances.ts';
 
-export type Target = 'desktop' | 'dock';
+export type Target = 'desktop' | 'dock' | 'topbar';
 export interface Monitor {
     id: string;
     name: string;

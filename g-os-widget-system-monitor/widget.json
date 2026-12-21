@@ -7,12 +7,14 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Utilisation CPU, memoire, charge et temps de fonctionnement.",
+  "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 8,
@@ -32,5 +34,8 @@
       "step": 1,
       "default": 2
     }
-  ]
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
 }

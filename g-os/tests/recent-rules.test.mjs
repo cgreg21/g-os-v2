@@ -2,13 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calendarDayStyle, calendarMonthTitle } from '../dist/panel/services/calendar-text.js';
-import { folderPreviewRows } from '../dist/dock/services/folder-preview.js';
+import { folderPreviewLayout } from '../dist/dock/models/folder-preview.js';
+import { DEFAULT_FOLDER_PRESENTATION } from '../dist/common/models/app-folders.js';
 import { previewRow } from '../dist/dock/services/window-preview-rows.js';
 import { collapsibleItems, setCollapsedItem } from '../dist/prefs/services/panel-collapse-items.js';
 import { catalogDescription, catalogIcon, monitorsWithSaved, placementText } from '../dist/prefs/models/widget-manager-text.js';
 import { instanceChanges } from '../dist/prefs/models/instance-changes.js';
 import { storeFolderViewOptions } from '../dist/prefs/models/folder-view-store.js';
-import { foreground } from '../dist/widget-system/services/chart-colors.js';
+import { CHART_COLOR } from '../dist/widget-system/services/chart-colors.js';
 import { regular } from '../dist/widget-system/services/regular-icon.js';
 
 test('a calendar day carries the Shell classes, edge classes on the first row and column', () => {
@@ -24,17 +25,17 @@ test('the month title gives the year only when it is not the current one', () =>
   assert.equal(calendarMonthTitle(new Date(2025, 7, 1), today, 'en-US'), 'August 2025');
 });
 
-test('folder preview shows the first four icons, two by two', () => {
-  assert.deepEqual(folderPreviewRows([]), []);
-  const icons = ['a', 'b', 'c', 'd', 'e', null];
-  const rows = folderPreviewRows(icons);
-  assert.deepEqual(rows.map(row => row.key), [0, 2]);
-  assert.deepEqual(rows[0].cells.map(cell => cell.gicon), ['a', 'b']);
-  assert.deepEqual(rows[1].cells.map(cell => cell.gicon), ['c', 'd']);
-  assert.deepEqual(folderPreviewRows(['x']).map(row => row.cells.length), [1]);
+test('folder preview shows the first four icons, two by two, as before', () => {
+  const grid = { ...DEFAULT_FOLDER_PRESENTATION };
+  assert.deepEqual(folderPreviewLayout([], grid, 48).cells, []);
+  const layout = folderPreviewLayout(['a', 'b', 'c', 'd', 'e', null], grid, 48);
+  assert.deepEqual(layout.cells.map(cell => cell.gicon), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(layout.cells.map(cell => [cell.x, cell.y, cell.size]), [[2, 2, 20], [26, 2, 20], [2, 26, 20], [26, 26, 20]]);
+  assert.deepEqual([layout.width, layout.height], [48, 48]);
+  assert.equal(folderPreviewLayout(['x'], grid, 48).cells.length, 1);
 });
 
-test('a window row scales its clone into the preview and centres it', () => {
+test('a window row scales its clone to the full width of the preview, at the window ratio', () => {
   const window = {
     get_compositor_private: () => ({ get_size: () => [400, 200] }),
     get_frame_rect: () => ({ width: 400, height: 200 }),
@@ -46,7 +47,10 @@ test('a window row scales its clone into the preview and centres it', () => {
   assert.equal(row.hasSource, true);
   assert.equal(row.scale, 0.5);
   assert.equal(row.cloneX, 0);
-  assert.equal(row.cloneY, 50);
+  assert.equal(row.cloneY, 0);
+  assert.equal(row.viewportHeight, 100);
+  const tall = previewRow(1, { get_compositor_private: () => ({ get_size: () => [100, 400] }) }, 200, 200);
+  assert.equal(tall.viewportHeight, 200);
   const untitled = previewRow(0, { get_title: () => '' }, 100, 100);
   assert.equal(untitled.title, 'Fenêtre');
   assert.equal(untitled.hasSource, false);
@@ -118,10 +122,8 @@ test('folder view options save the shown values without the excluded ones, and r
   assert.equal('folder:x:grille' in settings['dock-view-options'], false);
 });
 
-test('a foreground colour comes from the theme node, or from the fallback', () => {
-  const themed = { get_theme_node: () => ({ get_foreground_color: () => ({ red: 255, green: 0, blue: 51, alpha: 255 }) }) };
-  assert.deepEqual(foreground(themed, [0, 0, 0]), [1, 0, 0.2, 1]);
-  assert.deepEqual(foreground({}, [0.3, 0.6, 0.4]), [0.3, 0.6, 0.4, 1]);
+test('the charts use the macOS accent blue, whatever the theme', () => {
+  assert.deepEqual(CHART_COLOR, [10 / 255, 132 / 255, 255 / 255, 1]);
 });
 
 test('widget icons drop the symbolic suffix', () => {

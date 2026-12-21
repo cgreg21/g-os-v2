@@ -170,6 +170,14 @@ export function fitMagnificationWave(input: MagnificationFitInput): Magnificatio
 }
 
 /** Eases `current` towards `target` so that the change settles within `duration`. */
+/** The wave falls back more slowly than it rises: the icons glide back instead of snapping together. */
+export const FALL_SLOWDOWN = 1.6;
+
+/** Time the wave takes to settle, in milliseconds: `duration` to rise, longer to fall. */
+export function wavePace(active: boolean, duration: number): number {
+    return active ? duration : duration * FALL_SLOWDOWN;
+}
+
 export function approachIntensity(current: number, target: number, elapsed: number, duration: number): number {
     if (!(duration > 0) || !Number.isFinite(current))
         return target;

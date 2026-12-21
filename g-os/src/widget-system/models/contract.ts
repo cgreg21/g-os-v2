@@ -1,6 +1,7 @@
 import { validateGosWidgetManifest } from 'gnome-extension-framework/runtime';
 import { parseRange, parseVersion, satisfies } from 'gnome-extension-framework/runtime';
 import { WIDGET_APPEARANCE_FIELDS, type ConfigurationField } from './instances.ts';
+import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { validateSimpleWidget } from './simple-widget.ts';
 
 /** Version of this g-os build. Kept in step with package.json (see tests/contract.test.mjs). */
@@ -21,6 +22,8 @@ export interface WidgetManifest {
   readonly id: string;
   readonly name: string;
   readonly description?: string;
+  /** Gallery category, one of the names in categories.ts; other values go to "Autres". */
+  readonly category?: string;
   readonly version: string;
   readonly requires: { readonly 'g-os': string };
   /** Absent for JavaScript widgets. */
@@ -28,9 +31,13 @@ export interface WidgetManifest {
   readonly entry?: string;
   readonly template?: string;
   readonly preview?: string;
+  /** Captures by key: `desktop/<columns>x<rows>` for each desktop size, `dock/large` and `dock/square` for the Dock. */
+  readonly previews?: Readonly<Record<string, string>>;
+  /** Extra desktop sizes the widget supports, besides its default size, as `<columns>x<rows>`. */
+  readonly sizes?: { readonly desktop?: readonly string[] };
   readonly css?: string;
   readonly icon?: string;
-  readonly targets: readonly ('desktop' | 'dock')[];
+  readonly targets: readonly WidgetTarget[];
   readonly size?: { readonly columns: number; readonly rows: number };
   readonly minimum?: { readonly width: number; readonly height: number };
   readonly configuration?: readonly ConfigurationField[];
@@ -52,8 +59,8 @@ function declarativeErrors(value: Record<string, any>): string[] {
   if (value.apiVersion !== 1) errors.push('"apiVersion" doit valoir 1.');
   if (typeof value.id !== 'string' || !ID.test(value.id)) errors.push('"id" : minuscules, chiffres et tirets, 64 caracteres au plus.');
   if (typeof value.name !== 'string' || !value.name.trim()) errors.push('"name" est obligatoire.');
-  if (!Array.isArray(value.targets) || value.targets.length === 0 || value.targets.some((target: unknown) => target !== 'desktop' && target !== 'dock')) {
-    errors.push('"targets" doit contenir "desktop" et/ou "dock".');
+  if (!Array.isArray(value.targets) || value.targets.length === 0 || value.targets.some((target: unknown) => !WIDGET_TARGETS.includes(target as WidgetTarget))) {
+    errors.push('"targets" doit contenir "desktop", "dock" et/ou "topbar".');
   }
   if (value.entry !== undefined) errors.push('Widget Simple : "entry" ne doit pas etre fourni.');
   if (value.icon !== undefined && (typeof value.icon !== 'string' || !ICON.test(value.icon))) errors.push('"icon" invalide.');
@@ -115,7 +122,8 @@ export function validateWidgetManifest(value: unknown): string[] {
 
 /** Files a package must contain, from its manifest. */
 export function manifestFiles(manifest: WidgetManifest): string[] {
-  return [manifest.entry, manifest.template, manifest.preview, manifest.css].filter((path): path is string => typeof path === 'string');
+  return [manifest.entry, manifest.template, manifest.preview, manifest.css, ...Object.values(manifest.previews ?? {})]
+    .filter((path): path is string => typeof path === 'string');
 }
 
 export type Compatibility =

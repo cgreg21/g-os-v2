@@ -1,8 +1,12 @@
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
-import type {AppFolder} from '../../common/models/app-folders.ts';
+import {DEFAULT_FOLDER_PRESENTATION, type AppFolder, type FolderPresentation} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
+
+const COUNTS = [1, 4, 6, 9];
+/** Preview icon sizes of the editor: 0 computes the size from the Dock icons. */
+const CELL_SIZES = [0, 14, 20, 28];
 
 /** The content of the folder dialog: name, opening view, icon and applications. */
 @Component({selector: 'g-os-app-folder-form', templateUrl: './app-folder-dialog.gtpl'})
@@ -12,6 +16,7 @@ export class AppFolderForm {
     readonly name = signal('');
     readonly view = signal(0);
     readonly icon = signal('');
+    readonly presentation = signal<FolderPresentation>({...DEFAULT_FOLDER_PRESENTATION});
     readonly query = signal('');
     readonly selected = new Set<string>();
     readonly apps = Gio.AppInfo.get_all().filter(info => info.get_id()?.endsWith('.desktop') && info.should_show())
@@ -23,8 +28,28 @@ export class AppFolderForm {
         this.name.set(this.folder().name);
         this.view.set(this.folder().view + 1);
         this.icon.set(this.folder().icon);
+        this.presentation.set({...this.folder().presentation});
         for (const id of this.folder().apps)
             this.selected.add(id);
+    }
+
+    /** The index of the preview count among its choices (1, 4, 6 or 9 applications). */
+    cellSizeIndex(): number {
+        return Math.max(0, CELL_SIZES.indexOf(this.presentation.get().cellSize));
+    }
+
+    countIndex(): number {
+        return COUNTS.indexOf(this.presentation.get().count);
+    }
+
+    /** Sets a choice of the presentation: `index` is its position in the choices of the editor. */
+    setChoice(key: 'count' | 'layout' | 'background' | 'cellSize' | 'activity' | 'hover', index: number): void {
+        const value = key === 'count' ? COUNTS[index] ?? 4 : key === 'cellSize' ? CELL_SIZES[index] ?? 0 : index;
+        this.presentation.set({...this.presentation.get(), [key]: value});
+    }
+
+    setFlag(key: 'shadow' | 'badge', value: boolean): void {
+        this.presentation.set({...this.presentation.get(), [key]: value});
     }
 
     toggle(id: string, active: boolean): void {
@@ -45,6 +70,7 @@ export class AppFolderForm {
     }
 
     result(): AppFolder {
-        return {id: this.folder().id, name: this.name.get().trim(), apps: [...this.selected], icon: this.icon.get(), view: this.view.get() - 1};
+        return {id: this.folder().id, name: this.name.get().trim(), apps: [...this.selected], icon: this.icon.get(), view: this.view.get() - 1,
+            presentation: this.presentation.get()};
     }
 }

@@ -1,3 +1,5 @@
+import {registerUniqueClass} from '../../common/models/register-unique-class.ts';
+
 const switcherClasses = new WeakMap();
 
 export function coverflowLayout(count, selected, width, height, cardWidth, cardHeight) {
@@ -16,10 +18,10 @@ export function coverflowLayout(count, selected, width, height, cardWidth, cardH
     });
 }
 
-export function createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Main, global, createCard, createScene}) {
+export function createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Main, global, createCard, createScene, createBlur}) {
     if (switcherClasses.has(AltTab.WindowSwitcherPopup))
         return switcherClasses.get(AltTab.WindowSwitcherPopup);
-    const Switcher = GObject.registerClass(class GOsCoverflowSwitcher extends AltTab.WindowSwitcherPopup {
+    const Switcher = registerUniqueClass(GObject, 'GOsCoverflowSwitcher', class GOsCoverflowSwitcher extends AltTab.WindowSwitcherPopup {
         [key: string]: any;
         _init(settings) {
             this._coverflowSettings = settings;
@@ -31,7 +33,9 @@ export function createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Mai
                 ?? Main.layoutManager.currentMonitor ?? Main.layoutManager.primaryMonitor;
             this._switcherList.hide();
             this.add_style_class_name('g-os-coverflow-overlay');
-            ({scene: this._scene, title: this._title} = createScene());
+            ({scene: this._scene, title: this._title, backdrop: this._backdrop} = createScene());
+            this._backdrop.add_effect_with_name('g-os-coverflow-blur', createBlur());
+            this.add_child(this._backdrop);
             this.add_child(this._scene);
             this._flowReady = true;
             this._syncCards();
@@ -130,6 +134,7 @@ export function createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Mai
             const monitor = this._flowMonitor;
             const allocation = new Clutter.ActorBox({x1: monitor.x, y1: monitor.y,
                 x2: monitor.x + monitor.width, y2: monitor.y + monitor.height});
+            this._backdrop.allocate(allocation);
             this._scene.allocate(allocation);
             if (this._sceneWidth !== monitor.width || this._sceneHeight !== monitor.height) {
                 this._sceneWidth = monitor.width;

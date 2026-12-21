@@ -11,6 +11,14 @@ import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {DockService} from '../../dock/services/dock-service.ts';
 import {CoverflowController, createCoverflowSwitcher} from '../models/coverflow.ts';
 import {createCoverflowCard, createCoverflowScene} from '../components/coverflow-card.ts';
+import {roundedBackdropClass} from 'gnome-extension-framework/ui';
+
+/** The blur behind the Cover Flow: the backdrop shows the desktop softened under the translucent scene. */
+const createCoverflowBlur = () => {
+    const effect = new (roundedBackdropClass())();
+    effect.blurRadius = 30;
+    return effect;
+};
 
 /** Cover Flow: replaces the Alt+Tab window switcher while `coverflow-enabled` is on. */
 export class CoverflowService implements Service {
@@ -38,7 +46,7 @@ export class CoverflowService implements Service {
         if (!this.controller && !this.settings.bool('coverflow-enabled'))
             return;
         if (!this.controller) {
-            const Popup = createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Main, global, createCard: createCoverflowCard, createScene: createCoverflowScene});
+            const Popup = createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Main, global, createCard: createCoverflowCard, createScene: createCoverflowScene, createBlur: createCoverflowBlur});
             this.controller = new CoverflowController({
                 wm: Main.wm, settings: this.settings.settings,
                 createPopup: (settings: unknown) => {

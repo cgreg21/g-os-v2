@@ -1,0 +1,23 @@
+/* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-battery. */
+.g-os-battery {
+  padding: 8px;
+}
+
+.g-os-battery .g-os-battery-state,
+.g-os-battery .g-os-battery-time {
+  letter-spacing: 1px;
+}
+
+/* macOS battery card: the level large and light, the state and time quiet. */
+.g-os-battery .g-os-battery-level {
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -1px;
+  color: #f5f5f7;
+}
+.g-os-battery .g-os-battery-state,
+.g-os-battery .g-os-battery-time {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.6);
+}

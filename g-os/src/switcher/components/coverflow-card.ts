@@ -3,6 +3,7 @@ import St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {mountShellView} from 'gnome-extension-framework/ui';
 import {CoverflowScene} from './coverflow-scene.ts';
+import {createBackdrop} from '../../blur/components/backdrop.ts';
 
 /** One window of the Cover Flow: a live clone of the window (or an icon) in a clipped card. */
 @Component({selector: 'g-os-coverflow-card', templateUrl: './coverflow-card.gtpl'})
@@ -32,8 +33,8 @@ export function createCoverflowCard(window: any, onActivate: () => void) {
     return {window, button, viewport, clone, source};
 }
 
-/** The scene and its title label: `{scene, title}`. */
+/** The scene and its title label, plus the backdrop that blurs what is behind them: `{scene, title, backdrop}`. */
 export function createCoverflowScene() {
     const view = mountShellView(CoverflowScene, {});
-    return {scene: view.instance.scene!, title: view.instance.title!};
+    return {scene: view.instance.scene!, title: view.instance.title!, backdrop: createBackdrop({name: 'g-os-coverflow-backdrop'})};
 }

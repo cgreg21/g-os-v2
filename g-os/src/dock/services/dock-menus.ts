@@ -1,3 +1,4 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
@@ -10,8 +11,7 @@ import {DockItem} from '../models/dock-item.ts';
 import {ownPopupMenu} from 'gnome-extension-framework/runtime';
 import {appendCustomizationActions} from 'gnome-extension-framework/ui';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {disconnect} from 'gnome-extension-framework/runtime';
-import {createMenuAnchor} from 'gnome-extension-framework/ui';
+import {anchorDockMenu} from './dock-menu-anchor.ts';
 
 export function withDockMenus(Base) {
     return class extends Base {
@@ -22,38 +22,9 @@ export function withDockMenus(Base) {
                     _arrowAlignment: number;
                 };
             const cleanup = new ResourceScope();
-            if (screen.position === 0 && screen.magnificationBackground) {
-                const anchor = createMenuAnchor();
-                Main.uiGroup.add_child(anchor);
-                menu._dockPositionAnchor = anchor;
-                cleanup.add(() => anchor.destroy());
-                const updateAnchor = () => {
-                    if (!menu.isOpen || !button.mapped || !screen.magnificationBackground.mapped)
-                        return;
-                    const [x] = button.get_transformed_position();
-                    const [width] = button.get_transformed_size();
-                    const [, y] = screen.magnificationBackground.get_transformed_position();
-                    const gap = 8 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
-                    const [valid, localX, localY] = Main.uiGroup.transform_stage_point(x, y - gap);
-                    if (!valid || ![localX, localY, width].every(Number.isFinite))
-                        return;
-                    anchor.set_position(localX, localY);
-                    anchor.set_size(Math.max(1, width), 1);
-                    menu._boxPointer.setPosition(anchor, menu._arrowAlignment);
-                };
-                for (const actor of [button, screen.magnificationBackground]) {
-                    for (const property of ['allocation', 'translation-x', 'translation-y', 'scale-x', 'scale-y'])
-                        cleanup.add(disconnect(actor, actor.connect(`notify::${property}`, updateAnchor)));
-                }
-                const open = menu.open.bind(menu);
-                menu.open = (...args) => {
-                    const result = open(...args);
-                    updateAnchor();
-                    return result;
-                };
-            }
+            anchorDockMenu(menu, screen, button, cleanup);
             menu.actor.add_style_class_name('g-os-popup');
-            menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement...', {reactive: false, can_focus: false}));
+            menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement…', {reactive: false, can_focus: false}));
             screen.shortcutMenus.push(menu);
             DockItem.for(button, screen).setContextMenu(menu);
             let disposed = false;
@@ -61,7 +32,7 @@ export function withDockMenus(Base) {
                 if (disposed)
                     return;
                 if (open) {
-                    screen.tooltip.hide();
+                    conceal(screen.tooltip);
                     this._revealDock(screen);
                     onOpen(menu);
                 } else {
@@ -99,9 +70,11 @@ export function withDockMenus(Base) {
                 addSystemAction('Se déconnecter', 'canLogout', 'activateLogout');
                 menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
                 appendCustomizationActions(menu, {
-                    configure: {label: 'Préférences G-Os', activate: () => this.openPreferences()},
+                    configure: {label: 'Préférences G-Os', activate: () => this._deps.extension.openPreferences()},
                 });
-                menu.addAction('Gestion des widgets du Dock', () => this._openWidgetManager('dock',
+                menu.addAction('Ajouter un widget au Dock…', () => this._openWidgetGallery('dock',
+                    screen.monitor.connector || `monitor-${screen.monitor.index}`));
+                menu.addAction('Gérer les widgets du Dock…', () => this._openWidgetManager('dock',
                     screen.monitor.connector || `monitor-${screen.monitor.index}`));
                 this._appendLayoutActions?.(menu);
                 const settings = menu.addAction('Paramètres système', () => {

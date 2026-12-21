@@ -1,7 +1,7 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {LifecycleScope, ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.ts';
 import type {ExtensionInfo} from '../../core/services/tokens.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
@@ -200,18 +200,22 @@ export class DockService implements Service {
             }
             host._queueDockSettings(key);
         }, scope);
-        // The Dock sits under the panel: its position follows the panel height.
-        this.settings.watch(['panel-height'], () => host._positionDock(), scope);
+        // The Dock sits under the panel: its position follows the panel height and the gap of a floating panel.
+        this.settings.watch(['panel-height', 'panel-floating', 'panel-edge-margin'], () => host._positionDock(), scope);
     }
 
     private provideWidgetParts(host: DockHost, scope: ResourceScope): void {
         this.extensions.provide('tooltip', (screen, actor: any, title, options) => {
             if (!screen) {
+                // A tooltip of a surface outside the Dock: it gets the same lifecycle as a Dock screen, so its
+                // signals are released with the actor.
+                const lifecycle = new LifecycleScope();
                 const tooltip = createDockTooltip();
                 Main.layoutManager.addTopChrome(tooltip);
-                actor.connect('destroy', () => tooltip.destroy());
+                lifecycle.add(() => tooltip.destroy());
+                actor.connect('destroy', () => lifecycle.destroy());
                 screen = {
-                    position: 0, tooltip,
+                    position: 0, tooltip, lifecycle,
                     get monitor() { return Main.layoutManager.findMonitorForActor(actor) ?? Main.layoutManager.primaryMonitor; },
                 };
             }

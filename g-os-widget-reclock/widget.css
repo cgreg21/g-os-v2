@@ -1,0 +1,6 @@
+/* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-reclock.
+ * The look of each element (size, colour, font, weight, shadow, opacity) is set inline from the configuration,
+ * so this file only keeps the element classes as hooks. */
+.g-os-reclock {
+  min-width: 0;
+}

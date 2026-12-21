@@ -15,7 +15,7 @@ test('widget.json declares the g-os versions it supports', () => {
 
 test('the compiled module exports create(context)', () => {
   const source = readFileSync(new URL('../dist/widget.js', import.meta.url), 'utf8');
-  assert.match(source, /export function create\(context\)/);
+  assert.match(source, /export const create = /);
   assert.doesNotMatch(source, /from '\.\.\//, 'un widget independant ne doit rien importer de g-os');
 });
 

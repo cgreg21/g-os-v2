@@ -7,12 +7,14 @@
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
   "description": "Compte a rebours partage ou independant avec pause et notification.",
+  "category": "Outils",
   "entry": "widget.js",
-  "preview": "preview.svg",
+  "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
-    "dock"
+    "dock",
+    "topbar"
   ],
   "size": {
     "columns": 7,
@@ -48,5 +50,8 @@
       "type": "switch",
       "default": true
     }
-  ]
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
 }

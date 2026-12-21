@@ -4,12 +4,15 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
+import {DEFAULT_FOLDER_PRESENTATION, readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockButton} from './dock-buttons.ts';
-import {createTextButton, mountShellView} from 'gnome-extension-framework/ui';
+import {createTextButton, mountActor, mountShellView} from 'gnome-extension-framework/ui';
+import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockAppFolderButton} from '../components/dock-app-folder-button.ts';
-import {folderPreviewRows} from './folder-preview.ts';
+import {folderPreviewLayout} from '../models/folder-preview.ts';
+import {isAppRunning} from './running-dot.ts';
+import {decorateAppFolder} from './app-folder-presentation.ts';
 import {SmartStackReader, type SmartStackKind} from './smart-stacks.ts';
 import {errorMessage} from 'gnome-extension-framework/runtime';
 
@@ -17,6 +20,9 @@ type DockFolderButton = St.Button & {
     dockFocusKey: string;
     folderUri?: string;
     appFolderId?: string;
+    appFolderApps?: string[];
+    notificationBadge?: St.Label;
+    refreshAppFolderActivity?: () => void;
     folderMenu: PopupMenu.PopupMenu;
     _delegate?: {getDragActorSource: () => Clutter.Actor};
 };
@@ -130,7 +136,7 @@ export function withDockFolders(Base) {
                         menu.removeAll();
                         if (!this._isDockFolderStack(adapter) && adapter.sourceUri !== null)
                             this._addOpenFolderAction(menu, adapter);
-                        menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement...', {reactive: false, can_focus: false}));
+                        menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement…', {reactive: false, can_focus: false}));
                     }
                     try {
                         const result = await reader.read(kind, days, token);
@@ -203,15 +209,26 @@ export function withDockFolders(Base) {
 
         _addDockAppFolder(screen, folder, iconSize, iconPadding) {
             const inputs = {name: folder.name, iconSize, padding: iconPadding};
+            const icons = folder.apps.map(id => this._appSystem.lookup_app(id)?.get_icon?.() ?? null);
             const button = folder.icon
                 ? createDockButton<DockFolderButton>({...inputs, styleClass: 'g-os-dock-app-folder', icon: folder.icon})
-                : mountShellView(DockAppFolderButton, {...inputs, rows: folderPreviewRows(folder.apps
-                    .map(id => this._appSystem.lookup_app(id)?.get_icon?.() ?? null))}).view.node as DockFolderButton;
+                : mountShellView(DockAppFolderButton, {...inputs, layout: folderPreviewLayout(icons, folder.presentation, iconSize),
+                    background: folder.presentation.background}).view.node as DockFolderButton;
             button.dockFocusKey = `app-folder:${folder.id}`;
             button.appFolderId = folder.id;
+            button.appFolderApps = folder.apps;
+            // The unread notifications of the folder's applications, summed: the badge of an application's icon.
+            button.notificationBadge = mountActor<St.Label>(DockAppBadge, {});
+            button.notificationBadge.set_style(this._dockBadgeStyle());
+            button.notificationBadge.x_align = Clutter.ActorAlign.END;
+            button.notificationBadge.y_align = Clutter.ActorAlign.START;
+            button.add_child(button.notificationBadge);
             const item = DockItem.for(button, screen).setIdentity(`app-folder:${folder.id}`, 'app-folder');
             button._delegate = {getDragActorSource: () => button.get_child()!};
             this._attachTooltip(screen, button, folder.name);
+            button.refreshAppFolderActivity = decorateAppFolder(button, {presentation: folder.presentation, apps: folder.apps,
+                isRunning: id => isAppRunning(this._appSystem.lookup_app(id)), padding: iconPadding}).refreshActivity;
+            this._updateAppFolderDot(button);
             item.configureActions({Clutter, onClick: () => {
                 button.folderMenu ??= this._createShortcutMenu(screen, button, {onOpen: menu => {
                     const current = readAppFolders(this._settings).find(item => item.id === folder.id);
@@ -225,6 +242,20 @@ export function withDockFolders(Base) {
                 button.folderMenu.open();
             }, onScroll: () => false});
             screen.dock.add_child(button);
+        }
+
+        /** A folder shows the running dot while one of its applications runs, as an application icon does. */
+        _updateAppFolderDot(button) {
+            button.refreshAppFolderActivity?.();
+        }
+
+        _syncAppFolderDots() {
+            for (const screen of this._screens) {
+                for (const button of screen.dock?.get_children() ?? []) {
+                    if (button.appFolderId)
+                        this._updateAppFolderDot(button);
+                }
+            }
         }
 
         _groupDockApplications(sourceId, targetId, folderId: any = null, screen: any = null) {
@@ -241,7 +272,7 @@ export function withDockFolders(Base) {
             if (!target) {
                 if (sourceId === targetId || (targetId && !this._appSystem.lookup_app(targetId)))
                     return false;
-                target = {id: GLib.uuid_string_random(), name: 'Applications', apps: targetId ? [targetId] : [], icon: '', view: -1};
+                target = {id: GLib.uuid_string_random(), name: 'Applications', apps: targetId ? [targetId] : [], icon: '', view: -1, presentation: {...DEFAULT_FOLDER_PRESENTATION}};
                 folders.push(target);
             }
             for (const folder of folders)

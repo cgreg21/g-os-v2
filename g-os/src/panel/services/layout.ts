@@ -13,7 +13,7 @@ import { ownPopupMenu } from 'gnome-extension-framework/runtime';
 import { bindContextMenu } from 'gnome-extension-framework/runtime';
 import { appendCustomizationActions } from 'gnome-extension-framework/ui';
 import { registerShadowDragSource } from 'gnome-extension-framework/ui';
-import { PANEL_LAYOUT_GROUPS, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry } from '../models/panel-layout.ts';
+import { PANEL_LAYOUT_GROUPS, isWidgetLayoutId, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry, widgetLayoutId } from '../models/panel-layout.ts';
 import { isCollapsiblePanelItem } from '../models/panel-collapse.ts';
 import type { PanelBar } from './panel-bar.ts';
 import { createPanelZone } from '../components/panel-zone.ts';
@@ -59,7 +59,11 @@ export function initializeLayout(bar: PanelBar): void {
 /** The saved layout, completed with the application icons shown on this monitor. */
 export function loadLayout(bar: PanelBar): string[] {
   const appIcons = [...bar.trayButtons.values(), ...bar.backgroundButtons.values()].map((button: any) => button._panelLayoutItemId);
-  return normalizePanelLayout(bar.deps.settings.strv('panel-layout'), appIcons);
+  // A top bar widget keeps its place while its instance exists, whichever monitor it is on.
+  const widgets = bar.deps.instances.instances.get()
+    .filter((instance) => instance.target === 'topbar')
+    .map((instance) => widgetLayoutId(instance.id));
+  return normalizePanelLayout(bar.deps.settings.strv('panel-layout'), [...appIcons, ...widgets]);
 }
 
 export function reloadLayout(bar: PanelBar): void {
@@ -127,6 +131,13 @@ function attachCustomization(bar: PanelBar, id: string, actor: any): void {
       if (!raw.set_strv('panel-layout', resetPanelLayoutEntry(loadLayout(bar), id))) throw new Error('Impossible de restaurer la position');
     }) } : undefined,
   } as any);
+  if (isWidgetLayoutId(id)) {
+    const instanceId = id.slice('widget-'.length);
+    menu.addAction('Retirer ce widget', action(() => {
+      if (!bar.deps.instances.remove(instanceId)) throw new Error('Impossible de retirer ce widget');
+    }));
+  }
+  menu.addAction('Ajouter un widget à la barre…', () => bar.deps.manager.openGallery('topbar', bar.screen.id));
   const removeLayoutActions = appendLayoutActions(menu, layout);
   actor.reactive = true;
   const unbind = bindContextMenu({ actor, menu, Clutter, keyboard: false } as any);

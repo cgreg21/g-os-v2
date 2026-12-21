@@ -1,0 +1,60 @@
+import Meta from 'gi://Meta';
+import type Clutter from 'gi://Clutter';
+import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {disconnect} from '../../core/models/signals.js';
+import type {Area} from '../../core/models/backdrop-areas.js';
+import {hasBackdrops, redrawBackdropsOver} from '../../core/services/backdrop-registry.js';
+
+/** Everything that changes what a window shows, and where. */
+const CHANGES = ['damaged', 'notify::allocation', 'notify::visible', 'notify::opacity',
+    'notify::translation-x', 'notify::translation-y', 'notify::scale-x', 'notify::scale-y'] as const;
+
+/**
+ * Redraws a blur in the same frame as the window behind it. GNOME only redraws the part of the window that
+ * changed, but a blur spreads this change further: without this it would follow one frame later.
+ */
+export class BackdropDamage {
+    private readonly scope = new ResourceScope();
+    private readonly windows = new Map<Clutter.Actor, ResourceScope>();
+
+    constructor(private readonly group: Clutter.Actor) {
+        connectGObjectSignal(group, 'child-added', (_group, child) => this.watch(child as Clutter.Actor), this.scope);
+        connectGObjectSignal(group, 'child-removed', (_group, child) => this.unwatch(child as Clutter.Actor), this.scope);
+        for (const child of group.get_children())
+            this.watch(child);
+    }
+
+    private watch(actor: Clutter.Actor): void {
+        if (!(actor instanceof Meta.WindowActor) || this.windows.has(actor))
+            return;
+        const scope = new ResourceScope();
+        let last: Area | null = null;
+        const changed = () => {
+            if (!hasBackdrops())
+                return;
+            const [x, y] = actor.get_transformed_position();
+            const [width, height] = actor.get_transformed_size();
+            const area = actor.mapped && width > 0 && height > 0 ? {x, y, width, height} : null;
+            // The place that the window leaves changes too.
+            if (last && (!area || last.x !== x || last.y !== y || last.width !== width || last.height !== height))
+                redrawBackdropsOver(last, this.group);
+            if (area)
+                redrawBackdropsOver(area, this.group);
+            last = area;
+        };
+        for (const signal of CHANGES)
+            scope.add(disconnect(actor, actor.connect(signal as 'notify::allocation', changed)));
+        this.windows.set(actor, scope);
+    }
+
+    private unwatch(actor: Clutter.Actor): void {
+        this.windows.get(actor)?.dispose();
+        this.windows.delete(actor);
+    }
+
+    destroy(): void {
+        this.scope.dispose();
+        for (const actor of [...this.windows.keys()])
+            this.unwatch(actor);
+    }
+}

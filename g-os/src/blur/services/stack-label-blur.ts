@@ -5,7 +5,7 @@ import {watchStackLabels, type StackLabel} from '../../dock/services/stack-label
 import {cornersOf, removeBlurSurface, syncBlurSurface} from './blur-surface.ts';
 
 type Settings = {get_boolean(key: string): boolean; get_int(key: string): number};
-type State = {signals: [Clutter.Actor, number][]};
+type State = {signals: [Clutter.Actor, number][]; applying: boolean};
 
 const STACK_LABEL_BLUR_EFFECT = 'g-os-stack-label-blur';
 
@@ -52,7 +52,7 @@ export class StackLabelBlurService {
     }
 
     private watch(entry: StackLabel) {
-        const state: State = {signals: []};
+        const state: State = {signals: [], applying: false};
         this.entries.set(entry, state);
         const update = () => this.update(entry);
         state.signals = [
@@ -72,8 +72,19 @@ export class StackLabelBlurService {
     }
 
     private update(entry: StackLabel) {
-        if (!this.entries.has(entry))
+        const state = this.entries.get(entry);
+        // ensure_style emits style-changed synchronously: a call made while updating must not update again.
+        if (!state || state.applying)
             return;
+        state.applying = true;
+        try {
+            this.apply(entry);
+        } finally {
+            state.applying = false;
+        }
+    }
+
+    private apply(entry: StackLabel) {
         const {root, label} = entry;
         const wanted = this.settings.get_boolean('menu-blur') && Main.sessionMode.currentMode === 'user' &&
             root.mapped && label.mapped && root.get_parent() === this.group && this.transparentPopup(entry);

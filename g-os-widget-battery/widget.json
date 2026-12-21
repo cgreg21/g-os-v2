@@ -1,0 +1,67 @@
+{
+  "apiVersion": 1,
+  "id": "battery",
+  "name": "Batterie",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Niveau de la batterie, son état et le temps restant, lus depuis UPower.",
+  "category": "Système",
+  "entry": "widget.js",
+  "preview": "preview.png",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "topbar"
+  ],
+  "size": {
+    "columns": 5,
+    "rows": 3
+  },
+  "minimum": {
+    "width": 120,
+    "height": 96
+  },
+  "configuration": [
+    {
+      "key": "show-state",
+      "title": "Afficher l'état (en charge, sur batterie)",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "show-time",
+      "title": "Afficher le temps restant",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "level-size",
+      "title": "Taille du pourcentage (px)",
+      "type": "number",
+      "min": 10,
+      "max": 200,
+      "step": 1,
+      "default": 48
+    },
+    {
+      "key": "text-size",
+      "title": "Taille de l'état et du temps (px)",
+      "type": "number",
+      "min": 8,
+      "max": 120,
+      "step": 1,
+      "default": 16
+    },
+    {
+      "key": "color",
+      "title": "Couleur",
+      "type": "color",
+      "default": "#ffffff"
+    }
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
+}

@@ -6,6 +6,8 @@
     <GosSwitchRow key="desktop-icons-show-removable" title="Périphériques USB et amovibles" />
     <GosSwitchRow key="desktop-icons-show-network" title="Partages réseau" />
     <GosSpinRow key="desktop-icons-size" title="Taille des icônes (px)" range="24 96 4" />
+    <GosSwitchRow key="desktop-icons-shadow" title="Ombre sous les icônes" />
+    <GosSwitchRow key="desktop-icons-label-shadow" title="Ombre sous les textes des icônes" />
     <GosComboRow key="desktop-icons-alignment" title="Alignement automatique" choices="Gauche, depuis le haut|Droite, depuis le haut|Libre" />
     <GosComboRow key="desktop-icons-label-position" title="Position des libellés" choices="À gauche|À droite|En bas" />
     <GosExpanderRow title="Réglages avancés — Icônes du bureau" subtitle="Espacement de la grille des icônes."

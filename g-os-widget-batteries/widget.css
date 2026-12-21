@@ -1,0 +1,30 @@
+/* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-batteries. */
+.g-os-batteries {
+  padding: 8px;
+}
+
+.g-os-batteries .g-os-batteries-name,
+.g-os-batteries .g-os-batteries-percent {
+  letter-spacing: 1px;
+}
+
+/* Top bar: one line of text, sized by the bar. */
+.g-os-batteries .g-os-batteries-topbar {
+  padding: 0 8px;
+}
+
+/* macOS battery list: names in full colour, percentages light, the status quiet. */
+.g-os-batteries .g-os-batteries-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #f5f5f7;
+}
+.g-os-batteries .g-os-batteries-percent {
+  font-size: 13px;
+  font-weight: 300;
+  color: #f5f5f7;
+}
+.g-os-batteries .g-os-batteries-status {
+  font-size: 11px;
+  color: rgba(245, 245, 247, 0.55);
+}

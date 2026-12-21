@@ -1,20 +1,17 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
-import {LifecycleScope} from 'gnome-extension-framework/runtime';
-import {screenId} from '../../core/services/screens-service.ts';
-import type {SettingsService} from '../../core/services/settings-service.ts';
-import type {LayoutService} from '../../core/services/layout-service.ts';
-import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.ts';
-import {registerShadowDragSource} from 'gnome-extension-framework/ui';
-import {PositionDragSession} from 'gnome-extension-framework/runtime';
-import {desktopIconGridPosition, desktopIconLayoutKey} from '../models/layout.ts';
-import {createDesktopIcon} from '../components/desktop-icon.ts';
-import type {DesktopItem} from './items.ts';
-import type {IconButton} from './selection.ts';
-import {createScrollBox} from 'gnome-extension-framework/ui';
-import {createFixedBox} from 'gnome-extension-framework/ui';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.js';
+import {LifecycleScope, PositionDragSession} from 'gnome-extension-framework/runtime';
+import {screenId} from '../../core/services/screens-service.js';
+import type {SettingsService} from '../../core/services/settings-service.js';
+import type {LayoutService} from '../../core/services/layout-service.js';
+import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.js';
+import {createFixedBox, createScrollBox, registerShadowDragSource} from 'gnome-extension-framework/ui';
+import {desktopIconGridPosition, desktopIconLayoutKey} from '../models/layout.js';
+import {createDesktopIcon} from '../components/desktop-icon.js';
+import type {DesktopItem} from './items.js';
+import type {IconButton} from './selection.js';
 
 type Monitor = (typeof Main.layoutManager.monitors)[number];
 type Rect = {x: number; y: number; width: number; height: number};
@@ -100,6 +97,8 @@ export class DesktopIconViews {
             return existing;
         const area = Main.layoutManager.getWorkAreaForMonitor(monitor.index);
         const content = createFixedBox({width: area.width, height: area.height});
+        // The scroll view attaches its content once mapped: the icons are measured from then on.
+        content.connect('notify::mapped', () => { if (content.mapped) this.queueLayout(); });
         const scroll = createScrollBox(content, {reactive: true});
         const contextClick = new Clutter.ClickGesture({required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true} as any);
         contextClick.connect('recognize', () => {
@@ -130,6 +129,9 @@ export class DesktopIconViews {
     }
 
     private layoutView(view: View): void {
+        // Off stage, St cannot measure the labels yet (their style is unknown).
+        if (!view.content.get_stage())
+            return;
         const area = Main.layoutManager.getWorkAreaForMonitor(view.monitor.index);
         view.scroll.set_position(area.x, area.y);
         view.scroll.set_size(area.width, area.height);

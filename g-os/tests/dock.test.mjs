@@ -24,3 +24,13 @@ test('Cover Flow centres the selected window and fans out the others', async () 
   assert.equal(cards[2].scale, 1);
   assert.ok(cards[1].rotation > 0 && cards[3].rotation < 0);
 });
+
+test('the Dock reserves its surface plus its gap along its edge, the full monitor across it', async () => {
+  const { dockGap, dockReservation } = await import('../dist/dock/models/dock-reservation.js');
+  const monitor = { x: 0, y: 0, width: 1920, height: 1080 };
+  assert.equal(dockGap(false, 12, 8), 20);
+  assert.equal(dockGap(true, 12, 8), 0);
+  assert.deepEqual(dockReservation(monitor, 0, { width: 600, height: 80 }, 20), { x: 0, y: 980, width: 1920, height: 100 });
+  assert.deepEqual(dockReservation(monitor, 1, { width: 64, height: 500 }, 20), { x: 0, y: 0, width: 84, height: 1080 });
+  assert.deepEqual(dockReservation(monitor, 2, { width: 64, height: 500 }, 20), { x: 1836, y: 0, width: 84, height: 1080 });
+});

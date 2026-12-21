@@ -10,7 +10,7 @@
     "widgets:fetch": "node scripts/fetch-widgets.mjs",
     "package": "npm run build && npm run widgets:fetch && node scripts/package.mjs",
     "config": "node scripts/generate-config.mjs",
-    "test:gtk": "npm run build && node tests/gtk/stage-prefs.mjs && GSETTINGS_BACKEND=memory xvfb-run -a gjs -m tests/gtk/prefs-smoke.js && GSETTINGS_BACKEND=memory xvfb-run -a gjs -m tests/gtk/widget-manager-smoke.js"
+    "test:gtk": "npm run build && node tests/gtk/stage-prefs.mjs && GSETTINGS_BACKEND=memory xvfb-run -a gjs -m tests/gtk/prefs-smoke.js && GSETTINGS_BACKEND=memory xvfb-run -a gjs -m tests/gtk/widget-manager-smoke.js && GSETTINGS_BACKEND=memory xvfb-run -a gjs -m tests/gtk/sidebar-smoke.js"
   },
   "dependencies": {
     "gnome-extension-framework": "file:../../gef"

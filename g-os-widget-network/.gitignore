@@ -1,0 +1,5 @@
+node_modules/
+dist/
+dist-widget/
+src/**/*.view.js
+src/**/*.view.js.map

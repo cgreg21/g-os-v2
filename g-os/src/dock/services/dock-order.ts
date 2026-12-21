@@ -1,3 +1,4 @@
+import {conceal, reveal} from '../../common/services/motion.ts';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
@@ -7,6 +8,7 @@ import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.t
 import {DragSession} from 'gnome-extension-framework/runtime';
 import {LinearReorderAdapter} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
+import {dockRemovalFor, isOutsideDock, type DockRemoval} from './dock-removal.ts';
 
 type DockReorderActor = Clutter.Actor & {
     dockFocusKey: string;
@@ -26,6 +28,11 @@ interface DockReorderState {
     groupTarget?: DockReorderActor | null;
     groupPreviewActive?: boolean;
     grouped?: {sourceId: string; targetId?: string; folderId?: string};
+    /** Stage point where the pointer was released, once the drop really happened (Escape never sets it). */
+    released?: [number, number];
+    /** Whether a target of the Shell accepted the drop. */
+    accepted?: boolean;
+    dropMonitor?: object;
 }
 
 export function withDockOrder(Base) {
@@ -70,8 +77,7 @@ export function withDockOrder(Base) {
             const accepts = (source, x, y) => {
                 const [width, height] = button.get_transformed_size();
                 const id = source?.app?.get_id();
-                return screen.interactionDnd.isLayoutEditing &&
-                    this._settings.is_writable('dock-app-folders') && id &&
+                return this._settings.is_writable('dock-app-folders') && id &&
                     id !== button.app?.get_id() && source !== button._delegate &&
                     (!screen.reorder || (screen.reorder.groupTarget === button && screen.reorder.groupPreviewActive)) &&
                     x >= width * 0.25 && x <= width * 0.75 && y >= height * 0.2 && y <= height * 0.8;
@@ -156,12 +162,9 @@ export function withDockOrder(Base) {
         _attachDockReorder(screen, button, getButtons, commit) {
             if (!screen.dock._delegate) {
                 screen.interactionDnd.registerTarget(screen.dock, {
-                    handleDragOver: source => screen.interactionDnd.isLayoutEditing &&
-                        (screen.reorder || (source?.app && this._settings.is_writable('dock-app-folders')))
+                    handleDragOver: source => (screen.reorder || (source?.app && this._settings.is_writable('dock-app-folders')))
                         ? DND.DragMotionResult.MOVE_DROP : DND.DragMotionResult.CONTINUE,
                     acceptDrop: source => {
-                        if (!screen.interactionDnd.isLayoutEditing)
-                            return false;
                         if (screen.reorder)
                             return source === screen.reorder.button || source === screen.reorder.button._delegate;
                         if (!source?.app)
@@ -199,6 +202,8 @@ export function withDockOrder(Base) {
                 const wasCancelled = !success;
                 this._clearDockGroupPreview(screen);
                 screen.reorder = null;
+                if (state.dropMonitor)
+                    DND.removeDragMonitor(state.dropMonitor);
                 for (const candidate of state.buttons) {
                     screen.lifecycle.animations.cancel(`dock-reorder:${candidate.dockFocusKey}`);
                     candidate.remove_all_transitions();
@@ -206,6 +211,12 @@ export function withDockOrder(Base) {
                     candidate.translation_y = 0;
                 }
                 button.opacity = 255;
+                const removal = state.released && !state.accepted && isOutsideDock(screen, state.released)
+                    ? dockRemovalFor(this, button) : null;
+                if (removal && !screen.disposed) {
+                    this._removeDockItem(screen, button, removal);
+                    return;
+                }
                 if (!screen.disposed) {
                     if (screen.rebuildPending || (!wasCancelled && (state.grouped || state.targetIndex !== state.sourceIndex))) {
                         this._deferDockDrop(screen, () => {
@@ -226,7 +237,6 @@ export function withDockOrder(Base) {
             DockItem.for(button, screen).registerDragSource({
                 St,
                 Clutter,
-                options: {requiresLayoutEditing: true},
                 callbacks: {
                     onBegin: () => {
                         cancelled = false;
@@ -239,8 +249,16 @@ export function withDockOrder(Base) {
                         };
                         session.begin(state);
                         screen.reorder = state;
+                        state.dropMonitor = {
+                            dragMotion: () => DND.DragMotionResult.CONTINUE,
+                            dragDrop: (event: any) => {
+                                state.released = event.clutterEvent.get_coords().slice(0, 2);
+                                return DND.DragDropResult.CONTINUE;
+                            },
+                        };
+                        DND.addDragMonitor(state.dropMonitor);
                         button.opacity = 0;
-                        screen.tooltip.hide();
+                        conceal(screen.tooltip);
                         this._revealDock(screen);
 
                     },
@@ -299,7 +317,11 @@ export function withDockOrder(Base) {
 
                     },
                     onCancelled: () => { cancelled = true; },
-                    onEnd: () => finish(cancelled),
+                    onEnd: accepted => {
+                        if (screen.reorder?.button === button)
+                            screen.reorder.accepted = accepted;
+                        finish(cancelled);
+                    },
                     onDestroy: () => {
                         if (screen.reorder?.button === button)
                             finish(true);
@@ -315,6 +337,33 @@ export function withDockOrder(Base) {
             // release it with the actor instead of disconnecting from a disposed
             // St.Button during screen teardown.
             button.connect('destroy', () => screen.lifecycle.animations.cancel(animationKey));
+        }
+
+        /** Animates an item leaving the Dock (shrinking and fading), then applies its removal. */
+        _removeDockItem(screen, button, removal: DockRemoval) {
+            const motion = St.Settings.get();
+            const reduced = 'ReducedMotion' in St &&
+                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
+            const duration = motion.enable_animations && !reduced ? 180 : 0;
+            const done = () => {
+                if (!screen.disposed)
+                    removal.run();
+                this._queueDockRebuild();
+            };
+            button.remove_all_transitions();
+            button.set_pivot_point(0.5, 0.5);
+            if (duration === 0) {
+                done();
+                return;
+            }
+            button.ease({
+                opacity: 0,
+                scale_x: 0.4,
+                scale_y: 0.4,
+                duration,
+                mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                onComplete: done,
+            });
         }
 
         _isOverviewAppGridSource(source) {

@@ -1,30 +1,33 @@
-<StBoxLayout [class]="rootClass()" [orientation]="vertical() ? 1 : 0" [xExpand]="true" [yExpand]="isConstrained()"
-  [ref]="refs.root">
-  @if (isSquare()) {
-    <StIcon class="g-os-media-artwork" icon-name="audio-x-generic" fallback-icon-name="audio-x-generic"
-      style="-st-icon-style: regular;" [iconSize]="iconPixels()" [gicon]="cover()" />
+<Flex [class]="isTopbar() ? 'g-os-media-topbar' : rootClass()" [direction]="isTopbar() ? 'row' : (vertical() ? 'column' : 'row')"
+  [xExpand]="!isTopbar()" [yExpand]="isConstrained()" [yAlign]="isTopbar() ? 2 : 0" [visible]="!isTopbar() || state().player !== null">
+  @if (isTopbar()) {
+    <GefButton styleClass="button g-os-media-control g-os-media-control-primary" accessibleName="Lecture ou pause"
+      [disabled]="!state().canPlay" [iconName]="playIcon()" [iconSize]="metrics().controlIcon" (clicked)="run('playPause')" />
+    <GefScrollingLabel styleClass="g-os-media-title" [text]="topbarTitle()" />
   } @else {
-    <StBoxLayout class="g-os-media-header" [orientation]="0" [xExpand]="!verticalDock()" [xAlign]="verticalDock() ? 2 : 0" [yAlign]="2">
-      <StButton class="button g-os-media-cover" accessible-name="Ouvrir le lecteur" [trackHover]="true" [yAlign]="2"
-        [reactive]="state().player !== null" [canFocus]="state().player !== null" [opacity]="state().player !== null ? 255 : 128"
-        (clicked)="run('raise')">
-        <StIcon class="g-os-media-artwork" icon-name="audio-x-generic" fallback-icon-name="audio-x-generic"
-          style="-st-icon-style: regular;" [iconSize]="metrics().cover" [gicon]="cover()" />
-      </StButton>
-      <StBoxLayout class="g-os-media-info" [orientation]="1" [xExpand]="true" [yAlign]="2" [visible]="infoShown()" [ref]="refs.info">
-        <GefScrollingLabel styleClass="g-os-media-title" [text]="state().title" [visible]="!verticalDock()" />
-        <GefScrollingLabel styleClass="g-os-media-artist" [text]="state().artist" [visible]="!verticalDock() && metrics().showArtist" />
-        <GefScrollingLabel styleClass="g-os-media-identity" [text]="state().identity" [visible]="!verticalDock() && metrics().showIdentity" />
-      </StBoxLayout>
-    </StBoxLayout>
-    <StBoxLayout class="g-os-media-controls" [orientation]="verticalDock() ? 1 : 0" [xAlign]="2" [yAlign]="2" [visible]="controlsShown()">
-      @for (control of controls(); track control.action) {
-        <StButton [class]="control.style" [accessibleName]="control.name" [trackHover]="true"
-          [reactive]="control.enabled" [canFocus]="control.enabled" [opacity]="control.enabled ? 255 : 128" [visible]="control.visible"
-          [width]="metrics().control" [height]="metrics().control" (clicked)="run(control.action)">
-          <StIcon style="-st-icon-style: regular;" [iconName]="control.icon" [iconSize]="metrics().controlIcon" />
-        </StButton>
-      }
-    </StBoxLayout>
+    @if (isSquare()) {
+      <GefIcon styleClass="g-os-media-artwork" iconName="audio-x-generic" fallbackIconName="audio-x-generic"
+        [size]="iconPixels()" [gicon]="cover()" />
+    } @else {
+      <Flex class="g-os-media-header" [direction]="'row'" [xExpand]="!verticalDock()" [xAlign]="verticalDock() ? 2 : 0" [yAlign]="2">
+        <GefButton styleClass="button g-os-media-cover" accessibleName="Ouvrir le lecteur" [yAlign]="2"
+          [disabled]="state().player === null" [opacity]="state().player !== null ? 255 : 128"
+          iconName="audio-x-generic" fallbackIconName="audio-x-generic" iconStyleClass="g-os-media-artwork"
+          [iconSize]="metrics().cover" [gicon]="cover()" (clicked)="run('raise')" />
+        <Flex class="g-os-media-info" [direction]="'column'" [xExpand]="true" [yAlign]="2" [visible]="infoShown()">
+          <GefScrollingLabel styleClass="g-os-media-title" [text]="state().title" [visible]="!verticalDock()" />
+          <GefScrollingLabel styleClass="g-os-media-artist" [text]="state().artist" [visible]="!verticalDock() && metrics().showArtist" />
+          <GefScrollingLabel styleClass="g-os-media-identity" [text]="state().identity" [visible]="!verticalDock() && metrics().showIdentity" />
+        </Flex>
+      </Flex>
+      <Flex class="g-os-media-controls" [direction]="verticalDock() ? 'column' : 'row'" [xAlign]="2" [yAlign]="2" [visible]="controlsShown()">
+        @for (control of controls(); track control.action) {
+          <GefButton [styleClass]="control.style" [accessibleName]="control.name"
+            [disabled]="!control.enabled" [opacity]="control.enabled ? 255 : 128" [visible]="control.visible"
+            [width]="metrics().control" [height]="metrics().control" [iconName]="control.icon" [iconSize]="metrics().controlIcon"
+            (clicked)="run(control.action)" />
+        }
+      </Flex>
+    }
   }
-</StBoxLayout>
+</Flex>

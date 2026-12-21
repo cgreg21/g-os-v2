@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-network",
+  "projects": {
+    "g-os-widget-network": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.ts",
+      "outputPath": "dist"
+    }
+  }
+}

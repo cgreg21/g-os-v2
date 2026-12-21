@@ -1,0 +1,23 @@
+{
+  "name": "g-os-widget-analog-clock",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "gef build",
+    "check": "gef widget-check",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "package": "gef package",
+    "release": "npm run check && npm test && npm run package && node scripts/release.mjs"
+  },
+  "dependencies": {
+    "gnome-extension-framework": "file:../../gef"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "description": "Horloge analogique pour g-os 2 (bureau), dessinee avec Cairo.",
+  "engines": {
+    "node": ">=22"
+  }
+}

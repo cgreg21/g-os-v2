@@ -11,6 +11,8 @@ import type {InputProps} from 'gnome-extension-framework/runtime';
 /** Label positions of the `desktop-icons-label-position` setting. */
 const LABEL_LEFT = 0;
 const LABEL_BELOW = 2;
+/** The shadow under the names of the icons: keeps them readable over a bright wallpaper. */
+const LABEL_SHADOW = '0 1px 3px rgba(0, 0, 0, 0.75)';
 
 /** One icon of the desktop: its picture and its name, to the left, right or below. */
 @Component({selector: 'g-os-desktop-icon', templateUrl: './desktop-icon.gtpl'})
@@ -20,6 +22,8 @@ export class DesktopIcon {
     readonly labelPosition = input(LABEL_BELOW);
     readonly width = input(96);
     readonly cell = input(96);
+    /** `desktop-icons-label-shadow`: a shadow under the name. */
+    readonly labelShadow = input(true);
     /** Called when the label's style changes: the icons are placed again from their new heights. */
     readonly onRelayout = input<() => void>(() => {});
 
@@ -49,12 +53,14 @@ export class DesktopIcon {
     }
 
     labelStyle(): string {
-        return `text-align: ${this.labelPosition() === LABEL_LEFT ? 'right' : this.horizontal() ? 'left' : 'center'};`;
+        const align = this.labelPosition() === LABEL_LEFT ? 'right' : this.horizontal() ? 'left' : 'center';
+        return `text-align: ${align}; text-shadow: ${this.labelShadow() ? LABEL_SHADOW : 'none'};`;
     }
 }
 
 /** Creates the button of a desktop icon (destroying it destroys the component). */
-export function createDesktopIcon(inputs: InputProps<Pick<DesktopIcon, 'item' | 'iconSize' | 'labelPosition' | 'width' | 'cell' | 'onRelayout'>>): IconButton {
+export function createDesktopIcon(inputs: InputProps<Pick<DesktopIcon, 'item' | 'iconSize' | 'labelPosition' | 'width' | 'cell' |
+    'labelShadow' | 'onRelayout'>>): IconButton {
     const view = mountShellView(DesktopIcon, inputs as Record<string, unknown>);
     const button = view.view.node as IconButton;
     return button;

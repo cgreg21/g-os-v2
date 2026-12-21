@@ -22,4 +22,29 @@
 }
 .g-os-media-compact .g-os-media-header { spacing: 4px; }
 .g-os-media-compact .g-os-media-info { spacing: 0; }
+/* The horizontal Dock item stacks the title over the artist: both must fit beside the cover. */
+.g-os-media-compact .g-os-media-title { font-size: 0.8em; }
+.g-os-media-compact .g-os-media-artist { font-size: 0.7em; }
 .g-os-media-compact .g-os-media-controls { spacing: 0; }
+
+/* Top bar: play/pause and the title on one line. */
+.g-os-media-topbar { spacing: 6px; padding: 0 8px; }
+.g-os-media-topbar .g-os-media-title { font-size: 13px; }
+
+/* Artwork and controls, as the macOS media widgets: a rounded cover, round controls with a soft highlight. */
+.g-os-media-cover {
+	border-radius: 8px;
+}
+.g-os-media-control {
+	border-radius: 999px;
+	color: #f5f5f7;
+}
+.g-os-media-control:hover {
+	background-color: rgba(255, 255, 255, 0.14);
+}
+.g-os-media-control:active {
+	background-color: rgba(255, 255, 255, 0.24);
+}
+.g-os-media-control-primary {
+	background-color: rgba(255, 255, 255, 0.12);
+}

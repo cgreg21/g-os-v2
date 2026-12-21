@@ -8,6 +8,12 @@ import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {InputProps} from 'gnome-extension-framework/runtime';
 
 /**
+ * Icon of an St.Icon that is hidden when the button has no icon. GJS cannot bind `null` to a GIcon property
+ * ("Could not guess unspecified GValue type"), so the hidden icon keeps this placeholder instead.
+ */
+const HIDDEN_ICON = 'image-missing';
+
+/**
  * The shared button of the top bar: an St.Button with an optional icon and an optional label. The returned
  * actor keeps `panelContent`, `panelIcon` and `panelLabel` (null when absent) for the metrics and the callers
  * that update the icon or the text afterwards.
@@ -57,9 +63,13 @@ export class PanelButton {
         return this.text() !== null && this.text() !== undefined;
     }
 
-    icon(): Gio.Icon | null {
+    icon(): Gio.Icon {
         const iconName = this.iconName();
-        return this.gicon() ?? (iconName ? gioIcon(iconName) : null);
+        return this.gicon() ?? gioIcon(iconName || HIDDEN_ICON);
+    }
+
+    fallbackIcon(): Gio.Icon {
+        return this.fallbackGicon() ?? gioIcon(HIDDEN_ICON);
     }
 }
 

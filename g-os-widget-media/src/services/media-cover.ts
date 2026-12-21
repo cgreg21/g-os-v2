@@ -1,12 +1,18 @@
 import Gio from 'gi://Gio';
 import {toGioIcon} from 'gnome-extension-framework/ui';
 
-/** The artwork of the player as an icon; no icon when there is no artwork or its URI is not valid. */
+const FALLBACK_ICON = 'audio-x-generic';
+
+/**
+ * The artwork of the player as an icon. Never null: GJS cannot bind a null GIcon property ("Could not guess
+ * unspecified GValue type"), so a missing or invalid artwork falls back to the generic audio icon.
+ */
 export function mediaCover(uri: string): any {
     try {
-        return uri ? toGioIcon(Gio, uri) : null;
+        if (uri)
+            return toGioIcon(Gio, uri);
     } catch (error) {
         console.warn('G-OS media artwork:', error);
-        return null;
     }
+    return toGioIcon(Gio, FALLBACK_ICON);
 }

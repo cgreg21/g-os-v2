@@ -4,7 +4,7 @@ import Gtk from 'gi://Gtk';
 import {Component, computed, input, signal, type ComputedSignal} from 'gnome-extension-framework/runtime';
 import {LOGO, stringList} from '../services/host.ts';
 import type {PrefsModel} from '../models/model.ts';
-import {browseLauncherImage, chooseLauncherIcon, launcherFileKey, launcherIconNames, launcherNameKey, launcherPreview, launcherWritable, resetLauncherIcon} from '../services/launcher-icon.ts';
+import {browseLauncherImage, chooseLauncherIcon, launcherFileKey, launcherGridIconNames, launcherIconNames, launcherNameKey, launcherPreview, launcherWritable, resetLauncherIcon} from '../services/launcher-icon.ts';
 
 /** The icon of the Applications launcher (top bar or Dock): a theme icon or an image file. */
 @Component({selector: 'g-os-launcher-icon', templateUrl: './launcher-icon.gtpl'})
@@ -23,7 +23,8 @@ export class LauncherIcon {
         /** The theme icons, the GNOME logo first; a new list only when the theme changes. */
         this.icons = computed(() => {
             this.themeChanges.get();
-            return launcherIconNames(this.theme.get_icon_names(), this.name());
+            const names = this.target() === 'dock' ? launcherGridIconNames : launcherIconNames;
+            return names(this.theme.get_icon_names(), this.name());
         });
         this.names = computed(() => stringList(this.icons.get()));
     }

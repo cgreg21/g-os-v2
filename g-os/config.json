@@ -926,20 +926,6 @@
           "max": 24
         }
       },
-      "window-blur": {
-        "type": "b",
-        "default": false,
-        "summary": "Flouter les zones translucides des fenêtres (expérimental)"
-      },
-      "window-blur-radius": {
-        "type": "i",
-        "default": 12,
-        "summary": "Intensité du flou des fenêtres",
-        "range": {
-          "min": 4,
-          "max": 24
-        }
-      },
       "window-native-blur-customize": {
         "type": "b",
         "default": false,
@@ -1002,6 +988,171 @@
         "type": "b",
         "default": true,
         "summary": "Activer DBusMenu et le registrar pour les applications X11 ou XWayland"
+      },
+      "desktop-icons-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre sous les icônes du bureau"
+      },
+      "desktop-icons-label-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre sous les textes des icônes du bureau"
+      },
+      "dock-icons-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre sous les icônes du Dock"
+      },
+      "dock-background-mode": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 2
+        },
+        "default": 0,
+        "summary": "Fond du Dock : 0 thème, 1 transparent, 2 personnalisé"
+      },
+      "dock-background-color": {
+        "type": "s",
+        "default": "",
+        "summary": "Couleur du fond du Dock (#rrggbb), pour le fond personnalisé"
+      },
+      "dock-hover-highlight": {
+        "type": "b",
+        "default": false,
+        "summary": "Fond arrondi sous l’icône survolée du Dock"
+      },
+      "dock-hover-highlight-opacity": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 100
+        },
+        "default": 10,
+        "summary": "Opacité du fond survolé du Dock (%)"
+      },
+      "dock-hover-highlight-radius": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 24
+        },
+        "default": 12,
+        "summary": "Rayon du fond survolé du Dock (px)"
+      },
+      "panel-background-mode": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 2
+        },
+        "default": 0,
+        "summary": "Fond de la barre : 0 thème, 1 transparent, 2 personnalisé"
+      },
+      "panel-background-color": {
+        "type": "s",
+        "default": "",
+        "summary": "Couleur du fond de la barre (#rrggbb), pour le fond personnalisé"
+      },
+      "panel-font": {
+        "type": "s",
+        "default": "",
+        "summary": "Police de la barre supérieure (vide : police du thème)"
+      },
+      "panel-icons-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre sous les icônes de la barre"
+      },
+      "panel-text-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre sous les textes de la barre"
+      },
+      "panel-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre sous la barre supérieure"
+      },
+      "panel-floating": {
+        "type": "b",
+        "default": false,
+        "summary": "Barre flottante, détachée du bord de l’écran"
+      },
+      "panel-edge-margin": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 48
+        },
+        "default": 0,
+        "summary": "Marge entre la barre flottante et le bord de l’écran (px)"
+      },
+      "panel-border-radius": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 48
+        },
+        "default": 0,
+        "summary": "Rayon des coins de la barre (px)"
+      },
+      "gallery-blur": {
+        "type": "b",
+        "default": false,
+        "summary": "Flouter l’arrière-plan de la galerie de widgets"
+      },
+      "gallery-blur-radius": {
+        "type": "i",
+        "range": {
+          "min": 4,
+          "max": 48
+        },
+        "default": 12,
+        "summary": "Intensité du flou de la galerie de widgets"
+      },
+      "firefox-pip-above": {
+        "type": "b",
+        "default": true,
+        "summary": "Garder les fenêtres Picture-in-Picture de Firefox au-dessus des autres"
+      },
+      "firefox-pip-corner": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 4
+        },
+        "default": 0,
+        "summary": "Coin d’arrivée des fenêtres Picture-in-Picture : 0 aucun, 1 haut gauche, 2 haut droite, 3 bas gauche, 4 bas droite"
+      },
+      "firefox-pip-corner-radius": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 48
+        },
+        "default": 12,
+        "summary": "Rayon des coins des fenêtres Picture-in-Picture (px)"
+      },
+      "firefox-pip-round-corners": {
+        "type": "b",
+        "default": false,
+        "summary": "Coins arrondis pour les fenêtres Picture-in-Picture"
+      },
+      "firefox-pip-shadow": {
+        "type": "b",
+        "default": false,
+        "summary": "Ombre portée pour les fenêtres Picture-in-Picture"
+      },
+      "firefox-pip-shadow-strength": {
+        "type": "i",
+        "range": {
+          "min": 0,
+          "max": 100
+        },
+        "default": 50,
+        "summary": "Intensité de l’ombre des fenêtres Picture-in-Picture (%)"
       }
     }
   }

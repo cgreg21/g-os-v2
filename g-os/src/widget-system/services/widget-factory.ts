@@ -10,6 +10,7 @@ import { widgetConfiguration, type WidgetInstance } from '../models/instances.ts
 import { createWidgetApi } from './create-api.ts';
 import { ViewScope } from '../models/view-scope.ts';
 import { createWidgetError } from '../components/widget-error.ts';
+import { accentColor, onAccentColor } from '../../common/services/accent-color.ts';
 
 /** What a widget's `create` returned, with its actor typed as an St widget. */
 export interface WidgetView {
@@ -27,6 +28,8 @@ export interface ViewOptions {
   readonly square?: boolean;
   /** Detail panel of a Dock widget. */
   readonly panel?: boolean;
+  /** Height of the top bar item a top bar widget fills, in pixels. */
+  readonly barHeight?: number;
 }
 
 export function widgetColor(value: unknown, strength = 1): string {
@@ -37,6 +40,13 @@ export function widgetColor(value: unknown, strength = 1): string {
 }
 
 const background = (color: string) => `background-color: ${color}; background-image: none; background-gradient-direction: none;`;
+
+/** The theme card: the GNOME accent colour, slightly transparent so that the wallpaper shows through and blurs. */
+const ACCENT_ALPHA = 0.8;
+const accentCard = () => {
+  const { red, green, blue } = accentColor();
+  return background(`rgba(${red}, ${green}, ${blue}, ${ACCENT_ALPHA})`);
+};
 
 /**
  * Creates widget views for the desktop and the Dock: builds the context and the api, calls the widget's
@@ -67,19 +77,25 @@ export class WidgetFactory implements Service {
       if (!entry.manifest.targets.includes(instance.target)) throw new Error(`Widget indisponible pour cette surface : ${instance.widget}`);
       const config = widgetConfiguration(entry.manifest.configuration ?? [], instance.config);
       let actor: St.Widget | undefined;
+      // The card has no animated background any more: widgets that report a level keep their static card.
       const api = createWidgetApi({ fs: this.catalog.fs, settings: this.settings, clock: this.clock, instances: this.instances, extensions: this.extensions },
-        { instance, entry, config, screen: options.screen, setDynamicLevel: (level) => {
-          if (config['background-style'] === 'dynamic') actor?.set_style(background(widgetColor(config['background-color'], 0.12 + level * 0.38)));
-        } }, scope);
+        { instance, entry, config, screen: options.screen, setDynamicLevel: () => undefined }, scope);
       result = create({ api, instance, monitor, target: instance.target, config, ...options, orientation: Clutter.Orientation } as any) as any;
       if (!result?.actor || typeof result.actor.add_child !== 'function') throw new Error('create(context) doit retourner {actor, destroy?}');
       actor = result.actor;
       const style = config['background-style'];
       result.actor.add_style_class_name(`g-os-widget-background-${style}`);
       result.actor.add_style_class_name(`g-os-widget-shadow-${config.shadow}`);
-      if (style === 'solid') result.actor.set_style(background(widgetColor(config['background-color'])));
-      else if (style === 'transparent') result.actor.set_style(background('transparent'));
-      else if (style === 'dynamic') api.setDynamicLevel(0.35);
+      if (style === 'custom') {
+        result.actor.set_style(background(widgetColor(config['background-color'])));
+      } else if (style === 'transparent') {
+        result.actor.set_style(background('transparent'));
+      } else {
+        // Theme: the card takes the GNOME accent colour, and changes with it.
+        result.actor.set_style(accentCard());
+        const stop = onAccentColor(() => actor?.set_style(accentCard()));
+        result.actor.connect('destroy', stop);
+      }
       this.instances.clearError(instance.id);
     } catch (error) {
       this.instances.report(instance.id, error);

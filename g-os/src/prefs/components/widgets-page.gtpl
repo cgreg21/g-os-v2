@@ -11,6 +11,8 @@
       <GosSpinRow key="desktop-widget-blur-radius" title="Intensité du flou des widgets du bureau" range="4 24 1"
         subtitle="Les fonds opaques des widgets restent opaques." />
     </GosExpanderRow>
+    <GosSwitchRow key="gallery-blur" title="Flouter l’arrière-plan de la galerie de widgets" />
+    <GosSpinRow key="gallery-blur-radius" title="Intensité du flou de la galerie" range="4 48 1" />
   </AdwPreferencesGroup>
   <AdwPreferencesGroup title="Widgets du Dock">
     <AdwActionRow title="Gestion des widgets du Dock" [subtitle]="managerNote">

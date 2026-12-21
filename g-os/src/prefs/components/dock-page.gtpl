@@ -6,10 +6,13 @@
     <GosSwitchRow key="show-dock" title="Afficher le Dock" />
     <GosSwitchRow key="dock-show-border" title="Afficher la bordure du Dock" />
     <GosSwitchRow key="dock-show-shadow" title="Afficher l’ombre du Dock" />
+    <GosSwitchRow key="dock-icons-shadow" title="Ombre sous les icônes du Dock" />
     <GosSwitchRow key="dock-blur" title="Flouter l’arrière-plan du Dock" />
     <GosComboRow key="dock-position" title="Position du Dock" choices="En bas|À gauche|À droite" />
     <GosSpinRow key="icon-size" title="Taille des icônes (px)" range="24 64 1" />
-    <GosComboRow key="dock-background-style" title="Fond du Dock" choices="Thème actuel|Discret|Opaque|Transparent" />
+    <GosComboRow key="dock-background-mode" title="Fond du Dock" choices="Thème|Transparent|Personnalisé" />
+    <g-os-color-setting [m]="m()" key="dock-background-color" title="Couleur du fond du Dock"
+      subtitle="Pour le fond Personnalisé. Transparence incluse." [active]="m().s['dock-background-mode'] === 2" />
     <GosExpanderRow title="Réglages avancés — Apparence du Dock" subtitle="Espacements, arrondis et intensité du flou."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-blur']">
       <GosSpinRow key="dock-blur-radius" title="Intensité du flou du Dock" range="4 24 1"
@@ -57,6 +60,14 @@
     </GosExpanderRow>
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Style au survol">
+    <GosSwitchRow key="dock-hover-highlight" title="Fond arrondi au survol" subtitle="Un fond translucide sous l’icône survolée, comme dans GNOME." />
+    <GosSpinRow key="dock-hover-highlight-opacity" title="Opacité du fond (%)" range="0 100 5"
+      [visible]="m().details.get() || m().s['dock-hover-highlight'] === true" />
+    <GosSpinRow key="dock-hover-highlight-radius" title="Rayon du fond (px)" range="0 24 1"
+      [visible]="m().details.get() || m().s['dock-hover-highlight'] === true" />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Animations au survol">
     <GosComboRow key="dock-hover-animation" title="Animation au survol" choices="Aucune|Agrandir|Soulever|Rebond|Magnification" />
     <GosExpanderRow title="Réglages avancés — Animations au survol" subtitle="Durée, intensité et étendue de l’agrandissement."
@@ -72,7 +83,7 @@
 
   <AdwPreferencesGroup title="Lancement des applications">
     <GosSwitchRow key="dock-launch-animation" title="Animer le lancement des applications" />
-    <GosComboRow key="dock-launch-mode" title="Animation au lancement" choices="Automatique (selon le survol)|Rebond|Animation GNOME"
+    <GosComboRow key="dock-launch-mode" title="Animation au lancement" subtitle="Automatique : choisie selon le survol de l’application." choices="Automatique|Rebond|Animation GNOME"
       [visible]="m().details.get() || m().s['dock-launch-animation']" />
     <GosExpanderRow title="Réglages avancés — Lancement des applications" subtitle="Durée et intensité du rebond."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-launch-animation']">

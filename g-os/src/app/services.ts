@@ -15,6 +15,7 @@ import { DesktopToggleService } from '../core/services/desktop-toggle-service.ts
 import { DesktopMenuService } from '../core/services/desktop-menu-service.ts';
 import { NotificationSourcesService } from '../core/services/notification-sources-service.ts';
 import { WindowButtonsService } from '../core/services/window-buttons-service.ts';
+import { PipWindowService } from '../core/services/pip-window-service.ts';
 import { SearchShortcutService } from '../core/services/search-shortcut-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
@@ -48,6 +49,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'desktop-menu', provide: DesktopMenuService, deps: [] },
   { name: 'notification-sources', provide: NotificationSourcesService, deps: [] },
   { name: 'window-buttons', provide: WindowButtonsService, deps: [SettingsService] },
+  { name: 'pip-window', provide: PipWindowService, deps: [SettingsService] },
   { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
@@ -59,7 +61,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'tray', provide: TrayService, deps: [SettingsService] },
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
-      NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions] },
+      NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,

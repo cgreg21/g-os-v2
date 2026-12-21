@@ -1,0 +1,21 @@
+/* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-network. */
+.g-os-network {
+  padding: 8px;
+}
+
+/* Top bar: both rates on one line. */
+.g-os-network .g-os-network-topbar {
+  padding: 0 8px;
+}
+
+/* macOS network card: the two rates, download in the accent blue and upload in green, large and light. */
+.g-os-network .g-os-network-down {
+  font-size: 22px;
+  font-weight: 300;
+  color: #0a84ff;
+}
+.g-os-network .g-os-network-up {
+  font-size: 22px;
+  font-weight: 300;
+  color: #30d158;
+}

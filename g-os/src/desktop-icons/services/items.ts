@@ -119,7 +119,7 @@ export function locationItems(monitor: Gio.VolumeMonitor): DesktopItem[] {
             continue;
         items.push({id: `${category}:${mount.get_uuid?.() || location.get_uri()}`, category,
             name: mount.get_name(), uri: location.get_uri(), icon: mount.get_icon(),
-            iconName: category === 'network' ? 'folder-remote-symbolic' : 'drive-removable-media-usb-symbolic', mount});
+            iconName: category === 'network' ? 'folder-remote' : 'drive-removable-media-usb', mount});
     }
     for (const volume of monitor.get_volumes()) {
         if (mountedVolumes.has(volume))
@@ -129,7 +129,7 @@ export function locationItems(monitor: Gio.VolumeMonitor): DesktopItem[] {
             continue;
         const id = volume.get_identifier(Gio.VOLUME_IDENTIFIER_KIND_UNIX_DEVICE) || volume.get_name();
         items.push({id: `removable:${id}`, category: 'removable', name: volume.get_name(),
-            icon: volume.get_icon(), iconName: 'drive-removable-media-usb-symbolic', volume});
+            icon: volume.get_icon(), iconName: 'drive-removable-media-usb', volume});
     }
     return items;
 }

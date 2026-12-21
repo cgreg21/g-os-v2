@@ -5,19 +5,25 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {folderViewOptions} from '../../common/models/app-folders.ts';
-import {registerShadowDragSource} from 'gnome-extension-framework/ui';
+import {mountActor, registerShadowDragSource} from 'gnome-extension-framework/ui';
 import {registerStackLabel} from './stack-label-registry.ts';
+import {conceal, reveal} from '../../common/services/motion.ts';
 import {createDockFolderItem} from '../components/dock-folder-item.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {disconnect} from 'gnome-extension-framework/runtime';
 import {createFixedBox} from 'gnome-extension-framework/ui';
+import {addRunningDot, isAppRunning} from './running-dot.ts';
+import {DockAppBadge} from '../components/dock-app-badge.ts';
+import {setNotificationBadgeCount} from './notification-badge.ts';
 
 type DockFolderEntry = {name: string; uri: string; isDirectory: boolean; icon: Gio.Icon;
     size: number; modified: number};
 
 // Folder listings change outside the extension, so keep this cache deliberately short-lived.
 const DOCK_FOLDER_CACHE_TTL_MS = 2000;
+/** Scale of a folder item's icon under the pointer: a small growth, as the Dock's own hover. */
+const FOLDER_ITEM_HOVER_SCALE = 1.08;
 
 export function withDockFolderMenus(Base) {
     return class extends Base {
@@ -31,7 +37,7 @@ export function withDockFolderMenus(Base) {
                         menu.removeAll();
                         if (!this._isDockFolderStack(folder))
                             this._addOpenFolderAction(menu, folder);
-                        menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement...', {
+                        menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement…', {
                             reactive: false,
                             can_focus: false,
                         }));
@@ -120,6 +126,7 @@ export function withDockFolderMenus(Base) {
             let scrollWidth = 0;
             const cellWidth = Math.max(72, options['icon-size'] + 20);
             const cellHeight = Math.max(72, options['icon-size'] + options['text-size'] * 2 + 12);
+            const counts = this._notificationCountsByApp();
             const openItem = file => {
                 menu.close();
                 if (file.app) {
@@ -134,11 +141,16 @@ export function withDockFolderMenus(Base) {
                     textSize: options['text-size'], onOpen: openItem});
                 item.folderEntryUri = file.uri;
                 (item as any).folderItemIcon = icon;
+                attachFolderItemHover(item, icon);
+                if (!fan)
+                    attachGridTooltip(item, screen, file.name);
                 if (fan)
                     registerStackLabel(menu.actor, label, item);
                 if (!fan)
                     item.set_size(cellWidth, cellHeight);
                 if (file.app) {
+                    addNotificationBadge(item as St.Button, file.app.get_id(), counts, this._dockBadgeStyle());
+                    addRunningDot(item as St.Button).visible = isAppRunning(file.app);
                     const delegate = {
                         app: file.app,
                         folderId: folder.get_uri().slice(11),
@@ -147,7 +159,6 @@ export function withDockFolderMenus(Base) {
                     registerShadowDragSource({
                         controller: screen.interactionDnd,
                         actor: item as Clutter.Actor & {_delegate?: Record<string, unknown> | null},
-                        options: {requiresLayoutEditing: true},
                         St,
                         Clutter,
                         delegate,
@@ -198,6 +209,20 @@ export function withDockFolderMenus(Base) {
             menu.addMenuItem(item);
             if (fan && screen?.position === 0 && menu.sourceActor && menu._boxPointer)
                 this._alignDockStack(menu, stack);
+        }
+
+        /** Refreshes the notification badges of the application folders and of the applications in opened folders. */
+        _syncDockFolderBadges(counts: Map<string, number>) {
+            for (const screen of this._screens) {
+                for (const button of screen.dock?.get_children() ?? []) {
+                    if (button.appFolderApps && button.notificationBadge) {
+                        const total = button.appFolderApps.reduce((sum, id) => sum + (counts.get(id) ?? 0), 0);
+                        setNotificationBadgeCount(button.notificationBadge, total);
+                    }
+                    if (button.folderMenu?.actor)
+                        syncFolderItemBadges(button.folderMenu.actor, counts);
+                }
+            }
         }
 
         _alignDockStack(menu, stack) {
@@ -299,4 +324,67 @@ export function withDockFolderMenus(Base) {
         }
 
     };
+}
+
+/** The count badge of an application in a folder: a corner of its item, as the Dock's application icons have. */
+function addNotificationBadge(item: St.Button, appId: string, counts: Map<string, number>, style: string): void {
+    const badge = mountActor<St.Label>(DockAppBadge, {});
+    badge.set_style(style);
+    badge.x_align = Clutter.ActorAlign.END;
+    badge.y_align = Clutter.ActorAlign.START;
+    item.add_child(badge);
+    Object.assign(item, {notificationBadge: badge, notificationAppId: appId});
+    setNotificationBadgeCount(badge, counts.get(appId) ?? 0);
+}
+
+function syncFolderItemBadges(actor: Clutter.Actor & {notificationAppId?: string; notificationBadge?: St.Label},
+    counts: Map<string, number>): void {
+    if (actor.notificationAppId !== undefined && actor.notificationBadge)
+        setNotificationBadgeCount(actor.notificationBadge, counts.get(actor.notificationAppId) ?? 0);
+    for (const child of actor.get_children?.() ?? [])
+        syncFolderItemBadges(child as Clutter.Actor, counts);
+}
+
+/** A folder item grows a little under the pointer, as a Dock icon does. Only its icon scales: the label stays put. */
+function attachFolderItemHover(item: St.Button, icon: St.Icon | null): void {
+    if (!icon)
+        return;
+    icon.set_pivot_point(0.5, 0.5);
+    item.connect('notify::hover', () => {
+        const scale = item.hover ? FOLDER_ITEM_HOVER_SCALE : 1;
+        icon.ease({scaleX: scale, scaleY: scale, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    });
+}
+
+/**
+ * In a grid the names are truncated: the full name of the file or application appears in the Dock tooltip above
+ * the item, as the Dock's own icons show theirs.
+ */
+function attachGridTooltip(item: St.Button, screen: any, name: string): void {
+    item.connect('notify::hover', () => {
+        const tooltip = screen?.tooltip;
+        if (!tooltip)
+            return;
+        if (!item.hover) {
+            conceal(tooltip);
+            return;
+        }
+        tooltip.text = name;
+        screen.tooltipMeasureText = null;
+        // The folder's menu is added after the tooltip: raise the tooltip above it, in the same layer.
+        tooltip.get_parent()?.set_child_above_sibling(tooltip, null);
+        reveal(tooltip);
+        const [itemX, itemY] = item.get_transformed_position();
+        const [itemWidth] = item.get_transformed_size();
+        const [, width] = tooltip.get_preferred_width(-1);
+        const [, height] = tooltip.get_preferred_height(width);
+        const monitor = screen.monitor;
+        const x = Math.max(monitor.x, Math.min(itemX + (itemWidth - width) / 2, monitor.x + monitor.width - width));
+        const y = Math.max(monitor.y, itemY - height - 8);
+        tooltip.set_position(Math.round(x), Math.round(y));
+    });
+    item.connect('destroy', () => {
+        if (item.hover && screen?.tooltip)
+            conceal(screen.tooltip);
+    });
 }

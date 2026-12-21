@@ -1,9 +1,10 @@
+import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
-import {folderViewOptions, readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
+import {DEFAULT_FOLDER_PRESENTATION, folderViewOptions, readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
 import type {FolderView} from '../components/view-options.ts';
 import {saveAppFolder} from './app-folders.ts';
@@ -32,7 +33,7 @@ export function acceptDroppedFiles(m: PrefsModel, files: Gio.File[]): boolean {
         .map(file => GioUnix.DesktopAppInfo.new_from_filename(file.get_path()!)?.get_id())
         .filter((appId): appId is string => Boolean(appId));
     if (apps.length > 0)
-        return saveAppFolder(m, {id: GLib.uuid_string_random(), name: 'Applications', apps: [...new Set(apps)], icon: '', view: -1});
+        return saveAppFolder(m, {id: GLib.uuid_string_random(), name: 'Applications', apps: [...new Set(apps)], icon: '', view: -1, presentation: {...DEFAULT_FOLDER_PRESENTATION}});
     if (!m.writable('dock-folders'))
         return false;
     folderUris(files).then(uris => {
@@ -60,8 +61,39 @@ export function setFolderView(m: PrefsModel, key: string, index: number): void {
     m.s['dock-folder-views'] = index === 0 ? others : {...others, [key]: index - 1};
 }
 
+/** The name of a folder from its URI, for a message: the last part of its path. */
+function folderName(uri: string): string {
+    const last = uri.replace(/\/+$/, '').split('/').pop() ?? uri;
+    try {
+        return decodeURIComponent(last);
+    } catch {
+        return last;
+    }
+}
+
+/**
+ * Shows a toast with an Undo button for a removal. Removing is not confirmed by a dialog: the user can put the item
+ * back, as the HIG asks for destructive actions (undo, or a confirmation).
+ */
+function offerUndo(m: PrefsModel, title: string, undo: () => void): void {
+    const toast = new Adw.Toast({title, button_label: 'Annuler'});
+    toast.connect('button-clicked', () => undo());
+    m.window.add_toast(toast);
+}
+
+/** Removes a folder from the Dock; the undo puts it back at its place. */
 export function removeDockFolder(m: PrefsModel, uri: string): void {
-    m.s['dock-folders'] = (m.s['dock-folders'] as string[]).filter(folder => folder !== uri);
+    const folders = m.s['dock-folders'] as string[];
+    const index = folders.indexOf(uri);
+    if (index < 0)
+        return;
+    m.s['dock-folders'] = folders.filter(folder => folder !== uri);
+    offerUndo(m, `Dossier « ${folderName(uri)} » retiré du Dock`, () => {
+        const current = [...(m.s['dock-folders'] as string[])];
+        if (!current.includes(uri))
+            current.splice(Math.min(index, current.length), 0, uri);
+        m.s['dock-folders'] = current;
+    });
 }
 
 /** Asks for a folder and adds it to the Dock, unless it is there already. */
@@ -77,8 +109,21 @@ export function chooseDockFolder(m: PrefsModel): void {
     });
 }
 
+/** Dissolves an application folder; the undo gives it back at its place, with its applications. */
 export function dissolveAppFolder(m: PrefsModel, id: string): void {
-    writeAppFolders(m.settings, readAppFolders(m.settings).filter(folder => folder.id !== id));
+    const folders = readAppFolders(m.settings);
+    const index = folders.findIndex(folder => folder.id === id);
+    if (index < 0)
+        return;
+    const removed = folders[index]!;
+    writeAppFolders(m.settings, folders.filter(folder => folder.id !== id));
+    offerUndo(m, `Dossier « ${removed.name} » dissous`, () => {
+        const current = readAppFolders(m.settings);
+        if (current.some(folder => folder.id === id))
+            return;
+        current.splice(Math.min(index, current.length), 0, removed);
+        writeAppFolders(m.settings, current);
+    });
 }
 
 /** The default options of a view, as the dialogs and the page show them. */

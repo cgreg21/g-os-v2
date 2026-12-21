@@ -1,12 +1,15 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
-import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { applyPanelButtonMetrics, calculatePanelButtonMetrics, calculatePanelLabelFontSize } from './panel-button-metrics.ts';
-import { isTransparentBackground } from '../../common/services/transparent-background.ts';
-import type { PanelBar } from '../services/panel-bar.ts';
-import { createPanelBox } from '../components/panel-frame.ts';
+import { applyPanelButtonMetrics, calculatePanelButtonMetrics, calculatePanelLabelFontSize } from './panel-button-metrics.js';
+import { isTransparentBackground } from '../../common/services/transparent-background.js';
+import type { PanelBar } from '../services/panel-bar.js';
+import { createPanelBox } from '../components/panel-frame.js';
+import { RoundedBackdrop } from '../../core/services/rounded-backdrop.js';
+
+/** Value of the "Thème" choice of panel-background-mode: the bar takes the theme's background. */
+export const PANEL_BACKGROUND_THEME = 0;
 
 /** Height, paddings, spacing and text size of the bar and of all its buttons, from the panel-* settings. */
 export function applyMetrics(bar: PanelBar): void {
@@ -26,8 +29,12 @@ export function applyMetrics(bar: PanelBar): void {
   if (bar.blurTheme) {
     const node = bar.blurTheme.get_theme_node();
     const color = node.get_background_color();
-    const blur = bar.panel.get_effect('g-os-panel-blur');
-    if (blur) blur.enabled = !isTransparentBackground(node, St.GradientType.NONE);
+    const blur = bar.panel.get_effect('g-os-panel-blur') as InstanceType<typeof RoundedBackdrop> | null;
+    if (blur) {
+      blur.enabled = !isTransparentBackground(node, St.GradientType.NONE);
+      blur.cornerRadii = [St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMLEFT, St.Corner.BOTTOMRIGHT]
+        .map((corner) => node.get_border_radius(corner)) as [number, number, number, number];
+    }
     const alpha = Math.min(color.alpha / 255, 0.72);
     background = ` background-color: rgba(${color.red}, ${color.green}, ${color.blue}, ${alpha});`;
   }
@@ -57,10 +64,12 @@ export function setupBlur(bar: PanelBar): void {
   bar.blurTheme = theme;
   bar.scope.add(() => theme.destroy());
   const scale = St.ThemeContext.get_for_stage(global.stage as any);
-  const effect = new Shell.BlurEffect({ mode: Shell.BlurMode.BACKGROUND, radius: settings.int('panel-blur-radius') * scale.scale_factor } as any);
+  const effect = new RoundedBackdrop();
+  effect.blurRadius = settings.int('panel-blur-radius') * scale.scale_factor;
   bar.panel.add_effect_with_name('g-os-panel-blur', effect);
   const scaleId = scale.connect('notify::scale-factor', () => {
-    effect.radius = settings.int('panel-blur-radius') * scale.scale_factor;
+    effect.blurRadius = settings.int('panel-blur-radius') * scale.scale_factor;
+    effect.queue_repaint();
   });
   bar.scope.add(() => scale.disconnect(scaleId));
   theme.connect('style-changed', () => applyMetrics(bar));

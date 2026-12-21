@@ -1,6 +1,6 @@
 <Flex direction="column" gap="4" class="g-os-clock">
-  <StLabel [class]="context().target === 'dock' ? (context().square ? 'g-os-clock-time-square' : 'g-os-clock-time-dock') : 'g-os-clock-time'" [text]="time.get()" />
+  <GefLabel [styleClass]="context().target === 'topbar' ? 'g-os-clock-time-topbar' : context().target === 'dock' ? (context().square ? 'g-os-clock-time-square' : 'g-os-clock-time-dock') : 'g-os-clock-time'" [text]="time.get()" />
   @if (showDate()) {
-    <StLabel class="g-os-clock-date" [text]="date.get()" />
+    <GefLabel styleClass="g-os-clock-date" [text]="date.get()" />
   }
 </Flex>

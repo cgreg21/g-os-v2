@@ -1,1 +1,21 @@
-.tasks-widget .g-os-widget-entry { min-width: 120px; }
+/* St CSS, loaded into the GNOME Shell theme. Tasks read like the macOS Reminders widget: the open tasks in full
+ * colour, the done ones faded, a quiet field to add one. */
+.tasks-widget .g-os-widget-entry {
+    min-width: 120px;
+}
+
+.tasks-widget .g-os-task-text {
+    font-size: 13px;
+    color: #f5f5f7;
+}
+
+/* A done task keeps its text, dimmed: St has no strike-through, the fade says the same. */
+.tasks-widget .g-os-task-done {
+    color: rgba(245, 245, 247, 0.4);
+}
+
+/* Top bar: the count on one line. */
+.g-os-tasks-topbar {
+    font-size: 13px;
+    font-weight: 600;
+}

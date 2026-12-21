@@ -1,0 +1,44 @@
+/** Formats of the storage widget, kept apart from GJS so they can be tested with Node. */
+
+/** Capacity of a disk, in bytes. */
+export interface DiskStats {
+  readonly total: number;
+  readonly free: number;
+}
+
+/** What the widget shows for one reading of the disk. */
+export interface StorageView {
+  /** The top bar text. */
+  readonly topText: string;
+  /** The value of the card. */
+  readonly valueText: string;
+  /** The ring, from 0 to 100. */
+  readonly ring: number;
+  readonly ringLabel: string;
+  readonly freeText: string;
+  readonly pathText: string;
+}
+
+/** The text shown before the first reading. */
+export const STORAGE_LOADING = 'Disque…';
+
+/** The text shown when the disk cannot be read. */
+export const STORAGE_UNAVAILABLE = 'Disque indisponible';
+
+/** The share of the disk in use, from 0 to 100. */
+export function usedPercent(stats: DiskStats): number {
+  return stats.total > 0 ? Math.min(100, Math.round(Math.max(0, stats.total - stats.free) / stats.total * 100)) : 0;
+}
+
+/** The texts and the ring for one reading. */
+export function storageView(stats: DiskStats, path: string, formatBytes: (bytes: number) => string): StorageView {
+  const percent = usedPercent(stats);
+  return {
+    topText: `Disque ${percent} %`,
+    valueText: `${percent} % utilise`,
+    ring: percent,
+    ringLabel: `${percent}%`,
+    freeText: `${formatBytes(stats.free)} libres`,
+    pathText: `${path}  |  ${formatBytes(stats.total)} total`,
+  };
+}

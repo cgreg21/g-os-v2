@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import type {Service} from '../../app/service.ts';
-import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.ts';
+import type {Service} from '../../app/service.js';
+import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.js';
 
 type DebugRuntimeDescriptor = {
     version: number;
@@ -107,7 +107,11 @@ export class DebugRuntimeService implements Service {
                 return;
             this.runtime?.close();
             this.runtime = null;
-            logError(error as Error, '[G-Os Debug] Inspector runtime connection failed');
+            // A descriptor left by a closed inspector: nothing listens any more, which is not an error.
+            const closed = [Gio.IOErrorEnum.CONNECTION_REFUSED, Gio.IOErrorEnum.NOT_FOUND]
+                .some(code => (error as any)?.matches?.(Gio.IOErrorEnum, code));
+            if (!closed)
+                logError(error as Error, '[G-Os Debug] Inspector runtime connection failed');
         }
     }
 }

@@ -42,7 +42,7 @@ export function withDockSettings(Base) {
                     const padding = this._settings.get_int('dock-icon-padding');
                     for (const button of screen.dock.get_children()) {
                         if (button.dockFocusKey && button.has_style_class_name?.('g-os-dock-item'))
-                            button.set_style(`padding: ${padding}px;`);
+                            this._styleDockButton(button, padding);
                     }
                 }
                 if (effects.has('dock-metrics') && !rebuild)

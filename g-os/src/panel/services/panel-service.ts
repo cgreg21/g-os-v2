@@ -2,32 +2,35 @@ import GLib from 'gi://GLib';
 import GnomeDesktop from 'gi://GnomeDesktop';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
-import type { Service } from '../../app/service.ts';
-import type { ExtensionInfo } from '../../core/services/tokens.ts';
-import type { SettingsService } from '../../core/services/settings-service.ts';
-import type { Screen, ScreensService } from '../../core/services/screens-service.ts';
-import type { LayoutService } from '../../core/services/layout-service.ts';
-import type { FocusService } from '../../core/services/focus-service.ts';
-import type { DesktopToggleService } from '../../core/services/desktop-toggle-service.ts';
-import type { DesktopMenuService } from '../../core/services/desktop-menu-service.ts';
-import type { NotificationSourcesService } from '../../core/services/notification-sources-service.ts';
-import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import type { Service } from '../../app/service.js';
+import type { ExtensionInfo } from '../../core/services/tokens.js';
+import type { SettingsService } from '../../core/services/settings-service.js';
+import type { Screen, ScreensService } from '../../core/services/screens-service.js';
+import type { LayoutService } from '../../core/services/layout-service.js';
+import type { FocusService } from '../../core/services/focus-service.js';
+import type { DesktopToggleService } from '../../core/services/desktop-toggle-service.js';
+import type { DesktopMenuService } from '../../core/services/desktop-menu-service.js';
+import type { NotificationSourcesService } from '../../core/services/notification-sources-service.js';
+import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.js';
+import type { WidgetFactory } from '../../widget-system/services/widget-factory.js';
+import type { WidgetInstancesService } from '../../widget-system/services/instances-service.js';
+import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.js';
+import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.js';
 import { GOSCache } from 'gnome-extension-framework/runtime';
-import { gnomeLogo, launcherIcon } from '../../core/services/apps.ts';
+import { gnomeLogo, launcherIcon } from '../../core/services/apps.js';
 import { clockFormatNeedsSeconds, formatClock } from 'gnome-extension-framework/runtime';
-import type { PanelDataService } from './panel-data-service.ts';
-import type { TrayService } from './tray-service.ts';
-import type { PanelDependencies } from './context.ts';
-import { PanelBar } from './panel-bar.ts';
-import { applyMetrics } from '../models/metrics.ts';
-import { applyLayout, finishDrag, reloadLayout, syncCollapse } from './layout.ts';
-import { syncAppTitleVisibility, syncGlobalMenu, updateAppTitle } from './app-title.ts';
-import { updateNotifications } from './notifications.ts';
-import { updateLauncherIcon } from './launcher.ts';
-import { syncNativeItems } from './native-items.ts';
-import { syncTrayItems } from './tray-items.ts';
-import { syncBackgroundItems } from './background-items.ts';
+import type { PanelDataService } from './panel-data-service.js';
+import type { TrayService } from './tray-service.js';
+import type { PanelDependencies } from './context.js';
+import { PanelBar } from './panel-bar.js';
+import { applyMetrics } from '../models/metrics.js';
+import { applyLayout, finishDrag, reloadLayout, syncCollapse } from './layout.js';
+import { syncAppTitleVisibility, syncGlobalMenu, updateAppTitle } from './app-title.js';
+import { updateNotifications } from './notifications.js';
+import { updateLauncherIcon } from './launcher.js';
+import { syncNativeItems } from './native-items.js';
+import { syncTrayItems } from './tray-items.js';
+import { syncBackgroundItems } from './background-items.js';
 
 /** Keys applied to the existing bars; any other panel-* key rebuilds them. */
 const LIVE: Record<string, (bar: PanelBar) => void> = {
@@ -79,6 +82,9 @@ export class PanelService implements Service {
     private readonly data: PanelDataService,
     private readonly tray: TrayService,
     private readonly extensions: WidgetApiExtensions,
+    private readonly factory: WidgetFactory,
+    private readonly instances: WidgetInstancesService,
+    private readonly manager: WidgetManagerBridge,
   ) {}
 
   start(): void {
@@ -95,13 +101,13 @@ export class PanelService implements Service {
     const settings = this.settings.settings;
     const dependencies: PanelDependencies = {
       extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
-      desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions, cache,
+      desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions,
+      factory: this.factory, instances: this.instances, manager: this.manager, cache,
       launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
       gnomeLogo: () => gnomeLogo(this.extension.dir),
     };
     this.wallClock = new GnomeDesktop.WallClock({ time_only: true });
-    // Cleanups run in reverse order: the disposal is registered first so that the signal is disconnected before
-    // the clock is disposed (disconnecting a handler of a disposed clock fails and aborts the whole disable).
+    // Added first so that it runs last, once its signal is disconnected.
     this.scope.add(() => this.wallClock.run_dispose());
     connectGObjectSignal(this.wallClock, 'notify::clock', () => this.updateClocks(), this.scope);
 

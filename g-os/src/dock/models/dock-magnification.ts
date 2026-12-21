@@ -1,5 +1,5 @@
 import {rectangleContains, type Rectangle} from 'gnome-extension-framework/runtime';
-import {approachIntensity, computeMagnificationWave, type MagnificationWave} from './magnification-wave.ts';
+import {approachIntensity, computeMagnificationWave, wavePace, type MagnificationWave} from './magnification-wave.ts';
 
 /** Actor surface the magnification needs; satisfied by Clutter actors and by test doubles. */
 export interface MagnifiedActor {
@@ -163,7 +163,9 @@ export class DockMagnification {
         // The wave deflates where the pointer left it instead of chasing a pointer that is gone.
         if (this.active)
             this.anchor = Math.max(surfaceStart, Math.min(surfaceEnd, pointer[axis]!));
-        this.level = approachIntensity(this.level, this.active ? 1 : 0, elapsed, layout.duration);
+        this.level = approachIntensity(this.level, this.active ? 1 : 0, elapsed, wavePace(this.active, layout.duration));
+        // TEMPORARY DEBUG LOG: remove once the glide bug is diagnosed.
+        console.log(`[g-os magnify] t=${now.toFixed(1)} elapsed=${elapsed.toFixed(1)} active=${this.active} level=${this.level.toFixed(3)} duration=${layout.duration}`);
 
         this.apply(items, this.level > 0 ? computeMagnificationWave({
             items: rest,

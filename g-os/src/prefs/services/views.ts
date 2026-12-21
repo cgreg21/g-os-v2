@@ -10,12 +10,14 @@ import {PanelCollapse} from '../components/panel-collapse.ts';
 import {ViewOptions} from '../components/view-options.ts';
 import {WeatherLocation} from '../components/weather-location.ts';
 import {ConfigField} from '../components/config-field.ts';
+import {ColorSetting} from '../components/color-setting.ts';
+import {FontSetting} from '../components/font-setting.ts';
 
 export type Mount = <Instance>(type: new (...args: any[]) => Instance, inputs: Record<string, unknown>) => ComponentRef<Instance, Gtk.Widget>;
 
 /** The components that templates use by selector (`<g-os-launcher-icon>`…). */
 const COMPONENTS: (new (...args: any[]) => object)[] = [
-    BackgroundApps, ClockFormat, DetailsToggle, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField,
+    BackgroundApps, ClockFormat, DetailsToggle, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, ColorSetting, FontSetting,
 ];
 
 /** Mounts preferences components (pages and dialog contents) with the GTK host of the model. */

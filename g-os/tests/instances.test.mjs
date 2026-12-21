@@ -29,7 +29,10 @@ test('configuration adds the appearance fields and applies defaults and bounds',
     { key: 'step', title: 'Pas', type: 'number', min: 1, max: 10, default: 1 },
   ];
   assert.deepEqual(widgetConfiguration(fields, { format: '24 h', step: 99 }),
-    { format: '24 h', step: 10, 'background-style': 'auto', 'background-color': '#3978c880', shadow: 'soft' });
+    { format: '24 h', step: 10, 'background-style': 'theme', 'background-color': '#3978c880', shadow: 'soft' });
+  assert.equal(widgetConfiguration([], { 'background-style': 'solid' })['background-style'], 'custom');
+  assert.equal(widgetConfiguration([], { 'background-style': 'dynamic' })['background-style'], 'custom');
+  assert.equal(widgetConfiguration([], { 'background-style': 'auto' })['background-style'], 'theme');
 });
 
 test('state is stored per instance and limited to 16 KiB', () => {

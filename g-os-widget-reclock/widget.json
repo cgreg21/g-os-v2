@@ -1,0 +1,566 @@
+{
+  "apiVersion": 1,
+  "id": "reclock",
+  "name": "Horloge reClock",
+  "version": "2.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Horloge personnalisable : jour, date, heure et fuseau secondaire, avec la taille, la couleur, la police, l'ombre et l'alignement de chaque élément.",
+  "category": "Horloges",
+  "entry": "widget.js",
+  "preview": "preview.png",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "topbar"
+  ],
+  "size": {
+    "columns": 7,
+    "rows": 4
+  },
+  "minimum": {
+    "width": 160,
+    "height": 120
+  },
+  "configuration": [
+    {
+      "key": "show-day",
+      "title": "Afficher le jour",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "show-date",
+      "title": "Afficher la date",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "show-time",
+      "title": "Afficher l'heure",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "show-seconds",
+      "title": "Afficher les secondes",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "show-timezone",
+      "title": "Afficher un fuseau secondaire",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "hour-format",
+      "title": "Format de l'heure",
+      "type": "select",
+      "choices": [
+        "Systeme",
+        "24 h",
+        "12 h"
+      ],
+      "default": "24 h"
+    },
+    {
+      "key": "time-separator",
+      "title": "Séparateur de l'heure (ex. : ou h)",
+      "type": "text",
+      "default": ":"
+    },
+    {
+      "key": "date-style",
+      "title": "Format de la date",
+      "type": "select",
+      "choices": [
+        "Court",
+        "Long",
+        "Numerique",
+        "ISO"
+      ],
+      "default": "Court"
+    },
+    {
+      "key": "text-case",
+      "title": "Casse du jour et de la date",
+      "type": "select",
+      "choices": [
+        "Normal",
+        "Majuscules",
+        "Minuscules",
+        "Capitale"
+      ],
+      "default": "Majuscules"
+    },
+    {
+      "key": "timezone",
+      "title": "Fuseau secondaire (IANA)",
+      "type": "text",
+      "default": "America/New_York"
+    },
+    {
+      "key": "timezone-label",
+      "title": "Libellé du fuseau secondaire",
+      "type": "text",
+      "default": "NYC"
+    },
+    {
+      "key": "layout",
+      "title": "Disposition",
+      "type": "select",
+      "choices": [
+        "Colonne",
+        "Ligne"
+      ],
+      "default": "Colonne"
+    },
+    {
+      "key": "align-x",
+      "title": "Alignement horizontal",
+      "type": "select",
+      "choices": [
+        "Gauche",
+        "Centre",
+        "Droite"
+      ],
+      "default": "Centre"
+    },
+    {
+      "key": "align-y",
+      "title": "Alignement vertical",
+      "type": "select",
+      "choices": [
+        "Haut",
+        "Centre",
+        "Bas"
+      ],
+      "default": "Centre"
+    },
+    {
+      "key": "gap",
+      "title": "Espacement entre les éléments (px)",
+      "type": "number",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "key": "padding",
+      "title": "Marge intérieure (px)",
+      "type": "number",
+      "min": 0,
+      "max": 60,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "key": "fit",
+      "title": "Adapter le texte à la taille du widget",
+      "type": "switch",
+      "default": true
+    },
+    {
+      "key": "day-size",
+      "title": "Jour : taille (px)",
+      "type": "number",
+      "min": 4,
+      "max": 200,
+      "step": 1,
+      "default": 13
+    },
+    {
+      "key": "day-color",
+      "title": "Jour : couleur",
+      "type": "color",
+      "default": "#ff453a"
+    },
+    {
+      "key": "day-font",
+      "title": "Jour : police (vide = police du thème)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "day-weight",
+      "title": "Jour : graisse",
+      "type": "select",
+      "choices": [
+        "Fin",
+        "Léger",
+        "Normal",
+        "Moyen",
+        "Demi-gras",
+        "Gras",
+        "Très gras"
+      ],
+      "default": "Gras"
+    },
+    {
+      "key": "day-italic",
+      "title": "Jour : italique",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "day-spacing",
+      "title": "Jour : espacement des lettres (px)",
+      "type": "number",
+      "min": -20,
+      "max": 60,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "day-opacity",
+      "title": "Jour : opacité (%)",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 100
+    },
+    {
+      "key": "day-shadow",
+      "title": "Jour : ombre",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "day-shadow-color",
+      "title": "Jour : couleur de l'ombre",
+      "type": "color",
+      "default": "#00000080"
+    },
+    {
+      "key": "day-shadow-blur",
+      "title": "Jour : flou de l'ombre (px)",
+      "type": "number",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "key": "day-shadow-x",
+      "title": "Jour : décalage horizontal de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "day-shadow-y",
+      "title": "Jour : décalage vertical de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "key": "date-size",
+      "title": "Date : taille (px)",
+      "type": "number",
+      "min": 4,
+      "max": 200,
+      "step": 1,
+      "default": 13
+    },
+    {
+      "key": "date-color",
+      "title": "Date : couleur",
+      "type": "color",
+      "default": "#f5f5f7"
+    },
+    {
+      "key": "date-font",
+      "title": "Date : police (vide = police du thème)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "date-weight",
+      "title": "Date : graisse",
+      "type": "select",
+      "choices": [
+        "Fin",
+        "Léger",
+        "Normal",
+        "Moyen",
+        "Demi-gras",
+        "Gras",
+        "Très gras"
+      ],
+      "default": "Moyen"
+    },
+    {
+      "key": "date-italic",
+      "title": "Date : italique",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "date-spacing",
+      "title": "Date : espacement des lettres (px)",
+      "type": "number",
+      "min": -20,
+      "max": 60,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "date-opacity",
+      "title": "Date : opacité (%)",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 62
+    },
+    {
+      "key": "date-shadow",
+      "title": "Date : ombre",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "date-shadow-color",
+      "title": "Date : couleur de l'ombre",
+      "type": "color",
+      "default": "#00000080"
+    },
+    {
+      "key": "date-shadow-blur",
+      "title": "Date : flou de l'ombre (px)",
+      "type": "number",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "key": "date-shadow-x",
+      "title": "Date : décalage horizontal de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "date-shadow-y",
+      "title": "Date : décalage vertical de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "key": "time-size",
+      "title": "Heure : taille (px)",
+      "type": "number",
+      "min": 4,
+      "max": 200,
+      "step": 1,
+      "default": 44
+    },
+    {
+      "key": "time-color",
+      "title": "Heure : couleur",
+      "type": "color",
+      "default": "#f5f5f7"
+    },
+    {
+      "key": "time-font",
+      "title": "Heure : police (vide = police du thème)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "time-weight",
+      "title": "Heure : graisse",
+      "type": "select",
+      "choices": [
+        "Fin",
+        "Léger",
+        "Normal",
+        "Moyen",
+        "Demi-gras",
+        "Gras",
+        "Très gras"
+      ],
+      "default": "Léger"
+    },
+    {
+      "key": "time-italic",
+      "title": "Heure : italique",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "time-spacing",
+      "title": "Heure : espacement des lettres (px)",
+      "type": "number",
+      "min": -20,
+      "max": 60,
+      "step": 1,
+      "default": -1
+    },
+    {
+      "key": "time-opacity",
+      "title": "Heure : opacité (%)",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 100
+    },
+    {
+      "key": "time-shadow",
+      "title": "Heure : ombre",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "time-shadow-color",
+      "title": "Heure : couleur de l'ombre",
+      "type": "color",
+      "default": "#00000080"
+    },
+    {
+      "key": "time-shadow-blur",
+      "title": "Heure : flou de l'ombre (px)",
+      "type": "number",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "key": "time-shadow-x",
+      "title": "Heure : décalage horizontal de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "time-shadow-y",
+      "title": "Heure : décalage vertical de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 2
+    },
+    {
+      "key": "secondary-size",
+      "title": "Fuseau secondaire : taille (px)",
+      "type": "number",
+      "min": 4,
+      "max": 200,
+      "step": 1,
+      "default": 12
+    },
+    {
+      "key": "secondary-color",
+      "title": "Fuseau secondaire : couleur",
+      "type": "color",
+      "default": "#f5f5f7"
+    },
+    {
+      "key": "secondary-font",
+      "title": "Fuseau secondaire : police (vide = police du thème)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "secondary-weight",
+      "title": "Fuseau secondaire : graisse",
+      "type": "select",
+      "choices": [
+        "Fin",
+        "Léger",
+        "Normal",
+        "Moyen",
+        "Demi-gras",
+        "Gras",
+        "Très gras"
+      ],
+      "default": "Moyen"
+    },
+    {
+      "key": "secondary-italic",
+      "title": "Fuseau secondaire : italique",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "secondary-spacing",
+      "title": "Fuseau secondaire : espacement des lettres (px)",
+      "type": "number",
+      "min": -20,
+      "max": 60,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "secondary-opacity",
+      "title": "Fuseau secondaire : opacité (%)",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 62
+    },
+    {
+      "key": "secondary-shadow",
+      "title": "Fuseau secondaire : ombre",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "secondary-shadow-color",
+      "title": "Fuseau secondaire : couleur de l'ombre",
+      "type": "color",
+      "default": "#00000080"
+    },
+    {
+      "key": "secondary-shadow-blur",
+      "title": "Fuseau secondaire : flou de l'ombre (px)",
+      "type": "number",
+      "min": 0,
+      "max": 40,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "key": "secondary-shadow-x",
+      "title": "Fuseau secondaire : décalage horizontal de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 0
+    },
+    {
+      "key": "secondary-shadow-y",
+      "title": "Fuseau secondaire : décalage vertical de l'ombre (px)",
+      "type": "number",
+      "min": -40,
+      "max": 40,
+      "step": 1,
+      "default": 2
+    }
+  ],
+  "previews": {
+    "topbar": "assets/previews/topbar.png"
+  }
+}

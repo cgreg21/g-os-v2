@@ -21,6 +21,20 @@ export class WidgetManagerBridge implements Service {
     this.scope.dispose();
   }
 
+  private gallery: ((target: string, monitor: string | null) => void) | null = null;
+
+  /** Registers what opens the widget gallery; the Dock and the desktop menu both go through it. */
+  provideGallery(open: (target: string, monitor: string | null) => void, scope: ResourceScope): void {
+    this.gallery = open;
+    scope.add(() => { if (this.gallery === open) this.gallery = null; });
+  }
+
+  /** Opens the widget gallery for a target (`desktop` on a monitor, or `dock`), else the preferences. */
+  openGallery(target: string, monitor: string | null = null): void {
+    if (this.gallery) this.gallery(target, monitor);
+    else this.open(target, monitor);
+  }
+
   open(target: string, monitor: string | null = null): void {
     this.settings.settings.set_string('widget-manager-request', JSON.stringify({ target, monitor }));
     this.extension.openPreferences();
