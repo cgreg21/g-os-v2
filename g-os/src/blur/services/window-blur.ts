@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {roundedBackdropClass} from 'gnome-extension-framework/ui';
 import {captureWindow, windowBlurAvailable, windowGeometry, type CaptureState, type Entry, type Signal} from 'gnome-extension-framework/ui';
 import {createBackdrop} from '../components/backdrop.ts';
+import {windowBlurWanted} from './window-blur-policy.ts';
 
 /**
  * Experimental: snapshots may include Mutter's native background effects, causing
@@ -26,8 +27,25 @@ export class WindowBlurService {
     private warned = false;
     private radius = 12;
 
-    constructor(private settings: {get_boolean(key: string): boolean; get_int(key: string): number}) {
+    /**
+     * @param themeAlpha alpha du fond déclaré par le thème (0 à 1), ou null si le thème ne déclare rien.
+     */
+    constructor(
+        private settings: {get_boolean(key: string): boolean; get_int(key: string): number},
+        private readonly themeAlpha: () => number | null = () => null,
+    ) {
         this.sync();
+    }
+
+    /**
+     * Suivi du thème. La clé peut être absente du schéma installé : lire une clé inexistante
+     * échoue dans GSettings, donc on la lit seulement si elle existe, sinon le défaut (vrai) s'applique.
+     */
+    private followTheme(): boolean {
+        const schema = (this.settings as {settings_schema?: {has_key(key: string): boolean} | null}).settings_schema;
+        if (!schema?.has_key('window-blur-follow-theme'))
+            return true;
+        return this.settings.get_boolean('window-blur-follow-theme');
     }
 
     private userSession() {
@@ -60,7 +78,12 @@ export class WindowBlurService {
     sync() {
         if (this.destroyed)
             return;
-        if (!this.settings.get_boolean('window-blur') || !this.userSession()) {
+        const wanted = windowBlurWanted(
+            this.settings.get_boolean('window-blur'),
+            this.followTheme(),
+            this.themeAlpha(),
+        );
+        if (!wanted || !this.userSession()) {
             this.stop();
             return;
         }
