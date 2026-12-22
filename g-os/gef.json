@@ -8,7 +8,8 @@
       "sourceRoot": "src",
       "entryPoint": "src/extension.ts",
       "outputPath": "dist",
-      "framework": "shared"
+      "framework": "shared",
+      "minify": false
     }
   }
 }
