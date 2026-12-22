@@ -1,7 +1,8 @@
-import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
+import type {PrefsModel} from '../models/model.ts';
+import {openDialog} from './dialog.ts';
 
 /** The GNOME palette: one hue per row, from light to dark. */
 const PALETTE = [
@@ -46,7 +47,7 @@ function swatch(width: number, height: number, color: () => Gdk.RGBA): Gtk.Drawi
  * Asks for a colour: the fine controls (hue, transparency, code, pick on screen) beside the palette. Everything is in
  * view at once, whereas Gtk.ColorDialog hides the fine controls behind a "+" and scrolls.
  */
-function chooseColor(parent: Gtk.Widget, initial: Gdk.RGBA, chosen: (color: Gdk.RGBA) => void): void {
+function chooseColor(m: PrefsModel, parent: Gtk.Widget, initial: Gdk.RGBA, chosen: (color: Gdk.RGBA) => void): void {
     const editor = new Gtk.ColorChooserWidget({show_editor: true, use_alpha: true});
     editor.set_rgba(initial);
     // GTK only paints the plane of shades when the hue changes on a mapped widget, and a dialog is laid out before it is mapped.
@@ -71,22 +72,7 @@ function chooseColor(parent: Gtk.Widget, initial: Gdk.RGBA, chosen: (color: Gdk.
     const content = new Gtk.Box({spacing: 18, margin_start: 12, margin_end: 18, margin_top: 6, margin_bottom: 18});
     content.append(editor);
     content.append(palette);
-
-    const dialog = new Adw.Dialog({title: 'Choisir la couleur'});
-    const cancel = new Gtk.Button({label: 'Annuler'});
-    const select = new Gtk.Button({label: 'Sélectionner', css_classes: ['suggested-action']});
-    const header = new Adw.HeaderBar({show_start_title_buttons: false, show_end_title_buttons: false});
-    header.pack_start(cancel);
-    header.pack_end(select);
-    const view = new Adw.ToolbarView({content});
-    view.add_top_bar(header);
-    dialog.child = view;
-    cancel.connect('clicked', () => dialog.close());
-    select.connect('clicked', () => {
-        chosen(editor.get_rgba());
-        dialog.close();
-    });
-    dialog.present(parent);
+    openDialog(m, content, {title: 'Choisir la couleur', action: 'Sélectionner', accept: () => chosen(editor.get_rgba()), parent});
 }
 
 /** The colour button of the preferences: it shows its `rgba`, and a click asks for another one. */
@@ -98,10 +84,10 @@ const ColorButton = GObject.registerClass({
     private color = new Gdk.RGBA();
     private readonly sample = swatch(36, 20, () => this.color);
 
-    constructor(props: Partial<Gtk.Button.ConstructorProps> = {}) {
+    constructor(m: PrefsModel, props: Partial<Gtk.Button.ConstructorProps>) {
         super({valign: Gtk.Align.CENTER, tooltip_text: 'Choisir une couleur', ...props});
         this.set_child(this.sample);
-        this.connect('clicked', () => chooseColor(this, this.color, color => {
+        this.connect('clicked', () => chooseColor(m, this, this.color, color => {
             this.rgba = color;
         }));
     }
@@ -120,8 +106,8 @@ const ColorButton = GObject.registerClass({
 });
 
 /** The colour is applied after the construction, as GEF binds it. */
-export function createColorButton({rgba, ...props}: Record<string, unknown>): Gtk.Button {
-    const button = new ColorButton(props as Partial<Gtk.Button.ConstructorProps>);
+export function createColorButton(m: PrefsModel, {rgba, ...props}: Record<string, unknown>): Gtk.Button {
+    const button = new ColorButton(m, props as Partial<Gtk.Button.ConstructorProps>);
     if (rgba)
         button.rgba = rgba as Gdk.RGBA;
     return button;

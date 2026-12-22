@@ -246,8 +246,29 @@ check(!undo(dayColor).sensitive, 'réinitialiser une couleur de widget rend sa v
 descendants(reclockEditor).find(child => child instanceof Gtk.Button && child.label === 'Enregistrer').emit('clicked');
 flush();
 check(saved()['day-font'] === 'Cantarell', `la police du widget est enregistrée (${saved()['day-font']})`);
-manager.close();
+// The common dialog: "Annuler" closes without saving, "Terminé" closes the manager, which has a tool instead of "Annuler".
+const isOpen = title => descendants(window).some(child => child instanceof Adw.Dialog && child.title === title);
+const closes = title => {
+    for (let tries = 0; tries < 100 && isOpen(title); tries++) {
+        GLib.usleep(20000);
+        flush();
+    }
+    return !isOpen(title);
+};
+const button = (parent, label) => descendants(parent).find(child => child instanceof Gtk.Button && child.label === label);
+check(closes('Horloge reClock'), 'enregistrer ferme le dialogue du widget');
+const beforeCancel = settings.get_string('widget-instances');
+descendants(rows(manager).find(child => child.title === 'Horloge')).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget').emit('clicked');
 flush();
+const cancelled = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Horloge');
+row(cancelled, 'Verrouiller le placement').active = false;
+button(cancelled, 'Annuler').emit('clicked');
+check(closes('Horloge') && settings.get_string('widget-instances') === beforeCancel, 'annuler ferme le dialogue du widget sans enregistrer');
+const importButton = descendants(manager).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Importer un dossier de widget');
+const x = widget => widget.compute_bounds(manager)[1].get_x();
+check(importButton && !button(manager, 'Annuler') && x(importButton) < x(button(manager, 'Terminé')), 'le gestionnaire a son bouton d’import à gauche');
+button(manager, 'Terminé').emit('clicked');
+check(closes('Widgets du bureau'), 'terminer ferme le gestionnaire');
 
 window.close();
 flush();

@@ -53,6 +53,8 @@ function guarded<T>(widget: T): T {
  *   the only pickers of the templates: an icon of the theme, a colour with transparency, a font family;
  * - `GosPreviewPicture`, `GosPreviewIcon`: a 96x64 preview before the title of a row;
  * - `GosSwitch`: a guarded switch for row suffixes;
+ * - `GosDialogView`: the header of a dialog, then its content; `GosDialogHeader`: its buttons, the main action (class
+ *   `suggested-action`) at the end and the others at the start;
  * - `GosScrolledList`: a vertical scrolled area (220 to 500 px high);
  * - `GosButton` (flat, centred) and `GosImage` (24 px, centred) for the suffixes of a row;
  * - `GosRowMenu [name]="key"`: the "⋯" button of a row, whose actions were registered under the key (row-menu.ts);
@@ -126,7 +128,7 @@ export function createPrefsHost(model: PrefsModel) {
                 return guarded(new Gtk.Switch({valign: Gtk.Align.CENTER, ...props}));
             },
             GosColorButton: function (props: Props) {
-                return guarded(createColorButton(props));
+                return guarded(createColorButton(model, props));
             },
             GosFontPicker: function (props: Props) {
                 return guarded(createFontPicker(props));
@@ -137,6 +139,25 @@ export function createPrefsHost(model: PrefsModel) {
             },
             GosPreviewIcon: function (props: Props) {
                 return markPrefix(new Gtk.Image({pixel_size: 32, width_request: 96, height_request: 64, ...props}));
+            },
+            GosDialogView: function (props: Props) {
+                const view = new Adw.ToolbarView(props);
+                // GEF gives the header and the content in one box.
+                (view as any).set_child = (box: Gtk.Box) => {
+                    const [header, content] = [box.get_first_child()!, box.get_last_child()!];
+                    box.remove(header);
+                    box.remove(content);
+                    view.add_top_bar(header);
+                    view.content = content;
+                };
+                return view;
+            },
+            GosDialogHeader: function (props: Props) {
+                const header = new Adw.HeaderBar({show_start_title_buttons: false, show_end_title_buttons: false, ...props});
+                const {pack_start, pack_end, remove} = Adw.HeaderBar.prototype;
+                return adwList(header, 'add_suffix',
+                    button => (button.has_css_class('suggested-action') ? pack_end : pack_start).call(header, button),
+                    button => remove.call(header, button));
             },
             GosScrolledList: function (props: Props) {
                 return new Gtk.ScrolledWindow({min_content_height: 220, max_content_height: 500, propagate_natural_height: true,
