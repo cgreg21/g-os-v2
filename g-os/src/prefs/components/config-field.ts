@@ -1,4 +1,3 @@
-import Gdk from 'gi://Gdk?version=4.0';
 import Gtk from 'gi://Gtk';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import type {ConfigurationField} from '../../widget-system/models/instances.ts';
@@ -16,7 +15,7 @@ export class ConfigField {
     }
 
     choices(): Gtk.StringList {
-        return stringList(this.field().choices ?? []);
+        return stringList(this.field().labels ?? this.field().choices ?? []);
     }
 
     choiceIndex(): number {
@@ -37,17 +36,5 @@ export class ConfigField {
 
     asText(value: unknown): string {
         return String(value ?? '');
-    }
-
-    color(): Gdk.RGBA {
-        const rgba = new Gdk.RGBA();
-        rgba.parse(String(this.values()[this.field().key]));
-        return rgba;
-    }
-
-    /** Stored as #rrggbbaa. */
-    setColor(color: Gdk.RGBA): void {
-        this.values()[this.field().key] = `#${[color.red, color.green, color.blue, color.alpha]
-            .map(channel => Math.round(channel * 255).toString(16).padStart(2, '0')).join('')}`;
     }
 }

@@ -1,7 +1,7 @@
 <AdwPreferencesPage>
   @if (target() === 'desktop') {
     <AdwPreferencesGroup title="Écran et disposition">
-      <GosChoiceRow title="Ecran" [model]="monitorLabels()" [selected]="monitorIndex()" (selectedChange)="selectMonitor($event)" />
+      <GosChoiceRow title="Écran" [model]="monitorLabels()" [selected]="monitorIndex()" (selectedChange)="selectMonitor($event)" />
       <GosSpinRow key="widget-grid-size" title="Pas de la grille (px)" range="8 128 8" />
       <GosSwitchRow key="widget-show-grid" title="Afficher la grille du bureau" />
     </AdwPreferencesGroup>

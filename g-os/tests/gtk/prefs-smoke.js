@@ -1,6 +1,7 @@
 // GTK smoke test of the preferences templates: `npm run test:gtk` (needs gjs, GTK 4, libadwaita and xvfb-run).
 // It builds the real windows from the staged extension (stage-prefs.mjs) with an in-memory GSettings backend.
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
@@ -102,11 +103,83 @@ check(launcher && descendants(launcher).some(child => child instanceof Gtk.MenuB
 const advanced = row(dock, 'Réglages avancés — Apparence du Dock');
 check(rows(advanced).every(child => child.get_parent() instanceof Gtk.ListBox), 'les lignes avancées sont dans la liste de l’expander');
 
+// The three pickers: the button writes the value, the undo button puts the default back.
+const undo = parent => descendants(parent).find(child => child instanceof Gtk.Button && child.icon_name === 'edit-undo-symbolic');
+const picker = (parent, property) => descendants(parent).find(child => child.constructor.find_property?.(property));
+settings.set_boolean('panel-show-border', true);
+flush();
+const borderColor = row(panel, 'Couleur de la bordure de la barre');
+const red = new Gdk.RGBA();
+red.parse('#ff000080');
+check(borderColor.sensitive && !undo(borderColor).sensitive, 'la couleur par défaut n’a rien à réinitialiser');
+picker(borderColor, 'rgba').rgba = red;
+flush();
+check(settings.get_string('panel-border-color') === '#ff000080', `choisir une couleur l’écrit (${settings.get_string('panel-border-color')})`);
+picker(borderColor, 'rgba').emit('clicked');
+flush();
+const colorDialog = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Choisir la couleur');
+const [, colorHeight] = colorDialog.child.measure(Gtk.Orientation.VERTICAL, -1);
+const [colorWidth] = colorDialog.child.measure(Gtk.Orientation.HORIZONTAL, -1);
+check(!descendants(colorDialog.child).some(child => child instanceof Gtk.ScrolledWindow) && colorWidth <= 680 && colorHeight <= 540,
+    `le choix de la couleur tient sans défilement (${colorWidth} × ${colorHeight})`);
+descendants(colorDialog).find(child => child instanceof Gtk.Button && child.tooltip_text === '#3584e4').emit('clicked');
+descendants(colorDialog).find(child => child instanceof Gtk.Button && child.label === 'Sélectionner').emit('clicked');
+flush();
+check(settings.get_string('panel-border-color') === '#3584e480', `le nuancier garde la transparence (${settings.get_string('panel-border-color')})`);
+undo(borderColor).emit('clicked');
+flush();
+check(settings.get_string('panel-border-color') === '', 'réinitialiser la couleur rend celle du thème');
+settings.set_boolean('panel-show-border', false);
+flush();
+check(!borderColor.sensitive, 'la couleur de la bordure est grisée sans bordure');
+
+const barFont = row(panel, 'Police de la barre');
+const fontPicker = picker(barFont, 'family');
+const fontMenu = descendants(fontPicker).find(child => child instanceof Gtk.MenuButton);
+fontMenu.popup();
+flush();
+const fontList = descendants(fontMenu.popover).find(child => child instanceof Gtk.ListView);
+const samples = descendants(fontList).filter(child => child instanceof Gtk.Label && child.use_markup);
+const families = fontList.model.get_n_items();
+check(families > 1 && samples.length > 1 && samples.every(label => label.label.includes('font_family=')),
+    `chaque police a son aperçu (${samples.length} affichées sur ${families})`);
+const family = fontList.model.get_item(1).get_string();
+fontList.emit('activate', 1);
+flush();
+check(settings.get_string('panel-font') === family && fontPicker.family === family, `choisir une police écrit sa famille (${settings.get_string('panel-font')})`);
+settings.set_string('panel-font', fontList.model.get_item(families - 1).get_string());
+fontMenu.popup();
+for (let tries = 0; tries < 100 && fontList.vadjustment.value === 0; tries++) {
+    GLib.usleep(20000);
+    flush();
+}
+check(fontList.model.selected === families - 1 && fontList.vadjustment.value > 0, 'la liste s’ouvre sur la police choisie');
+fontMenu.popdown();
+undo(barFont).emit('clicked');
+flush();
+check(settings.get_string('panel-font') === '', 'réinitialiser la police rend celle du thème');
+
+const iconPicker = picker(launcher, 'selected');
+iconPicker.selected = 1;
+flush();
+const chosen = iconPicker.model.get_string(1);
+check(settings.get_string('dock-launcher-icon-name') === chosen && iconPicker.gicon.to_string() === chosen, `choisir une icône l’écrit et l’affiche (${chosen})`);
+undo(launcher).emit('clicked');
+flush();
+check(iconPicker.selected === 0 && !undo(launcher).sensitive, 'réinitialiser l’icône rend le logo GNOME');
+check([row(panel, 'Icône de la topbar'), row(panel, 'Exemple')].every(line => picker(line, 'selected') && undo(line)),
+    'la barre et les applications en arrière-plan ont le même sélecteur d’icône');
+
 const dialogs = () => descendants(window).filter(child => child instanceof Adw.AlertDialog);
 editAppFolder(model, null);
 flush();
 const folderDialog = dialogs()[0];
 check(folderDialog !== undefined && row(folderDialog, 'Nom du dossier')?.text === 'Applications', 'le dialogue de dossier d’applications s’ouvre');
+const folderIcon = row(folderDialog, 'Icône du dossier');
+picker(folderIcon, 'selected').selected = 0;
+flush();
+const folderIconName = picker(folderIcon, 'selected').model.get_string(0);
+check(picker(folderIcon, 'selected').gicon.to_string() === folderIconName && undo(folderIcon).sensitive, `un dossier accepte une icône du thème (${folderIconName})`);
 folderDialog?.close();
 flush();
 editFolderViewOptions(model, 'folder:file:///tmp', 'tmp', true, []);
@@ -142,6 +215,10 @@ flush();
 const editor = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Horloge');
 check(editor !== undefined && row(editor, 'Colonne') !== undefined && row(editor, 'Afficher la date') !== undefined,
     'le dialogue d’un widget montre sa position et sa configuration');
+const group = title => descendants(editor).find(child => child instanceof Adw.PreferencesGroup && child.title === title);
+const box = title => group(title).compute_bounds(editor)[1];
+check(box('Apparence').get_y() >= box('Configuration du widget').get_y() + box('Configuration du widget').get_height()
+    && box('Apparence').get_width() > 400, 'la section Apparence est sous la configuration, sur toute la largeur');
 const lockRow = editor && row(editor, 'Verrouiller le placement');
 if (lockRow) {
     lockRow.active = true;
@@ -149,7 +226,26 @@ if (lockRow) {
     flush();
     check(JSON.parse(settings.get_string('widget-instances'))[0]?.locked === true, 'enregistrer le widget écrit l’instance');
 }
-editor?.close();
+// reClock has fields of each kind.
+const reclock = catalog.find(child => child.title === 'Horloge reClock');
+descendants(reclock).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Ajouter Horloge reClock').emit('clicked');
+flush();
+const reclockRow = rows(manager).find(child => child.title === 'Horloge reClock' && child.get_ancestor(Adw.PreferencesGroup)?.title === 'Widgets sur cet écran');
+descendants(reclockRow).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget').emit('clicked');
+flush();
+const reclockEditor = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Horloge reClock');
+const [dayColor, dayFont] = [row(reclockEditor, 'Jour : couleur'), row(reclockEditor, 'Jour : police')];
+const saved = () => JSON.parse(settings.get_string('widget-instances')).find(instance => instance.widget === 'reclock').config;
+picker(dayColor, 'rgba').rgba = red;
+picker(dayFont, 'family').family = 'Cantarell';
+flush();
+check(undo(dayColor).sensitive && undo(dayFont).sensitive, 'un widget a les mêmes sélecteurs de couleur et de police');
+undo(dayColor).emit('clicked');
+flush();
+check(!undo(dayColor).sensitive, 'réinitialiser une couleur de widget rend sa valeur par défaut');
+descendants(reclockEditor).find(child => child instanceof Gtk.Button && child.label === 'Enregistrer').emit('clicked');
+flush();
+check(saved()['day-font'] === 'Cantarell', `la police du widget est enregistrée (${saved()['day-font']})`);
 manager.close();
 flush();
 

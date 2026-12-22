@@ -10,9 +10,10 @@
     <GosChoiceRow [title]="field().title" [model]="choices()" [selected]="choiceIndex()" (selectedChange)="choose($event)" />
   }
   @case ('color') {
-    <AdwActionRow [title]="field().title">
-      <GosColorButton [rgba]="color()" (rgbaChange)="setColor($event)" />
-    </AdwActionRow>
+    <g-os-color-row [title]="field().title" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
+  }
+  @case ('font') {
+    <g-os-font-row [title]="field().title" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
   }
   @default {
     <GosEntryRow [title]="field().title" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />

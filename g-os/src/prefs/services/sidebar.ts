@@ -2,6 +2,7 @@ import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
+import {widenPage} from './page-width.ts';
 
 /** The pages of the sidebar: each keeps its own name, title and icon, as the templates declare them. */
 type SidebarPage = Adw.PreferencesPage;
@@ -16,6 +17,8 @@ interface Hit {
 const RESULTS = 'results';
 /** The narrowest preferences window: the sidebar plus a content column where a row keeps its title readable. */
 const PREFERENCES_MIN_WIDTH = 720;
+/** The size the window opens at; the Shell keeps it inside the work area of a small screen. */
+const PREFERENCES_SIZE = [1080, 820] as const;
 
 /**
  * The look of the sidebar, as in the macOS System Settings: a coloured tile behind the icon of each page, a rounded
@@ -34,6 +37,11 @@ const SIDEBAR_CSS = `
 .g-os-pref-tile-widgets { background-color: #ff9f0a; }
 .g-os-pref-tile-folders { background-color: #5e5ce6; }
 .g-os-pref-tile-system { background-color: #636366; }
+.g-os-pref-swatch {
+    padding: 2px;
+    min-width: 0;
+    min-height: 0;
+}
 .g-os-pref-sidebar > row {
     border-radius: 10px;
     margin: 1px 0;
@@ -58,6 +66,7 @@ export function installSidebar(window: Adw.PreferencesWindow, pages: readonly Si
     loadSidebarStyle();
     // Rows put a title, a dropdown and icon buttons side by side: below this width the titles are squeezed to a few pixels.
     window.set_size_request(PREFERENCES_MIN_WIDTH, -1);
+    window.set_default_size(...PREFERENCES_SIZE);
     // Unnamed on purpose: the page names are the sidebar's pages, and the Shell only needs one visible page.
     window.add(new Adw.PreferencesPage());
     window.search_enabled = false;
@@ -68,7 +77,10 @@ export function installSidebar(window: Adw.PreferencesWindow, pages: readonly Si
         hexpand: true,
         vexpand: true,
     });
-    for (const page of pages) stack.add_named(page, page.name ?? '');
+    for (const page of pages) {
+        widenPage(page);
+        stack.add_named(page, page.name ?? '');
+    }
 
     const results = new Gtk.ListBox({selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list']});
     const resultsPane = new Gtk.ScrolledWindow({child: resultsBox(results), vexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER});

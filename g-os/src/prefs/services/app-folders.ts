@@ -4,6 +4,7 @@ import {effect} from 'gnome-extension-framework/runtime';
 import {DEFAULT_FOLDER_PRESENTATION, readAppFolders, writeAppFolders, type AppFolder} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {AppFolderForm} from '../components/app-folder-dialog.ts';
+import {FORM_WIDTH} from './page-width.ts';
 
 /** Saves a folder; an application belongs to one folder only, so it leaves the others. */
 export function saveAppFolder(m: PrefsModel, folder: AppFolder): boolean {
@@ -28,6 +29,7 @@ export function editAppFolder(m: PrefsModel, id: string | null): void {
         return;
     const folder = existing ?? {id: GLib.uuid_string_random(), name: 'Applications', apps: [], icon: '', view: -1, presentation: {...DEFAULT_FOLDER_PRESENTATION}};
     const form = m.mount(AppFolderForm, {m, folder});
+    form.view.node.set_size_request(FORM_WIDTH, -1);
     const dialog = new Adw.AlertDialog({heading: existing ? 'Modifier le dossier' : 'Nouveau dossier d’applications',
         extra_child: form.view.node, default_response: 'save', close_response: 'cancel'});
     dialog.add_response('cancel', 'Annuler');

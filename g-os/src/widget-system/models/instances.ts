@@ -7,9 +7,11 @@ export const WIDGET_GRID_SIZE = 32;
 
 /** Fields g-os adds to every widget for its card appearance. A package cannot declare these keys. */
 export const WIDGET_APPEARANCE_FIELDS = [
-  { key: 'background-style', title: 'Fond du widget', type: 'select', choices: ['theme', 'transparent', 'custom'], default: 'theme' },
+  { key: 'background-style', title: 'Fond du widget', type: 'select', choices: ['theme', 'transparent', 'custom'],
+    labels: ['Thème', 'Transparent', 'Personnalisé'], default: 'theme' },
   { key: 'background-color', title: 'Couleur du fond', type: 'color', default: '#3978c880' },
-  { key: 'shadow', title: 'Ombre du widget', type: 'select', choices: ['none', 'soft', 'strong'], default: 'soft' },
+  { key: 'shadow', title: 'Ombre du widget', type: 'select', choices: ['none', 'soft', 'strong'],
+    labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft' },
   { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false },
   { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false },
 ] as const;
@@ -17,12 +19,14 @@ export const WIDGET_APPEARANCE_FIELDS = [
 export interface ConfigurationField {
   readonly key: string;
   readonly title: string;
-  readonly type: 'switch' | 'number' | 'text' | 'select' | 'color';
+  readonly type: 'switch' | 'number' | 'text' | 'font' | 'select' | 'color';
   readonly default?: GosWidgetConfigValue;
   readonly min?: number;
   readonly max?: number;
   readonly step?: number;
   readonly choices?: readonly string[];
+  /** The text shown for each choice; the choices themselves when absent. */
+  readonly labels?: readonly string[];
 }
 
 /**

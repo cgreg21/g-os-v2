@@ -2,10 +2,8 @@
   <AdwPreferencesGroup>
     <GosEntryRow title="Nom du dossier" [text]="name.get()" (textChange)="name.set($event)" />
     <GosChoiceRow title="Ouverture" choices="Par défaut|Pile|Grille" [selected]="view.get()" (selectedChange)="view.set($event)" />
-    <AdwActionRow [title]="icon.get() ? 'Icône personnalisée' : 'Aperçu 2x2'">
-      <GosButton icon-name="folder-pictures-symbolic" tooltip-text="Choisir une image pour ce dossier" (clicked)="chooseIcon()" />
-      <GosButton icon-name="view-grid-symbolic" tooltip-text="Utiliser les quatre premières icônes en aperçu 2x2" (clicked)="icon.set('')" />
-    </AdwActionRow>
+    <g-os-icon-row title="Icône du dossier" [subtitle]="icon.get() ? '' : 'Aperçu de ses applications'" [names]="iconNames.get()" [value]="icon.get()"
+      [icon]="icon.get() || previewIcon" [custom]="icon.get() !== ''" (pick)="icon.set($event)" (browse)="chooseIcon()" (reset)="icon.set('')" />
   </AdwPreferencesGroup>
   <AdwPreferencesGroup title="Présentation de l’icône" description="Ces réglages ne changent que l’icône de ce dossier dans le Dock.">
     <GosChoiceRow title="Applications dans l’aperçu" choices="1|4|6|9" [selected]="countIndex()" (selectedChange)="setChoice('count', $event)" />

@@ -1,24 +1,22 @@
-<GosScrolledList>
-  <Flex direction="column" gap="12">
-    <AdwPreferencesGroup title="Position et format">
-      @if (target() === 'desktop') {
-        <GosChoiceRow title="Écran" [model]="screens()" [selected]="screen" (selectedChange)="screen = $event" />
-        @for (field of positions(); track field.key) {
-          <GosNumberRow [title]="field.title" [adjustment]="field.adjustment" [value]="numbers[field.key]"
-            (valueChange)="numbers[field.key] = round($event)" />
-        }
-      } @else {
-        <GosChoiceRow title="Format du Dock" choices="Large|1x1" [selected]="numbers.dockSize" (selectedChange)="numbers.dockSize = $event" />
+<AdwPreferencesPage>
+  <AdwPreferencesGroup title="Position et format">
+    @if (target() === 'desktop') {
+      <GosChoiceRow title="Écran" [model]="screens()" [selected]="screen" (selectedChange)="screen = $event" />
+      @for (field of positions(); track field.key) {
+        <GosNumberRow [title]="field.title" [adjustment]="field.adjustment" [value]="numbers[field.key]"
+          (valueChange)="numbers[field.key] = round($event)" />
       }
-      <AdwSwitchRow title="Verrouiller le placement" [(active)]="locked" />
-      <AdwSwitchRow title="Au premier plan" [(active)]="foreground" [visible]="target() === 'desktop'" />
-    </AdwPreferencesGroup>
-    @for (section of sections(); track section.title) {
-      <AdwPreferencesGroup [title]="section.title">
-        @for (field of section.fields; track field.key) {
-          <g-os-config-field [field]="field" [values]="config" />
-        }
-      </AdwPreferencesGroup>
+    } @else {
+      <GosChoiceRow title="Format du Dock" choices="Large|1x1" [selected]="numbers.dockSize" (selectedChange)="numbers.dockSize = $event" />
     }
-  </Flex>
-</GosScrolledList>
+    <AdwSwitchRow title="Verrouiller le placement" [(active)]="locked" />
+    <AdwSwitchRow title="Au premier plan" [(active)]="foreground" [visible]="target() === 'desktop'" />
+  </AdwPreferencesGroup>
+  @for (section of sections(); track section.title) {
+    <AdwPreferencesGroup [title]="section.title">
+      @for (field of section.fields; track field.key) {
+        <g-os-config-field [field]="field" [values]="config" />
+      }
+    </AdwPreferencesGroup>
+  }
+</AdwPreferencesPage>

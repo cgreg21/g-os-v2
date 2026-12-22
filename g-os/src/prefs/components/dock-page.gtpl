@@ -5,8 +5,9 @@
     <g-os-launcher-icon [m]="m()" target="dock" title="Icône des applications du Dock" />
     <GosSwitchRow key="show-dock" title="Afficher le Dock" />
     <GosSwitchRow key="dock-show-border" title="Afficher la bordure du Dock" />
-    <g-os-color-setting [m]="m()" key="dock-border-color" title="Couleur de la bordure du Dock"
-      subtitle="Transparence incluse. Un filet blanc discret par défaut." initial="#ffffff24" [active]="m().s['dock-show-border'] === true" />
+    <g-os-color-row title="Couleur de la bordure du Dock" initial="#ffffff24"
+      subtitle="Transparence incluse. Un filet blanc discret par défaut."
+      [(value)]="m().s['dock-border-color']" [sensitive]="m().enabled('dock-border-color')" />
     <GosSpinRow key="dock-border-width" title="Épaisseur de la bordure du Dock (px)" range="1 6 1" />
     <GosSwitchRow key="dock-show-shadow" title="Afficher l’ombre du Dock" />
     <GosSwitchRow key="dock-icons-shadow" title="Ombre sous les icônes du Dock" />
@@ -15,8 +16,9 @@
     <GosSpinRow key="icon-size" title="Taille des icônes (px)" range="24 64 1"
       subtitle="Réduite automatiquement quand le Dock n’a plus la place de tout afficher." />
     <GosComboRow key="dock-background-mode" title="Fond du Dock" choices="Thème|Transparent|Personnalisé" />
-    <g-os-color-setting [m]="m()" key="dock-background-color" title="Couleur du fond du Dock"
-      subtitle="Pour le fond Personnalisé. Transparence incluse." [active]="m().s['dock-background-mode'] === 2" />
+    <g-os-color-row title="Couleur du fond du Dock"
+      subtitle="Pour le fond Personnalisé. Transparence incluse."
+      [(value)]="m().s['dock-background-color']" [sensitive]="m().enabled('dock-background-color')" />
     <GosExpanderRow title="Réglages avancés — Apparence du Dock" subtitle="Espacements, arrondis et intensité du flou."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-blur']">
       <GosSpinRow key="dock-blur-radius" title="Intensité du flou du Dock" range="4 24 1"
@@ -53,8 +55,9 @@
     description="Les favoris se gèrent depuis le menu des applications ; les options ci-dessous concernent les applications ouvertes.">
     <GosSwitchRow key="show-running-apps" title="Afficher les applications ouvertes" />
     <GosSwitchRow key="dock-current-workspace" title="Limiter les applications ouvertes à l’espace courant" />
-    <g-os-color-setting [m]="m()" key="dock-running-dot-color" title="Couleur des indicateurs d’applications ouvertes"
-      subtitle="Le point sous les applications et les groupes. Celle du thème par défaut." initial="#ffffff" />
+    <g-os-color-row title="Couleur des indicateurs d’applications ouvertes" initial="#ffffff"
+      subtitle="Le point sous les applications et les groupes. Celle du thème par défaut."
+      [(value)]="m().s['dock-running-dot-color']" [sensitive]="m().enabled('dock-running-dot-color')" />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Fenêtres des applications" description="Choisissez les actions au clic et au survol des applications du Dock.">

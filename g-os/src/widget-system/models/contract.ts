@@ -80,7 +80,7 @@ function declarativeErrors(value: Record<string, any>): string[] {
   const keys = new Set<string>(WIDGET_APPEARANCE_FIELDS.map((field) => field.key));
   for (const field of configuration) {
     if (!field || typeof field.key !== 'string' || !/^[a-z][a-z0-9-]*$/.test(field.key) || keys.has(field.key)
-      || typeof field.title !== 'string' || !['switch', 'number', 'text', 'select', 'color'].includes(field.type)) {
+      || typeof field.title !== 'string' || !['switch', 'number', 'text', 'font', 'select', 'color'].includes(field.type)) {
       errors.push(`Champ de configuration invalide : ${field?.key ?? '?'}`);
       continue;
     }

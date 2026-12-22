@@ -2,7 +2,8 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import {createGtkRenderHost} from 'gnome-extension-framework/runtime';
 import {adwList, markPrefix, suffixRow} from './adw-lists.ts';
-import {createIconListFactory} from './icon-list-factory.ts';
+import {createColorButton} from './color-button.ts';
+import {createFontPicker} from './font-picker.ts';
 import {createIconGridPicker} from './icon-grid-picker.ts';
 import {createRowMenu} from './row-menu.ts';
 import type {PrefsModel} from '../models/model.ts';
@@ -48,9 +49,10 @@ function guarded<T>(widget: T): T {
  *   setting named by `key`, greyed out by the sensitivity rules;
  * - `AdwPreferencesPage`, `AdwPreferencesGroup` and `GosExpanderRow` (rows, not suffixes) accept `@for`,
  *   `@if` and several children (see adw-lists.ts);
- * - `GosIconPicker kind="launcher|background|grid"`: a searchable icon drop-down, or with `grid` a popover grid of 64 px icons;
+ * - `GosIconPicker`, `GosColorButton`, `GosFontPicker`: the controls of `<g-os-icon-row>`, `<g-os-color-row>` and `<g-os-font-row>`,
+ *   the only pickers of the templates: an icon of the theme, a colour with transparency, a font family;
  * - `GosPreviewPicture`, `GosPreviewIcon`: a 96x64 preview before the title of a row;
- * - `GosSwitch`, `GosColorButton`, `GosFontButton` (a font family, with its dialog): guarded controls for row suffixes;
+ * - `GosSwitch`: a guarded switch for row suffixes;
  * - `GosScrolledList`: a vertical scrolled area (220 to 500 px high);
  * - `GosButton` (flat, centred) and `GosImage` (24 px, centred) for the suffixes of a row;
  * - `GosRowMenu [name]="key"`: the "⋯" button of a row, whose actions were registered under the key (row-menu.ts);
@@ -64,11 +66,12 @@ export function createPrefsHost(model: PrefsModel) {
         model.bindRow(String(key), row, property);
         return row;
     };
-    const showIcon = (kind: string) => (image: Gtk.Image, name: string) => {
-        if (kind === 'launcher' && name === LOGO)
+    /** The GNOME logo is a file of g-os, and the automatic icon has no name in the theme. */
+    const showIcon = (image: Gtk.Image, name: string) => {
+        if (name === LOGO)
             image.set_from_file(`${model.path}/icons/${LOGO}.svg`);
         else
-            image.set_from_icon_name(kind === 'background' && name === AUTOMATIC_ICON ? FALLBACK_ICON : name);
+            image.set_from_icon_name(name === AUTOMATIC_ICON ? FALLBACK_ICON : name);
     };
     return createGtkRenderHost(Gtk as any, {
         adw: Adw as any,
@@ -98,13 +101,8 @@ export function createPrefsHost(model: PrefsModel) {
                 const {add_row, remove} = Adw.ExpanderRow.prototype;
                 return adwList(row, 'add_suffix', child => add_row.call(row, child), child => remove.call(row, child));
             },
-            GosIconPicker: function ({kind, ...props}: Props) {
-                if (kind === 'grid')
-                    return guarded(createIconGridPicker(props, showIcon('launcher')));
-                const picker = new Gtk.DropDown({enable_search: true, valign: Gtk.Align.CENTER, width_request: 160, ...props});
-                picker.expression = Gtk.PropertyExpression.new(Gtk.StringObject.$gtype, null, 'string');
-                picker.list_factory = createIconListFactory(Gtk, showIcon(String(kind)));
-                return guarded(picker);
+            GosIconPicker: function (props: Props) {
+                return guarded(createIconGridPicker(props, showIcon));
             },
             GosButton: function (props: Props) {
                 const button = new Gtk.Button({valign: Gtk.Align.CENTER, ...props});
@@ -128,12 +126,10 @@ export function createPrefsHost(model: PrefsModel) {
                 return guarded(new Gtk.Switch({valign: Gtk.Align.CENTER, ...props}));
             },
             GosColorButton: function (props: Props) {
-                return guarded(new Gtk.ColorDialogButton({dialog: new Gtk.ColorDialog({with_alpha: true}), valign: Gtk.Align.CENTER, ...props}));
+                return guarded(createColorButton(props));
             },
-            GosFontButton: function (props: Props) {
-                // Only the family is chosen; the button and its dialog show it in that font.
-                const dialog = new Gtk.FontDialog({modal: true, title: 'Choisir la police'});
-                return guarded(new Gtk.FontDialogButton({dialog, level: Gtk.FontLevel.FAMILY, use_font: true, valign: Gtk.Align.CENTER, ...props}));
+            GosFontPicker: function (props: Props) {
+                return guarded(createFontPicker(props));
             },
             GosPreviewPicture: function (props: Props) {
                 return markPrefix(new Gtk.Picture({width_request: 96, height_request: 64, can_shrink: true,

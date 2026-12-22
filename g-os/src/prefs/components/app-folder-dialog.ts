@@ -1,8 +1,8 @@
 import Gio from 'gi://Gio';
-import Gtk from 'gi://Gtk';
-import {Component, input, signal} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, signal} from 'gnome-extension-framework/runtime';
 import {DEFAULT_FOLDER_PRESENTATION, type AppFolder, type FolderPresentation} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
+import {chooseImage, colorIconNames, ThemeIcons} from '../services/theme-icons.ts';
 
 const COUNTS = [1, 4, 6, 9];
 /** Preview icon sizes of the editor: 0 computes the size from the Dock icons. */
@@ -15,7 +15,11 @@ export class AppFolderForm {
     readonly folder = input.required<AppFolder>();
     readonly name = signal('');
     readonly view = signal(0);
+    /** A theme icon name, the URI of an image, or empty for the preview of the applications. */
     readonly icon = signal('');
+    readonly previewIcon = 'view-grid-symbolic';
+    private readonly theme = new ThemeIcons();
+    readonly iconNames = computed(() => colorIconNames(this.theme.names(), this.icon.get().startsWith('file:') ? '' : this.icon.get()));
     readonly presentation = signal<FolderPresentation>({...DEFAULT_FOLDER_PRESENTATION});
     readonly query = signal('');
     readonly selected = new Set<string>();
@@ -31,6 +35,10 @@ export class AppFolderForm {
         this.presentation.set({...this.folder().presentation});
         for (const id of this.folder().apps)
             this.selected.add(id);
+    }
+
+    onDestroy(): void {
+        this.theme.destroy();
     }
 
     /** The index of the preview count among its choices (1, 4, 6 or 9 applications). */
@@ -60,13 +68,7 @@ export class AppFolderForm {
     }
 
     chooseIcon(): void {
-        const filter = new Gtk.FileFilter({name: 'Images'});
-        filter.add_mime_type('image/*');
-        new Gtk.FileDialog({title: 'Icône du dossier', default_filter: filter}).open(this.m().window, null, (source: any, result) => {
-            try {
-                this.icon.set(source.open_finish(result).get_uri());
-            } catch {}
-        });
+        chooseImage(this.m().window, 'Icône du dossier', null, file => this.icon.set(file.get_uri()));
     }
 
     result(): AppFolder {

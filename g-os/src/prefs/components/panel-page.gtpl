@@ -3,20 +3,22 @@
 
   <AdwPreferencesGroup title="Apparence de la barre" description="La même configuration est appliquée à la barre supérieure de chaque écran.">
     <GosComboRow key="panel-background-mode" title="Fond de la barre" choices="Thème|Transparent|Personnalisé" />
-    <g-os-color-setting [m]="m()" key="panel-background-color" title="Couleur du fond de la barre"
-      subtitle="Pour le fond Personnalisé. Transparence incluse." [active]="m().s['panel-background-mode'] === 2" />
+    <g-os-color-row title="Couleur du fond de la barre"
+      subtitle="Pour le fond Personnalisé. Transparence incluse."
+      [(value)]="m().s['panel-background-color']" [sensitive]="m().enabled('panel-background-color')" />
     <GosSwitchRow key="panel-blur" title="Flouter l’arrière-plan de la barre supérieure" />
     <GosSwitchRow key="menu-blur" title="Flouter l’arrière-plan des menus" />
     <GosSpinRow key="panel-height" title="Hauteur de la barre (px)" range="24 48 1" />
     <GosSpinRow key="panel-text-scale" title="Taille du texte de la barre (%)" range="50 100 5"
       subtitle="100 % suit la hauteur de la barre ; les icônes restent inchangées." />
-    <g-os-font-setting [m]="m()" key="panel-font" title="Police de la barre"
-      subtitle="Police du thème si aucune n’est choisie. La taille reste réglée ci-dessus." />
+    <g-os-font-row title="Police de la barre" subtitle="Police du thème si aucune n’est choisie. La taille reste réglée ci-dessus."
+      [(value)]="m().s['panel-font']" [sensitive]="m().enabled('panel-font')" />
     <GosSwitchRow key="panel-icons-shadow" title="Ombre sous les icônes de la barre" />
     <GosSwitchRow key="panel-text-shadow" title="Ombre sous les textes de la barre" />
     <GosSwitchRow key="panel-show-border" title="Afficher la bordure de la barre" />
-    <g-os-color-setting [m]="m()" key="panel-border-color" title="Couleur de la bordure de la barre"
-      subtitle="Transparence incluse. Un filet blanc discret par défaut." initial="#ffffff24" [active]="m().s['panel-show-border'] === true" />
+    <g-os-color-row title="Couleur de la bordure de la barre" initial="#ffffff24"
+      subtitle="Transparence incluse. Un filet blanc discret par défaut."
+      [(value)]="m().s['panel-border-color']" [sensitive]="m().enabled('panel-border-color')" />
     <GosSpinRow key="panel-border-width" title="Épaisseur de la bordure de la barre (px)" range="1 6 1" />
     <GosSwitchRow key="panel-shadow" title="Ombre sous la barre supérieure" />
     <GosSwitchRow key="panel-floating" title="Barre flottante" subtitle="Détache la barre des bords de l’écran, comme le Dock." />

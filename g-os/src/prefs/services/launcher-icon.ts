@@ -1,23 +1,24 @@
 import Gio from 'gi://Gio';
-import Gtk from 'gi://Gtk';
 import {toGioIcon} from 'gnome-extension-framework/ui';
 import type {PrefsModel} from '../models/model.ts';
 import {LOGO} from './host.ts';
+import {chooseImage, colorIconNames, sortedIconNames} from './theme-icons.ts';
 
 export type LauncherTarget = 'panel' | 'dock';
 
 export const launcherNameKey = (target: LauncherTarget) => `${target}-launcher-icon-name`;
 export const launcherFileKey = (target: LauncherTarget) => `${target}-launcher-icon-file`;
 
-/** The icon names offered: the GNOME logo first, then the theme's names and the current one, sorted. */
-export function launcherIconNames(themeNames: readonly string[], current: string): string[] {
-    return [LOGO, ...[...new Set([...themeNames, current])].filter(icon => icon !== LOGO)
-        .sort((first, second) => first.localeCompare(second))];
-}
+/** The chosen theme icon, the GNOME logo by default. */
+export const launcherName = (m: PrefsModel, target: LauncherTarget): string => m.s[launcherNameKey(target)] || LOGO;
+/** The path of the chosen image, or an empty string. */
+export const launcherFile = (m: PrefsModel, target: LauncherTarget): string => m.s[launcherFileKey(target)] || '';
+export const launcherIsCustom = (m: PrefsModel, target: LauncherTarget): boolean => launcherFile(m, target) !== '' || launcherName(m, target) !== LOGO;
 
-/** The Dock's icon names: the same list, without the theme's symbolic icons (the current one stays, to be selected). */
-export function launcherGridIconNames(themeNames: readonly string[], current: string): string[] {
-    return launcherIconNames(themeNames.filter(icon => !icon.endsWith('-symbolic') || icon === current), current);
+/** The icon names offered: the GNOME logo first, then those of the theme. The Dock only shows the colour ones. */
+export function launcherIconNames(themeNames: readonly string[], current: string, target: LauncherTarget): string[] {
+    const names = target === 'dock' ? colorIconNames(themeNames, current) : sortedIconNames(themeNames, current);
+    return [LOGO, ...names.filter(name => name !== LOGO)];
 }
 
 export function launcherWritable(m: PrefsModel, target: LauncherTarget): boolean {
@@ -26,17 +27,14 @@ export function launcherWritable(m: PrefsModel, target: LauncherTarget): boolean
 
 /** The chosen image, the GNOME logo shipped with g-os, or a theme icon. */
 export function launcherPreview(m: PrefsModel, target: LauncherTarget): Gio.Icon {
-    const name = m.s[launcherNameKey(target)] || LOGO;
-    const storedFile = m.s[launcherFileKey(target)] || '';
-    const file = storedFile || (name === LOGO ? `${m.path}/icons/${LOGO}.svg` : '');
+    const name = launcherName(m, target);
+    const file = launcherFile(m, target) || (name === LOGO ? `${m.path}/icons/${LOGO}.svg` : '');
     return file ? new Gio.FileIcon({file: Gio.File.new_for_path(file)}) : toGioIcon(Gio, name);
 }
 
 /** Chooses a theme icon name; choosing the current one does nothing unless an image is set. */
 export function chooseLauncherIcon(m: PrefsModel, target: LauncherTarget, name: string): void {
-    const currentName = m.s[launcherNameKey(target)] || LOGO;
-    const currentFile = m.s[launcherFileKey(target)] || '';
-    if (!name || !launcherWritable(m, target) || name === currentName && !currentFile)
+    if (!name || !launcherWritable(m, target) || name === launcherName(m, target) && !launcherFile(m, target))
         return;
     m.s[launcherNameKey(target)] = name;
     m.s[launcherFileKey(target)] = '';
@@ -52,13 +50,9 @@ export function resetLauncherIcon(m: PrefsModel, target: LauncherTarget): void {
 export function browseLauncherImage(m: PrefsModel, target: LauncherTarget, title: string, request: Gio.Cancellable): void {
     if (!m.writable(launcherFileKey(target)))
         return;
-    const filter = new Gtk.FileFilter({name: 'Images'});
-    filter.add_mime_type('image/*');
-    new Gtk.FileDialog({title, default_filter: filter}).open(m.window, request, (dialog: any, result) => {
-        try {
-            const file = dialog.open_finish(result).get_path();
-            if (file && m.writable(launcherFileKey(target)))
-                m.s[launcherFileKey(target)] = file;
-        } catch {}
+    chooseImage(m.window, title, request, file => {
+        const path = file.get_path();
+        if (path && m.writable(launcherFileKey(target)))
+            m.s[launcherFileKey(target)] = path;
     });
 }

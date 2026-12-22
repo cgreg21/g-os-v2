@@ -6,6 +6,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-blur-radius', ['panel-blur']],
     ['menu-blur-radius', ['menu-blur']],
     ['panel-border-width', ['panel-show-border']],
+    ['panel-border-color', ['panel-show-border']],
     ['dock-blur-radius', ['show-dock', 'dock-blur']],
     ['desktop-widget-blur-radius', ['desktop-widget-blur']],
     ['notification-blur-radius', ['notification-blur']],
@@ -28,13 +29,17 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ...withDock(['dock-current-workspace'], 'show-running-apps'),
     ...withDock(['shortcut-overview', 'shortcut-desktop', 'shortcut-files', 'shortcut-downloads', 'shortcut-trash'], 'show-dock-shortcuts'),
     ...withDock(['dock-hide-delay'], 'dock-autohide'),
-    ...withDock(['dock-border-width'], 'dock-show-border'),
+    ...withDock(['dock-border-width', 'dock-border-color'], 'dock-show-border'),
+    ...withDock(['dock-background-color', 'dock-running-dot-color']),
 ]);
 
-/** Rules that depend on a number setting (the hover animation and the launch mode). `s` is `PrefsModel.s`. */
+/** Rules that depend on a number setting (the background mode, the hover animation and the launch mode). `s` is `PrefsModel.s`. */
 export function extraRule(s: Record<string, any>, key: string): boolean {
     const hover = s['dock-hover-animation'];
     switch (key) {
+    // The colour only shows with the "Personnalisé" background.
+    case 'panel-background-color': return s['panel-background-mode'] === 2;
+    case 'dock-background-color': return s['dock-background-mode'] === 2;
     case 'dock-hover-duration': return hover !== 0;
     case 'dock-hover-strength': return hover > 0 && hover < 4;
     case 'dock-magnify-icons':
