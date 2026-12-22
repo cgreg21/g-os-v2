@@ -1,0 +1,51 @@
+<AdwPreferencesPage name="panel-items" title="Éléments">
+  <AdwPreferencesGroup title="Applications">
+    <g-os-launcher-icon [m]="m()" target="panel" title="Icône du lanceur d’applications" />
+    <GosSwitchRow key="show-active-app" title="Nom de l’application active" />
+    <GosFeatureRow key="global-menu-enabled" title="Menu global" subtitle="Les menus des applications compatibles, dans la barre.">
+      <GosSwitchRow key="global-menu-dbus-enabled" title="Applications X11 et XWayland" subtitle="Par DBusMenu." />
+    </GosFeatureRow>
+    <GosSwitchRow key="panel-show-search" title="Recherche" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Date et heure">
+    <GosSwitchRow key="panel-show-clock" title="Horloge" />
+    <g-os-clock-format [m]="m()" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Réseau et périphériques" description="Les indicateurs liés à une activité, comme le VPN, restent masqués au repos.">
+    <GosSwitchRow key="panel-show-wifi" title="Wi-Fi" />
+    <GosSwitchRow key="panel-show-bluetooth" title="Bluetooth" />
+    <GosSwitchRow key="panel-show-vpn" title="VPN" />
+    <GosSwitchRow key="panel-show-drives" title="Périphériques amovibles" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Son et médias">
+    <GosSwitchRow key="panel-show-sound" title="Son" />
+    <GosSwitchRow key="panel-show-microphone" title="Microphone" />
+    <GosSwitchRow key="panel-show-media" title="Lecteur média" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Écran et énergie">
+    <GosFeatureRow key="panel-show-battery" title="Batterie" subtitle="Avec ou sans pourcentage.">
+      <GosSwitchRow key="panel-show-battery-level" title="Pourcentage de batterie" />
+    </GosFeatureRow>
+    <GosSwitchRow key="panel-show-power-profile" title="Profil énergétique" />
+    <GosSwitchRow key="panel-show-caffeine" title="Anti-veille" />
+    <GosSwitchRow key="panel-show-brightness" title="Luminosité" />
+    <GosSwitchRow key="panel-show-scale" title="Échelle de l’écran" />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Notifications et outils">
+    <GosSwitchRow key="panel-show-notifications" title="Notifications" />
+    <GosSwitchRow key="panel-show-dnd" title="Ne pas déranger" />
+    <GosSwitchRow key="panel-show-timer" title="Minuteur et Pomodoro" subtitle="Partagé avec les widgets, sauf s’ils choisissent leur propre source." />
+    <GosSwitchRow key="panel-show-workspaces" title="Espaces de travail" />
+    <GosSwitchRow key="panel-show-lock-keys" title="Verr. Maj et Verr. Num" />
+    <GosSwitchRow key="panel-show-system" title="Moniteur système" />
+    <GosFeatureRow key="panel-show-weather" title="Météo" subtitle="Ville et source des prévisions.">
+      <g-os-weather-location [m]="m()" />
+    </GosFeatureRow>
+    <GosSwitchRow key="panel-show-preferences" title="Préférences de g-os" />
+  </AdwPreferencesGroup>
+</AdwPreferencesPage>

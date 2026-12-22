@@ -12,7 +12,7 @@ export function clockFormatPreview(format: string, error: string, showHelp: bool
     let text = error;
     if (!text) {
         try {
-            text = `Aperçu : ${formatClock(GLib.DateTime.new_now_local(), format)}`;
+            text = formatClock(GLib.DateTime.new_now_local(), format);
         } catch (caught) {
             text = errorMessage(caught);
         }

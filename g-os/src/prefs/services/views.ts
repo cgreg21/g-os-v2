@@ -4,7 +4,6 @@ import {createPrefsHost} from './host.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {BackgroundApps} from '../components/background-apps.ts';
 import {ClockFormat} from '../components/clock-format.ts';
-import {DetailsToggle} from '../components/details-toggle.ts';
 import {LauncherIcon} from '../components/launcher-icon.ts';
 import {PanelCollapse} from '../components/panel-collapse.ts';
 import {ViewOptions} from '../components/view-options.ts';
@@ -26,7 +25,7 @@ export type Mount = <Instance>(type: new (...args: any[]) => Instance, inputs: R
 
 /** The components that templates use by selector (`<g-os-launcher-icon>`…). */
 const COMPONENTS: (new (...args: any[]) => object)[] = [
-    BackgroundApps, ClockFormat, DetailsToggle, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, ColorRow, FontRow, IconRow,
+    BackgroundApps, ClockFormat, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, ColorRow, FontRow, IconRow,
     ColorPicker, FontPicker, IconPicker, SearchList, Swatch,
 ];
 

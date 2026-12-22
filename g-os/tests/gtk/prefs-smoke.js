@@ -46,10 +46,8 @@ flush();
 check(changes.length === 0, `construire les pages n’écrit aucun réglage (${changes.join(', ')})`);
 
 const pages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(pages.length === 6, `6 pages (${pages.map(page => page.name).join(', ')})`);
-const [dock, panel, , , folders] = pages;
-check(rows(dock).length > 40, `page Dock : ${rows(dock).length} lignes`);
-check(rows(panel).length > 40, `page Barre : ${rows(panel).length} lignes`);
+check(pages.length === 10, `10 sections (${pages.map(page => page.name).join(', ')})`);
+const [dock, , dockContent, panel, panelItems, panelIcons, , , folders] = pages;
 
 const iconSize = row(dock, 'Taille des icônes (px)');
 check(iconSize?.value === settings.get_int('icon-size'), 'la taille des icônes suit le réglage');
@@ -60,7 +58,7 @@ iconSize.value = 52;
 flush();
 check(settings.get_int('icon-size') === 52, 'la ligne écrit le réglage');
 
-const blurRadius = row(dock, 'Intensité du flou du Dock');
+const blurRadius = row(dock, 'Intensité du flou');
 settings.set_boolean('dock-blur', false);
 flush();
 check(blurRadius.sensitive === false, 'le rayon du flou est grisé sans flou');
@@ -68,43 +66,52 @@ settings.set_boolean('dock-blur', true);
 flush();
 check(blurRadius.sensitive === true, 'le rayon du flou est actif avec le flou');
 
-const details = row(dock, 'Afficher les réglages détaillés');
-const padding = row(dock, 'Marge des icônes (px)');
-details.active = false;
+const border = row(dock, 'Bordure');
+check(border instanceof Adw.ExpanderRow && border.enable_expansion && !border.expanded, 'une fonction active commence repliée');
+border.enable_expansion = false;
 flush();
-check(padding.get_mapped() === false && row(panel, 'Afficher les réglages détaillés').active === false,
-    'masquer les détails cache les lignes avancées et synchronise les pages');
-details.active = true;
+check(settings.get_boolean('dock-show-border') === false, 'l’interrupteur d’une fonction écrit son réglage');
+border.enable_expansion = true;
 flush();
+check(settings.get_boolean('dock-show-border') && border.expanded, 'activer une fonction déplie ses options');
+check(row(dock, 'Couleur du fond') === undefined, 'la couleur du fond est cachée avec le fond du thème');
+settings.set_int('dock-background-mode', 2);
+flush();
+const titles = rows(dock).map(child => child.title);
+check(titles.indexOf('Couleur du fond') === titles.lastIndexOf('Fond') + 1 , 'la couleur du fond suit le fond personnalisé');
+const stackRow = row(folders, 'Téléchargements récents');
+check(!stackRow.enable_expansion, 'une pile automatique est éteinte par défaut');
+stackRow.enable_expansion = true;
+flush();
+check(settings.get_boolean('dock-smart-downloads') && stackRow.expanded, 'activer une pile écrit son réglage et déplie son affichage');
 
-const collapsible = () => rows(panel).filter(child => child.get_ancestor(Adw.PreferencesGroup)?.title === 'Icônes repliables').length;
+const collapsible = () => rows(panelIcons).filter(child => child.get_ancestor(Adw.PreferencesGroup)?.title === 'Icônes repliables').length;
 const before = collapsible();
 settings.set_value('panel-collapse-detected', new GLib.Variant('a{ss}', {'tray-test': 'Élément de test'}));
 flush();
 check(collapsible() === before + 1, `@for ajoute une ligne repliable (${before} puis ${collapsible()})`);
-check(row(panel, 'Aucune application en arrière-plan détectée') !== undefined, '@empty sans application en arrière-plan');
+check(row(panelIcons, 'Aucune application en arrière-plan détectée') !== undefined, '@empty sans application en arrière-plan');
 settings.set_value('background-apps-detected', new GLib.Variant('a{ss}', {'org.example.App': 'Exemple'}));
 flush();
-check(row(panel, 'Exemple') !== undefined && row(panel, 'Aucune application en arrière-plan détectée') === undefined,
+check(row(panelIcons, 'Exemple') !== undefined && row(panelIcons, 'Aucune application en arrière-plan détectée') === undefined,
     'une application détectée remplace la ligne vide');
 check(changes.every(key => !key.startsWith('background-app-icon')), 'afficher le sélecteur d’icône n’écrit rien');
 
 settings.set_strv('dock-folders', ['file:///tmp', 'file:///home']);
 flush();
 check(row(folders, 'tmp') !== undefined && row(folders, 'home') !== undefined, 'les dossiers du Dock sont listés');
-const order = rows(folders).map(child => child.title);
-check(order.indexOf('home') < order.indexOf('Ajouter un dossier'), 'la ligne « Ajouter un dossier » reste après la liste');
+check(row(folders, 'Aucun dossier') === undefined, 'un dossier remplace la ligne vide');
 
 const wide = rows(window).map(child => [child.title, child.measure(Gtk.Orientation.HORIZONTAL, -1)[0]])
     .filter(([, width]) => width > 700);
 check(wide.length === 0, `aucune ligne plus large que 700 px (${wide.map(([title, width]) => `${title} : ${width}`).join(', ')})`);
 
-const launcher = row(dock, 'Icône des applications du Dock');
+const launcher = row(dockContent, 'Icône du lanceur d’applications');
 check(launcher && descendants(launcher).some(child => child instanceof Gtk.MenuButton) && launcher.get_first_child() !== null
-    && descendants(launcher).some(child => child instanceof Gtk.Label && child.label === 'Icône des applications du Dock'),
+    && descendants(launcher).some(child => child instanceof Gtk.Label && child.label === 'Icône du lanceur d’applications'),
     'les boutons d’une ligne sont des suffixes (le titre reste affiché)');
-const advanced = row(dock, 'Réglages avancés — Apparence du Dock');
-check(rows(advanced).every(child => child.get_parent() instanceof Gtk.ListBox), 'les lignes avancées sont dans la liste de l’expander');
+const advanced = row(dock, 'Marges et espacements');
+check(rows(advanced).every(child => child.get_parent() instanceof Gtk.ListBox), 'les marges sont dans la liste de l’expander');
 
 // The three pickers: the button writes the value, the undo button puts the default back.
 const undo = parent => descendants(parent).find(child => child instanceof Gtk.Button && child.icon_name === 'edit-undo-symbolic');
@@ -147,7 +154,7 @@ const search = (parent, text) => {
 };
 settings.set_boolean('panel-show-border', true);
 flush();
-const borderColor = row(panel, 'Couleur de la bordure de la barre');
+const borderColor = row(panel, 'Couleur de la bordure');
 const red = new Gdk.RGBA();
 red.parse('#ff000080');
 check(borderColor.sensitive && !undo(borderColor).sensitive, 'la couleur par défaut n’a rien à réinitialiser');
@@ -169,7 +176,7 @@ settings.set_boolean('panel-show-border', false);
 flush();
 check(!borderColor.sensitive, 'la couleur de la bordure est grisée sans bordure');
 
-const barFont = row(panel, 'Police de la barre');
+const barFont = row(panel, 'Police');
 const fontMenu = menuOf(barFont);
 const fontList = openList(barFont);
 check(fontList.get_parent() instanceof Gtk.ScrolledWindow, 'la liste des polices défile elle-même');
@@ -204,7 +211,7 @@ check(chosen !== '' && buttonIcon(launcher) === chosen, `choisir une icône l’
 undo(launcher).emit('clicked');
 flush();
 check(buttonIcon(launcher) === logo && !undo(launcher).sensitive, 'réinitialiser l’icône rend le logo GNOME');
-check([row(panel, 'Icône de la topbar'), row(panel, 'Exemple')].every(line => menuOf(line) && undo(line)),
+check([row(panelItems, 'Icône du lanceur d’applications'), row(panelIcons, 'Exemple')].every(line => menuOf(line) && undo(line)),
     'la barre et les applications en arrière-plan ont le même sélecteur d’icône');
 
 const dialogs = () => descendants(window).filter(child => child instanceof Adw.AlertDialog);

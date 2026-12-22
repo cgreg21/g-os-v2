@@ -14,12 +14,11 @@ export class FoldersPage {
     readonly m = input.required<PrefsModel>();
     readonly stacks = [
         {key: 'dock-smart-recent', view: 'smart:recent', title: 'Fichiers récemment ouverts',
-            subtitle: 'Historique local récent de GNOME (XBEL), uniquement si « remember-recent-files » est activé. Seuls les fichiers locaux existants, réguliers, non cachés et non privés sont affichés.'},
+            viewTitle: 'Affichage des fichiers récents', subtitle: 'D’après l’historique de GNOME, s’il est activé dans Confidentialité.'},
         {key: 'dock-smart-downloads', view: 'smart:downloads', title: 'Téléchargements récents',
-            subtitle: 'Fichiers visibles et terminés du dossier Téléchargements XDG, sans sous-dossiers, modifiés pendant la période choisie.'},
+            viewTitle: 'Affichage des téléchargements', subtitle: 'Les fichiers du dossier Téléchargements, sans ses sous-dossiers.'},
     ];
 
-    /** Called by prefs.ts with the page: dropped folders join the Dock, dropped .desktop files make an application folder. */
     /** Called by prefs.ts with the page: dropped folders join the Dock, dropped .desktop files make an application folder. */
     attach(page: Gtk.Widget): void {
         dropTargetFor(this.m(), page);
@@ -39,7 +38,6 @@ export class FoldersPage {
         return viewIndex(this.views()[key]);
     }
 
-    /** Stores the view chosen in a combo (index 0 removes the folder's own choice). */
     /** Stores the view chosen in a combo (index 0 removes the folder's own choice). */
     setView(key: string, index: number): void {
         setFolderView(this.m(), key, index);

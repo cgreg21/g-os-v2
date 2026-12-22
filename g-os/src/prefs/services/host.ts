@@ -21,6 +21,7 @@ function assign<T extends object>(widget: T, props: Props): T {
  * The GTK host of the preferences templates. Besides the Gtk and Adw widgets of GEF it knows:
  * - `GosSwitchRow`, `GosSpinRow range="min max step"`, `GosComboRow choices="a|b|c"`: rows bound to the
  *   setting named by `key`, greyed out by the sensitivity rules;
+ * - `GosFeatureRow`: a switch bound to `key` too, which holds the options of the feature as folded rows;
  * - `GosPreviewPicture`: a 96x64 picture for the prefix of a row;
  * - `GosScrolledList`: a vertical scrolled area (220 to 500 px high);
  * - `GosButton` (flat, centred) and `GosImage` (24 px, centred) for the suffixes of a row;
@@ -38,7 +39,14 @@ export function createPrefsHost(model: PrefsModel) {
         adw: Adw as any,
         components: {
             GtkColorChooserWidget: Gtk.ColorChooserWidget,
+            AdwInlineViewSwitcher: Adw.InlineViewSwitcher,
             GosSwitchRow: keyed(props => new Adw.SwitchRow(props), 'active'),
+            GosFeatureRow: function (props: Props) {
+                const row = keyed(rest => new Adw.ExpanderRow({...rest, show_enable_switch: true}), 'enable_expansion')(props);
+                // Turning the feature on unfolds its options; a feature that is already on starts folded.
+                row.expanded = false;
+                return row;
+            },
             GosSpinRow: keyed(({range, ...props}) => {
                 const [min, max, step] = String(range).split(' ').map(Number);
                 return assign(Adw.SpinRow.new_with_range(min, max, step), props);

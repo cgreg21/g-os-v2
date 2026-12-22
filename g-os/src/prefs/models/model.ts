@@ -8,14 +8,12 @@ import type {Mount} from '../services/views.ts';
 export type WidgetTarget = 'desktop' | 'dock' | 'topbar';
 
 /**
- * What every preferences template receives (`m`): the settings as reactive values, the "detailed settings"
- * switch and the sensitivity rules. `m.s['dock-blur']` reads a key (and re-renders on change); assigning it
+ * What every preferences template receives (`m`): the settings as reactive values and the sensitivity
+ * rules. `m.s['dock-blur']` reads a key (and re-renders on change); assigning it
  * writes the key.
  */
 export class PrefsModel {
     readonly scope = new ResourceScope();
-    /** Shows the detailed (advanced) rows; one switch per page, all in sync. */
-    readonly details = signal(true);
     readonly s: Record<string, any> = {};
     /** Mounts a component (set by prefs.ts), for the dialogs. */
     mount!: Mount;
@@ -38,14 +36,6 @@ export class PrefsModel {
             });
         }
         this.connect('writable-changed', () => this.writableChanges.set(this.writableChanges.get() + 1));
-    }
-
-    get showDetails(): boolean {
-        return this.details.get();
-    }
-
-    set showDetails(value: boolean) {
-        this.details.set(Boolean(value));
     }
 
     /** The reactive value of a key, created on first use. */

@@ -48,7 +48,7 @@ flush();
 const entry = descendants(window).find(child => child instanceof Gtk.SearchEntry);
 check(entry !== undefined, 'la barre latérale a un champ de recherche');
 const sidebarPages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(sidebarPages.length === 6, `6 pages nommées (${sidebarPages.map(page => page.name).join(', ')})`);
+check(sidebarPages.length === 10, `10 sections nommées (${sidebarPages.map(page => page.name).join(', ')})`);
 
 // The results are the activatable rows outside every page: the pages' own groups are boxed lists too.
 const results = () => descendants(window).filter(child => child instanceof Adw.ActionRow && child.activatable && !child.get_ancestor(Adw.PreferencesPage));
@@ -56,11 +56,31 @@ entry.set_text('icônes');
 settle();
 const hits = results();
 check(hits.length > 0, `la recherche « icônes » trouve des lignes (${hits.length})`);
-check(hits.every(hit => (hit.title ?? '').toLowerCase().includes('icônes')), 'chaque résultat contient le texte cherché');
+check(new Set(hits.map(hit => `${hit.title} ${hit.subtitle}`)).size === hits.length, 'aucun résultat en double');
+check(hits[0].title.toLowerCase().includes('icônes'), 'les titres viennent avant le reste');
 
 entry.set_text('zzz-aucun-résultat');
 settle();
 check(results().length === 0, 'une recherche sans résultat n’affiche aucune ligne');
+
+// Every word counts, wherever it is, without accents; a folded option is found, once.
+entry.set_text('EPAISSEUR dock');
+settle();
+const thick = results();
+check(thick.length === 2 && thick[0].title === 'Épaisseur de la bordure (px)' && thick[0].subtitle === 'Dock › Apparence › Style › Bordure'
+    && thick[1].title === 'Bordure', `une option repliée est trouvée (${thick.map(hit => `${hit.title} : ${hit.subtitle}`).join(' ; ')})`);
+thick[0].get_parent().emit('row-activated', thick[0]);
+settle();
+const block = descendants(window).find(child => child instanceof Adw.ExpanderRow && child.title === 'Bordure' && child.get_mapped());
+const width = block && descendants(block).find(child => child instanceof Adw.SpinRow);
+check(block?.expanded && width.has_css_class('g-os-pref-found') && window.get_focus()?.is_ancestor(width), 'ouvrir une option repliée la déplie et la montre');
+
+entry.set_text('fond arrondi opacité');
+settle();
+results()[0].get_parent().emit('row-activated', results()[0]);
+settle();
+const off = descendants(window).find(child => child instanceof Adw.ExpanderRow && child.title === 'Fond arrondi');
+check(!off.expanded && off.get_mapped() && off.has_css_class('g-os-pref-found'), 'l’option d’une fonction éteinte montre la fonction');
 
 entry.set_text('icônes');
 settle();
@@ -72,15 +92,31 @@ const pageList = descendants(window).find(child => child instanceof Gtk.ListBox 
 const content = descendants(window).find(child => child instanceof Adw.NavigationSplitView).content;
 const shownPage = () => descendants(window).find(child => child instanceof Adw.PreferencesPage && child.get_mapped());
 settle();
-check(first.subtitle.startsWith(shownPage().title) && content.title === shownPage().title
-    && pageList.get_selected_row().get_index() === sidebarPages.indexOf(shownPage()), `ouvrir un résultat affiche sa page (${content.title})`);
+check(first.subtitle.startsWith(content.title) && first.subtitle.includes(shownPage().title), `ouvrir un résultat affiche sa page (${content.title}, ${shownPage().title})`);
 pageList.select_row(pageList.get_row_at_index(3));
 settle();
-check(shownPage() === sidebarPages[3] && content.title === sidebarPages[3].title, `choisir une page l’affiche (${content.title})`);
+check(shownPage().name === 'widgets-page' && content.title === 'Widgets', `choisir une page l’affiche (${content.title})`);
+const switcher = descendants(window).find(child => child instanceof Adw.InlineViewSwitcher);
+check(!switcher.visible, 'une page d’une seule section n’a pas d’onglets');
+pageList.select_row(pageList.get_row_at_index(1));
+settle();
+check(switcher.visible && switcher.stack.pages.get_n_items() === 3, 'la barre supérieure a trois onglets');
 
 entry.set_text('');
 settle();
 check(changes.length === 0, `la recherche n’écrit aucun réglage (${changes.join(', ')})`);
+
+const banner = descendants(window).find(child => child instanceof Adw.Banner);
+check(!banner.revealed, 'pas d’avertissement quand le Dock est affiché');
+settings.set_boolean('show-dock', false);
+settle();
+check(!banner.revealed, 'la barre supérieure ne dépend pas du Dock');
+pageList.select_row(pageList.get_row_at_index(0));
+settle();
+check(banner.revealed, 'les réglages d’un Dock masqué sont signalés');
+banner.emit('button-clicked');
+settle();
+check(settings.get_boolean('show-dock') && !banner.revealed, 'l’avertissement réaffiche le Dock');
 
 print(failures === 0 ? 'Recherche des préférences : OK' : `Recherche des préférences : ${failures} échec(s)`);
 System.exit(failures === 0 ? 0 : 1);

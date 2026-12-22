@@ -1,8 +1,6 @@
-<AdwPreferencesPage name="folders" title="Dossiers" icon-name="folder-symbolic">
-  <g-os-details-toggle [m]="m()" />
-
-  <AdwPreferencesGroup title="Dossiers du Dock" description="Glissez des dossiers ou des fichiers .desktop sur cette page pour les ajouter.">
-    <GosComboRow key="dock-folder-view" title="Ouverture par défaut des dossiers" choices="Pile|Grille" />
+<AdwPreferencesPage name="folders-page" title="Dossiers">
+  <AdwPreferencesGroup title="Dossiers du Dock" description="Glissez ici un dossier, ou des applications (.desktop) pour les regrouper.">
+    <GosButton slot="header-suffix" icon-name="list-add-symbolic" tooltip-text="Ajouter un dossier au Dock" (clicked)="addFolder()" />
     @for (folder of folders(); track folder.uri) {
       <GosChoiceRow [title]="folder.name" [subtitle]="folder.uri" choices="Par défaut|Pile|Grille" [selected]="folder.view"
         [sensitive]="m().writable('dock-folder-views') && m().s['show-dock']" (selectedChange)="setView(folder.uri, $event)">
@@ -10,28 +8,13 @@
         <GosButton icon-name="preferences-system-symbolic" tooltip-text="Options de la pile et de la grille"
           (clicked)="options('folder:' + folder.uri, folder.name, true, [])" />
       </GosChoiceRow>
+    } @empty {
+      <AdwActionRow title="Aucun dossier" subtitle="Ajoutez-en un avec le bouton +." />
     }
-    <AdwActionRow title="Ajouter un dossier">
-      <GosButton icon-name="list-add-symbolic" tooltip-text="Ajouter un dossier au Dock" (clicked)="addFolder()" />
-    </AdwActionRow>
-  </AdwPreferencesGroup>
-
-  <AdwPreferencesGroup title="Piles intelligentes" description="Les fichiers restent locaux : aucun accès réseau ni recherche externe.">
-    @for (stack of stacks; track stack.key) {
-      <AdwSwitchRow [title]="stack.title" [subtitle]="stack.subtitle" [(active)]="m().s[stack.key]" [sensitive]="m().enabled(stack.key)" />
-      <AdwActionRow [title]="stack.title + ' — ouverture'">
-        <GosDropDown choices="Par défaut|Pile|Grille" [selected]="viewOf(stack.view)"
-          [sensitive]="stackEditable(stack.key, 'dock-folder-views')" (selectedChange)="setView(stack.view, $event)" />
-        <GosButton icon-name="preferences-system-symbolic" tooltip-text="Options de la pile et de la grille"
-          [sensitive]="stackEditable(stack.key, 'dock-view-options')" (clicked)="options('folder:' + stack.view, stack.title, true, ['sort-order'])" />
-      </AdwActionRow>
-    }
-    <GosSpinRow key="dock-smart-days" title="Période (jours)" range="1 365 1"
-      subtitle="Utilisée par les deux piles ; les fichiers les plus récents apparaissent en premier."
-      [visible]="m().details.get() || m().s['dock-smart-recent'] || m().s['dock-smart-downloads']" />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Dossiers d’applications" [sensitive]="m().writable('dock-app-folders')">
+    <GosButton slot="header-suffix" icon-name="list-add-symbolic" tooltip-text="Créer un dossier d’applications" (clicked)="editAppFolder(null)" />
     @for (folder of appFolders(); track folder.id) {
       <AdwActionRow [title]="folder.name" [subtitle]="folder.apps.length + (folder.apps.length === 1 ? ' application' : ' applications')">
         <GosButton icon-name="document-edit-symbolic" tooltip-text="Modifier ce dossier" (clicked)="editAppFolder(folder.id)" />
@@ -39,19 +22,33 @@
         <GosButton icon-name="preferences-system-symbolic" tooltip-text="Options de la pile et de la grille"
           (clicked)="options('app-folder:' + folder.id, folder.name, false, [])" />
       </AdwActionRow>
+    } @empty {
+      <AdwActionRow title="Aucun dossier d’applications" subtitle="Créez-en un avec le bouton +." />
     }
-    <AdwActionRow title="Nouveau dossier d’applications">
-      <GosButton icon-name="folder-new-symbolic" tooltip-text="Créer un dossier d’applications" (clicked)="editAppFolder(null)" />
-    </AdwActionRow>
   </AdwPreferencesGroup>
 
-  <AdwPreferencesGroup title="Options par défaut des vues"
-    description="Réglages avancés communs aux piles et aux grilles. Chaque dossier peut les remplacer avec son bouton de configuration."
-    [visible]="m().details.get()" [sensitive]="m().writable('dock-view-options') && m().s['show-dock']">
-    <AdwExpanderRow title="Pile">
+  <AdwPreferencesGroup title="Piles automatiques" description="Remplies avec vos fichiers les plus récents, sans accès au réseau.">
+    @for (stack of stacks; track stack.key) {
+      <AdwExpanderRow [title]="stack.title" [subtitle]="stack.subtitle" [showEnableSwitch]="true"
+        [(enableExpansion)]="m().s[stack.key]" [expanded]="false" [sensitive]="m().enabled(stack.key)">
+        <AdwActionRow [title]="stack.viewTitle">
+          <GosDropDown choices="Par défaut|Pile|Grille" [selected]="viewOf(stack.view)"
+            [sensitive]="stackEditable(stack.key, 'dock-folder-views')" (selectedChange)="setView(stack.view, $event)" />
+          <GosButton icon-name="preferences-system-symbolic" tooltip-text="Options de la pile et de la grille"
+            [sensitive]="stackEditable(stack.key, 'dock-view-options')" (clicked)="options('folder:' + stack.view, stack.title, true, ['sort-order'])" />
+        </AdwActionRow>
+      </AdwExpanderRow>
+    }
+    <GosSpinRow key="dock-smart-days" title="Période (jours)" range="1 365 1" subtitle="Commune aux deux piles." />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Affichage des dossiers" description="Chaque dossier peut avoir ses propres options."
+    [sensitive]="m().writable('dock-view-options') && m().s['show-dock']">
+    <GosComboRow key="dock-folder-view" title="Affichage par défaut" choices="Pile|Grille" />
+    <AdwExpanderRow title="Options de la pile">
       <g-os-view-options view="pile" files="mark" [values]="defaults('pile')" [changed]="saveDefault('pile')" />
     </AdwExpanderRow>
-    <AdwExpanderRow title="Grille">
+    <AdwExpanderRow title="Options de la grille">
       <g-os-view-options view="grille" files="mark" [values]="defaults('grille')" [changed]="saveDefault('grille')" />
     </AdwExpanderRow>
   </AdwPreferencesGroup>
