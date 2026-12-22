@@ -1,3 +1,4 @@
+import type Adw from 'gi://Adw';
 import {Component, input, output} from 'gnome-extension-framework/runtime';
 
 /** The button at the start of a dialog that has nothing to cancel. */
@@ -15,6 +16,8 @@ export interface DialogTool {
 export class Dialog {
     readonly action = input.required<string>();
     readonly tool = input<DialogTool | null>(null);
+    /** The tabs of the content, if any. */
+    readonly sections = input<Adw.ViewStack | null>(null);
     readonly accepted = output<void>();
     readonly toolClicked = output<void>();
 }

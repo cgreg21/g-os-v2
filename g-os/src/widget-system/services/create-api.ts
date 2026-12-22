@@ -110,7 +110,7 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
       const id = settings.settings.connect('changed::widget-state', scope.guard(() => callback(instances.state(instance.id))));
       scope.add(() => settings.settings.disconnect(id));
     },
-    openConfiguration: () => !scope.disposed && extensions.get('openManager')(instance.target, instance.monitor),
+    openConfiguration: () => !scope.disposed && extensions.get('openManager')(instance.target, instance.monitor, instance.id),
     mediaState: () => extensions.get('media').state(),
     mediaAction: (action: string) => !scope.disposed && extensions.get('media').action(action),
     mediaCycle: () => !scope.disposed && extensions.get('media').cycle(),

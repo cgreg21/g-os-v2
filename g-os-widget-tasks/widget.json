@@ -27,7 +27,8 @@
   "configuration": [
     {
       "key": "show-done",
-      "title": "Afficher les tâches terminées",
+      "title": "Tâches terminées",
+      "subtitle": "Les laisser dans la liste.",
       "type": "switch",
       "default": true
     }

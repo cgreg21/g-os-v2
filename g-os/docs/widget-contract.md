@@ -23,6 +23,21 @@ Deux champs deviennent obligatoires :
 
 Les règles de g-os 1 sont vérifiées par `validateGosWidgetManifest` de gef, la même fonction que `gef widget-check`. g-os 2 ajoute seulement les deux champs ci-dessus (`src/widget-system/contract.ts`).
 
+## Fenêtre de configuration
+
+Chaque champ de `configuration` peut dire où et comment la fenêtre de configuration le montre. Tout est facultatif :
+
+| Champ | Rôle |
+| --- | --- |
+| `subtitle` | Précision sous le titre (à côté du titre pour un champ de texte). |
+| `labels` | Textes affichés à la place des valeurs de `choices`, dans le même ordre. |
+| `section` | Onglet : `content` (Contenu) ou `appearance` (Apparence). Par défaut, les couleurs et les polices sont dans Apparence, le reste dans Contenu. |
+| `group` | Titre du groupe qui réunit les champs. |
+| `block` | Titre d'un bloc replié, pour une longue série de champs. |
+| `when` | `{"autre-champ": valeur}` : le champ ne sert que si l'autre a cette valeur, et reste caché sinon. Avec un interrupteur du même onglet (`{"show-date": true}`), le champ devient une option repliée sous cet interrupteur. |
+
+La valeur enregistrée d'un champ caché est conservée. Une version de g-os qui ne connaît pas ces champs les ignore.
+
 ## Compatibilité
 
 - g-os refuse un widget dont `apiVersion` n'est pas pris en charge ou dont `requires.g-os` exclut la version installée. Le widget apparaît dans Erreurs et ses instances sont conservées.

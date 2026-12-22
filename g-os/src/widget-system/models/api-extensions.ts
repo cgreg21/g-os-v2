@@ -20,7 +20,7 @@ export interface WidgetApiExtensionMap {
   weather: (location: string, callback: () => void) => { unsubscribe(): void; read(): { weather: unknown; error?: string } };
   monthCalendar: (scope: { add(cleanup: () => void): void }) => unknown;
   dockBuiltin: (type: string, context: Record<string, unknown>, instance: unknown) => unknown;
-  openManager: (target: string, monitor: string) => void;
+  openManager: (target: string, monitor: string, instance: string) => void;
 }
 
 export class WidgetApiExtensions implements Service {

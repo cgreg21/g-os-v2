@@ -7,14 +7,18 @@ export const WIDGET_GRID_SIZE = 32;
 
 /** Fields g-os adds to every widget for its card appearance. A package cannot declare these keys. */
 export const WIDGET_APPEARANCE_FIELDS = [
-  { key: 'background-style', title: 'Fond du widget', type: 'select', choices: ['theme', 'transparent', 'custom'],
-    labels: ['Thème', 'Transparent', 'Personnalisé'], default: 'theme' },
-  { key: 'background-color', title: 'Couleur du fond', type: 'color', default: '#3978c880' },
+  { key: 'background-style', title: 'Fond', type: 'select', choices: ['theme', 'transparent', 'custom'],
+    labels: ['Thème', 'Transparent', 'Personnalisé'], default: 'theme', section: 'appearance', group: 'Fond et ombres' },
+  { key: 'background-color', title: 'Couleur du fond', type: 'color', default: '#3978c880', section: 'appearance', group: 'Fond et ombres',
+    when: { 'background-style': 'custom' } },
   { key: 'shadow', title: 'Ombre du widget', type: 'select', choices: ['none', 'soft', 'strong'],
-    labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft' },
-  { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false },
-  { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false },
+    labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft', section: 'appearance', group: 'Fond et ombres' },
+  { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false, section: 'appearance', group: 'Fond et ombres' },
+  { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false, section: 'appearance', group: 'Fond et ombres' },
 ] as const;
+
+/** The tab of a field in the configuration window. */
+export type FieldSection = 'content' | 'appearance';
 
 export interface ConfigurationField {
   readonly key: string;
@@ -27,6 +31,14 @@ export interface ConfigurationField {
   readonly choices?: readonly string[];
   /** The text shown for each choice; the choices themselves when absent. */
   readonly labels?: readonly string[];
+  /** Where the preferences show the field (docs/widget-contract.md). All optional. */
+  readonly section?: FieldSection;
+  readonly group?: string;
+  /** The folded block that holds the field. */
+  readonly block?: string;
+  readonly subtitle?: string;
+  /** The field has an effect only when another one has this value, as `{"show-date": true}`. */
+  readonly when?: Readonly<Record<string, GosWidgetConfigValue>>;
 }
 
 /**

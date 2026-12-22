@@ -13,6 +13,8 @@ export interface DialogOptions {
     /** A button in the place of "Annuler". */
     readonly tool?: DialogTool & {readonly run: () => void};
     readonly closed?: () => void;
+    /** The tabs of the content: the content itself when it is a view stack. */
+    readonly sections?: Adw.ViewStack;
     /** As large as the content by default. */
     readonly width?: number;
     readonly height?: number;
@@ -22,8 +24,9 @@ export interface DialogOptions {
 
 /** Opens `content` in the common dialog (dialog.gtpl). */
 export function openDialog(m: PrefsModel, content: Gtk.Widget, options: DialogOptions): Adw.Dialog {
+    const sections = options.sections ?? (content instanceof Adw.ViewStack ? content : null);
     widenPage(content);
-    const view = m.mount(Dialog, {action: options.action, tool: options.tool ?? null}, content);
+    const view = m.mount(Dialog, {action: options.action, tool: options.tool ?? null, sections}, content);
     const dialog = new Adw.Dialog({title: options.title, content_width: options.width ?? -1, content_height: options.height ?? -1,
         child: view.view.node});
     view.instance.accepted.subscribe(() => {

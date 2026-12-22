@@ -18,7 +18,7 @@ export function attachWidgetMenu(actor: St.Widget, handle: St.Widget | undefined
   const menu = new PopupMenu.PopupMenu(actor, 0.5, St.Side.TOP);
   menu.actor.add_style_class_name('g-os-popup');
   appendCustomizationActions(menu, {
-    configure: { label: 'Configurer ce widget', activate: () => manager.open(instance.target, instance.monitor) },
+    configure: { label: 'Configurer ce widget', activate: () => manager.open(instance.target, instance.monitor, instance.id) },
     hide: writable ? { label: 'Masquer ce widget', activate: () => instances.update(instance.id, { enabled: false }) } : undefined,
     reset: writable ? { label: 'Réinitialiser la position', activate: () => instances.update(instance.id, { column: 0, row: 0 }) } : undefined,
   });

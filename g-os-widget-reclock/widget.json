@@ -26,54 +26,79 @@
   "configuration": [
     {
       "key": "show-day",
-      "title": "Afficher le jour",
+      "title": "Jour",
       "type": "switch",
-      "default": true
+      "default": true,
+      "group": "Éléments affichés"
     },
     {
       "key": "show-date",
-      "title": "Afficher la date",
+      "title": "Date",
+      "subtitle": "Format court, long, numérique ou ISO.",
       "type": "switch",
-      "default": true
+      "default": true,
+      "group": "Éléments affichés"
     },
     {
       "key": "show-time",
-      "title": "Afficher l'heure",
+      "title": "Heure",
+      "subtitle": "Format, séparateur et secondes.",
       "type": "switch",
-      "default": true
-    },
-    {
-      "key": "show-seconds",
-      "title": "Afficher les secondes",
-      "type": "switch",
-      "default": false
+      "default": true,
+      "group": "Éléments affichés"
     },
     {
       "key": "show-timezone",
-      "title": "Afficher un fuseau secondaire",
+      "title": "Fuseau secondaire",
+      "subtitle": "L'heure d'une autre ville.",
       "type": "switch",
-      "default": false
+      "default": false,
+      "group": "Éléments affichés"
     },
     {
       "key": "hour-format",
-      "title": "Format de l'heure",
+      "title": "Format",
       "type": "select",
       "choices": [
         "Systeme",
         "24 h",
         "12 h"
       ],
-      "default": "24 h"
+      "labels": [
+        "Comme le système",
+        "24 heures",
+        "12 heures"
+      ],
+      "default": "24 h",
+      "group": "Éléments affichés",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-separator",
-      "title": "Séparateur de l'heure (ex. : ou h)",
+      "title": "Séparateur",
+      "subtitle": "« : » ou « h » par exemple",
       "type": "text",
-      "default": ":"
+      "default": ":",
+      "group": "Éléments affichés",
+      "when": {
+        "show-time": true
+      }
+    },
+    {
+      "key": "show-seconds",
+      "title": "Secondes",
+      "type": "switch",
+      "default": false,
+      "group": "Éléments affichés",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "date-style",
-      "title": "Format de la date",
+      "title": "Format",
       "type": "select",
       "choices": [
         "Court",
@@ -81,11 +106,22 @@
         "Numerique",
         "ISO"
       ],
-      "default": "Court"
+      "labels": [
+        "Court",
+        "Long",
+        "Numérique",
+        "ISO"
+      ],
+      "default": "Court",
+      "group": "Éléments affichés",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "text-case",
-      "title": "Casse du jour et de la date",
+      "title": "Majuscules et minuscules",
+      "subtitle": "Pour le jour et la date.",
       "type": "select",
       "choices": [
         "Normal",
@@ -93,29 +129,47 @@
         "Minuscules",
         "Capitale"
       ],
-      "default": "Majuscules"
+      "labels": [
+        "Normal",
+        "Majuscules",
+        "Minuscules",
+        "Première lettre en majuscule"
+      ],
+      "default": "Majuscules",
+      "group": "Texte"
     },
     {
       "key": "timezone",
-      "title": "Fuseau secondaire (IANA)",
+      "title": "Fuseau horaire",
+      "subtitle": "par exemple America/New_York",
       "type": "text",
-      "default": "America/New_York"
+      "default": "America/New_York",
+      "group": "Éléments affichés",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "timezone-label",
-      "title": "Libellé du fuseau secondaire",
+      "title": "Nom affiché",
       "type": "text",
-      "default": "NYC"
+      "default": "NYC",
+      "group": "Éléments affichés",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "layout",
-      "title": "Disposition",
+      "title": "Sens",
       "type": "select",
       "choices": [
         "Colonne",
         "Ligne"
       ],
-      "default": "Colonne"
+      "default": "Colonne",
+      "section": "appearance",
+      "group": "Disposition"
     },
     {
       "key": "align-x",
@@ -126,7 +180,9 @@
         "Centre",
         "Droite"
       ],
-      "default": "Centre"
+      "default": "Centre",
+      "section": "appearance",
+      "group": "Disposition"
     },
     {
       "key": "align-y",
@@ -137,7 +193,9 @@
         "Centre",
         "Bas"
       ],
-      "default": "Centre"
+      "default": "Centre",
+      "section": "appearance",
+      "group": "Disposition"
     },
     {
       "key": "gap",
@@ -146,7 +204,9 @@
       "min": 0,
       "max": 40,
       "step": 1,
-      "default": 4
+      "default": 4,
+      "section": "appearance",
+      "group": "Disposition"
     },
     {
       "key": "padding",
@@ -155,38 +215,61 @@
       "min": 0,
       "max": 60,
       "step": 1,
-      "default": 8
+      "default": 8,
+      "section": "appearance",
+      "group": "Disposition"
     },
     {
       "key": "fit",
       "title": "Adapter le texte à la taille du widget",
+      "subtitle": "Le texte grandit et rétrécit avec le widget.",
       "type": "switch",
-      "default": true
+      "default": true,
+      "section": "appearance",
+      "group": "Disposition"
     },
     {
       "key": "day-size",
-      "title": "Jour : taille (px)",
+      "title": "Taille (px)",
       "type": "number",
       "min": 4,
       "max": 200,
       "step": 1,
-      "default": 13
+      "default": 13,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-color",
-      "title": "Jour : couleur",
+      "title": "Couleur",
       "type": "color",
-      "default": "#ff453a"
+      "default": "#ff453a",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-font",
-      "title": "Jour : police",
+      "title": "Police",
       "type": "font",
-      "default": ""
+      "default": "",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-weight",
-      "title": "Jour : graisse",
+      "title": "Graisse",
       "type": "select",
       "choices": [
         "Fin",
@@ -197,95 +280,167 @@
         "Gras",
         "Très gras"
       ],
-      "default": "Gras"
+      "default": "Gras",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-italic",
-      "title": "Jour : italique",
+      "title": "Italique",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-spacing",
-      "title": "Jour : espacement des lettres (px)",
+      "title": "Espacement des lettres (px)",
       "type": "number",
       "min": -20,
       "max": 60,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-opacity",
-      "title": "Jour : opacité (%)",
+      "title": "Opacité (%)",
       "type": "number",
       "min": 0,
       "max": 100,
       "step": 1,
-      "default": 100
+      "default": 100,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-shadow",
-      "title": "Jour : ombre",
+      "title": "Ombre",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
     },
     {
       "key": "day-shadow-color",
-      "title": "Jour : couleur de l'ombre",
+      "title": "Couleur de l'ombre",
       "type": "color",
-      "default": "#00000080"
+      "default": "#00000080",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "day-shadow": true
+      }
     },
     {
       "key": "day-shadow-blur",
-      "title": "Jour : flou de l'ombre (px)",
+      "title": "Flou de l'ombre (px)",
       "type": "number",
       "min": 0,
       "max": 40,
       "step": 1,
-      "default": 6
+      "default": 6,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "day-shadow": true
+      }
     },
     {
       "key": "day-shadow-x",
-      "title": "Jour : décalage horizontal de l'ombre (px)",
+      "title": "Décalage horizontal de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "day-shadow": true
+      }
     },
     {
       "key": "day-shadow-y",
-      "title": "Jour : décalage vertical de l'ombre (px)",
+      "title": "Décalage vertical de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 2
+      "default": 2,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "day-shadow": true
+      }
     },
     {
       "key": "date-size",
-      "title": "Date : taille (px)",
+      "title": "Taille (px)",
       "type": "number",
       "min": 4,
       "max": 200,
       "step": 1,
-      "default": 13
+      "default": 13,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-color",
-      "title": "Date : couleur",
+      "title": "Couleur",
       "type": "color",
-      "default": "#f5f5f7"
+      "default": "#f5f5f7",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-font",
-      "title": "Date : police",
+      "title": "Police",
       "type": "font",
-      "default": ""
+      "default": "",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-weight",
-      "title": "Date : graisse",
+      "title": "Graisse",
       "type": "select",
       "choices": [
         "Fin",
@@ -296,95 +451,167 @@
         "Gras",
         "Très gras"
       ],
-      "default": "Moyen"
+      "default": "Moyen",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-italic",
-      "title": "Date : italique",
+      "title": "Italique",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-spacing",
-      "title": "Date : espacement des lettres (px)",
+      "title": "Espacement des lettres (px)",
       "type": "number",
       "min": -20,
       "max": 60,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-opacity",
-      "title": "Date : opacité (%)",
+      "title": "Opacité (%)",
       "type": "number",
       "min": 0,
       "max": 100,
       "step": 1,
-      "default": 62
+      "default": 62,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-shadow",
-      "title": "Date : ombre",
+      "title": "Ombre",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
     },
     {
       "key": "date-shadow-color",
-      "title": "Date : couleur de l'ombre",
+      "title": "Couleur de l'ombre",
       "type": "color",
-      "default": "#00000080"
+      "default": "#00000080",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "date-shadow": true
+      }
     },
     {
       "key": "date-shadow-blur",
-      "title": "Date : flou de l'ombre (px)",
+      "title": "Flou de l'ombre (px)",
       "type": "number",
       "min": 0,
       "max": 40,
       "step": 1,
-      "default": 6
+      "default": 6,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "date-shadow": true
+      }
     },
     {
       "key": "date-shadow-x",
-      "title": "Date : décalage horizontal de l'ombre (px)",
+      "title": "Décalage horizontal de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "date-shadow": true
+      }
     },
     {
       "key": "date-shadow-y",
-      "title": "Date : décalage vertical de l'ombre (px)",
+      "title": "Décalage vertical de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 2
+      "default": 2,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "date-shadow": true
+      }
     },
     {
       "key": "time-size",
-      "title": "Heure : taille (px)",
+      "title": "Taille (px)",
       "type": "number",
       "min": 4,
       "max": 200,
       "step": 1,
-      "default": 44
+      "default": 44,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-color",
-      "title": "Heure : couleur",
+      "title": "Couleur",
       "type": "color",
-      "default": "#f5f5f7"
+      "default": "#f5f5f7",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-font",
-      "title": "Heure : police",
+      "title": "Police",
       "type": "font",
-      "default": ""
+      "default": "",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-weight",
-      "title": "Heure : graisse",
+      "title": "Graisse",
       "type": "select",
       "choices": [
         "Fin",
@@ -395,95 +622,167 @@
         "Gras",
         "Très gras"
       ],
-      "default": "Léger"
+      "default": "Léger",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-italic",
-      "title": "Heure : italique",
+      "title": "Italique",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-spacing",
-      "title": "Heure : espacement des lettres (px)",
+      "title": "Espacement des lettres (px)",
       "type": "number",
       "min": -20,
       "max": 60,
       "step": 1,
-      "default": -1
+      "default": -1,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-opacity",
-      "title": "Heure : opacité (%)",
+      "title": "Opacité (%)",
       "type": "number",
       "min": 0,
       "max": 100,
       "step": 1,
-      "default": 100
+      "default": 100,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-shadow",
-      "title": "Heure : ombre",
+      "title": "Ombre",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
     },
     {
       "key": "time-shadow-color",
-      "title": "Heure : couleur de l'ombre",
+      "title": "Couleur de l'ombre",
       "type": "color",
-      "default": "#00000080"
+      "default": "#00000080",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "time-shadow": true
+      }
     },
     {
       "key": "time-shadow-blur",
-      "title": "Heure : flou de l'ombre (px)",
+      "title": "Flou de l'ombre (px)",
       "type": "number",
       "min": 0,
       "max": 40,
       "step": 1,
-      "default": 6
+      "default": 6,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "time-shadow": true
+      }
     },
     {
       "key": "time-shadow-x",
-      "title": "Heure : décalage horizontal de l'ombre (px)",
+      "title": "Décalage horizontal de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "time-shadow": true
+      }
     },
     {
       "key": "time-shadow-y",
-      "title": "Heure : décalage vertical de l'ombre (px)",
+      "title": "Décalage vertical de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 2
+      "default": 2,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "time-shadow": true
+      }
     },
     {
       "key": "secondary-size",
-      "title": "Fuseau secondaire : taille (px)",
+      "title": "Taille (px)",
       "type": "number",
       "min": 4,
       "max": 200,
       "step": 1,
-      "default": 12
+      "default": 12,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-color",
-      "title": "Fuseau secondaire : couleur",
+      "title": "Couleur",
       "type": "color",
-      "default": "#f5f5f7"
+      "default": "#f5f5f7",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-font",
-      "title": "Fuseau secondaire : police",
+      "title": "Police",
       "type": "font",
-      "default": ""
+      "default": "",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-weight",
-      "title": "Fuseau secondaire : graisse",
+      "title": "Graisse",
       "type": "select",
       "choices": [
         "Fin",
@@ -494,70 +793,124 @@
         "Gras",
         "Très gras"
       ],
-      "default": "Moyen"
+      "default": "Moyen",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-italic",
-      "title": "Fuseau secondaire : italique",
+      "title": "Italique",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-spacing",
-      "title": "Fuseau secondaire : espacement des lettres (px)",
+      "title": "Espacement des lettres (px)",
       "type": "number",
       "min": -20,
       "max": 60,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-opacity",
-      "title": "Fuseau secondaire : opacité (%)",
+      "title": "Opacité (%)",
       "type": "number",
       "min": 0,
       "max": 100,
       "step": 1,
-      "default": 62
+      "default": 62,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-shadow",
-      "title": "Fuseau secondaire : ombre",
+      "title": "Ombre",
       "type": "switch",
-      "default": false
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
     },
     {
       "key": "secondary-shadow-color",
-      "title": "Fuseau secondaire : couleur de l'ombre",
+      "title": "Couleur de l'ombre",
       "type": "color",
-      "default": "#00000080"
+      "default": "#00000080",
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "secondary-shadow": true
+      }
     },
     {
       "key": "secondary-shadow-blur",
-      "title": "Fuseau secondaire : flou de l'ombre (px)",
+      "title": "Flou de l'ombre (px)",
       "type": "number",
       "min": 0,
       "max": 40,
       "step": 1,
-      "default": 6
+      "default": 6,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "secondary-shadow": true
+      }
     },
     {
       "key": "secondary-shadow-x",
-      "title": "Fuseau secondaire : décalage horizontal de l'ombre (px)",
+      "title": "Décalage horizontal de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 0
+      "default": 0,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "secondary-shadow": true
+      }
     },
     {
       "key": "secondary-shadow-y",
-      "title": "Fuseau secondaire : décalage vertical de l'ombre (px)",
+      "title": "Décalage vertical de l'ombre (px)",
       "type": "number",
       "min": -40,
       "max": 40,
       "step": 1,
-      "default": 2
+      "default": 2,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "secondary-shadow": true
+      }
     }
   ],
   "previews": {

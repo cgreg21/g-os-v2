@@ -6,6 +6,9 @@
     <AdwActionRow title="Widgets du Dock" [activatable]="true" (activated)="m().openWidgetManager('dock')">
       <GtkImage icon-name="go-next-symbolic" />
     </AdwActionRow>
+    <AdwActionRow title="Widgets de la barre supérieure" subtitle="Choisis écran par écran." [activatable]="true" (activated)="m().openWidgetManager('topbar')">
+      <GtkImage icon-name="go-next-symbolic" />
+    </AdwActionRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Flou de l’arrière-plan" description="Peut solliciter le processeur graphique.">

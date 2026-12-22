@@ -26,6 +26,11 @@ export class ConfigField {
         this.values()[this.field().key] = this.field().choices?.[index];
     }
 
+    /** An entry has no place for a subtitle: it goes beside the title. */
+    entryTitle(): string {
+        return [this.field().title, this.field().subtitle].filter(Boolean).join(' — ');
+    }
+
     asBoolean(value: unknown): boolean {
         return Boolean(value);
     }

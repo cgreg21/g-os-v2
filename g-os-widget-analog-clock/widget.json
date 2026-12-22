@@ -26,13 +26,13 @@
   "configuration": [
     {
       "key": "show-face",
-      "title": "Afficher le cadran",
+      "title": "Cadran",
       "type": "switch",
       "default": true
     },
     {
       "key": "show-seconds",
-      "title": "Afficher la trotteuse",
+      "title": "Trotteuse",
       "type": "switch",
       "default": true
     },
@@ -46,7 +46,10 @@
       "key": "accent-color",
       "title": "Couleur de la trotteuse",
       "type": "color",
-      "default": "#ff453a"
+      "default": "#ff453a",
+      "when": {
+        "show-seconds": true
+      }
     }
   ],
   "previews": {

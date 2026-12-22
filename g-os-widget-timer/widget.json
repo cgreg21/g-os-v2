@@ -27,11 +27,16 @@
   "configuration": [
     {
       "key": "source",
-      "title": "Source du minuteur",
+      "title": "Minuteur",
+      "subtitle": "Partagé : le même que celui de la barre supérieure.",
       "type": "select",
       "choices": [
         "shared",
         "independent"
+      ],
+      "labels": [
+        "Partagé",
+        "Indépendant"
       ],
       "default": "shared"
     },
@@ -46,9 +51,12 @@
     },
     {
       "key": "notify",
-      "title": "Notification de fin (indépendant)",
+      "title": "Notification de fin",
       "type": "switch",
-      "default": true
+      "default": true,
+      "when": {
+        "source": "independent"
+      }
     }
   ],
   "previews": {

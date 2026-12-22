@@ -129,6 +129,7 @@ function attachCustomization(bar: PanelBar, id: string, actor: any): void {
   } as any);
   if (isWidgetLayoutId(id)) {
     const instanceId = id.slice('widget-'.length);
+    menu.addAction('Configurer ce widget', () => bar.deps.manager.open('topbar', bar.screen.id, instanceId));
     menu.addAction('Retirer ce widget', action(() => {
       if (!bar.deps.instances.remove(instanceId)) throw new Error('Impossible de retirer ce widget');
     }));

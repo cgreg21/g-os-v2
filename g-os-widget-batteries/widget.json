@@ -41,7 +41,11 @@
       "min": 24,
       "max": 200,
       "step": 1,
-      "default": 56
+      "default": 56,
+      "section": "appearance",
+      "when": {
+        "style": "Anneaux"
+      }
     },
     {
       "key": "text-size",
@@ -50,7 +54,8 @@
       "min": 8,
       "max": 60,
       "step": 1,
-      "default": 14
+      "default": 14,
+      "section": "appearance"
     },
     {
       "key": "color",

@@ -80,20 +80,20 @@ test('toggling a collapsible item adds it once or removes it, and does nothing w
 test('monitors add disconnected ones that still hold widgets, once', () => {
   const live = [{ id: 'DP-1', name: 'Dell' }];
   assert.deepEqual(monitorsWithSaved(live, ['DP-1', 'HDMI-2'], null).map(m => m.id), ['DP-1', 'HDMI-2']);
-  assert.deepEqual(monitorsWithSaved(live, [], 'HDMI-3').map(m => m.name), ['Dell', 'HDMI-3 (deconnecte)']);
+  assert.deepEqual(monitorsWithSaved(live, [], 'HDMI-3').map(m => m.name), ['Dell', 'HDMI-3 (déconnecté)']);
   assert.equal(live.length, 1, 'the live list is not changed');
 });
 
 test('a widget placement reads its cell on the desktop and its size in the Dock', () => {
   const instance = { column: 2, row: 4, columns: 3, rows: 2, dockSize: 1 };
-  assert.equal(placementText(instance, 'desktop'), 'Colonne 2, ligne 4 - 3x2');
-  assert.equal(placementText(instance, 'dock'), '1x1');
-  assert.equal(placementText({ ...instance, dockSize: 0 }, 'dock'), 'Large');
+  assert.equal(placementText(instance, 'desktop'), '3 × 2 cases · colonne 2, ligne 4');
+  assert.equal(placementText(instance, 'dock'), 'Format carré');
+  assert.equal(placementText({ ...instance, dockSize: 0 }, 'dock'), 'Format large');
 });
 
-test('catalog entries show their version, mark imported widgets, and drop the symbolic suffix of their icon', () => {
+test('catalog entries mark imported widgets with their version, and drop the symbolic suffix of their icon', () => {
   const entry = { origin: 'user', manifest: { description: 'Notes', version: '1.2', icon: 'accessories-text-editor-symbolic' } };
-  assert.equal(catalogDescription(entry), 'Notes — 1.2 (importe)');
+  assert.equal(catalogDescription(entry), 'Notes Importé, version 1.2.');
   assert.equal(catalogIcon(entry), 'accessories-text-editor');
   assert.equal(catalogIcon({ origin: 'bundled', manifest: { icon: '' } }), 'applications-utilities');
 });

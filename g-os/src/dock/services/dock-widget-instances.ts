@@ -109,7 +109,7 @@ export function withDockWidgetInstances(Base) {
                     menu.addMenuItem(item);
                     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
                 }
-                menu.addAction('Configurer ce widget', () => this._manager.open('dock', instance.monitor));
+                menu.addAction('Configurer ce widget', () => this._manager.open('dock', instance.monitor, instance.id));
             }
             const remove = menu.addAction('Retirer ce widget', () => {
                 menu.close();

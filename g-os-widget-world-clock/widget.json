@@ -27,13 +27,14 @@
   "configuration": [
     {
       "key": "city",
-      "title": "Titre",
+      "title": "Nom affiché",
       "type": "text",
       "default": "Paris"
     },
     {
       "key": "timezone",
-      "title": "Fuseau horaire IANA",
+      "title": "Fuseau horaire",
+      "subtitle": "par exemple Europe/Paris",
       "type": "text",
       "default": "Europe/Paris"
     },

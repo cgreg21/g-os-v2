@@ -7,5 +7,8 @@
     }
     <GtkButton slot="end" class="suggested-action" [label]="action()" (clicked)="accepted.emit()" />
   </AdwHeaderBar>
+  @if (sections(); as stack) {
+    <AdwInlineViewSwitcher slot="top" [halign]="3" [marginTop]="6" [marginBottom]="6" [stack]="stack" />
+  }
   <ng-content />
 </AdwToolbarView>

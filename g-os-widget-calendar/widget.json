@@ -26,20 +26,22 @@
   },
   "configuration": [
     {
-      "key": "show-weekday",
-      "title": "Afficher le jour de la semaine (vue compacte)",
-      "type": "switch",
-      "default": true
-    },
-    {
       "key": "view",
-      "title": "Vue du bureau",
+      "title": "Vue",
+      "subtitle": "Sur le bureau.",
       "type": "select",
       "choices": [
         "Compacte",
         "Mois"
       ],
       "default": "Compacte"
+    },
+    {
+      "key": "show-weekday",
+      "title": "Jour de la semaine",
+      "subtitle": "Dans la vue compacte.",
+      "type": "switch",
+      "default": true
     }
   ],
   "previews": {

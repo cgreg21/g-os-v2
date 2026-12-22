@@ -6,8 +6,8 @@ export function instanceChanges(target: Target, monitors: Monitor[], screen: num
     numbers: Record<string, number>, rest: {locked: boolean; foreground: boolean; config: Record<string, unknown>}): Partial<WidgetInstance> {
     const {column, row, columns, rows, dockSize} = numbers;
     return {
-        ...(target === 'desktop' ? {column, row, columns, rows} : {dockSize}),
-        monitor: target === 'desktop' ? monitors[screen]?.id ?? instance.monitor : '*',
+        ...(target === 'desktop' ? {column, row, columns, rows} : target === 'dock' ? {dockSize} : {}),
+        monitor: target === 'dock' ? '*' : monitors[screen]?.id ?? instance.monitor,
         locked: rest.locked, foreground: rest.foreground, config: {...rest.config},
     } as Partial<WidgetInstance>;
 }

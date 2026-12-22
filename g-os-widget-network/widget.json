@@ -26,7 +26,7 @@
   "configuration": [
     {
       "key": "interval",
-      "title": "Rafraîchissement (secondes)",
+      "title": "Actualisation (secondes)",
       "type": "number",
       "min": 1,
       "max": 60,
@@ -35,7 +35,8 @@
     },
     {
       "key": "show-upload",
-      "title": "Afficher l'émission",
+      "title": "Débit d'émission",
+      "subtitle": "En plus du débit de réception.",
       "type": "switch",
       "default": true
     },
@@ -46,7 +47,8 @@
       "min": 8,
       "max": 200,
       "step": 1,
-      "default": 26
+      "default": 26,
+      "section": "appearance"
     },
     {
       "key": "color",

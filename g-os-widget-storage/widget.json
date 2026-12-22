@@ -28,12 +28,13 @@
     {
       "key": "path",
       "title": "Dossier du disque",
+      "subtitle": "~ pour le dossier personnel",
       "type": "text",
       "default": "~"
     },
     {
       "key": "interval",
-      "title": "Rafraîchissement (secondes)",
+      "title": "Actualisation (secondes)",
       "type": "number",
       "min": 5,
       "max": 300,

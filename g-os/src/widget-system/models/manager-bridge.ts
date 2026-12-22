@@ -5,7 +5,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { WidgetApiExtensions } from './api-extensions.ts';
 
 /**
- * Opens the widget manager, which lives in the preferences: the request (surface and monitor) goes through
+ * Opens the widget manager, which lives in the preferences: the request (surface, monitor and widget) goes through
  * the `widget-manager-request` setting, then the preferences window opens on the Widgets page.
  */
 export class WidgetManagerBridge implements Service {
@@ -14,7 +14,7 @@ export class WidgetManagerBridge implements Service {
   constructor(private readonly extension: ExtensionInfo, private readonly settings: SettingsService, private readonly extensions: WidgetApiExtensions) {}
 
   start(): void {
-    this.extensions.provide('openManager', (target, monitor) => this.open(target, monitor), this.scope);
+    this.extensions.provide('openManager', (target, monitor, instance) => this.open(target, monitor, instance), this.scope);
   }
 
   stop(): void {
@@ -35,8 +35,9 @@ export class WidgetManagerBridge implements Service {
     else this.open(target, monitor);
   }
 
-  open(target: string, monitor: string | null = null): void {
-    this.settings.settings.set_string('widget-manager-request', JSON.stringify({ target, monitor }));
+  /** Opens the manager of a target, and the configuration of one of its widgets when `instance` names it. */
+  open(target: string, monitor: string | null = null, instance: string | null = null): void {
+    this.settings.settings.set_string('widget-manager-request', JSON.stringify({ target, monitor, instance }));
     this.extension.openPreferences();
   }
 }

@@ -1,6 +1,7 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import {createGtkRenderHost} from 'gnome-extension-framework/runtime';
+import {widenPage} from './page-width.ts';
 import {createRowMenu} from './row-menu.ts';
 import type {PrefsModel} from '../models/model.ts';
 
@@ -22,6 +23,7 @@ function assign<T extends object>(widget: T, props: Props): T {
  * - `GosSwitchRow`, `GosSpinRow range="min max step"`, `GosComboRow choices="a|b|c"`: rows bound to the
  *   setting named by `key`, greyed out by the sensitivity rules;
  * - `GosFeatureRow`: a switch bound to `key` too, which holds the options of the feature as folded rows;
+ * - `GosSections`: a stack of `AdwPreferencesPage`, shown one at a time by a switcher;
  * - `GosPreviewPicture`: a 96x64 picture for the prefix of a row;
  * - `GosScrolledList`: a vertical scrolled area (220 to 500 px high);
  * - `GosButton` (flat, centred) and `GosImage` (24 px, centred) for the suffixes of a row;
@@ -53,6 +55,15 @@ export function createPrefsHost(model: PrefsModel) {
             }, 'value'),
             GosComboRow: keyed(({choices, ...props}) =>
                 new Adw.ComboRow({...props, model: Gtk.StringList.new(String(choices).split('|'))}), 'selected'),
+            GosSections: function (props: Props) {
+                const stack: any = new Adw.ViewStack({enable_transitions: true, ...props});
+                // A page given to a view stack has no title of its own there.
+                stack.add = (page: Adw.PreferencesPage) => {
+                    widenPage(page);
+                    stack.add_titled(page, null, page.title);
+                };
+                return stack;
+            },
             GosButton: function (props: Props) {
                 const button = new Gtk.Button({valign: Gtk.Align.CENTER, ...props});
                 button.add_css_class('flat');

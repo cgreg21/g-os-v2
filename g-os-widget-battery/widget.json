@@ -26,13 +26,14 @@
   "configuration": [
     {
       "key": "show-state",
-      "title": "Afficher l'état (en charge, sur batterie)",
+      "title": "État",
+      "subtitle": "En charge ou sur batterie.",
       "type": "switch",
       "default": true
     },
     {
       "key": "show-time",
-      "title": "Afficher le temps restant",
+      "title": "Temps restant",
       "type": "switch",
       "default": true
     },
@@ -43,7 +44,8 @@
       "min": 10,
       "max": 200,
       "step": 1,
-      "default": 48
+      "default": 48,
+      "section": "appearance"
     },
     {
       "key": "text-size",
@@ -52,7 +54,8 @@
       "min": 8,
       "max": 120,
       "step": 1,
-      "default": 16
+      "default": 16,
+      "section": "appearance"
     },
     {
       "key": "color",

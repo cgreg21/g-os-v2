@@ -3,6 +3,7 @@ import Gtk from 'gi://Gtk';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
 import type {WidgetInstance} from '../../widget-system/models/instances.ts';
 import type {CatalogEntry} from '../../widget-system/models/catalog.ts';
+import {categoryOf, presentCategories} from '../../widget-system/models/categories.ts';
 import {stringList} from '../services/host.ts';
 import {provideRowActions, type RowAction} from '../services/row-menu.ts';
 import type {PrefsModel} from '../models/model.ts';
@@ -38,7 +39,7 @@ export class WidgetManager {
     /** Live monitors, plus the disconnected ones that still hold desktop widgets. */
     monitors(): Monitor[] {
         this.m().s['widget-monitors'];
-        const saved = this.all().filter(instance => instance.target === 'desktop').map(instance => instance.monitor);
+        const saved = this.all().filter(instance => instance.target === this.target()).map(instance => instance.monitor);
         return monitorsWithSaved(this.model().monitors(), saved, this.monitor.get());
     }
 
@@ -56,7 +57,7 @@ export class WidgetManager {
     }
 
     private selectedMonitor(): string | null {
-        return this.target() === 'desktop' ? this.monitors()[this.monitorIndex()]?.id ?? null : '*';
+        return this.target() === 'dock' ? '*' : this.monitors()[this.monitorIndex()]?.id ?? null;
     }
 
     private all(): WidgetInstance[] {
@@ -68,6 +69,19 @@ export class WidgetManager {
     instances(): WidgetInstance[] {
         const monitor = this.selectedMonitor();
         return this.all().filter(instance => instance.target === this.target() && (this.target() === 'dock' || instance.monitor === monitor));
+    }
+
+    listTitle(): string {
+        if (this.target() === 'dock') return 'Dans le Dock';
+        const place = this.target() === 'desktop' ? 'Sur le bureau' : 'Dans la barre supérieure';
+        return this.monitors().length > 1 ? `${place} — ${this.monitors()[this.monitorIndex()]?.name ?? ''}` : place;
+    }
+
+    /** The picture of a placed widget, when its package has one. */
+    preview(instance: WidgetInstance): Gio.File | null {
+        this.catalogRevision.get();
+        const entry = this.model().entry(instance.widget);
+        return entry?.manifest.preview ? this.previewFile(entry) : null;
     }
 
     writable(): boolean {
@@ -138,9 +152,12 @@ export class WidgetManager {
         this.model().write(this.model().instances().filter(value => value.id !== instance.id));
     }
 
-    catalog(): CatalogEntry[] {
+    /** The widgets that can be added here, by category. */
+    catalog(): {title: string; entries: CatalogEntry[]}[] {
         this.catalogRevision.get();
-        return [...this.model().catalog.entries.values()].filter(entry => entry.manifest.targets.includes(this.target()));
+        const entries = [...this.model().catalog.entries.values()].filter(entry => entry.manifest.targets.includes(this.target()));
+        return presentCategories(entries.map(entry => categoryOf(entry.manifest.category)))
+            .map(title => ({title, entries: entries.filter(entry => categoryOf(entry.manifest.category) === title)}));
     }
 
     description(entry: CatalogEntry): string {
@@ -162,8 +179,8 @@ export class WidgetManager {
     }
 
     add(entry: CatalogEntry): void {
-        if (!addWidget(this.model(), entry, this.target(), this.selectedMonitor() ?? '*'))
-            this.notify()('Pas de zone libre sur cet écran');
+        const added = addWidget(this.model(), entry, this.target(), this.selectedMonitor() ?? '*');
+        this.notify()(added ? `Widget ajouté : ${entry.manifest.name}` : 'Pas de zone libre sur cet écran');
     }
 
     uninstall(entry: CatalogEntry): void {

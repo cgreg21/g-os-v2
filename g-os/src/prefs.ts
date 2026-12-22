@@ -13,10 +13,10 @@ export default class GOsPreferences extends ExtensionPreferences {
         let manager: Adw.Dialog | null = null;
         // eslint-disable-next-line prefer-const -- assigned once the pages exist; used by openWidgetManager.
         let model: PrefsModel;
-        const openWidgetManager = (target: WidgetTarget, monitor: string | null = null) => {
+        const openWidgetManager = (target: WidgetTarget, monitor: string | null = null, instance: string | null = null) => {
             import('./prefs/services/manager-dialog.js').then(module => {
                 manager?.close();
-                manager = module.openWidgetManager(model, target, monitor);
+                manager = module.openWidgetManager(model, target, monitor, instance);
             }).catch(error => {
                 const dialog = new Adw.AlertDialog({heading: 'Gestionnaire de widgets indisponible', body: String(error?.message ?? error)});
                 dialog.add_response('close', 'Fermer');
@@ -31,8 +31,8 @@ export default class GOsPreferences extends ExtensionPreferences {
             settings.set_string('widget-manager-request', '');
             try {
                 const value = JSON.parse(request);
-                if (value.target === 'desktop' || value.target === 'dock')
-                    openWidgetManager(value.target, value.monitor);
+                if (['desktop', 'dock', 'topbar'].includes(value.target))
+                    openWidgetManager(value.target, value.monitor, value.instance);
             } catch {}
         };
         model.connect('changed::widget-manager-request', consumeRequest);

@@ -40,11 +40,16 @@
         "24 h",
         "12 h"
       ],
+      "labels": [
+        "Comme le système",
+        "24 heures",
+        "12 heures"
+      ],
       "default": "Systeme"
     },
     {
       "key": "show-date",
-      "title": "Afficher la date",
+      "title": "Date",
       "type": "switch",
       "default": true
     }

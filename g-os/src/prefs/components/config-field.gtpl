@@ -1,21 +1,21 @@
 @switch (field().type) {
   @case ('switch') {
-    <AdwSwitchRow [title]="field().title" [active]="asBoolean(values()[field().key])" (activeChange)="values()[field().key] = $event" />
+    <AdwSwitchRow [title]="field().title" [subtitle]="field().subtitle ?? ''" [active]="asBoolean(values()[field().key])" (activeChange)="values()[field().key] = $event" />
   }
   @case ('number') {
-    <AdwSpinRow [title]="field().title" [adjustment]="adjustment()" [value]="asNumber(values()[field().key])"
+    <AdwSpinRow [title]="field().title" [subtitle]="field().subtitle ?? ''" [adjustment]="adjustment()" [value]="asNumber(values()[field().key])"
       (valueChange)="values()[field().key] = $event" />
   }
   @case ('select') {
-    <GosChoiceRow [title]="field().title" [model]="choices()" [selected]="choiceIndex()" (selectedChange)="choose($event)" />
+    <GosChoiceRow [title]="field().title" [subtitle]="field().subtitle ?? ''" [model]="choices()" [selected]="choiceIndex()" (selectedChange)="choose($event)" />
   }
   @case ('color') {
-    <g-os-color-row [title]="field().title" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
+    <g-os-color-row [title]="field().title" [subtitle]="field().subtitle ?? ''" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
   }
   @case ('font') {
-    <g-os-font-row [title]="field().title" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
+    <g-os-font-row [title]="field().title" [subtitle]="field().subtitle ?? ''" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
   }
   @default {
-    <AdwEntryRow [title]="field().title" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />
+    <AdwEntryRow [title]="entryTitle()" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />
   }
 }
