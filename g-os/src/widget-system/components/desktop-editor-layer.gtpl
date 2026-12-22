@@ -6,8 +6,8 @@
         (buttonPressEvent)="onResize()(zone.handle, $event)" />
     }
   </StWidget>
+  <StButton class="g-os-edit-close" label="−" [reactive]="true" [canFocus]="true" [trackHover]="true" [width]="closeSize" [height]="closeSize"
+    [x]="closeOffset" [y]="closeOffset" (clicked)="onClose()()" />
   <StWidget class="g-os-edit-anchor" [reactive]="true" [trackHover]="true" [width]="anchorSize" [height]="anchorSize"
     [x]="centred(anchor().x)" [y]="centred(anchor().y)" (buttonPressEvent)="onAnchor()($event)" />
-  <StButton class="g-os-edit-close" label="−" [reactive]="true" [canFocus]="true" [trackHover]="true" [width]="closeSize" [height]="closeSize"
-    [x]="-closeSize / 2" [y]="-closeSize / 2" (clicked)="onClose()()" />
 </StWidget>

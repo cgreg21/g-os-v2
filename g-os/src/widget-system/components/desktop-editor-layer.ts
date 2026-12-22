@@ -1,12 +1,12 @@
 import type Clutter from 'gi://Clutter';
 import {Component, computed, input, signal} from 'gnome-extension-framework/runtime';
-import {resizeZones, type Handle, type Point, type Rect} from '../models/desktop-geometry.ts';
+import {ZONE_SIZE, resizeZones, type Handle, type Point, type Rect} from '../models/desktop-geometry.ts';
 
 type Press<T extends unknown[] = []> = (...args: [...T, Clutter.Event]) => boolean;
 
 /**
  * The editing layer over a desktop widget, drawn in the style of macOS: a thin outline, resize zones on its edges and
- * corners that light up under the pointer, a small anchor point and a round "−" button over its top-left corner.
+ * corners that light up under the pointer, a small anchor point and a round "−" button in its top-left corner.
  */
 @Component({selector: 'g-os-desktop-editor-layer', templateUrl: './desktop-editor-layer.gtpl'})
 export class DesktopEditorLayer {
@@ -20,6 +20,8 @@ export class DesktopEditorLayer {
     readonly zones = computed(() => resizeZones(this.rect().width, this.rect().height));
     readonly anchorSize = 10;
     readonly closeSize = 22;
+    /** Inside the corner: clear of the resize zones and of the anchor point, and on screen whatever edge the widget is at. */
+    readonly closeOffset = ZONE_SIZE;
 
     centred(position: number): number {
         return Math.round(position - this.anchorSize / 2);

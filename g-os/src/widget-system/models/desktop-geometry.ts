@@ -149,7 +149,7 @@ export function resizeRect(rect: Rect, handle: Handle, pointer: Point, cell: num
 }
 
 /** The size of the invisible zones that resize a widget, on its edges and corners. */
-const ZONE_SIZE = 12;
+export const ZONE_SIZE = 12;
 /** x and y direction of each zone: -1 for the left or top edge, 1 for the right or bottom edge. */
 const HANDLES: readonly Handle[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 
