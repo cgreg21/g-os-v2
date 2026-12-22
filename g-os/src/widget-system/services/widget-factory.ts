@@ -89,6 +89,9 @@ export class WidgetFactory implements Service {
       result.actor.add_style_class_name(`g-os-widget-background-${style}`);
       result.actor.add_style_class_name(`g-os-widget-shadow-${config.shadow}`);
       result.actor.add_style_class_name(`g-os-widget-surface-${instance.target}`);
+      for (const key of ['text-shadow', 'icon-shadow']) {
+        if (config[key]) result.actor.add_style_class_name(`g-os-widget-${key}`);
+      }
       if (style === 'custom') {
         result.actor.set_style(background(widgetColor(config['background-color'])));
       } else if (style === 'transparent') {

@@ -73,8 +73,10 @@ export function applyMetrics(bar: PanelBar): void {
 /** Gives every text of the bar the shadow of `panel-text-shadow`, native items and widgets included. */
 function applyTextShadow(actor: Clutter.Actor, enabled: boolean): void {
   for (const child of actor.get_children()) {
-    if (child instanceof St.Label) child.set_style(withPanelTextShadow(child.get_style() ?? '', enabled));
-    applyTextShadow(child, enabled);
+    // A widget with its own text shadow option keeps it when the bar has none.
+    const shadowed = enabled || Boolean((child as St.Widget).has_style_class_name?.('g-os-widget-text-shadow'));
+    if (child instanceof St.Label) child.set_style(withPanelTextShadow(child.get_style() ?? '', shadowed));
+    applyTextShadow(child, shadowed);
   }
 }
 
