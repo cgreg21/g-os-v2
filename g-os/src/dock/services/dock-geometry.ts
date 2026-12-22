@@ -49,7 +49,7 @@ export function withDockGeometry(Base) {
             if (!success || !rightSuccess || iconWidth <= 0 || iconHeight <= 0 ||
                 ![x, bottom, right, height, allocation.x1, allocation.y1].every(Number.isFinite))
                 return;
-            bar.scale_x = (right - x) / this._settings.get_int('icon-size');
+            bar.scale_x = (right - x) / button.icon.iconSize;
             bar.translation_x = x - allocation.x1;
             bar.translation_y = bottom - height - allocation.y1;
         }
@@ -78,7 +78,7 @@ export function withDockGeometry(Base) {
                     size: screen.dockContainer.get_transformed_size(),
                 };
                 for (const candidate of buttons) {
-                    if (!candidate.destroyed && candidate.get_parent() === screen.dock)
+                    if (candidate.get_parent() === screen.dock)
                         this._updateDockIconGeometry(screen, candidate, viewport);
                 }
                 return GLib.SOURCE_REMOVE;

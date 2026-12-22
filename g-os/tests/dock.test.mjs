@@ -34,3 +34,30 @@ test('the Dock reserves its surface plus its gap along its edge, the full monito
   assert.deepEqual(dockReservation(monitor, 1, { width: 64, height: 500 }, 20), { x: 0, y: 0, width: 84, height: 1080 });
   assert.deepEqual(dockReservation(monitor, 2, { width: 64, height: 500 }, 20), { x: 1836, y: 0, width: 84, height: 1080 });
 });
+
+test('the Dock icons shrink just enough to show every item, and grow back', async () => {
+  const { fittedIconSize, MINIMUM_FITTED_ICON_SIZE } = await import('../dist/dock/models/dock-fit.js');
+  // A row of square icons, one widget 2.5 icons long and, with `fixed`, an item that ignores the icon size.
+  const row = (count, size, fixed = 0) => {
+    const items = count * size + size * 2.5 + fixed;
+    return { items, length: items + 12 * count + 24, current: size, padding: 0 };
+  };
+  const settle = (count, options = {}) => {
+    const { maximum = 48, start = maximum, limit = 1512, headroom = () => 0, fixed = 0 } = options;
+    let size = start;
+    for (let pass = 0; pass < 4; pass++) size = fittedIconSize({ ...row(count, size, fixed), maximum, limit, headroom });
+    return size;
+  };
+  assert.equal(settle(20), 48);
+  for (const headroom of [() => 0, (size) => size * 1.25]) for (const fixed of [0, 60]) for (const count of [24, 28, 35, 45]) {
+    const size = settle(count, { headroom, fixed });
+    assert.ok(size < 48 && size >= MINIMUM_FITTED_ICON_SIZE);
+    assert.ok(row(count, size, fixed).length + 2 * headroom(size) <= 1512, `${count} items overflow at ${size}`);
+    if (!fixed) assert.ok(row(count, size + 1).length + 2 * headroom(size + 1) > 1512, `${count} items could be larger than ${size}`);
+    // The size does not depend on the one the Dock had before.
+    if (!fixed) assert.equal(settle(count, { headroom, start: 20 }), size);
+  }
+  assert.equal(settle(20, { start: 20 }), 48);
+  assert.equal(settle(300), MINIMUM_FITTED_ICON_SIZE);
+  assert.equal(fittedIconSize({ maximum: 48, current: 48, padding: 0, length: 24, items: 0, limit: 1512, headroom: () => 0 }), 48);
+});

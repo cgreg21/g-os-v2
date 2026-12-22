@@ -12,7 +12,8 @@
     <GosSwitchRow key="dock-icons-shadow" title="Ombre sous les icônes du Dock" />
     <GosSwitchRow key="dock-blur" title="Flouter l’arrière-plan du Dock" />
     <GosComboRow key="dock-position" title="Position du Dock" choices="En bas|À gauche|À droite" />
-    <GosSpinRow key="icon-size" title="Taille des icônes (px)" range="24 64 1" />
+    <GosSpinRow key="icon-size" title="Taille des icônes (px)" range="24 64 1"
+      subtitle="Réduite automatiquement quand le Dock n’a plus la place de tout afficher." />
     <GosComboRow key="dock-background-mode" title="Fond du Dock" choices="Thème|Transparent|Personnalisé" />
     <g-os-color-setting [m]="m()" key="dock-background-color" title="Couleur du fond du Dock"
       subtitle="Pour le fond Personnalisé. Transparence incluse." [active]="m().s['dock-background-mode'] === 2" />

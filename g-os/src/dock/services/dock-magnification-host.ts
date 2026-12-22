@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import {DockMagnification} from '../models/dock-magnification.ts';
 import {fitMagnificationWave} from '../models/magnification-wave.ts';
+import {fittedIconSize} from '../models/dock-fit.ts';
 import {disconnect} from 'gnome-extension-framework/runtime';
 import {colorRunningDot, runningDotOffset} from './running-dot.ts';
 
@@ -12,6 +13,49 @@ const laters = global.compositor.get_laters();
 
 export function withDockMagnification(Base) {
     return class extends Base {
+        /** Logical size of the items of a Dock: along its axis, across it, and along it with spacing and margins. */
+        _measureDockRow(screen) {
+            const horizontal = screen.position === 0;
+            const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+            const children = screen.dock.get_children().filter(child => child.visible);
+            let items = 0;
+            let crossSize = 0;
+            for (const child of children) {
+                const [, width] = child.get_preferred_width(-1);
+                const [, height] = child.get_preferred_height(-1);
+                items += (horizontal ? width : height) / scale;
+                crossSize = Math.max(crossSize, (horizontal ? height : width) / scale);
+            }
+            const margins = horizontal ? this._settings.get_int('dock-padding-horizontal') * 2
+                : this._settings.get_int('dock-padding-top') + this._settings.get_int('dock-padding-bottom');
+            const length = items + this._settings.get_int('dock-item-spacing') * Math.max(0, children.length - 1) + margins;
+            return {items, crossSize, length, limit: this._dockAxisLimit(screen) / scale};
+        }
+
+        /** Distance the magnification reaches on each side of the pointer, for icons of `iconSize`. */
+        _magnificationReach(iconSize) {
+            return (this._settings.get_int('dock-magnify-icons') + 0.5) *
+                (iconSize + this._settings.get_int('dock-icon-padding') * 2 + this._settings.get_int('dock-item-spacing'));
+        }
+
+        /** The icon size that shows every item of the Dock, from the items it holds now. */
+        _fittedDockIconSize(screen) {
+            const maximum = this._settings.get_int('icon-size');
+            const padding = this._settings.get_int('dock-icon-padding');
+            const {items, length, limit} = this._measureDockRow(screen);
+            const peakScale = this._settings.get_int('dock-hover-animation') === 4
+                ? this._settings.get_int('dock-magnify-max') / 100 : 1;
+            const headroom = size => fitMagnificationWave({peakScale, reach: this._magnificationReach(size),
+                itemSize: size + padding * 2, crossSize: 0, room: limit}).axisHeadroom;
+            return fittedIconSize({maximum, padding, current: screen.dockIconSize, length, items, limit, headroom});
+        }
+
+        /** Fills the Docks again when a change of margins, spacing or available space calls for another icon size. */
+        _refitDocks() {
+            if (this._screens.some(screen => screen.dock && this._fittedDockIconSize(screen) !== screen.dockIconSize))
+                this._queueDockRebuild();
+        }
+
         _applyDockMetrics(screen) {
             if (!screen.dock || !screen.dockContainer)
                 return;
@@ -26,25 +70,14 @@ export function withDockMagnification(Base) {
             let reach = 0;
             let fit = {amplitude: 0, peakScale: 1, axisHeadroom: 0, crossHeadroom: 0};
             if (magnified) {
-                const itemSize = this._settings.get_int('icon-size') + this._settings.get_int('dock-icon-padding') * 2;
-                reach = (this._settings.get_int('dock-magnify-icons') + 0.5) * (itemSize + spacing);
-                const children = screen.dock.get_children().filter(child => child.visible);
-                let content = 0;
-                let crossSize = 0;
-                for (const child of children) {
-                    const [, width] = child.get_preferred_width(-1);
-                    const [, height] = child.get_preferred_height(-1);
-                    content += horizontal ? width : height;
-                    crossSize = Math.max(crossSize, horizontal ? height : width);
-                }
-                const row = content / scale + spacing * Math.max(0, children.length - 1) +
-                    (horizontal ? horizontalPadding * 2 : paddingTop + paddingBottom);
+                const {crossSize, length, limit} = this._measureDockRow(screen);
+                reach = this._magnificationReach(screen.dockIconSize);
                 fit = fitMagnificationWave({
                     peakScale: this._settings.get_int('dock-magnify-max') / 100,
                     reach,
-                    itemSize,
-                    crossSize: crossSize / scale,
-                    room: (this._dockAxisLimit(screen) / scale - row) / 2,
+                    itemSize: screen.dockIconSize + this._settings.get_int('dock-icon-padding') * 2,
+                    crossSize,
+                    room: (limit - length) / 2,
                 });
             }
             screen.magnificationPadding = fit.crossHeadroom * scale;

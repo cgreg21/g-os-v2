@@ -63,6 +63,8 @@ export function withDockSettings(Base) {
                     this._positionDock();
                 if (effects.has('dock-geometries'))
                     this._updateDockIconGeometries();
+                if (effects.has('dock-metrics'))
+                    this._refitDocks();
             }
             if (effects.has('active-app'))
                 this._updateDockActiveApp();

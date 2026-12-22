@@ -201,7 +201,10 @@ export class DockService implements Service {
             host._queueDockSettings(key);
         }, scope);
         // The Dock sits under the panel: its position follows the panel height and the gap of a floating panel.
-        this.settings.watch(['panel-height', 'panel-floating', 'panel-edge-margin'], () => host._positionDock(), scope);
+        this.settings.watch(['panel-height', 'panel-floating', 'panel-edge-margin'], () => {
+            host._positionDock();
+            host._refitDocks();
+        }, scope);
     }
 
     private provideWidgetParts(host: DockHost, scope: ResourceScope): void {

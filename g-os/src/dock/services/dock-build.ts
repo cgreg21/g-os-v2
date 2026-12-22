@@ -23,8 +23,6 @@ export function withDockBuild(Base) {
             const tracking = this._settings.get_boolean('show-dock') && this._settings.get_boolean('show-running-apps');
             this._syncWorkspaceSignals(tracking ? workspace : null);
             this._syncRunningAppSignals(workspaceApps && tracking ? running : []);
-            const iconSize = this._settings.get_int('icon-size');
-            const iconPadding = this._settings.get_int('dock-icon-padding');
             const dockFolders = this._settings.get_strv('dock-folders');
             const appFolders = readAppFolders(this._settings);
             const groupedApps = new Set(appFolders.flatMap(folder => folder.apps));
@@ -36,6 +34,10 @@ export function withDockBuild(Base) {
                 ? GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) : null;
             if (!downloads)
                 shortcuts.delete('downloads');
+            const apps = [...visibleFavorites, ...running.filter(app =>
+                !groupedApps.has(app.get_id()) && !favoriteIds.has(app.get_id()) && (!workspaceApps || app.get_windows().some(window =>
+                    !window.skip_taskbar && window.located_on_workspace(workspace))))];
+            const content = {apps, shortcuts, downloads, dockFolders, appFolders};
 
             for (const screen of this._screens) {
                 if (!screen.dock)
@@ -54,71 +56,15 @@ export function withDockBuild(Base) {
                     continue;
                 }
                 screen.rebuildPending = false;
-                const existingAppButtons = new Map<string, any>();
-                for (const button of (screen.appButtons ?? []) as (any)[])
-                    existingAppButtons.set(button.app.get_id(), button);
-                for (const button of existingAppButtons.values()) {
-                    if (button.get_parent() === screen.dock)
-                        screen.dock.remove_child(button);
+                // The size of the last build usually still fits: the Dock is filled again only for a new size.
+                screen.dockIconSize ??= this._settings.get_int('icon-size');
+                for (let pass = 1; ; pass++) {
+                    this._fillDock(screen, screen.dockIconSize, content);
+                    const fitted = this._fittedDockIconSize(screen);
+                    if (fitted === screen.dockIconSize || pass === 4)
+                        break;
+                    screen.dockIconSize = fitted;
                 }
-                conceal(screen.tooltip);
-                screen.hoverAnimationUpdates.clear();
-                screen.dock.destroy_all_children();
-                screen.appButtons = [];
-                screen.shortcutMenus = [];
-                screen.desktopButton = null;
-                screen.trashButton = null;
-                screen.folderButtons = [];
-                const apps = [...visibleFavorites, ...running.filter(app =>
-                    !groupedApps.has(app.get_id()) && !favoriteIds.has(app.get_id()) && (!workspaceApps || app.get_windows().some(window =>
-                        !window.skip_taskbar && window.located_on_workspace(workspace))))];
-                for (const app of apps) {
-                    const existingButton = existingAppButtons.get(app.get_id());
-                    if (existingButton?.app === app) {
-                        existingAppButtons.delete(app.get_id());
-                        DockItem.for(existingButton, screen).setIdentity(`app:${app.get_id()}`, 'application')
-                            .setContextMenu(existingButton._menu, '_menu');
-                        existingButton.accessible_name = this._appDescription(app, screen);
-                        existingButton.icon.setIconSize(iconSize);
-                        this._styleDockButton(existingButton, iconPadding);
-                        existingButton.progressBar.set_style(`width: ${iconSize}px;`);
-                        if (app.state === Shell.AppState.STARTING)
-                            existingButton.add_style_pseudo_class('starting');
-                        else
-                            existingButton.remove_style_pseudo_class('starting');
-                        if (!existingButton._dockHoverAnimationUpdate)
-                            this._attachMagnification(screen, existingButton, existingButton.icon.icon);
-                        existingButton._dockHoverAnimationUpdate?.(true);
-                        if (existingButton._dockHoverAnimationUpdate)
-                            screen.hoverAnimationUpdates.add(existingButton._dockHoverAnimationUpdate);
-                        screen.appButtons.push(existingButton);
-                        screen.dock.add_child(existingButton);
-                        this._positionNotificationBadge(existingButton);
-                        this._positionTransferProgress(existingButton);
-                        continue;
-                    }
-                    if (existingButton) {
-                        existingAppButtons.delete(app.get_id());
-                        existingButton.destroy();
-                    }
-                    const button = this._createDockAppButton(screen, app, iconSize, iconPadding);
-                    screen.appButtons.push(button);
-                    screen.dock.add_child(button);
-                }
-                for (const button of existingAppButtons.values())
-                    button.destroy();
-
-                this._addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding);
-                this._locationShortcuts?.(screen, iconSize);
-                for (const uri of dockFolders)
-                    this._addDockFolder(screen, uri, iconSize, iconPadding);
-                for (const kind of ['recent', 'downloads'] as const) {
-                    if (this._settings.get_boolean(`dock-smart-${kind}`))
-                        this._addDockSmartStack(screen, kind, iconSize, iconPadding);
-                }
-                for (const folder of appFolders)
-                    this._addDockAppFolder(screen, folder, iconSize, iconPadding);
-                this._addDockWidgetInstances(screen, iconSize, iconPadding);
                 this._configureDockOrder(screen);
                 this._configureDockMagnification(screen);
                 this._setDockInteraction(screen, this._settings.get_int('dock-background-mode') !== 1);
@@ -131,6 +77,72 @@ export function withDockBuild(Base) {
             this._updateTrashButtons();
             this._updateAttentionIndicators();
             this._restoreDockFocus(focus);
+        }
+
+        /** Replaces the items of a Dock with those of `content`, at one icon size. Application buttons are kept. */
+        _fillDock(screen, iconSize, {apps, shortcuts, downloads, dockFolders, appFolders}) {
+            const iconPadding = this._settings.get_int('dock-icon-padding');
+            const existingAppButtons = new Map<string, any>();
+            for (const button of (screen.appButtons ?? []) as (any)[])
+                existingAppButtons.set(button.app.get_id(), button);
+            for (const button of existingAppButtons.values()) {
+                if (button.get_parent() === screen.dock)
+                    screen.dock.remove_child(button);
+            }
+            conceal(screen.tooltip);
+            screen.hoverAnimationUpdates.clear();
+            screen.dock.destroy_all_children();
+            screen.appButtons = [];
+            screen.shortcutMenus = [];
+            screen.desktopButton = null;
+            screen.trashButton = null;
+            screen.folderButtons = [];
+            for (const app of apps) {
+                const existingButton = existingAppButtons.get(app.get_id());
+                // An application icon cannot change size in place: its texture is replaced, and with it its animations.
+                if (existingButton?.app === app && existingButton.icon.iconSize === iconSize) {
+                    existingAppButtons.delete(app.get_id());
+                    DockItem.for(existingButton, screen).setIdentity(`app:${app.get_id()}`, 'application')
+                        .setContextMenu(existingButton._menu, '_menu');
+                    existingButton.accessible_name = this._appDescription(app, screen);
+                    this._styleDockButton(existingButton, iconPadding);
+                    if (app.state === Shell.AppState.STARTING)
+                        existingButton.add_style_pseudo_class('starting');
+                    else
+                        existingButton.remove_style_pseudo_class('starting');
+                    if (!existingButton._dockHoverAnimationUpdate)
+                        this._attachMagnification(screen, existingButton, existingButton.icon.icon);
+                    existingButton._dockHoverAnimationUpdate?.(true);
+                    if (existingButton._dockHoverAnimationUpdate)
+                        screen.hoverAnimationUpdates.add(existingButton._dockHoverAnimationUpdate);
+                    screen.appButtons.push(existingButton);
+                    screen.dock.add_child(existingButton);
+                    this._positionNotificationBadge(existingButton);
+                    this._positionTransferProgress(existingButton);
+                    continue;
+                }
+                if (existingButton) {
+                    existingAppButtons.delete(app.get_id());
+                    existingButton.destroy();
+                }
+                const button = this._createDockAppButton(screen, app, iconSize, iconPadding);
+                screen.appButtons.push(button);
+                screen.dock.add_child(button);
+            }
+            for (const button of existingAppButtons.values())
+                button.destroy();
+
+            this._addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding);
+            this._locationShortcuts?.(screen, iconSize);
+            for (const uri of dockFolders)
+                this._addDockFolder(screen, uri, iconSize, iconPadding);
+            for (const kind of ['recent', 'downloads'] as const) {
+                if (this._settings.get_boolean(`dock-smart-${kind}`))
+                    this._addDockSmartStack(screen, kind, iconSize, iconPadding);
+            }
+            for (const folder of appFolders)
+                this._addDockAppFolder(screen, folder, iconSize, iconPadding);
+            this._addDockWidgetInstances(screen, iconSize, iconPadding);
         }
 
         _addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding) {

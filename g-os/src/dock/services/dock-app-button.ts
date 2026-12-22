@@ -30,7 +30,10 @@ export function withDockAppButton(Base) {
             this._styleDockButton(button, iconPadding);
             const updateIconGeometry = () => this._queueDockIconGeometry(screen, button);
             button.connect('notify::allocation', updateIconGeometry);
-            button.connect('destroy', () => this._clearAppDockIconGeometry(screen, app));
+            button.connect('destroy', () => {
+                screen.dockGeometryButtons?.delete(button);
+                this._clearAppDockIconGeometry(screen, app);
+            });
             const nativeAnimateLaunch = button.animateLaunch?.bind(button) ?? (() => {});
             button.animateLaunch = () => {
                 if (!this._settings.get_boolean('dock-launch-animation'))
