@@ -10,4 +10,9 @@ export const create = defineGosWidget({
   St: St as StNamespace,
   clutter: Clutter as StClutterNamespace,
   components: createStUiRegistry,
+  // Not a drag handle: the callback only gives the component the root actor to watch its size.
+  dragHandle: (actor, instance) => {
+    instance.bindSize(actor);
+    return actor;
+  },
 });

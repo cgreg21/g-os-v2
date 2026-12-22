@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Utilisation CPU, mémoire, charge et temps de fonctionnement.",
+  "description": "Processeur et mémoire utilisés, en deux barres de la couleur d’accent du système.",
   "category": "Système",
   "entry": "widget.js",
   "preview": "preview.png",
@@ -17,12 +17,12 @@
     "topbar"
   ],
   "size": {
-    "columns": 8,
+    "columns": 5,
     "rows": 6
   },
   "minimum": {
-    "width": 240,
-    "height": 160
+    "width": 96,
+    "height": 96
   },
   "configuration": [
     {

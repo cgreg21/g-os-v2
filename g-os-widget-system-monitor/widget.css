@@ -1,10 +1,12 @@
-.system-monitor-widget .g-os-utility-body { spacing: 7px; }
-.system-monitor-widget .g-os-widget-sparkline { height: 40px; }
-
-/* macOS widget values: large and light, the digits steady. */
-.system-monitor-widget .g-os-utility-value {
-    font-size: 30px;
-    font-weight: 300;
-    letter-spacing: -1px;
-    color: #f5f5f7;
+/* The accent colour of the system, followed by the Shell itself. */
+.system-monitor-level {
+    background-color: -st-accent-color;
+    border-radius: 999px;
 }
+.system-monitor-track {
+    background-color: rgba(127, 127, 127, 0.35);
+    border-radius: 999px;
+}
+/* The theme card has the accent colour too: a dark track keeps the level readable. */
+.g-os-widget-background-theme .system-monitor-track { background-color: rgba(0, 0, 0, 0.55); }
+.g-os-utility-widget.g-os-utility-dock.system-monitor-widget { padding: 4px; }
