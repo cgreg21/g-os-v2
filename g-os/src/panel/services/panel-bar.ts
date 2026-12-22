@@ -195,7 +195,18 @@ export class PanelBar {
     if (this.flush === flush) return;
     this.flush = flush;
     this.place(true);
+    this.publishReservation();
     applyMetrics(this);
+  }
+
+  /**
+   * Gives the work area its new size at once. GNOME Shell waits for the next frame, but the window that was just
+   * maximized gets its size before that: it would keep the size of the old work area, away from the Dock.
+   */
+  private publishReservation(): void {
+    if (!this.reservation?.get_stage()) return;
+    this.reservation.get_allocation_box();
+    (Main.layoutManager as any)._updateRegions?.();
   }
 
   private createCollapse(): void {
