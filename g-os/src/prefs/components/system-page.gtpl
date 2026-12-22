@@ -23,6 +23,8 @@
   <AdwPreferencesGroup title="Terminal">
     <GosSwitchRow key="drop-terminal-enabled" title="Terminal déroulant avec Super+T"
       subtitle="Descend du haut de l’écran ; le même raccourci le range sans arrêter ce qui y tourne." />
+    <GosSwitchRow key="drop-terminal-autohide" title="Ranger le terminal au clic ailleurs"
+      subtitle="Aussi quand une autre fenêtre prend le clavier, par exemple avec Alt+Tab." />
   </AdwPreferencesGroup>
   <AdwPreferencesGroup title="Maintenance">
     <AdwActionRow title="Réglages de l’extension">

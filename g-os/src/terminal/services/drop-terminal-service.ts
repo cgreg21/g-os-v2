@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import type { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -12,6 +13,7 @@ import { dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
 
 const ENABLED = 'drop-terminal-enabled';
 const BINDING = 'drop-terminal';
+const AUTOHIDE = 'drop-terminal-autohide';
 const SLIDE_TIME = 200;
 
 /** The running terminal: its process, and its window once the process has opened it. */
@@ -34,19 +36,24 @@ let terminal: Terminal | null = null;
 export class DropTerminalService implements Service {
   private readonly scope = new ResourceScope();
   private bound = false;
+  /** What watches for a click elsewhere, only while the terminal is on screen. */
+  private away = new ResourceScope();
 
   constructor(private readonly extension: Extension, private readonly settings: SettingsService) {}
 
   start(): void {
     this.settings.watch([ENABLED], () => this.sync(), this.scope);
+    this.settings.watch([AUTOHIDE], () => this.watchAway(), this.scope);
     connectGObjectSignal(global.display, 'window-created', (_display: unknown, window: unknown) => {
       this.adopt(window as Meta.Window);
     }, this.scope);
     this.sync();
+    this.watchAway();
   }
 
   stop(): void {
     this.scope.dispose();
+    this.away.dispose();
     this.unbind();
     if (Main.sessionMode.currentMode !== 'unlock-dialog') this.close();
   }
@@ -70,6 +77,7 @@ export class DropTerminalService implements Service {
   private close(): void {
     terminal?.process.force_exit();
     terminal = null;
+    this.away.dispose();
   }
 
   private toggle(): void {
@@ -117,15 +125,17 @@ export class DropTerminalService implements Service {
     current.window = window;
     // Out of the Dock, Alt+Tab and the overview.
     window.hide_from_window_list();
-    window.make_above();
     window.connect('unmanaged', () => {
       current.window = null;
+      current.shown = false;
+      this.away.dispose();
     });
     const actor = window.get_compositor_private() as Meta.WindowActor;
     Main.wm.skipNextEffect(actor);
     actor.opacity = 0;
     const drawn = actor.connect('first-frame', () => {
       actor.disconnect(drawn);
+      window.make_above();
       this.show(current, window);
       const offset = this.hiddenOffset(window);
       actor.remove_all_transitions();
@@ -153,10 +163,40 @@ export class DropTerminalService implements Service {
     window.move_resize_frame(false, x, y, width, height);
     window.activate(global.get_current_time());
     this.slide(actor, 0);
+    this.watchAway();
+  }
+
+  /**
+   * With the option on, puts the terminal away when the user turns to something else. A click on another window moves
+   * the focus; a click on the desktop, the bar or the Dock does not, but reaches the stage.
+   */
+  private watchAway(): void {
+    this.away.dispose();
+    this.away = new ResourceScope();
+    if (!terminal?.shown || !this.settings.bool(AUTOHIDE)) return;
+    connectGObjectSignal(global.display, 'notify::focus-window', () => {
+      const focus = global.display.focus_window;
+      if (focus && focus !== terminal?.window) this.putAway();
+    }, this.away);
+    // A filter comes before every actor: the desktop icons keep the presses they use for their selection.
+    const filter = Clutter.Event.add_filter(global.stage, (event) => {
+      const type = event.type();
+      if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
+        const [x, y] = event.get_coords();
+        if (!terminal?.window?.get_frame_rect().contains_rect(new Mtk.Rectangle({ x, y, width: 1, height: 1 }))) this.putAway();
+      }
+      return Clutter.EVENT_PROPAGATE;
+    });
+    this.away.add(() => Clutter.Event.remove_filter(filter));
+  }
+
+  private putAway(): void {
+    if (terminal?.window && terminal.shown) this.hide(terminal, terminal.window);
   }
 
   private hide(current: Terminal, window: Meta.Window): void {
     current.shown = false;
+    this.away.dispose();
     const actor = window.get_compositor_private() as Meta.WindowActor;
     this.slide(actor, this.hiddenOffset(window), () => {
       Main.wm.skipNextEffect(actor);

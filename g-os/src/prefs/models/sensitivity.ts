@@ -7,6 +7,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['menu-blur-radius', ['menu-blur']],
     ['panel-border-width', ['panel-show-border']],
     ['panel-border-color', ['panel-show-border']],
+    ['drop-terminal-autohide', ['drop-terminal-enabled']],
     ['dock-blur-radius', ['show-dock', 'dock-blur']],
     ['desktop-widget-blur-radius', ['desktop-widget-blur']],
     ['notification-blur-radius', ['notification-blur']],

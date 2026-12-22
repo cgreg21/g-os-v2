@@ -47,6 +47,11 @@
         ],
         "summary": "Raccourci du terminal déroulant"
       },
+      "drop-terminal-autohide": {
+        "type": "b",
+        "default": false,
+        "summary": "Ranger le terminal déroulant au clic ailleurs"
+      },
       "show-dock": {
         "type": "b",
         "default": true,

@@ -25,6 +25,10 @@
       <default>['&lt;Super&gt;t']</default>
       <summary>Raccourci du terminal déroulant</summary>
     </key>
+    <key name="drop-terminal-autohide" type="b">
+      <default>false</default>
+      <summary>Ranger le terminal déroulant au clic ailleurs</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>
