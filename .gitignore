@@ -1,0 +1,4 @@
+# Local files, not sources.
+/.claude/
+/downloads/
+__pycache__/
