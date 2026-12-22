@@ -49,8 +49,8 @@
       },
       "drop-terminal-autohide": {
         "type": "b",
-        "default": false,
-        "summary": "Ranger le terminal déroulant au clic ailleurs"
+        "default": true,
+        "summary": "Ranger le terminal déroulant quand il perd le focus"
       },
       "show-dock": {
         "type": "b",

@@ -2,14 +2,13 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
-import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import type { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
-import { dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
+import { barInset, dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
 
 const ENABLED = 'drop-terminal-enabled';
 const BINDING = 'drop-terminal';
@@ -88,8 +87,8 @@ export class DropTerminalService implements Service {
   }
 
   private launch(): void {
-    const { width, height } = this.frame();
-    const launcher = new Gio.SubprocessLauncher({ flags: Gio.SubprocessFlags.NONE });
+    const { width, height } = this.placement().frame;
+    const launcher = new Gio.SubprocessLauncher({ flags: Gio.SubprocessFlags.STDIN_PIPE });
     launcher.set_cwd(GLib.get_home_dir());
     try {
       const client = Meta.WaylandClient.new_subprocess(global.context, launcher,
@@ -98,6 +97,7 @@ export class DropTerminalService implements Service {
       launcher.close();
       const started: Terminal = { client, process: client.get_subprocess()!, window: null, shown: false };
       terminal = started;
+      this.sendInset(started);
       started.process.wait_check_async(null, (process, result) => {
         // A terminal closed by g-os is no longer the current one, and is not a failure.
         if (terminal !== started) return;
@@ -145,22 +145,30 @@ export class DropTerminalService implements Service {
     });
   }
 
-  private frame(): Rect {
+  private placement(): { frame: Rect; inset: number } {
     const monitor = Main.layoutManager.currentMonitor!;
-    return dropTerminalFrame(monitor, Main.layoutManager.getWorkAreaForMonitor(monitor.index));
+    const workArea = Main.layoutManager.getWorkAreaForMonitor(monitor.index);
+    return { frame: dropTerminalFrame(monitor, workArea), inset: barInset(monitor, workArea) };
+  }
+
+  /** Tells the terminal, one number per line on its input, the height to leave free under the bar. */
+  private sendInset(current: Terminal): void {
+    current.process.get_stdin_pipe()!.write_all(new TextEncoder().encode(`${this.placement().inset}\n`), null);
   }
 
   private show(current: Terminal, window: Meta.Window): void {
     current.shown = true;
     Main.overview.hide();
     const actor = window.get_compositor_private() as Meta.WindowActor;
-    const { x, y, width, height } = this.frame();
+    const { x, y, width, height } = this.placement().frame;
+    this.sendInset(current);
     if (window.minimized) {
       Main.wm.skipNextEffect(actor);
       window.unminimize();
     }
     window.change_workspace(global.workspace_manager.get_active_workspace());
-    window.move_resize_frame(false, x, y, width, height);
+    // As a user's move: mutter would push any other one below the bar.
+    window.move_resize_frame(true, x, y, width, height);
     window.activate(global.get_current_time());
     this.slide(actor, 0);
     this.watchAway();
@@ -179,11 +187,12 @@ export class DropTerminalService implements Service {
       if (focus && focus !== terminal?.window) this.putAway();
     }, this.away);
     // A filter comes before every actor: the desktop icons keep the presses they use for their selection.
-    const filter = Clutter.Event.add_filter(global.stage, (event) => {
+    const filter = Clutter.Event.add_filter(global.stage, (event, target) => {
       const type = event.type();
       if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
-        const [x, y] = event.get_coords();
-        if (!terminal?.window?.get_frame_rect().contains_rect(new Mtk.Rectangle({ x, y, width: 1, height: 1 }))) this.putAway();
+        // The bar is over the terminal: what matters is what was pressed, not where.
+        const actor = terminal?.window?.get_compositor_private() as Meta.WindowActor | null | undefined;
+        if (!actor?.contains(target)) this.putAway();
       }
       return Clutter.EVENT_PROPAGATE;
     });
@@ -207,9 +216,9 @@ export class DropTerminalService implements Service {
     });
   }
 
-  /** How far up the window is out of its screen. */
+  /** How far up the window is out of its screen, with its shadow. */
   private hiddenOffset(window: Meta.Window): number {
-    const { y, height } = window.get_frame_rect();
+    const { y, height } = window.get_buffer_rect();
     return (Main.layoutManager.monitors[window.get_monitor()]?.y ?? 0) - y - height;
   }
 
