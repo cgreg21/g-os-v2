@@ -112,7 +112,6 @@ export class DesktopWidgetsService implements Service {
       this.tasks.idle('sync', () => this.sync());
     }));
     this.settings.watch([...DISPLAY_KEYS], () => this.tasks.idle('sync', () => this.sync(true)), this.scope);
-    this.layout.onRestored(() => this.tasks.idle('sync', () => this.sync(true)), this.scope);
     const clock = this.clock.full!;
     const id = clock.connect('notify::clock', () => {
       for (const { view } of this.mounted.values()) view.update?.();

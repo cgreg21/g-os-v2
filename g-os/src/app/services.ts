@@ -44,7 +44,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'settings', provide: SettingsService, deps: [EXTENSION] },
   { name: 'screens', provide: ScreensService, deps: [] },
   { name: 'clock', provide: ClockService, deps: [] },
-  { name: 'layout', provide: LayoutService, deps: [SettingsService, ScreensService] },
+  { name: 'layout', provide: LayoutService, deps: [ScreensService] },
   { name: 'focus', provide: FocusService, deps: [] },
   { name: 'desktop-toggle', provide: DesktopToggleService, deps: [] },
   { name: 'desktop-menu', provide: DesktopMenuService, deps: [] },

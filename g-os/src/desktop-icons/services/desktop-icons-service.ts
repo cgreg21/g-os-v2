@@ -67,7 +67,6 @@ export class DesktopIconsService implements Service {
         for (const signal of ['mount-added', 'mount-removed', 'mount-changed', 'volume-added', 'volume-removed', 'volume-changed'])
             scope.connect(this.volumes, signal, () => this.queueRefresh(true));
         this.settings.watch(key => key.startsWith('desktop-icons-') && key !== 'desktop-icons-layout', () => this.sync(), scope);
-        this.layout.onRestored(() => this.sync(), scope);
         scope.add(this.screens.screens.subscribe(() => this.tasks.idle('sync', () => this.sync())));
         this.widgets.onActorsChanged(() => views.queueLayout(), scope);
         this.desktopMenu.provide((index, x, y, width, height) => this.openBackgroundMenu(index, x, y, width, height), scope);
