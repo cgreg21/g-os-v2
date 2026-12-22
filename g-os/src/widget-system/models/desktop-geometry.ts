@@ -147,3 +147,19 @@ export function resizeRect(rect: Rect, handle: Handle, pointer: Point, cell: num
     bottom = clamp(snap(pointer.y), Math.min(gridHeight, top + minimum.height), gridHeight);
   return {x: left, y: top, width: right - left, height: bottom - top};
 }
+
+/** The size of the invisible zones that resize a widget, on its edges and corners. */
+const ZONE_SIZE = 12;
+/** x and y direction of each zone: -1 for the left or top edge, 1 for the right or bottom edge. */
+const HANDLES: readonly Handle[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+
+/** The eight resize zones of a widget: its corners, then what is left of its edges. */
+export function resizeZones(width: number, height: number): (Rect & {handle: Handle})[] {
+  const along = (direction: number, length: number): [number, number] =>
+    direction === 0 ? [ZONE_SIZE, Math.max(0, length - 2 * ZONE_SIZE)] : [direction < 0 ? 0 : Math.round(length - ZONE_SIZE), ZONE_SIZE];
+  return HANDLES.map((handle) => {
+    const [x, zoneWidth] = along(handle[0], width);
+    const [y, zoneHeight] = along(handle[1], height);
+    return { handle, x, y, width: zoneWidth, height: zoneHeight };
+  });
+}

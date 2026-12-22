@@ -5,7 +5,7 @@ import AccountsService from 'gi://AccountsService';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 import * as UserWidget from 'resource:///org/gnome/shell/ui/userWidget.js';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { activateApp, lookupApp, SETTINGS_APP } from '../../core/services/apps.ts';
 import { SessionMenu } from '../models/session-menu.ts';
 import { addMenuButton } from './buttons.ts';
@@ -34,7 +34,7 @@ function createAvatar(scope: ResourceScope): unknown {
   try {
     const user = (AccountsService as any).UserManager.get_default().get_user(GLib.get_user_name());
     const avatar = new (UserWidget as any).Avatar(user, { iconSize: 32 });
-    for (const name of ['notify::is-loaded', 'changed']) connectGObjectSignal(user, name, () => avatar.update(), scope);
+    for (const name of ['notify::is-loaded', 'changed']) scope.connect(user, name, () => avatar.update());
     avatar.update();
     return avatar;
   } catch (error) {

@@ -1,6 +1,5 @@
-import Pango from 'gi://Pango';
-import St from 'gi://St';
-import {Component, input} from 'gnome-extension-framework/runtime';
+import type St from 'gi://St';
+import {Component, input, viewChildren} from 'gnome-extension-framework/runtime';
 import {mountShellView} from 'gnome-extension-framework/ui';
 import type {InputProps} from 'gnome-extension-framework/runtime';
 import type {PreviewRow} from '../services/window-preview-rows.ts';
@@ -15,10 +14,13 @@ export class WindowPreviewList {
     readonly height = input(140);
     readonly onActivate = input<(window: any) => void>(() => {});
     readonly onCloseWindow = input<(window: any) => void>(() => {});
+    /** The pointer entered or left a button. */
+    readonly onHover = input<() => void>(() => {});
+    private readonly buttons = viewChildren<St.Button>('button');
 
-    readonly refs = {
-        title: (title: St.Label) => { title.clutter_text.ellipsize = Pango.EllipsizeMode.END; },
-    };
+    hovered(): boolean {
+        return this.buttons().some(button => button.hover);
+    }
 
     titleStyle(): string {
         return `max-width: ${Math.max(60, this.width() - 36)}px;`;
@@ -33,11 +35,9 @@ export class WindowPreviewList {
     }
 }
 
-
 /** Mounts the list; destroying its actor destroys the component. */
 export function createWindowPreviewList(inputs: InputProps<Pick<WindowPreviewList, 'rows' | 'horizontal' | 'width' | 'height' |
-    'onActivate' | 'onCloseWindow'>>): St.BoxLayout {
+    'onActivate' | 'onCloseWindow' | 'onHover'>>): {actor: St.BoxLayout; hovered(): boolean} {
     const view = mountShellView(WindowPreviewList, inputs as Record<string, unknown>);
-    const node = view.view.node as St.BoxLayout;
-    return node;
+    return {actor: view.view.node as St.BoxLayout, hovered: () => view.instance.hovered()};
 }

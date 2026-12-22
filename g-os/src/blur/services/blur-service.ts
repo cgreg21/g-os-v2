@@ -1,5 +1,5 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.js';
 import type {SettingsService} from '../../core/services/settings-service.js';
 import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.js';
@@ -37,10 +37,10 @@ export class BlurService implements Service {
         this.settings.watch(['window-native-blur-customize', 'window-native-blur-radius'], () => parts.native.sync(), scope);
         this.settings.watch(['desktop-widget-blur', 'desktop-widget-blur-radius'], () => this.syncWidgets(), scope);
         this.widgets.onActorsChanged(() => this.syncWidgets(), scope);
-        connectGObjectSignal(Main.sessionMode, 'updated', () => {
+        scope.connect(Main.sessionMode, 'updated', () => {
             parts.notifications.sync();
             parts.menus.sync();
-        }, scope);
+        });
         this.syncWidgets();
     }
 

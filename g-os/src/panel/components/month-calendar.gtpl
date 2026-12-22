@@ -6,7 +6,7 @@
       <StLabel class="date-label" [text]="dateText()" />
     </StBoxLayout>
   </StButton>
-  <StBoxLayout class="calendar" [orientation]="1" [reactive]="true" [ref]="refs.grid">
+  <StBoxLayout class="calendar" [orientation]="1" [reactive]="true" (scrollEvent)="scroll($event)">
     <StBoxLayout class="calendar-month-header">
       <StButton class="calendar-change-month-back pager-button" accessible-name="Mois précédent" [iconName]="previousIcon()"
         [canFocus]="true" (clicked)="showMonth(-1)" />
@@ -23,8 +23,8 @@
       <GosGridRow [xExpand]="true">
         @for (cell of week.cells; track cell.key) {
           @if (cell.date) {
-            <StButton [class]="cell.style" [xExpand]="true" [xAlign]="2" [label]="cell.text" [accessibleName]="cell.name" [canFocus]="true" [ref]="cell.ref"
-              (clicked)="setDate(cell.date, true)" />
+            <StButton [class]="cell.style" [xExpand]="true" [xAlign]="2" [label]="cell.text" [accessibleName]="cell.name" [canFocus]="true"
+              [state.selected]="sameDay(cell.date, selected())" (clicked)="setDate(cell.date, true)" #day />
           } @else {
             <StLabel class="calendar-week-number" [xExpand]="true" [canFocus]="true" [yAlign]="2" [text]="cell.text" [accessibleName]="cell.name" />
           }

@@ -3,7 +3,6 @@ import {parseCustomColor} from '../../common/services/custom-color.ts';
 import {edgeBorderStyle} from '../../common/models/edge-border.ts';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DockWindowPreview} from './window-previews.ts';
 import {DockItem} from '../models/dock-item.ts';
@@ -282,29 +281,14 @@ export function withDockAppearance(Base) {
                 screen.dockBlur.blurRadius = this._settings.get_int('dock-blur-radius');
                 screen.magnificationBackground.add_effect_with_name('g-os-dock-blur', screen.dockBlur);
             }
-            screen.lifecycle.add(disconnect(screen.dockBackgroundTheme,
-                screen.dockBackgroundTheme.connect('style-changed', () => this._syncDockAppearance(screen))));
+            screen.lifecycle.connect(screen.dockBackgroundTheme, 'style-changed', () => this._syncDockAppearance(screen));
             this._syncDockAppearance(screen);
             this._syncDockBadges(screen);
             screen.lifecycle.add(onAccentColor(() => this._syncDockBadges(screen)));
-            const update = () => {
-                if (screen.disposed || screen.magnificationBackgroundSource)
-                    return;
-                screen.magnificationBackgroundSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                    this._updateMagnificationBackground(screen);
-                    screen.magnificationBackgroundSource = 0;
-                    return GLib.SOURCE_REMOVE;
-                });
-            };
-            screen.lifecycle.add(disconnect(screen.dockContainer,
-                screen.dockContainer.connect('notify::allocation', update)));
-            screen.lifecycle.add(disconnect(screen.dock,
-                screen.dock.connect('notify::allocation', update)));
-            screen.lifecycle.add(() => {
-                if (screen.magnificationBackgroundSource)
-                    GLib.source_remove(screen.magnificationBackgroundSource);
-                screen.magnificationBackgroundSource = 0;
-            });
+            const update = () => screen.lifecycle.tasks.idleOnce('magnification-background',
+                () => this._updateMagnificationBackground(screen));
+            screen.lifecycle.connect(screen.dockContainer, 'notify::allocation', update);
+            screen.lifecycle.connect(screen.dock, 'notify::allocation', update);
         }
 
         /** The style of the notification badges: the GNOME accent colour, as libadwaita draws it. */

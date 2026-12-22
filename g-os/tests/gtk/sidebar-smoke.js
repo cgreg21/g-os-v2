@@ -68,6 +68,15 @@ const first = results()[0];
 first?.get_parent()?.emit('row-activated', first);
 flush();
 check(entry.get_text() === '', 'ouvrir un résultat efface la recherche');
+const pageList = descendants(window).find(child => child instanceof Gtk.ListBox && child.has_css_class('navigation-sidebar'));
+const content = descendants(window).find(child => child instanceof Adw.NavigationSplitView).content;
+const shownPage = () => descendants(window).find(child => child instanceof Adw.PreferencesPage && child.get_mapped());
+settle();
+check(first.subtitle.startsWith(shownPage().title) && content.title === shownPage().title
+    && pageList.get_selected_row().get_index() === sidebarPages.indexOf(shownPage()), `ouvrir un résultat affiche sa page (${content.title})`);
+pageList.select_row(pageList.get_row_at_index(3));
+settle();
+check(shownPage() === sidebarPages[3] && content.title === sidebarPages[3].title, `choisir une page l’affiche (${content.title})`);
 
 entry.set_text('');
 settle();

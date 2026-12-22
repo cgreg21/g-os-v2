@@ -1,13 +1,13 @@
 import {conceal} from '../../common/services/motion.ts';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope, ChromeActorManager, LifecycleScope, disconnect} from 'gnome-extension-framework/runtime';
+import {ResourceScope, ChromeActorManager, LifecycleScope} from 'gnome-extension-framework/runtime';
 import {screenId} from '../../core/services/screens-service.ts';
 import {createDockTooltip} from '../components/dock-tooltip.ts';
 import {createDockBox, createDockContainer, createDockStrip, createDockViewport} from '../components/dock-frame.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** One Dock per monitor: its actors, created from the settings and destroyed before every full rebuild. */
 export function withDockScreens(Base) {
@@ -36,7 +36,7 @@ export function withDockScreens(Base) {
                 // The side of a popup's arrow: the bottom dock's popups open above it, so their arrow is on the bottom.
                 popupSide: [St.Side.BOTTOM, St.Side.LEFT, St.Side.RIGHT][position],
                 hoverAnimationUpdates: new Set(),
-                lifecycle: new LifecycleScope(undefined, chrome),
+                lifecycle: new LifecycleScope(createGLibTaskScheduler(), chrome),
                 dockAdjustmentCleanup: new ResourceScope(),
                 interactionDnd: this._layout.dnd(screenId(monitor)),
                 appButtons: [], shortcutMenus: [], folderButtons: []};
@@ -59,29 +59,16 @@ export function withDockScreens(Base) {
             screen.dockContainer = createDockContainer(position !== 0);
             chrome.add(screen.dockContainer, {trackFullscreen: true});
             screen.dockContainer.set_child(content);
-            screen.lifecycle.add(disconnect(screen.dockContainer, screen.dockContainer.connect('notify::hover', () => {
+            screen.lifecycle.connect(screen.dockContainer, 'notify::hover', () => {
                 for (const update of screen.hoverAnimationUpdates)
                     update();
-            })));
+            });
             // At startup GNOME Shell lays out the chrome after the first rebuild and can leave the Dock at its
             // origin (top left) with the position set before that. Position it again once it has its allocation.
-            screen.lifecycle.add(disconnect(screen.dockContainer, screen.dockContainer.connect('notify::allocation', () => {
-                if (screen.dockPositionSource || screen.disposed)
-                    return;
+            screen.lifecycle.connect(screen.dockContainer, 'notify::allocation', () => {
                 const [width, height] = screen.dockContainer.get_size();
-                if (width <= 0 || height <= 0)
-                    return;
-                screen.dockPositionSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                    screen.dockPositionSource = 0;
-                    if (!screen.disposed)
-                        this._positionDock(false, screen);
-                    return GLib.SOURCE_REMOVE;
-                });
-            })));
-            screen.lifecycle.add(() => {
-                if (screen.dockPositionSource)
-                    GLib.source_remove(screen.dockPositionSource);
-                screen.dockPositionSource = 0;
+                if (width > 0 && height > 0)
+                    screen.lifecycle.tasks.idleOnce('dock-position', () => this._positionDock(false, screen));
             });
             this._configureDockBackground(screen);
             this._watchDockScroll(screen);
@@ -99,7 +86,7 @@ export function withDockScreens(Base) {
                 },
             });
             screen.dockKeyController = new Clutter.KeyController();
-            screen.lifecycle.add(disconnect(screen.dockKeyController, screen.dockKeyController.connect('key-press', () => {
+            screen.lifecycle.connect(screen.dockKeyController, 'key-press', () => {
                 const [, key] = screen.dockKeyController.get_key();
                 if (key !== Clutter.KEY_Escape)
                     return Clutter.EVENT_PROPAGATE;
@@ -107,7 +94,7 @@ export function withDockScreens(Base) {
                 global.display.focus_default_window(global.get_current_time());
                 this._queueDockHide(screen);
                 return Clutter.EVENT_STOP;
-            })));
+            });
             screen.dockContainer.add_action(screen.dockKeyController);
             return screen;
         }
@@ -116,8 +103,7 @@ export function withDockScreens(Base) {
         _watchDockScroll(screen) {
             for (const adjustment of [screen.dockContainer.hadjustment, screen.dockContainer.vadjustment]) {
                 if (adjustment)
-                    screen.dockAdjustmentCleanup.add(disconnect(adjustment,
-                        adjustment.connect('notify::value', () => this._updateDockIconGeometries(screen))));
+                    screen.dockAdjustmentCleanup.connect(adjustment, 'notify::value', () => this._updateDockIconGeometries(screen));
             }
         }
 
@@ -125,7 +111,7 @@ export function withDockScreens(Base) {
         _createDockEdge(screen) {
             screen.edge = createDockStrip({reactive: true, size: 10});
             screen.lifecycle.chrome.add(screen.edge, {trackFullscreen: true});
-            screen.lifecycle.add(disconnect(screen.edge, screen.edge.connect('notify::hover', () => {
+            screen.lifecycle.connect(screen.edge, 'notify::hover', () => {
                 if (screen.edge.hover) {
                     if (screen.dockCovered)
                         screen.dockPeek = true;
@@ -133,13 +119,13 @@ export function withDockScreens(Base) {
                 } else {
                     this._queueDockHide(screen);
                 }
-            })));
-            screen.lifecycle.add(disconnect(screen.dockContainer, screen.dockContainer.connect('notify::hover', () => {
+            });
+            screen.lifecycle.connect(screen.dockContainer, 'notify::hover', () => {
                 if (screen.dockContainer.hover)
                     this._revealDock(screen);
                 else
                     this._queueDockHide(screen);
-            })));
+            });
             if (this._settings.get_boolean('dock-autohide'))
                 this._hideDock(screen);
         }
@@ -148,11 +134,7 @@ export function withDockScreens(Base) {
             for (const screen of this._screens) {
                 screen.disposed = true;
                 screen.lifecycle.destroy();
-                for (const id of screen.dropSources ?? [])
-                    GLib.source_remove(id);
-                screen.dropSources?.clear();
                 this._clearDockIconGeometry(screen);
-                this._cancelDockHide(screen);
                 for (const actor of [screen.edge, screen.dockReservation, screen.magnificationBackground]) {
                     if (!actor)
                         continue;

@@ -26,6 +26,5 @@ export const createDockStrip = (inputs: {reactive: boolean; size?: number}) =>
 
 export function createDockBackground(visible: boolean) {
     const view = mountShellView(DockBackground, {visible});
-    const root = view.view.node as St.Widget;
-    return {root, theme: view.instance.parts.theme!, surface: view.instance.parts.surface!};
+    return {root: view.view.node as St.Widget, ...view.refs<{theme: St.Widget; surface: St.Widget}>()};
 }

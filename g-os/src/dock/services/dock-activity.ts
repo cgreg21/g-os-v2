@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import {resolveActiveTransfers} from '../models/transfer-progress.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export function withDockActivity(Base) {
     return class extends Base {
@@ -64,21 +64,11 @@ export function withDockActivity(Base) {
         }
 
         _queueTransferIndicatorUpdate() {
-            if (this._transferIndicatorSource)
-                return;
-            this._transferIndicatorSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                this._transferIndicatorSource = 0;
-                if (this._settings)
-                    this._updateTransferIndicators();
-                return GLib.SOURCE_REMOVE;
-            });
+            this._tasks.idleOnce('dock-transfers', () => this._updateTransferIndicators());
         }
 
         _updateTransferIndicators() {
-            if (this._transferIndicatorSource) {
-                GLib.source_remove(this._transferIndicatorSource);
-                this._transferIndicatorSource = 0;
-            }
+            this._tasks.cancel('dock-transfers');
             const active = resolveActiveTransfers(this._launcherEntries.values());
             this._activeTransfers = active;
             for (const screen of this._screens) {
@@ -159,7 +149,7 @@ export function withDockActivity(Base) {
             if (workspace) {
                 const cleanup = new ResourceScope();
                 for (const signal of ['window-added', 'window-removed'])
-                    cleanup.add(disconnect(workspace, workspace.connect(signal, () => this._queueDockRebuild())));
+                    cleanup.connect(workspace, signal, () => this._queueDockRebuild());
                 this._workspaceCleanup = cleanup;
             }
         }
@@ -175,7 +165,7 @@ export function withDockActivity(Base) {
             for (const app of apps) {
                 if (!this._runningAppSignals.has(app)) {
                     const cleanup = new ResourceScope();
-                    cleanup.add(disconnect(app, app.connect('windows-changed', () => this._queueDockRebuild())));
+                    cleanup.connect(app, 'windows-changed', () => this._queueDockRebuild());
                     this._runningAppSignals.set(app, cleanup);
                 }
             }
@@ -194,10 +184,10 @@ export function withDockActivity(Base) {
                         this._forgetAttentionWindow(window);
                 };
                 const cleanup = new ResourceScope();
-                cleanup.add(disconnect(window, window.connect('notify::demands-attention', sync)));
-                cleanup.add(disconnect(window, window.connect('notify::urgent', sync)));
-                cleanup.add(disconnect(window, window.connect('focus', () => this._forgetAttentionWindow(window))));
-                cleanup.add(disconnect(window, window.connect('unmanaged', () => this._forgetAttentionWindow(window))));
+                cleanup.connect(window, 'notify::demands-attention', sync);
+                cleanup.connect(window, 'notify::urgent', sync);
+                cleanup.connect(window, 'focus', () => this._forgetAttentionWindow(window));
+                cleanup.connect(window, 'unmanaged', () => this._forgetAttentionWindow(window));
                 this._attentionWindows.set(window, {app, cleanup});
             }
             this._updateAttentionIndicators();
@@ -260,13 +250,7 @@ export function withDockActivity(Base) {
         }
 
         _queueDockRebuild() {
-            if (this._dockRebuildSource)
-                return;
-            this._dockRebuildSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                this._dockRebuildSource = 0;
-                this._rebuildDock();
-                return GLib.SOURCE_REMOVE;
-            });
+            this._tasks.idleOnce('dock-rebuild', () => this._rebuildDock());
         }
 
         _finishDockMenu(screen) {

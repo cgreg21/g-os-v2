@@ -27,7 +27,8 @@
 	font-weight: bold;
 	color: #ffffff;
 }
-.g-os-transfer-progress { height: 4px; }
+.g-os-transfer-progress { height: 4px; border-radius: 2px; background-color: rgba(0, 0, 0, 0.45); }
+.g-os-transfer-progress-fill { border-radius: 2px; background-color: #0a84ff; }
 .g-os-download-label { width: 260px; }
 .g-os-desktop-icon-content { spacing: 4px; padding: 4px; }
 
@@ -289,6 +290,9 @@
 .g-os-gallery-search:focus {
 	border-color: rgba(10, 132, 255, 0.9);
 	background-color: rgba(255, 255, 255, 0.10);
+}
+.g-os-gallery-grid {
+	spacing: 12px;
 }
 .g-os-gallery-empty {
 	padding: 40px 0;

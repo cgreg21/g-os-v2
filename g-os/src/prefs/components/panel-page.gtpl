@@ -24,7 +24,7 @@
     <GosSwitchRow key="panel-floating" title="Barre flottante" subtitle="Détache la barre des bords de l’écran, comme le Dock." />
     <GosSpinRow key="panel-edge-margin" title="Distance de la barre aux bords (px)" range="0 48 1" />
     <GosSpinRow key="panel-border-radius" title="Rayon des coins de la barre (px)" range="0 48 1" />
-    <GosExpanderRow title="Réglages avancés — Apparence de la barre" subtitle="Marges, espacement des boutons et intensité du flou."
+    <AdwExpanderRow title="Réglages avancés — Apparence de la barre" subtitle="Marges, espacement des boutons et intensité du flou."
       [expanded]="true" [visible]="m().details.get() || m().s['panel-blur'] || m().s['menu-blur']">
       <GosSpinRow key="panel-blur-radius" title="Intensité du flou de la barre supérieure" range="4 24 1" [subtitle]="blurNote"
         [visible]="m().details.get() || m().s['panel-blur']" />
@@ -34,7 +34,7 @@
       <GosSpinRow key="panel-padding-vertical" title="Marge intérieure verticale (px)" range="0 12 1" [visible]="m().details.get()" />
       <GosSpinRow key="panel-icon-padding" title="Marge intérieure des boutons (px)" range="0 24 1" [visible]="m().details.get()" />
       <GosSpinRow key="panel-item-spacing" title="Espacement entre les éléments (px)" range="0 24 1" [visible]="m().details.get()" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Date et heure" description="Choisissez un format prêt à utiliser ou créez le vôtre avec un aperçu.">
@@ -50,10 +50,10 @@
 
   <AdwPreferencesGroup title="Menu global" description="Affiche les menus des applications compatibles dans la barre supérieure.">
     <GosSwitchRow key="global-menu-enabled" title="Afficher le menu global des applications compatibles" />
-    <GosExpanderRow title="Réglages avancés — Menu global" subtitle="Compatibilité avec les applications X11 et XWayland."
+    <AdwExpanderRow title="Réglages avancés — Menu global" subtitle="Compatibilité avec les applications X11 et XWayland."
       [expanded]="true" [visible]="m().details.get()">
       <GosSwitchRow key="global-menu-dbus-enabled" title="DBusMenu pour les applications X11 / XWayland" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   @for (group of groups; track group.title) {
@@ -68,10 +68,10 @@
       @if (group.id === 'notifications') {
         <GosComboRow key="notification-position" title="Position des notifications GNOME"
           choices="Haut centre|Haut gauche|Haut droite|Milieu gauche|Centre|Milieu droite|Bas gauche|Bas centre|Bas droite" />
-        <GosExpanderRow title="Réglages avancés — Notifications" subtitle="Intensité du flou des bannières."
+        <AdwExpanderRow title="Réglages avancés — Notifications" subtitle="Intensité du flou des bannières."
           [expanded]="true" [visible]="m().details.get() || m().s['notification-blur']">
           <GosSpinRow key="notification-blur-radius" title="Intensité du flou des notifications" range="4 24 1" [subtitle]="blurNote" />
-        </GosExpanderRow>
+        </AdwExpanderRow>
       }
       @if (group.id === 'tools') {
         <AdwActionRow title="Un même minuteur, plusieurs vues"

@@ -2,7 +2,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export class RadioStatusMenu {
     [key: string]: any;
@@ -14,9 +14,9 @@ export class RadioStatusMenu {
         this.header = header.item;
         this.headerIcon = header.icon;
         this.header.setSensitive(Boolean(toggle) && toggle.visible !== false && toggle.reactive !== false);
-        this.cleanup.add(disconnect(this.header, this.header.connect('toggled', (_actor, checked) => {
+        this.cleanup.connect(this.header, 'toggled', (_actor, checked) => {
             if (!this.destroyed && toggle && checked !== Boolean(toggle.checked)) toggle.emit('clicked', 1);
-        })));
+        });
         menu.addMenuItem(this.header);
         this.connectedTitle = createMenuSection(this.toolkit, 'Périphériques connectés');
         this.connectedSection = new PopupMenu.PopupMenuSection();
@@ -27,12 +27,12 @@ export class RadioStatusMenu {
             menu.addMenuItem(item);
         addMenuFooter(menu, this.toolkit, 'Paramètres Bluetooth', openSettings);
         if (toggle) for (const signal of ['notify::checked', 'notify::icon-name', 'notify::visible', 'notify::reactive'])
-            this.cleanup.add(disconnect(toggle, toggle.connect(signal, () => this.refresh())));
+            this.cleanup.connect(toggle, signal, () => this.refresh());
         if (this.client && deviceChangeSignal)
-            this.cleanup.add(disconnect(this.client, this.client.connect(deviceChangeSignal, () => this.refresh())));
+            this.cleanup.connect(this.client, deviceChangeSignal, () => this.refresh());
         if (this.client)
-            this.cleanup.add(disconnect(this.client, this.client.connect('device-removed', () => this.refresh())));
-        this.cleanup.add(disconnect(menu, menu.connect('open-state-changed', () => this.refresh())));
+            this.cleanup.connect(this.client, 'device-removed', () => this.refresh());
+        this.cleanup.connect(menu, 'open-state-changed', () => this.refresh());
         this.refresh();
     }
     _deviceRow(device) {

@@ -67,7 +67,7 @@ function microphone(context: IndicatorContext): void {
         refresh();
     };
     for (const signal of ['state-changed', 'default-source-changed', 'stream-added', 'stream-removed'] as const)
-        cleanup.add(disconnect(mixer, mixer.connect(signal, sync)));
+        cleanup.connect(mixer, signal, sync);
     sync();
 }
 
@@ -168,15 +168,15 @@ function nativeChoices(context: IndicatorContext, id: string, title: string, ico
         if (!visible)
             restore();
     };
-    context.cleanup.add(disconnect(indicator.menu, indicator.menu.connect('open-state-changed', (_menu, open) => {
+    context.cleanup.connect(indicator.menu, 'open-state-changed', (_menu, open) => {
         if (open)
             mount();
         else
             restore();
-    })));
+    });
     if (toggle) {
         for (const signal of ['notify::checked', 'notify::visible', 'notify::icon-name', 'notify::subtitle'])
-            context.cleanup.add(disconnect(toggle, toggle.connect(signal, sync)));
+            context.cleanup.connect(toggle, signal, sync);
     }
     context.cleanup.add(restore);
     sync();
@@ -201,7 +201,7 @@ function doNotDisturb(context: IndicatorContext): void {
         indicator.setVisible(!settings.get_boolean('show-banners'));
         indicator.setAccessibleName('Ne pas déranger activé');
     };
-    context.cleanup.add(disconnect(settings, settings.connect('changed::show-banners', sync)));
+    context.cleanup.connect(settings, 'changed::show-banners', sync);
     sync();
 }
 
@@ -226,7 +226,7 @@ function lockKeys(context: IndicatorContext): void {
         capsRow.rowLabel.text = `Verr. Maj. : ${caps ? 'activé' : 'désactivé'}`;
         numRow.rowLabel.text = `Verr. Num. : ${num ? 'activé' : 'désactivé'}`;
     };
-    context.cleanup.add(disconnect(keymap, keymap.connect('state-changed', sync)));
+    context.cleanup.connect(keymap, 'state-changed', sync);
     sync();
 }
 

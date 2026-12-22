@@ -1,6 +1,5 @@
 import {conceal} from '../../common/services/motion.ts';
 import St from 'gi://St';
-import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -23,7 +22,6 @@ interface DockReorderState {
     targetIndex: number;
     placement: LinearReorderAdapter<DockReorderActor>;
     slots: LinearReorderAdapter<DockReorderActor>['slots'];
-    groupSource?: number;
     groupTarget?: DockReorderActor | null;
     groupPreviewActive?: boolean;
     grouped?: {sourceId: string; targetId?: string; folderId?: string};
@@ -109,25 +107,16 @@ export function withDockOrder(Base) {
         }
 
         _deferDockDrop(screen, callback, surviveScreenDisposal = false) {
-            const sources = surviveScreenDisposal
-                ? (this._deferredDockDrops ??= new Set())
-                : (screen.dropSources ??= new Set());
-            const id = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                sources.delete(id);
-                if ((surviveScreenDisposal || !screen.disposed) && this._settings)
-                    callback();
-                return GLib.SOURCE_REMOVE;
-            });
-            sources.add(id);
+            const tasks = surviveScreenDisposal ? this._tasks : screen.lifecycle.tasks;
+            // Several drops can wait at once: each has a key of its own.
+            tasks.idle(`dock-drop-${++this._dockDrops}`, callback);
         }
 
         _clearDockGroupPreview(screen) {
             const state = screen.reorder;
             if (!state)
                 return;
-            if (state.groupSource)
-                GLib.source_remove(state.groupSource);
-            state.groupSource = 0;
+            screen.lifecycle.tasks.cancel('dock-group');
             state.groupTarget?.remove_style_pseudo_class('drop');
             state.groupTarget = null;
             state.groupPreviewActive = false;
@@ -279,10 +268,9 @@ export function withDockOrder(Base) {
                             this._clearDockGroupPreview(screen);
                             if (grouping) {
                                 state.groupTarget = grouping;
-                                state.groupSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
-                                    state.groupSource = 0;
-                                    if (screen.disposed || screen.reorder !== state)
-                                        return GLib.SOURCE_REMOVE;
+                                screen.lifecycle.tasks.timeout('dock-group', 350, () => {
+                                    if (screen.reorder !== state)
+                                        return;
                                     grouping.add_style_pseudo_class('drop');
                                     state.groupPreviewActive = true;
                                     for (const candidate of state.buttons) {
@@ -291,7 +279,6 @@ export function withDockOrder(Base) {
                                         candidate.translation_x = 0;
                                         candidate.translation_y = 0;
                                     }
-                                    return GLib.SOURCE_REMOVE;
                                 });
                             }
                         }

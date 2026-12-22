@@ -1,5 +1,5 @@
 import {createMenuHeader, type MenuToolkit} from './menu-layout.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 /**
  * Session menu of the topbar: who is logged in, then the system actions grouped
@@ -67,16 +67,16 @@ export class SessionMenu {
                         actions[activate]();
                 }, iconName);
                 this.items.push({item, capability});
-                this.cleanup.add(disconnect(actions, actions.connect(signal, () => this.refresh())));
+                this.cleanup.connect(actions, signal, () => this.refresh());
             }
         }
         menu.addMenuItem(new toolkit.PopupMenu.PopupSeparatorMenuItem());
         menu.addAction('Préférences G-Os', () => openPreferences());
         this.settingsItem = menu.addAction('Paramètres système', () => openSettings());
-        this.cleanup.add(disconnect(menu, menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
+        this.cleanup.connect(menu, 'open-state-changed', (_menu: unknown, open: boolean) => {
             if (open)
                 this.refresh();
-        })));
+        });
         this.refresh();
     }
 

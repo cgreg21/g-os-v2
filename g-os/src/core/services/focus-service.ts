@@ -1,6 +1,6 @@
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
-import { ResourceScope, connectGObjectSignal, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 
 export interface Focus {
@@ -18,7 +18,7 @@ export class FocusService implements Service {
   readonly focus: ReadonlySignal<Focus> = this.current;
 
   start(): void {
-    connectGObjectSignal(global.display, 'notify::focus-window', () => this.refresh(), this.scope);
+    this.scope.connect(global.display, 'notify::focus-window', () => this.refresh());
     this.refresh();
   }
 

@@ -1,5 +1,5 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { createGLibTaskScheduler } from './glib-task-scheduler.ts';
 
@@ -32,9 +32,9 @@ export class ScreensService implements Service {
 
   start(): void {
     this.refresh();
-    connectGObjectSignal(Main.layoutManager, 'monitors-changed', () => this.tasks.idle('monitors', () => this.refresh()), this.scope);
-    connectGObjectSignal(global.display, 'workareas-changed', () => this.tasks.idle('monitors', () => this.refresh()), this.scope);
-    connectGObjectSignal(global.display, 'in-fullscreen-changed', () => this.refresh(), this.scope);
+    this.scope.connect(Main.layoutManager, 'monitors-changed', () => this.tasks.idle('monitors', () => this.refresh()));
+    this.scope.connect(global.display, 'workareas-changed', () => this.tasks.idle('monitors', () => this.refresh()));
+    this.scope.connect(global.display, 'in-fullscreen-changed', () => this.refresh());
   }
 
   stop(): void {

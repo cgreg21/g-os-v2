@@ -1,20 +1,17 @@
-import GLib from 'gi://GLib';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
 import {appendLayoutActions} from '../../core/services/layout-menu.ts';
 import {widgetConfiguration} from '../../widget-system/models/instances.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** Widgets of the catalog placed in the Dock: one button per enabled dock instance, kept while its layout holds. */
 export function withDockWidgetInstances(Base) {
     return class extends Base {
         /** Scales a widget body down until it fits the Dock cell, and again when its style changes. */
         _fitDockContent(body, width, height, x, y) {
-            let source = 0;
-            let disposed = false;
+            const tasks = createGLibTaskScheduler();
             const fit = () => {
-                if (disposed)
-                    return;
                 body.scale_x = 1;
                 body.scale_y = 1;
                 body.set_size(-1, -1);
@@ -30,23 +27,10 @@ export function withDockWidgetInstances(Base) {
                 body.scale_y = scale;
                 body.set_position(x + (width - logicalWidth) / 2, y + (height - logicalHeight) / 2);
             };
-            const queueFit = () => {
-                if (!source && !disposed) {
-                    source = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                        source = 0;
-                        fit();
-                        return GLib.SOURCE_REMOVE;
-                    });
-                }
-            };
+            const queueFit = () => tasks.idleOnce('fit', fit);
             body.connect('style-changed', queueFit);
             body.connect('notify::mapped', () => body.mapped && fit());
-            body.connect('destroy', () => {
-                disposed = true;
-                if (source)
-                    GLib.source_remove(source);
-                source = 0;
-            });
+            body.connect('destroy', () => tasks.destroy());
             queueFit();
         }
 

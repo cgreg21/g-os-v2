@@ -8,13 +8,11 @@ export class FileNameForm {
     readonly title = input('');
     readonly name = input('');
     readonly error = signal('');
-    entry: St.Entry | null = null;
-    readonly refs = {entry: (entry: St.Entry) => { this.entry = entry; }};
 }
 
-/** Fills `box` (the dialog's content layout) with the form; returns the form to read the name and show errors. */
-export function fillFileNameForm(box: St.BoxLayout, inputs: {title: string; name: string}): FileNameForm & {entry: St.Entry} {
+/** Fills `box` (the dialog's content layout) with the form; returns its entry and its error, to read the name and show errors. */
+export function fillFileNameForm(box: St.BoxLayout, inputs: {title: string; name: string}) {
     const view = mountShellView(FileNameForm, inputs);
     box.add_child(view.view.node);
-    return view.instance as FileNameForm & {entry: St.Entry};
+    return {error: view.instance.error, ...view.refs<{entry: St.Entry}>()};
 }

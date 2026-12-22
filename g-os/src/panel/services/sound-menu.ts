@@ -4,7 +4,7 @@ import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
 import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 
 export class SoundStatusMenu {
@@ -19,17 +19,16 @@ export class SoundStatusMenu {
         this.streamCleanup = new ResourceScope();
         this.toolkit = {St, Clutter, PopupMenu};
         this.header = createMenuHeader(this.toolkit, {iconName: 'audio-volume-high-symbolic', title: 'Son', checked: true});
-        this.cleanup.add(disconnect(this.header.item, this.header.item.connect('toggled', (_item, enabled) => {
+        this.cleanup.connect(this.header.item, 'toggled', (_item, enabled) => {
             if (!this.destroyed && this.stream && enabled === this._isMuted())
                 this.toggleMute();
-        })));
+        });
         menu.addMenuItem(this.header.item);
 
         this.slider = new Slider.Slider(0);
         expandHorizontally(this.slider);
         this.slider.accessible_name = 'Volume de sortie';
-        this.cleanup.add(disconnect(this.slider,
-            this.slider.connect('notify::value', () => this.changeVolume())));
+        this.cleanup.connect(this.slider, 'notify::value', () => this.changeVolume());
         this.volumeRow = createMenuControlRow(this.toolkit,
             {iconName: 'audio-volume-high-symbolic', control: this.slider, value: 'Volume indisponible'});
         this.volumeIcon = this.volumeRow.controlIcon;
@@ -47,16 +46,15 @@ export class SoundStatusMenu {
         menu.addMenuItem(this.inputTitle);
         menu.addMenuItem(this.inputRow);
         addMenuFooter(menu, this.toolkit, 'Paramètres du son', openSettings);
-        this.cleanup.add(disconnect(menu, menu.connect('open-state-changed', (actor, open) => {
+        this.cleanup.connect(menu, 'open-state-changed', (actor, open) => {
             if (this.destroyed)
                 return;
             if (open)
                 this.syncOutput();
-        })));
+        });
         for (const signal of ['state-changed', 'default-sink-changed', 'default-source-changed', 'stream-added', 'stream-removed', 'output-added', 'output-removed', 'input-added', 'input-removed'])
-            this.cleanup.add(disconnect(control, control.connect(signal, () => this.syncOutput())));
-        this.cleanup.add(disconnect(this.soundSettings, this.soundSettings.connect(
-            'changed::allow-volume-above-100-percent', () => this._syncAmplification())));
+            this.cleanup.connect(control, signal, () => this.syncOutput());
+        this.cleanup.connect(this.soundSettings, 'changed::allow-volume-above-100-percent', () => this._syncAmplification());
         this.syncOutput();
     }
 
@@ -69,7 +67,7 @@ export class SoundStatusMenu {
             this.stream = stream;
             if (stream) {
                 for (const signal of ['notify::volume', 'notify::is-muted'])
-                    this.streamCleanup.add(disconnect(stream, stream.connect(signal, () => this.refresh())));
+                    this.streamCleanup.connect(stream, signal, () => this.refresh());
             }
         }
         this.refresh();

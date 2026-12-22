@@ -1,6 +1,6 @@
 import type {IndicatorContext} from './indicator-types.ts';
 import {createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
-import { disconnect, errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
+import { errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
 function addRow(context: IndicatorContext, menu: any, label: string, onActivate?: () => void,
@@ -13,7 +13,7 @@ function addHeader(context: IndicatorContext, menu: any, title: string, iconName
 }
 
 function connect(context: IndicatorContext, emitter: any, signal: string, callback: (...args: any[]) => any): void {
-    context.cleanup.add(disconnect(emitter, emitter.connect(signal, callback)));
+    context.cleanup.connect(emitter, signal, callback);
 }
 
 export function createUtilityIndicators(context: IndicatorContext, service: UtilityIndicatorService): void {

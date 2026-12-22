@@ -1,5 +1,4 @@
 import {conceal} from '../../common/services/motion.ts';
-import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
@@ -9,6 +8,7 @@ import type St from 'gi://St';
 import {mountActor, mountShellView} from 'gnome-extension-framework/ui';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockTransferProgress} from '../components/dock-transfer-progress.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** The Dock button of one application: the Shell AppIcon with its badge, progress bar, tooltip and menu. */
 export function withDockAppButton(Base) {
@@ -65,30 +65,22 @@ export function withDockAppButton(Base) {
             button.notificationBadge.set_pivot_point(0.5, 0.5);
             this._attachDockDot(button, button._dot);
             button.get_child().add_child(button.notificationBadge);
-            let badgePositionSource = 0;
-            const positionBadge = () => {
+            const tasks = createGLibTaskScheduler();
+            const placeIndicators = () => {
                 this._positionNotificationBadge(button);
                 this._positionTransferProgress(button);
-                if (!badgePositionSource) {
-                    badgePositionSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                        badgePositionSource = 0;
-                        this._positionNotificationBadge(button);
-                        this._positionTransferProgress(button);
-                        return GLib.SOURCE_REMOVE;
-                    });
-                }
+            };
+            const positionBadge = () => {
+                placeIndicators();
+                tasks.idleOnce('indicators', placeIndicators);
             };
             for (const signal of ['notify::allocation', 'notify::scale-x', 'notify::scale-y',
                 'notify::translation-x', 'notify::translation-y'])
                 button.icon.icon.connect(signal as any, positionBadge);
             button.get_child().connect('notify::allocation', positionBadge);
             button.notificationBadge.connect('notify::allocation', positionBadge);
-            button.connect('destroy', () => {
-                if (badgePositionSource)
-                    GLib.source_remove(badgePositionSource);
-                badgePositionSource = 0;
-            });
-            const progress = mountShellView(DockTransferProgress, {width: iconSize}).instance.parts;
+            button.connect('destroy', () => tasks.destroy());
+            const progress = mountShellView(DockTransferProgress, {width: iconSize}).refs<{bar: St.Widget; fill: St.Widget}>();
             button.progressBar = progress.bar;
             button.progressFill = progress.fill;
             button.get_child().add_child(button.progressBar);

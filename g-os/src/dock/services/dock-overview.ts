@@ -1,5 +1,5 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 
 /**
  * While the Dock runs, the overview dash is hidden, favorites are not left out of the application grid, and
@@ -8,18 +8,18 @@ import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/run
 export function patchOverview(host): ResourceScope {
     const scope = new ResourceScope();
     const overview = Main.overview as any;
-    connectGObjectSignal(overview, 'showing', () => host._setDockReservationsRegistered(false), scope);
-    connectGObjectSignal(overview, 'hidden', () => {
+    scope.connect(overview, 'showing', () => host._setDockReservationsRegistered(false));
+    scope.connect(overview, 'hidden', () => {
         host._positionDock(false);
         host._setDockReservationsRegistered(true);
         host._syncWorkspacesShortcuts();
-    }, scope);
+    });
     const dash = overview.dash;
     if (!dash?.showAppsButton)
         return scope;
     dash.hide();
     scope.add(() => dash.show());
-    connectGObjectSignal(dash.showAppsButton, 'notify::checked', () => host._syncWorkspacesShortcuts(), scope);
+    scope.connect(dash.showAppsButton, 'notify::checked', () => host._syncWorkspacesShortcuts());
     const appDisplay = overview._overview?.controls?.appDisplay;
     if (typeof appDisplay?._loadApps !== 'function')
         return scope;

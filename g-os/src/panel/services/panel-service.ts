@@ -1,7 +1,7 @@
 import GLib from 'gi://GLib';
 import GnomeDesktop from 'gi://GnomeDesktop';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal, effect, GOSCache, clockFormatNeedsSeconds, formatClock } from 'gnome-extension-framework/runtime';
+import { ResourceScope, effect, GOSCache, clockFormatNeedsSeconds, formatClock } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.js';
 import type { ExtensionInfo } from '../../core/services/tokens.js';
 import type { SettingsService } from '../../core/services/settings-service.js';
@@ -118,7 +118,7 @@ export class PanelService implements Service {
     this.wallClock = new GnomeDesktop.WallClock({ time_only: true });
     // Added first so that it runs last, once its signal is disconnected.
     this.scope.add(() => this.wallClock.run_dispose());
-    connectGObjectSignal(this.wallClock, 'notify::clock', () => this.updateClocks(), this.scope);
+    this.scope.connect(this.wallClock, 'notify::clock', () => this.updateClocks());
 
     const rebuild = () => this.tasks.idle('rebuild', () => this.rebuild(dependencies));
     this.scope.add(this.screens.screens.subscribe((screens) => {
@@ -146,7 +146,7 @@ export class PanelService implements Service {
       this.catalog.loaded.get();
       this.tasks.idle('widgets', each((bar) => { syncTopbarWidgets(bar); applyMetrics(bar); }));
     }));
-    connectGObjectSignal(Main.sessionMode, 'updated', each(syncNativeItems), this.scope);
+    this.scope.connect(Main.sessionMode, 'updated', each(syncNativeItems));
     this.scope.add(() => this.destroyBars());
     const edges = new PanelEdgeWatcher((pressed) => {
       this.pressed = pressed;

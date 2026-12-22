@@ -1,5 +1,5 @@
 import Gio from 'gi://Gio';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 /**
  * Applications running in the background without a window, as GNOME lists them
@@ -84,7 +84,7 @@ export class BackgroundAppsMonitor {
                 // Cleanups run last-in first-out: the signals are disconnected before the dispose.
                 this.cleanup.add(() => proxy.run_dispose?.());
                 for (const signal of ['g-properties-changed', 'notify::g-name-owner'])
-                    this.cleanup.add(disconnect(proxy, proxy.connect(signal, () => this.onChanged())));
+                    this.cleanup.connect(proxy, signal, () => this.onChanged());
                 this.onChanged();
             });
     }

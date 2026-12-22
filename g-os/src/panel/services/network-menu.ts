@@ -3,11 +3,12 @@ import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import GLib from 'gi://GLib';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
-import {ResourceScope, signal, disconnect, formatRate, readTrafficCounters} from 'gnome-extension-framework/runtime';
+import {ResourceScope, computed, signal, formatRate, readTrafficCounters} from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {NativeMenuContent} from './native-menu-content.ts';
-import {drawTrafficGraph} from 'gnome-extension-framework/ui';
+import {drawTrafficGraph, type TrafficSample} from 'gnome-extension-framework/ui';
 import {createNetworkMenuView} from '../components/network-menu-view.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 const isWifi = (title: string) => /wi-?fi|wifi/i.test(title);
 
@@ -20,10 +21,11 @@ export class NetworkStatusMenu {
     readonly lines = signal<any[]>([]);
     readonly trafficAvailable = signal(false);
     readonly trafficExpanded = signal(false);
+    readonly trafficSamples = signal<readonly TrafficSample[]>([]);
+    readonly trafficDrawing = computed(() => drawTrafficGraph(this.trafficSamples.get()));
 
     constructor(menu, icon, {toggles, openSettings}) {
         Object.assign(this, {menu, icon, openSettings});
-        this.trafficSamples = [];
         this.lastTraffic = null;
         this.trafficRates = {rx: 0, tx: 0};
         this.toggles = toggles.filter((entry, index, all) =>
@@ -32,13 +34,6 @@ export class NetworkStatusMenu {
         this.cleanup = new ResourceScope();
         this.overviewSignals = new ResourceScope();
         this.toolkit = {St, Clutter, PopupMenu};
-        this.trafficAreaRef = area => {
-            this.trafficArea = area;
-            area.connect('repaint', () => {
-                if (!this.destroyed)
-                    drawTrafficGraph(area, this.trafficSamples);
-            });
-        };
 
         menu.addMenuItem(createMenuHeader(this.toolkit, {iconName: 'network-workgroup-symbolic', title: 'Réseau'}).item);
         this.connectionCard = createMenuRow(this.toolkit, {iconName: 'network-offline-symbolic', label: 'Aucune connexion active', detail: ''});
@@ -61,20 +56,17 @@ export class NetworkStatusMenu {
         });
         this.showOverview();
         this._sampleTraffic();
-        this.trafficTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-            if (this.destroyed)
-                return GLib.SOURCE_REMOVE;
-            this._sampleTraffic();
-            return GLib.SOURCE_CONTINUE;
-        });
-        this.cleanup.add(disconnect(menu, menu.connect('open-state-changed', (_actor, open) => {
+        const tasks = createGLibTaskScheduler();
+        tasks.interval('traffic', 1000, () => this._sampleTraffic());
+        this.cleanup.add(() => tasks.destroy());
+        this.cleanup.connect(menu, 'open-state-changed', (_actor, open) => {
             if (this.destroyed)
                 return;
             if (open)
                 this.showOverview();
             else
                 this._closeDetails();
-        })));
+        });
     }
 
     /** One line per visible service: the switch turns it on or off, the chevron unfolds its details. */
@@ -85,10 +77,10 @@ export class NetworkStatusMenu {
                 iconName: toggle.icon_name || this._iconFor(title), label: title, checked: Boolean(toggle.checked)});
             expandHorizontally(item);
             item.setSensitive(toggle.reactive !== false);
-            this.overviewSignals.add(disconnect(item, item.connect('toggled', (_item, checked) => {
+            this.overviewSignals.connect(item, 'toggled', (_item, checked) => {
                 if (!this.destroyed && checked !== Boolean(toggle.checked))
                     toggle.emit('clicked', 1);
-            })));
+            });
             const content = previous.get(toggle) ?? new NativeMenuContent(this.menu, null, {
                 onOpen: () => {
                     if (!this.destroyed) {
@@ -108,10 +100,10 @@ export class NetworkStatusMenu {
                 content.mount(toggle.menu, true);
             };
             for (const name of ['notify::checked', 'notify::visible', 'notify::reactive'])
-                this.overviewSignals.add(disconnect(toggle, toggle.connect(name, () => this.refresh())));
+                this.overviewSignals.connect(toggle, name, () => this.refresh());
             if (line.wifi) {
                 for (const name of ['notify::subtitle', 'notify::icon-name'])
-                    this.overviewSignals.add(disconnect(toggle, toggle.connect(name, () => this._refreshConnectionCard())));
+                    this.overviewSignals.connect(toggle, name, () => this._refreshConnectionCard());
             }
             return line;
         }));
@@ -172,22 +164,15 @@ export class NetworkStatusMenu {
         if (!counters) {
             this.lastTraffic = null;
             this.trafficRates = {rx: 0, tx: 0};
-            this.trafficSamples = [];
+            this.trafficSamples.set([]);
             return;
         }
         const same = this.lastTraffic?.interfaces === counters.interfaces;
         this.trafficRates = same
             ? {rx: Math.max(0, counters.rx - this.lastTraffic.rx), tx: Math.max(0, counters.tx - this.lastTraffic.tx)}
             : {rx: 0, tx: 0};
-        if (!same)
-            this.trafficSamples = [];
         this.lastTraffic = counters;
-        this.trafficSamples.push(this.trafficRates);
-        if (this.trafficSamples.length > 36)
-            this.trafficSamples.shift();
-        if (this.destroyed)
-            return;
-        this.trafficArea?.queue_repaint();
+        this.trafficSamples.set([...(same ? this.trafficSamples.get() : []), this.trafficRates].slice(-36));
         this.trafficRow.rowTrailing.text = `↓ ${formatRate(this.trafficRates.rx)}     ↑ ${formatRate(this.trafficRates.tx)}`;
     }
 
@@ -233,9 +218,6 @@ export class NetworkStatusMenu {
         if (this.destroyed)
             return;
         this.destroyed = true;
-        if (this.trafficTimer)
-            GLib.Source.remove(this.trafficTimer);
-        this.trafficTimer = null;
         this._closeDetails();
         this.overviewSignals.dispose();
         for (const line of this.lines.get())

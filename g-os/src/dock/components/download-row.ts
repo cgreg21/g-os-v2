@@ -1,5 +1,4 @@
 import Gio from 'gi://Gio';
-import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
@@ -13,14 +12,6 @@ export class DownloadRow {
     readonly gicon = input<Gio.Icon | null>(null);
     /** A download that may still be in progress gets a save icon. */
     readonly partial = input(false);
-    title: St.Label | null = null;
-
-    readonly refs = {
-        ellipsize: (label: St.Label) => {
-            label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-            this.title ??= label;
-        },
-    };
 
     icon(): Gio.Icon {
         const gicon = this.gicon();
@@ -34,5 +25,5 @@ export class DownloadRow {
 export function fillDownloadRow(item: St.Widget, inputs: InputProps<Pick<DownloadRow, 'name' | 'details' | 'gicon' | 'partial'>>): St.Label {
     const view = mountShellView(DownloadRow, inputs as Record<string, unknown>);
     item.add_child(view.view.node);
-    return view.instance.title!;
+    return view.refs<{title: St.Label}>().title;
 }

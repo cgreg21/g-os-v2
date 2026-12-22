@@ -5,7 +5,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import type { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { barInset, dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
@@ -43,9 +43,9 @@ export class DropTerminalService implements Service {
   start(): void {
     this.settings.watch([ENABLED], () => this.sync(), this.scope);
     this.settings.watch([AUTOHIDE], () => this.watchAway(), this.scope);
-    connectGObjectSignal(global.display, 'window-created', (_display: unknown, window: unknown) => {
+    this.scope.connect(global.display, 'window-created', (_display: unknown, window: unknown) => {
       this.adopt(window as Meta.Window);
-    }, this.scope);
+    });
     this.sync();
     this.watchAway();
   }
@@ -182,10 +182,10 @@ export class DropTerminalService implements Service {
     this.away.dispose();
     this.away = new ResourceScope();
     if (!terminal?.shown || !this.settings.bool(AUTOHIDE)) return;
-    connectGObjectSignal(global.display, 'notify::focus-window', () => {
+    this.away.connect(global.display, 'notify::focus-window', () => {
       const focus = global.display.focus_window;
       if (focus && focus !== terminal?.window) this.putAway();
-    }, this.away);
+    });
     // A filter comes before every actor: the desktop icons keep the presses they use for their selection.
     const filter = Clutter.Event.add_filter(global.stage, (event, target) => {
       const type = event.type();

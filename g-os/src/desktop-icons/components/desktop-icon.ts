@@ -1,7 +1,4 @@
-import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
-import Pango from 'gi://Pango';
-import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {DesktopItem} from '../services/items.ts';
@@ -26,18 +23,6 @@ export class DesktopIcon {
     readonly labelShadow = input(true);
     /** Called when the label's style changes: the icons are placed again from their new heights. */
     readonly onRelayout = input<() => void>(() => {});
-
-    readonly refs = {
-        label: (label: St.Label) => {
-            const text = label.clutter_text;
-            text.y_align = Clutter.ActorAlign.CENTER;
-            text.line_wrap = true;
-            text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
-            text.ellipsize = Pango.EllipsizeMode.END;
-            (text as any).max_lines = this.horizontal() ? 3 : 2;
-            label.connect('style-changed', () => this.onRelayout()());
-        },
-    };
 
     horizontal(): boolean {
         return this.labelPosition() !== LABEL_BELOW;

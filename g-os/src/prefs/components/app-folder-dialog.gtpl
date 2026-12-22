@@ -1,6 +1,6 @@
 <Flex direction="column" gap="12">
   <AdwPreferencesGroup>
-    <GosEntryRow title="Nom du dossier" [text]="name.get()" (textChange)="name.set($event)" />
+    <AdwEntryRow title="Nom du dossier" [text]="name.get()" (textChange)="name.set($event)" />
     <GosChoiceRow title="Ouverture" choices="Par défaut|Pile|Grille" [selected]="view.get()" (selectedChange)="view.set($event)" />
     <g-os-icon-row title="Icône du dossier" [subtitle]="icon.get() ? '' : 'Aperçu de ses applications'" [names]="iconNames.get()" [value]="icon.get()"
       [icon]="icon.get() || previewIcon" [custom]="icon.get() !== ''" (pick)="icon.set($event)" (browse)="chooseIcon()" (reset)="icon.set('')" />
@@ -21,7 +21,7 @@
       @for (app of apps; track app.id) {
         <Flex gap="10" [visible]="app.search.includes(query.get())">
           <GosImage [gicon]="app.icon" />
-          <GosCheckButton [label]="app.name" [active]="selected.has(app.id)" (activeChange)="toggle(app.id, $event)" />
+          <GtkCheckButton [valign]="3" [label]="app.name" [active]="selected.has(app.id)" (activeChange)="toggle(app.id, $event)" />
         </Flex>
       }
     </Flex>

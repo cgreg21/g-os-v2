@@ -1,6 +1,6 @@
 import type Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 
 interface HiddenGroup {
@@ -20,7 +20,7 @@ export class DesktopToggleService implements Service {
   readonly desktopShown: ReadonlySignal<boolean> = this.shown;
 
   start(): void {
-    connectGObjectSignal(global.workspace_manager, 'active-workspace-changed', () => this.update(), this.scope);
+    this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => this.update());
   }
 
   stop(): void {

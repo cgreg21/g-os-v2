@@ -1,5 +1,5 @@
 import type Gio from 'gi://Gio';
-import { ResourceScope, connectGObjectSignal, matchesKey, type KeyFilter } from 'gnome-extension-framework/runtime';
+import { ResourceScope, matchesKey, type KeyFilter } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { EXTENSION, type ExtensionInfo } from './tokens.ts';
 
@@ -18,11 +18,11 @@ export class SettingsService implements Service {
   }
 
   start(): void {
-    connectGObjectSignal(this.settings, 'changed', (_settings, key) => {
+    this.scope.connect(this.settings, 'changed', (_settings, key) => {
       for (const watcher of [...this.watchers]) {
         if (matchesKey(watcher.filter, key as string)) watcher.callback(key as string);
       }
-    }, this.scope);
+    });
   }
 
   stop(): void {

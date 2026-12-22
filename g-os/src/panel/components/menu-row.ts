@@ -16,20 +16,12 @@ export class MenuRow {
     /** Short state or value at the end of the row; `null` for none. */
     readonly trailing = input<string | null>(null);
     readonly trailingClass = input('device-subtitle');
-    readonly parts: {icon: St.Icon | null; label: St.Label | null; detail: St.Label | null; trailing: St.Label | null} =
-        {icon: null, label: null, detail: null, trailing: null};
-
-    readonly refs = {
-        icon: (icon: St.Icon) => { this.parts.icon = icon; },
-        label: (label: St.Label) => { this.parts.label = label; },
-        detail: (label: St.Label) => { this.parts.detail = label; },
-        trailing: (label: St.Label) => { this.parts.trailing = label; },
-    };
 }
 
 /** Fills a popup-menu item with a row; returns its parts, to update in place, and the row actor. */
 export function fillMenuRow(item: St.Widget, inputs: InputProps<Pick<MenuRow, 'iconName' | 'label' | 'detail' | 'trailing' | 'trailingClass'>>) {
     const view = mountShellView(MenuRow, inputs as Record<string, unknown>);
     item.add_child(view.view.node);
-    return {...view.instance.parts, node: view.view.node};
+    const {icon = null, label = null, detail = null, trailing = null} = view.refs<{icon?: St.Icon; label?: St.Label; detail?: St.Label; trailing?: St.Label}>();
+    return {icon, label, detail, trailing, node: view.view.node};
 }

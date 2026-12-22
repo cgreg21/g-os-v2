@@ -1,5 +1,5 @@
 import {COLLAPSIBLE_PANEL_INDICATORS} from './panel-indicator-registry.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export const PANEL_COLLAPSE_ITEMS = COLLAPSIBLE_PANEL_INDICATORS;
 
@@ -26,8 +26,8 @@ export class PanelCollapse {
             const slot = this.createSlot();
             entry = {actor, slot, cleanup: new ResourceScope()};
             this.slots.set(id, entry);
-            entry.cleanup.add(disconnect(actor, actor.connect('notify::visible', () => this.update(id))));
-            entry.cleanup.add(disconnect(actor, actor.connect('destroy', () => this.remove(id))));
+            entry.cleanup.connect(actor, 'notify::visible', () => this.update(id));
+            entry.cleanup.connect(actor, 'destroy', () => this.remove(id));
         }
         if (actor.get_parent() !== entry.slot) {
             actor.get_parent()?.remove_child(actor);

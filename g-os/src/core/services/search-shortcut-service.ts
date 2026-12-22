@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from './settings-service.ts';
 
@@ -45,7 +45,7 @@ export class SearchShortcutService implements Service {
     if (!settings.get_boolean('enable-spotlight')) return;
     if (!this.system) {
       this.system = new Gio.Settings({ schema_id: 'org.gnome.desktop.wm.keybindings' });
-      connectGObjectSignal(this.system, 'changed', () => this.sync(), this.scope);
+      this.scope.connect(this.system, 'changed', () => this.sync());
     }
     const system = this.system;
     const occupied = new Set(system.settings_schema.list_keys().flatMap((key) => system.get_strv(key)).map(normalize));

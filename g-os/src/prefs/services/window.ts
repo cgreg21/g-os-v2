@@ -21,11 +21,10 @@ export function fillPreferences(window: Adw.PreferencesWindow, settings: Gio.Set
     const nodes: Adw.PreferencesPage[] = [];
     for (const type of PAGES) {
         const page = model.mount(type as any, {m: model});
-        model.onClose(() => page.destroy());
         nodes.push(page.view.node as Adw.PreferencesPage);
         (page.instance as {attach?: (node: unknown) => void}).attach?.(page.view.node);
     }
-    installSidebar(window, nodes);
+    installSidebar(model, nodes);
     window.connect('close-request', () => {
         model.close();
         return false;

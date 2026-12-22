@@ -1,0 +1,80 @@
+import type St from 'gi://St';
+import type {DrawFunction} from 'gnome-extension-framework/runtime';
+import {CHART_COLOR} from './chart-colors.ts';
+
+/** Opacity of the desktop grid lines, relative to the theme's foreground color. */
+const GRID_OPACITY = 0.5;
+
+/** A ring filled from the top, clockwise, up to a value from 0 to 100. */
+export function drawRing(value: number): DrawFunction {
+    return (context, width, height) => {
+        const [red, green, blue, alpha] = CHART_COLOR;
+        const radius = Math.max(1, Math.min(width, height) * 0.38);
+        const start = -Math.PI / 2;
+        context.setLineWidth(Math.max(5, Math.min(width, height) * 0.1));
+        context.setSourceRGBA(red, green, blue, 0.20 * alpha);
+        context.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
+        context.stroke();
+        if (value > 0) {
+            context.setSourceRGBA(red, green, blue, 0.95 * alpha);
+            context.arc(width / 2, height / 2, radius, start, start + Math.PI * 2 * value / 100);
+            context.stroke();
+        }
+    };
+}
+
+/** A filled line through values from 0 to 100, spread over the whole width. */
+export function drawSparkline(values: readonly number[]): DrawFunction {
+    return (context, width, height) => {
+        if (values.length === 0 || width <= 0 || height <= 0)
+            return;
+        const [red, green, blue, alpha] = CHART_COLOR;
+        const points = values.map((value, index) => [
+            values.length === 1 ? 0 : index * width / (values.length - 1),
+            height - Math.max(0, Math.min(100, value)) / 100 * (height - 4) - 2,
+        ] as const);
+        const first = points[0]!;
+        context.moveTo(first[0], height);
+        for (const [x, y] of points) context.lineTo(x, y);
+        if (values.length === 1) context.lineTo(width, first[1]);
+        context.lineTo(values.length === 1 ? width : points.at(-1)![0], height);
+        context.setSourceRGBA(red, green, blue, 0.14 * alpha);
+        context.closePath();
+        context.fill();
+        context.moveTo(first[0], first[1]);
+        for (const [x, y] of points.slice(1)) context.lineTo(x, y);
+        if (values.length === 1) context.lineTo(width, first[1]);
+        context.setSourceRGBA(red, green, blue, 0.95 * alpha);
+        context.setLineWidth(2.5);
+        context.stroke();
+    };
+}
+
+/** The desktop grid in the theme's foreground color, with its two centre lines in red when asked for. */
+export function drawGrid(cell: number, centres: boolean): DrawFunction {
+    return (context, width, height, area) => {
+        const color = (area as St.DrawingArea).get_theme_node().get_foreground_color();
+        context.setSourceRGBA(color.red / 255, color.green / 255, color.blue / 255, (color.alpha / 255) * GRID_OPACITY);
+        context.setLineWidth(1);
+        for (let column = 0; column <= width; column += cell) {
+            context.moveTo(column + 0.5, 0);
+            context.lineTo(column + 0.5, height);
+        }
+        for (let row = 0; row <= height; row += cell) {
+            context.moveTo(0, row + 0.5);
+            context.lineTo(width, row + 0.5);
+        }
+        context.stroke();
+        if (!centres)
+            return;
+        context.setSourceRGBA(1, 0, 0, 1);
+        context.setLineWidth(2);
+        const centreX = Math.round(width / 2) + 0.5;
+        const centreY = Math.round(height / 2) + 0.5;
+        context.moveTo(centreX, 0);
+        context.lineTo(centreX, height);
+        context.moveTo(0, centreY);
+        context.lineTo(width, centreY);
+        context.stroke();
+    };
+}

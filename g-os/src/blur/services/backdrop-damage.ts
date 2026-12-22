@@ -1,6 +1,6 @@
 import Meta from 'gi://Meta';
 import type Clutter from 'gi://Clutter';
-import {ResourceScope, connectGObjectSignal, disconnect} from 'gnome-extension-framework/runtime';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Area} from '../../core/models/backdrop-areas.js';
 import {hasBackdrops, redrawBackdropsOver} from '../../core/services/backdrop-registry.js';
 
@@ -17,8 +17,8 @@ export class BackdropDamage {
     private readonly windows = new Map<Clutter.Actor, ResourceScope>();
 
     constructor(private readonly group: Clutter.Actor) {
-        connectGObjectSignal(group, 'child-added', (_group, child) => this.watch(child as Clutter.Actor), this.scope);
-        connectGObjectSignal(group, 'child-removed', (_group, child) => this.unwatch(child as Clutter.Actor), this.scope);
+        this.scope.connect(group, 'child-added', (_group, child) => this.watch(child as Clutter.Actor));
+        this.scope.connect(group, 'child-removed', (_group, child) => this.unwatch(child as Clutter.Actor));
         for (const child of group.get_children())
             this.watch(child);
     }
@@ -42,7 +42,7 @@ export class BackdropDamage {
             last = area;
         };
         for (const signal of CHANGES)
-            scope.add(disconnect(actor, actor.connect(signal as 'notify::allocation', changed)));
+            scope.connect(actor, signal as 'notify::allocation', changed);
         this.windows.set(actor, scope);
     }
 

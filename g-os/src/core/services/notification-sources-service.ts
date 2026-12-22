@@ -1,5 +1,5 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 
 /**
@@ -14,12 +14,12 @@ export class NotificationSourcesService implements Service {
 
   start(): void {
     const tray = Main.messageTray as any;
-    connectGObjectSignal(tray, 'source-added', (_tray: unknown, source: any) => this.watch(source), this.scope);
-    connectGObjectSignal(tray, 'source-removed', (_tray: unknown, source: any) => {
+    this.scope.connect(tray, 'source-added', (_tray: unknown, source: any) => this.watch(source));
+    this.scope.connect(tray, 'source-removed', (_tray: unknown, source: any) => {
       this.sources.get(source)?.dispose();
       this.sources.delete(source);
       this.bump();
-    }, this.scope);
+    });
     for (const source of tray.getSources()) this.watch(source);
     this.scope.add(() => {
       for (const scope of this.sources.values()) scope.dispose();
@@ -39,7 +39,7 @@ export class NotificationSourcesService implements Service {
   private watch(source: any): void {
     if (!this.sources.has(source)) {
       const scope = new ResourceScope();
-      for (const name of ['notify::count', 'notify::unseen-count']) connectGObjectSignal(source, name, () => this.bump(), scope);
+      for (const name of ['notify::count', 'notify::unseen-count']) scope.connect(source, name, () => this.bump());
       this.sources.set(source, scope);
     }
     this.bump();

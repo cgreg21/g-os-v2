@@ -1,6 +1,6 @@
 import Meta from 'gi://Meta';
 import St from 'gi://St';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { pipCornerRadius, pipShadowStyle, type PipLook } from './pip-window.ts';
 import { PipCornerEffect } from './pip-corner-effect.ts';
 
@@ -21,8 +21,8 @@ export class PipDecoration {
   constructor(private readonly actor: Meta.WindowActor, private readonly window: Meta.Window) {
     actor.get_parent()?.insert_child_below(this.shadow, actor);
     for (const signal of ['notify::visible', 'notify::position', 'notify::size'])
-      connectGObjectSignal(actor, signal, () => this.render(), this.scope);
-    connectGObjectSignal(window, 'notify::minimized', () => this.render(), this.scope);
+      this.scope.connect(actor, signal, () => this.render());
+    this.scope.connect(window, 'notify::minimized', () => this.render());
   }
 
   update(look: PipLook): void {

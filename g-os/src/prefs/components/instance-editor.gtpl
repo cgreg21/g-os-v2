@@ -3,7 +3,7 @@
     @if (target() === 'desktop') {
       <GosChoiceRow title="Écran" [model]="screens()" [selected]="screen" (selectedChange)="screen = $event" />
       @for (field of positions(); track field.key) {
-        <GosNumberRow [title]="field.title" [adjustment]="field.adjustment" [value]="numbers[field.key]"
+        <AdwSpinRow [title]="field.title" [adjustment]="field.adjustment" [value]="numbers[field.key]"
           (valueChange)="numbers[field.key] = round($event)" />
       }
     } @else {

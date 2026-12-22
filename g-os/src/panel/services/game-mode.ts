@@ -1,5 +1,5 @@
 import type GioAPI from 'gi://Gio';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export const GAME_MODE_NAME = 'com.feralinteractive.GameMode';
 export const GAME_MODE_PATH = '/com/feralinteractive/GameMode';
@@ -42,7 +42,7 @@ export class GameModeMonitor {
                 this.proxy = proxy;
                 this.cleanup.add(() => proxy.run_dispose());
                 for (const signal of ['g-properties-changed', 'notify::g-name-owner'] as const)
-                    this.cleanup.add(disconnect(proxy, proxy.connect(signal, () => this.onChanged())));
+                    this.cleanup.connect(proxy, signal, () => this.onChanged());
                 this.onChanged();
             });
     }

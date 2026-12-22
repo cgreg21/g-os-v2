@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import type {Service} from '../../app/service.js';
 import {call} from '../../common/services/gio-call.ts';
 import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.js';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 type DebugRuntimeDescriptor = {
     version: number;
@@ -17,7 +18,7 @@ type DebugRuntimeDescriptor = {
 export class DebugRuntimeService implements Service {
     private monitor: any = null;
     private file: any = null;
-    private syncSource = 0;
+    private readonly tasks = createGLibTaskScheduler();
     private generation = 0;
     private runtime: DebugRuntime | null = null;
 
@@ -42,9 +43,7 @@ export class DebugRuntimeService implements Service {
 
     stop(): void {
         this.generation++;
-        if (this.syncSource)
-            GLib.source_remove(this.syncSource);
-        this.syncSource = 0;
+        this.tasks.cancel('sync');
         this.monitor?.cancel();
         this.monitor = null;
         this.runtime?.close();
@@ -53,13 +52,7 @@ export class DebugRuntimeService implements Service {
     }
 
     private queueSync(): void {
-        if (this.syncSource)
-            GLib.source_remove(this.syncSource);
-        this.syncSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
-            this.syncSource = 0;
-            void this.sync();
-            return GLib.SOURCE_REMOVE;
-        });
+        this.tasks.timeout('sync', 100, () => void this.sync());
     }
 
     private async sync(): Promise<void> {

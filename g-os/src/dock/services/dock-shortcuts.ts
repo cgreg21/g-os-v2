@@ -35,20 +35,10 @@ export function withDockShortcuts(Base) {
             this._trashFile = Gio.File.new_for_uri('trash:///');
             try {
                 this._trashMonitor = this._trashFile.monitor_directory(Gio.FileMonitorFlags.NONE, null);
-                this._trashMonitorId = this._trashMonitor.connect('changed', () => {
-                    if (this._trashRefreshSource)
-                        return;
-                    this._trashRefreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
-                        this._trashRefreshSource = 0;
-                        this._refreshTrash();
-                        return GLib.SOURCE_REMOVE;
-                    });
-                });
+                this._trashMonitorId = this._trashMonitor.connect('changed', () =>
+                    this._tasks.timeoutOnce('trash-refresh', 150, () => this._refreshTrash()));
             } catch {
-                this._trashPollSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
-                    this._refreshTrash();
-                    return GLib.SOURCE_CONTINUE;
-                });
+                this._tasks.interval('trash-poll', 15_000, () => this._refreshTrash());
             }
             this._refreshTrash();
         }
@@ -92,12 +82,8 @@ export function withDockShortcuts(Base) {
                 this._trashMonitor.cancel();
             }
             this._trashMonitor = null;
-            for (const id of [this._trashRefreshSource, this._trashPollSource]) {
-                if (id)
-                    GLib.source_remove(id);
-            }
-            this._trashRefreshSource = 0;
-            this._trashPollSource = 0;
+            this._tasks.cancel('trash-refresh');
+            this._tasks.cancel('trash-poll');
             this._trashFile = null;
             this._trashDirty = false;
             this._trashCount = null;

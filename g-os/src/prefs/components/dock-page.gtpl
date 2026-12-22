@@ -19,7 +19,7 @@
     <g-os-color-row title="Couleur du fond du Dock"
       subtitle="Pour le fond Personnalisé. Transparence incluse."
       [(value)]="m().s['dock-background-color']" [sensitive]="m().enabled('dock-background-color')" />
-    <GosExpanderRow title="Réglages avancés — Apparence du Dock" subtitle="Espacements, arrondis et intensité du flou."
+    <AdwExpanderRow title="Réglages avancés — Apparence du Dock" subtitle="Espacements, arrondis et intensité du flou."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-blur']">
       <GosSpinRow key="dock-blur-radius" title="Intensité du flou du Dock" range="4 24 1"
         subtitle="Le flou dynamique peut solliciter le processeur graphique." [visible]="m().details.get() || m().s['dock-blur']" />
@@ -31,7 +31,7 @@
       <GosSpinRow key="dock-padding-horizontal" title="Marge intérieure gauche et droite (px)" range="0 48 1" [visible]="m().details.get()" />
       <GosSpinRow key="dock-padding-top" title="Marge intérieure haute du Dock (px)" range="0 48 1" [visible]="m().details.get()" />
       <GosSpinRow key="dock-padding-bottom" title="Marge intérieure basse du Dock (px)" range="0 48 1" [visible]="m().details.get()" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Visibilité du Dock" description="Décidez quand le Dock reste visible et comment les fenêtres partagent son espace.">
@@ -39,7 +39,7 @@
     <GosSwitchRow key="dock-autohide" title="Masquer automatiquement le Dock" />
     <GosSwitchRow key="dock-hide-when-covered" title="Masquer le Dock sous les fenêtres" />
     <GosSwitchRow key="dock-maximize-slide" title="Coller le Dock au bord quand une fenêtre est maximisée ou accolée à ce bord" />
-    <GosExpanderRow title="Réglages avancés — Visibilité du Dock" subtitle="Délais et transitions de masquage."
+    <AdwExpanderRow title="Réglages avancés — Visibilité du Dock" subtitle="Délais et transitions de masquage."
       [expanded]="true" [visible]="m().details.get() || sliding()">
       <GosComboRow key="dock-slide-curve" title="Progression du glissement" choices="Automatique|Linéaire|Progressive|Vive"
         [visible]="m().details.get() || sliding()" />
@@ -48,7 +48,7 @@
       <GosSpinRow key="dock-hide-delay" title="Délai de masquage (ms)" range="100 2000 50" [visible]="m().details.get() || m().s['dock-autohide']" />
       <GosSpinRow key="dock-maximize-slide-duration" title="Durée du glissement au bord (ms)" range="100 800 20"
         [visible]="m().details.get() || m().s['dock-maximize-slide']" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Applications dans le Dock"
@@ -63,10 +63,10 @@
   <AdwPreferencesGroup title="Fenêtres des applications" description="Choisissez les actions au clic et au survol des applications du Dock.">
     <GosSwitchRow key="dock-window-previews" title="Aperçus des fenêtres au survol" />
     <GosSwitchRow key="dock-cycle-windows" title="Parcourir les fenêtres de l’application active au clic" />
-    <GosExpanderRow title="Réglages avancés — Fenêtres des applications" subtitle="Délai avant les aperçus."
+    <AdwExpanderRow title="Réglages avancés — Fenêtres des applications" subtitle="Délai avant les aperçus."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-window-previews']">
       <GosSpinRow key="dock-window-preview-delay" title="Délai des aperçus de fenêtres (ms)" range="100 3000 50" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Style au survol">
@@ -79,7 +79,7 @@
 
   <AdwPreferencesGroup title="Animations au survol">
     <GosComboRow key="dock-hover-animation" title="Animation au survol" choices="Aucune|Agrandir|Soulever|Rebond|Magnification" />
-    <GosExpanderRow title="Réglages avancés — Animations au survol" subtitle="Durée, intensité et étendue de l’agrandissement."
+    <AdwExpanderRow title="Réglages avancés — Animations au survol" subtitle="Durée, intensité et étendue de l’agrandissement."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-hover-animation'] !== 0">
       <GosSpinRow key="dock-magnify-icons" title="Icônes agrandies de chaque côté" range="1 8 1"
         [visible]="m().details.get() || m().s['dock-hover-animation'] === 4" />
@@ -87,18 +87,18 @@
         [visible]="m().details.get() || m().s['dock-hover-animation'] === 4" />
       <GosSpinRow key="dock-hover-duration" title="Durée du survol (ms)" range="50 1000 10" />
       <GosSpinRow key="dock-hover-strength" title="Intensité du survol (%)" range="25 100 5" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Lancement des applications">
     <GosSwitchRow key="dock-launch-animation" title="Animer le lancement des applications" />
     <GosComboRow key="dock-launch-mode" title="Animation au lancement" subtitle="Automatique : choisie selon le survol de l’application." choices="Automatique|Rebond|Animation GNOME"
       [visible]="m().details.get() || m().s['dock-launch-animation']" />
-    <GosExpanderRow title="Réglages avancés — Lancement des applications" subtitle="Durée et intensité du rebond."
+    <AdwExpanderRow title="Réglages avancés — Lancement des applications" subtitle="Durée et intensité du rebond."
       [expanded]="true" [visible]="m().details.get() || m().s['dock-launch-animation']">
       <GosSpinRow key="dock-launch-duration" title="Durée du rebond au lancement (ms)" range="100 2000 20" />
       <GosSpinRow key="dock-launch-strength" title="Intensité du rebond au lancement (%)" range="25 100 5" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Raccourcis du Dock">

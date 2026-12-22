@@ -1,5 +1,5 @@
 import Clutter from 'gi://Clutter';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import {getActorParent, removeActorFromParent} from 'gnome-extension-framework/ui';
 import {alignMenuRows} from '../models/menu-rows.ts';
 
@@ -50,8 +50,7 @@ export class NativeMenuContent {
         actor.show();
         this.alignDeviceRows(actor);
         this.mountCleanup = new ResourceScope();
-        this.mountCleanup.add(disconnect(nativeMenu,
-            nativeMenu.connect('activate', () => this.menu.close())));
+        this.mountCleanup.connect(nativeMenu, 'activate', () => this.menu.close());
         nativeMenu.isOpen = true;
         if (notifyOpen)
             this.onOpen();

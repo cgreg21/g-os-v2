@@ -1,6 +1,6 @@
 import {registerShadowDragSource, type ShadowDragSourceOptions} from 'gnome-extension-framework/ui';
 import type {DropTargetDelegate} from 'gnome-extension-framework/ui';
-import {bindContextMenu, ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
+import {bindContextMenu, ResourceScope} from 'gnome-extension-framework/runtime';
 
 /**
  * Shared interaction contract for dock items.
@@ -88,17 +88,17 @@ export class DockItem {
     } = {}): this {
         this.actionCleanup ??= new ResourceScope();
         if (onHover) {
-            this.actionCleanup.add(disconnect(this.actor, this.actor.connect('notify::hover', onHover)));
+            this.actionCleanup.connect(this.actor, 'notify::hover', onHover);
             onHover();
         }
         if (onFocusIn)
-            this.actionCleanup.add(disconnect(this.actor, this.actor.connect('key-focus-in', onFocusIn)));
+            this.actionCleanup.connect(this.actor, 'key-focus-in', onFocusIn);
         if (onFocusOut)
-            this.actionCleanup.add(disconnect(this.actor, this.actor.connect('key-focus-out', onFocusOut)));
+            this.actionCleanup.connect(this.actor, 'key-focus-out', onFocusOut);
         if (onClick)
-            this.actionCleanup.add(disconnect(this.actor, this.actor.connect('clicked', onClick)));
+            this.actionCleanup.connect(this.actor, 'clicked', onClick);
         if (onScroll && Clutter) {
-            this.actionCleanup.add(disconnect(this.actor, this.actor.connect('scroll-event', (_actor: any, event: any) => {
+            this.actionCleanup.connect(this.actor, 'scroll-event', (_actor: any, event: any) => {
                 if (this.disposed)
                     return Clutter.EVENT_PROPAGATE;
                 const direction = event.get_scroll_direction();
@@ -107,7 +107,7 @@ export class DockItem {
                     return Clutter.EVENT_PROPAGATE;
                 const consumed = onScroll(direction === Clutter.ScrollDirection.UP ? 1 : -1);
                 return consumed === false ? Clutter.EVENT_PROPAGATE : Clutter.EVENT_STOP;
-            })));
+            });
         }
         this.cleanup.add(() => this.actionCleanup?.dispose());
         return this;

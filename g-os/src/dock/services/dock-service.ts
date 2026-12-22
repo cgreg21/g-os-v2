@@ -1,7 +1,6 @@
-import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {LifecycleScope, ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {LifecycleScope, ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.ts';
 import type {ExtensionInfo} from '../../core/services/tokens.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
@@ -68,18 +67,18 @@ export class DockService implements Service {
         host._startLauncherTracking();
         this.trackWindows(host, scope);
         this.watchSettings(host, scope);
-        connectGObjectSignal(host._favorites, 'changed', () => host._queueDockRebuild(), scope);
-        connectGObjectSignal(host._appSystem, 'app-state-changed', (_system: unknown, app: unknown) => host._handleAppStateChanged(app), scope);
-        connectGObjectSignal(host._appSystem, 'installed-changed', () => {
+        scope.connect(host._favorites, 'changed', () => host._queueDockRebuild());
+        scope.connect(host._appSystem, 'app-state-changed', (_system: unknown, app: unknown) => host._handleAppStateChanged(app));
+        scope.connect(host._appSystem, 'installed-changed', () => {
             host._normalizeDockAppFolders();
             host._queueDockRebuild();
-        }, scope);
+        });
         scope.add(this.focus.focus.subscribe(() => host._updateDockActiveApp()));
         scope.add(this.desktop.desktopShown.subscribe(() => host._updateDesktopButtons()));
         scope.add(this.notifications.revision.subscribe(() => host._updateNotificationCounts()));
         scope.add(this.catalog.loaded.subscribe(() => host._queueDockRebuild()));
         scope.add(this.instances.instances.subscribe(() => host._queueDockRebuild()));
-        connectGObjectSignal(this.clock.full!, 'notify::clock', () => host._updateDockWidgets(), scope);
+        scope.connect(this.clock.full!, 'notify::clock', () => host._updateDockWidgets());
         scope.add(this.screens.screens.subscribe((screens) => {
             if (geometry(screens) !== this.shape) host._tasks.idle('dock-screens', () => this.rebuild());
         }));
@@ -106,14 +105,6 @@ export class DockService implements Service {
         host._disconnectDockCoverageWindows();
         host._syncRunningAppSignals([]);
         host._syncWorkspaceSignals(null);
-        for (const name of ['_dockRebuildSource', '_transferIndicatorSource', '_dockCoverageSource']) {
-            if (host[name])
-                GLib.source_remove(host[name]);
-            host[name] = 0;
-        }
-        for (const id of host._deferredDockDrops)
-            GLib.source_remove(id);
-        host._deferredDockDrops.clear();
         for (const id of host._dbusSubscriptions)
             Gio.DBus.session.signal_unsubscribe(id);
         if (host._unityOwner)
@@ -153,17 +144,17 @@ export class DockService implements Service {
 
     private trackWindows(host: DockHost, scope: ResourceScope): void {
         for (const name of ['window-demands-attention', 'window-marked-urgent'])
-            connectGObjectSignal(global.display, name, (_display: unknown, window: unknown) => host._trackAttentionWindow(window), scope);
+            scope.connect(global.display, name, (_display: unknown, window: unknown) => host._trackAttentionWindow(window));
         for (const actor of global.get_window_actors()) {
             const window: any = actor.meta_window;
             if (window.demands_attention || window.urgent)
                 host._trackAttentionWindow(window);
         }
-        connectGObjectSignal(global.display, 'window-created', (_display: unknown, window: unknown) => {
+        scope.connect(global.display, 'window-created', (_display: unknown, window: unknown) => {
             host._trackDockCoverageWindow(window);
             host._queueDockCoverageUpdate();
-        }, scope);
-        connectGObjectSignal(global.display, 'in-fullscreen-changed', () => {
+        });
+        scope.connect(global.display, 'in-fullscreen-changed', () => {
             for (const screen of host._screens) {
                 if (screen.monitor.inFullscreen)
                     host._hideDock(screen, true);
@@ -171,20 +162,20 @@ export class DockService implements Service {
                     host._revealDock(screen);
             }
             host._updateDockCoverage();
-        }, scope);
-        connectGObjectSignal(global.stage, 'notify::key-focus', () => {
+        });
+        scope.connect(global.stage, 'notify::key-focus', () => {
             for (const screen of host._screens) {
                 if (host._dockHasFocus(screen))
                     host._revealDock(screen);
                 else
                     host._queueDockHide(screen);
             }
-        }, scope);
-        connectGObjectSignal(global.workspace_manager, 'active-workspace-changed', () => {
+        });
+        scope.connect(global.workspace_manager, 'active-workspace-changed', () => {
             if (this.settings.bool('dock-current-workspace'))
                 host._queueDockRebuild();
             host._updateDockCoverage();
-        }, scope);
+        });
     }
 
     private watchSettings(host: DockHost, scope: ResourceScope): void {

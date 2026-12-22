@@ -1,8 +1,8 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
-import St from 'gi://St';
-import {buildCalendarMonth, dayOnly, sameDay, shiftMonth, weekdaysFrom, Component, computed, effect, input, signal, type ReadonlySignal} from 'gnome-extension-framework/runtime';
+import type St from 'gi://St';
+import {buildCalendarMonth, dayOnly, sameDay, shiftMonth, weekdaysFrom, afterNextRender, Component, computed, input, signal, viewChildren, type ReadonlySignal} from 'gnome-extension-framework/runtime';
 import {mountShellView} from 'gnome-extension-framework/ui';
 import {calendarDayStyle, calendarMonthTitle} from '../services/calendar-text.ts';
 
@@ -12,7 +12,6 @@ interface Cell {
     name: string;
     date: Date | null;
     style: string;
-    ref: ((button: St.Button) => void) | null;
 }
 
 
@@ -35,26 +34,11 @@ export class MonthCalendar {
     readonly selectedDay = signal(dayOnly(new Date()));
     readonly todayDay = signal(dayOnly(new Date()));
     private readonly layoutVersion = signal(0);
-    private readonly days = new Map<string, {button: St.Button; date: Date}>();
-    private focusSelected = false;
-    private readonly cleanups: (() => void)[] = [];
+    private readonly days = viewChildren<St.Button>('day');
     headingCells!: ReadonlySignal<Cell[]>;
     weekRows!: ReadonlySignal<{key: string; cells: Cell[]}[]>;
     shownMonth!: ReadonlySignal<string>;
 
-    readonly refs = {
-        grid: (grid: St.BoxLayout) => {
-            const id = grid.connect('scroll-event', (_actor: unknown, event: Clutter.Event) => {
-                const direction = event.get_scroll_direction();
-                const {UP, DOWN, LEFT, RIGHT} = Clutter.ScrollDirection;
-                if (direction !== UP && direction !== LEFT && direction !== DOWN && direction !== RIGHT)
-                    return Clutter.EVENT_PROPAGATE;
-                this.showMonth(direction === UP || direction === LEFT ? -1 : 1);
-                return Clutter.EVENT_STOP;
-            });
-            this.cleanups.push(() => grid.disconnect(id));
-        },
-    };
 
     onInit(): void {
         // Days are laid out again only when the month, today or the week settings change, so a day keeps its
@@ -74,12 +58,6 @@ export class MonthCalendar {
             return this.getShowWeekNumbers()() ? [this.cell('h-week', '', ''), ...cells] : cells;
         });
         this.weekRows = computed(() => this.buildWeeks(this.shownMonth.get(), this.todayDay.get(), this.layoutVersion.get()));
-        this.cleanups.push(effect(() => this.markSelected(this.selectedDay.get())));
-    }
-
-    onDestroy(): void {
-        this.cleanups.splice(0).forEach(cleanup => cleanup());
-        this.days.clear();
     }
 
     selected(): Date {
@@ -115,14 +93,24 @@ export class MonthCalendar {
         return calendarMonthTitle(this.selectedDay.get(), this.todayDay.get(), this.locale());
     }
 
+    /** The wheel browses the months. */
+    scroll(event: Clutter.Event): boolean {
+        const direction = event.get_scroll_direction();
+        const {UP, DOWN, LEFT, RIGHT} = Clutter.ScrollDirection;
+        if (direction !== UP && direction !== LEFT && direction !== DOWN && direction !== RIGHT)
+            return Clutter.EVENT_PROPAGATE;
+        this.showMonth(direction === UP || direction === LEFT ? -1 : 1);
+        return Clutter.EVENT_STOP;
+    }
+
     /** Selects a day and shows its month. */
     setDate(date: Date, focus = false): void {
         const today = dayOnly(new Date());
         if (!sameDay(today, this.todayDay.get()))
             this.todayDay.set(today);
-        this.focusSelected = focus;
         this.selectedDay.set(dayOnly(date));
-        this.focusSelected = false;
+        if (focus)
+            afterNextRender(() => this.days().find(day => day.has_style_pseudo_class('selected'))?.grab_key_focus());
     }
 
     showToday(): void {
@@ -140,7 +128,7 @@ export class MonthCalendar {
     }
 
     private cell(key: string, text: string, name: string, date: Date | null = null, style = ''): Cell {
-        return {key, text, name, date, style, ref: null};
+        return {key, text, name, date, style};
     }
 
     private buildWeeks(month: string, today: Date, version: number) {
@@ -151,38 +139,14 @@ export class MonthCalendar {
             const cells = week.days.map((day, column) => {
                 const style = calendarDayStyle(day, column, index);
                 const key = `${version}-${day.date.toDateString()}`;
-                const cell = this.cell(key, String(day.date.getDate()), day.date.toLocaleDateString(this.locale(),
+                return this.cell(key, String(day.date.getDate()), day.date.toLocaleDateString(this.locale(),
                     {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}), day.date, style);
-                cell.ref = (button: St.Button) => this.attachDay(key, day.date, button);
-                return cell;
             });
             const number = this.cell(`w${version}-${week.weekNumber}`, String(week.weekNumber).padStart(2, '0'),
                 `Semaine ${week.weekNumber}`);
             return {key: `${version}-${week.days[0].date.toDateString()}`,
                 cells: this.getShowWeekNumbers()() ? [number, ...cells] : cells};
         });
-    }
-
-    private attachDay(key: string, date: Date, button: St.Button): void {
-        this.days.set(key, {button, date});
-        button.connect('destroy', () => {
-            if (this.days.get(key)?.button === button)
-                this.days.delete(key);
-        });
-        if (sameDay(date, this.selectedDay.get()))
-            button.add_style_pseudo_class('selected');
-    }
-
-    private markSelected(selected: Date): void {
-        for (const {button, date} of this.days.values()) {
-            if (sameDay(date, selected)) {
-                button.add_style_pseudo_class('selected');
-                if (this.focusSelected)
-                    button.grab_key_focus();
-            } else {
-                button.remove_style_pseudo_class('selected');
-            }
-        }
     }
 }
 

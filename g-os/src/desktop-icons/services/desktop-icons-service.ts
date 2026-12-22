@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {ScreensService} from '../../core/services/screens-service.ts';
@@ -65,7 +65,7 @@ export class DesktopIconsService implements Service {
         this.selection = new DesktopSelection(() => views.buttons.values(), openDesktopItem);
         scope.add(() => views.destroy());
         for (const signal of ['mount-added', 'mount-removed', 'mount-changed', 'volume-added', 'volume-removed', 'volume-changed'])
-            connectGObjectSignal(this.volumes, signal, () => this.queueRefresh(true), scope);
+            scope.connect(this.volumes, signal, () => this.queueRefresh(true));
         this.settings.watch(key => key.startsWith('desktop-icons-') && key !== 'desktop-icons-layout', () => this.sync(), scope);
         this.layout.onRestored(() => this.sync(), scope);
         scope.add(this.screens.screens.subscribe(() => this.tasks.idle('sync', () => this.sync())));
@@ -135,7 +135,7 @@ export class DesktopIconsService implements Service {
         this.tracking = tracking;
         try {
             const monitor = desktopFolder().monitor_directory(Gio.FileMonitorFlags.NONE, null);
-            connectGObjectSignal(monitor, 'changed', () => this.queueRefresh(), tracking);
+            tracking.connect(monitor, 'changed', () => this.queueRefresh());
             tracking.add(() => monitor.cancel());
         } catch {}
         this.selection?.track(picked => this.views?.isBackground(picked) ?? false, () => this.closeMenu(), tracking);

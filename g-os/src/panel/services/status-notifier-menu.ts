@@ -5,7 +5,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {applyNativeMenuTheme} from '../models/menu-theme.ts';
 import {alignMenuRows} from '../models/menu-rows.ts';
 import {DbusMenuClient} from './dbus-menu-client.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export class StatusNotifierMenu {
     [key: string]: any;
@@ -21,15 +21,14 @@ export class StatusNotifierMenu {
         this.menu.actor.hide();
         Main.panel.menuManager.addMenu(this.menu);
         this.cleanup = new ResourceScope();
-        this.cleanup.add(disconnect(this.client.model,
-            this.client.model.connect('items-changed', () => this.refresh())));
-        this.cleanup.add(disconnect(this.menu, this.menu.connect('open-state-changed', (_menu: any, open: boolean) => {
+        this.cleanup.connect(this.client.model, 'items-changed', () => this.refresh());
+        this.cleanup.connect(this.menu, 'open-state-changed', (_menu: any, open: boolean) => {
             if (open) {
                 this.client.model.aboutToShow();
                 this.client.refresh();
                 this.refresh();
             }
-        })));
+        });
         this.refresh();
     }
 

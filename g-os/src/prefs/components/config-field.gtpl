@@ -3,7 +3,7 @@
     <AdwSwitchRow [title]="field().title" [active]="asBoolean(values()[field().key])" (activeChange)="values()[field().key] = $event" />
   }
   @case ('number') {
-    <GosNumberRow [title]="field().title" [adjustment]="adjustment()" [value]="asNumber(values()[field().key])"
+    <AdwSpinRow [title]="field().title" [adjustment]="adjustment()" [value]="asNumber(values()[field().key])"
       (valueChange)="values()[field().key] = $event" />
   }
   @case ('select') {
@@ -16,6 +16,6 @@
     <g-os-font-row [title]="field().title" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
   }
   @default {
-    <GosEntryRow [title]="field().title" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />
+    <AdwEntryRow [title]="field().title" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />
   }
 }

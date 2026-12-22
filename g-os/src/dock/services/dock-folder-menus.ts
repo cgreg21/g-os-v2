@@ -1,5 +1,4 @@
 import St from 'gi://St';
-import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -11,11 +10,12 @@ import {folderBatches} from '../../common/services/gio-call.ts';
 import {conceal, reveal} from '../../common/services/motion.ts';
 import {createDockFolderItem} from '../components/dock-folder-item.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
-import {ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {stackButtonContent} from '../components/button-stack.ts';
 import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 type DockFolderEntry = {name: string; uri: string; isDirectory: boolean; icon: Gio.Icon;
     size: number; modified: number};
@@ -229,17 +229,14 @@ export function withDockFolderMenus(Base) {
         }
 
         _alignDockStack(menu, stack) {
-            let source = 0;
+            const tasks = createGLibTaskScheduler();
             let alignment = 0.82;
             const update = () => {
-                if (source)
-                    return;
-                source = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                    source = 0;
+                tasks.idleOnce('align', () => {
                     const target = menu.sourceActor?.get_child();
                     const icon = stack.get_children()[0]?.folderItemIcon;
                     if (!menu.isOpen || !target?.mapped || !icon?.mapped || !menu.actor.mapped)
-                        return GLib.SOURCE_REMOVE;
+                        return;
                     const [targetX] = target.get_transformed_position();
                     const [targetWidth] = target.get_transformed_size();
                     const [iconX] = icon.get_transformed_position();
@@ -257,16 +254,13 @@ export function withDockFolderMenus(Base) {
                             menu._boxPointer.setPosition(menu._dockPositionAnchor ?? menu.sourceActor, alignment);
                         }
                     }
-                    return GLib.SOURCE_REMOVE;
                 });
             };
             const cleanup = new ResourceScope();
-            cleanup.add(disconnect(menu.actor, menu.actor.connect('notify::allocation', update)));
-            cleanup.add(disconnect(stack, stack.connect('notify::allocation', update)));
+            cleanup.connect(menu.actor, 'notify::allocation', update);
+            cleanup.connect(stack, 'notify::allocation', update);
             stack.connect('destroy', () => {
-                if (source)
-                    GLib.source_remove(source);
-                source = 0;
+                tasks.destroy();
                 cleanup.dispose();
             });
             update();

@@ -1,5 +1,3 @@
-import Clutter from 'gi://Clutter';
-import St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {gioIcon} from 'gnome-extension-framework/ui';
 import type {FolderPreviewLayout} from '../models/folder-preview.ts';
@@ -20,18 +18,6 @@ export class DockAppFolderButton {
     readonly layout = input<FolderPreviewLayout>({width: 48, height: 48, cells: []});
     readonly background = input(0);
     readonly fallbackGicon = gioIcon('application-x-executable');
-
-    readonly refs = {
-        preview: (preview: St.Widget) => {
-            // Each icon sits at the position the layout gives it. The icons are added here rather than with `@for`:
-            // GEF wraps an `@for` in a box that lays its children out in a row and ignores the fixed positions.
-            preview.layout_manager = new Clutter.FixedLayout();
-            for (const cell of this.layout().cells) {
-                preview.add_child(new St.Icon({gicon: cell.gicon, fallback_gicon: this.fallbackGicon, icon_size: cell.size,
-                    x: cell.x, y: cell.y}));
-            }
-        },
-    };
 
     previewClass(): string {
         return ['g-os-dock-app-folder-preview', ICON_SHADOW_SKIP_CLASS, BACKGROUND_CLASSES[this.background()] ?? ''].filter(Boolean).join(' ');

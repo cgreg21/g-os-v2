@@ -16,6 +16,7 @@ import {stackButtonContent} from '../components/button-stack.ts';
 import {decorateAppFolder} from './app-folder-presentation.ts';
 import {SmartStackReader, type SmartStackKind} from './smart-stacks.ts';
 import {errorMessage} from 'gnome-extension-framework/runtime';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 type DockFolderButton = St.Button & {
     dockFocusKey: string;
@@ -67,8 +68,7 @@ export function withDockFolders(Base) {
                 let monitor: Gio.FileMonitor | null = null;
                 let monitorSignal = 0;
                 let stopPrivacy: (() => void) | null = null;
-                let refreshSource = 0;
-                let ageSource = 0;
+                const tasks = createGLibTaskScheduler();
                 let populated = false;
                 let disposed = false;
                 const adapter = {
@@ -81,11 +81,7 @@ export function withDockFolders(Base) {
                 const stop = () => {
                     request?.cancel();
                     request = null;
-                    if (refreshSource)
-                        GLib.source_remove(refreshSource);
-                    if (ageSource)
-                        GLib.source_remove(ageSource);
-                    refreshSource = ageSource = 0;
+                    tasks.cancelAll();
                     if (monitor) {
                         monitor.disconnect(monitorSignal);
                         monitor.cancel();
@@ -166,13 +162,8 @@ export function withDockFolders(Base) {
                     }
                 };
                 const queueRefresh = () => {
-                    if (disposed || !button.folderMenu?.isOpen || refreshSource)
-                        return;
-                    refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-                        refreshSource = 0;
-                        void load();
-                        return GLib.SOURCE_REMOVE;
-                    });
+                    if (!disposed && button.folderMenu?.isOpen)
+                        tasks.timeoutOnce('refresh', 250, () => void load());
                 };
                 button.folderMenu = this._createShortcutMenu(screen, button, {
                     onOpen: () => {
@@ -194,11 +185,7 @@ export function withDockFolders(Base) {
                                 void load();
                             });
                         }
-                        if (!ageSource)
-                            ageSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 60, () => {
-                                void load();
-                                return GLib.SOURCE_CONTINUE;
-                            });
+                        tasks.interval('age', 60_000, () => void load());
                         void load();
                     },
                     onClose: stop,

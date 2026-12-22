@@ -1,5 +1,4 @@
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -9,8 +8,9 @@ import {alignMenuRows} from '../models/menu-rows.ts';
 import {applyPanelButtonMetrics} from '../models/panel-button-metrics.ts';
 import {createPanelButton} from '../components/panel-button.ts';
 import {applyNativeMenuTheme} from '../models/menu-theme.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import {addMenuAccel} from '../components/menu-accel.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 export function removeGlobalMenuActor(actor, expectedParent) {
     return expectedParent ? removeActorFromParent(actor, expectedParent) : false;
@@ -38,7 +38,7 @@ export class GtkGlobalMenu {
         this.models = [];
         this.groups = {};
         this.generation = 0;
-        this.idle = 0;
+        this.tasks = createGLibTaskScheduler();
         this.watcher = 0;
         this.disposed = false;
         this.refreshing = false;
@@ -48,10 +48,10 @@ export class GtkGlobalMenu {
         this.dbusClient = null;
         this.backend = null;
         if (registrar) {
-            this.registrarCleanup.add(disconnect(registrar, registrar.connect('changed', (_registrar, windowId) => {
+            this.registrarCleanup.connect(registrar, 'changed', (_registrar, windowId) => {
                 if (registrar.windowId(this.window) === windowId)
                     this._load();
-            })));
+            });
         }
         container.hide();
     }
@@ -66,8 +66,8 @@ export class GtkGlobalMenu {
         if (window) {
             for (const signal of ['notify::gtk-unique-bus-name', 'notify::gtk-menubar-object-path',
                 'notify::gtk-app-menu-object-path', 'notify::gtk-application-object-path', 'notify::gtk-window-object-path'])
-                this.windowCleanup.add(disconnect(window, window.connect(signal, () => this._load())));
-            this.windowCleanup.add(disconnect(window, window.connect('unmanaged', () => this.setWindow(null))));
+                this.windowCleanup.connect(window, signal, () => this._load());
+            this.windowCleanup.connect(window, 'unmanaged', () => this.setWindow(null));
         }
         this._load();
     }
@@ -112,9 +112,7 @@ export class GtkGlobalMenu {
         this.generation++;
         this.requestedMenu = null;
         this.requestedSubmenus.clear();
-        if (this.idle)
-            GLib.source_remove(this.idle);
-        this.idle = 0;
+        this.tasks.cancel('refresh');
         if (this.watcher)
             Gio.bus_unwatch_name(this.watcher);
         this.watcher = 0;
@@ -171,13 +169,7 @@ export class GtkGlobalMenu {
     }
 
     _queueRefresh() {
-        if (this.disposed || this.idle)
-            return;
-        this.idle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            this.idle = 0;
-            this._refresh();
-            return GLib.SOURCE_REMOVE;
-        });
+        this.tasks.idleOnce('refresh', () => this._refresh());
     }
 
     _attribute(model, index, name) {
@@ -366,6 +358,7 @@ export class GtkGlobalMenu {
         if (this.disposed)
             return;
         this.disposed = true;
+        this.tasks.destroy();
         this.registrarCleanup.dispose();
         this._disconnectWindow();
         this._clearRemote();

@@ -2,7 +2,6 @@ import {conceal} from '../../common/services/motion.ts';
 import {panelInset} from '../../panel/models/panel-placement.ts';
 import {dockGap, dockReservation} from '../models/dock-reservation.ts';
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
@@ -10,9 +9,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 export function withDockMotion(Base) {
     return class extends Base {
         _cancelDockHide(screen) {
-            if (screen.hideSource)
-                GLib.source_remove(screen.hideSource);
-            screen.hideSource = 0;
+            screen.lifecycle.tasks.cancel('dock-hide');
         }
 
         _dockHasFocus(screen) {
@@ -180,17 +177,14 @@ export function withDockMotion(Base) {
         }
 
         _queueDockHide(screen) {
-            if (screen.disposed || !screen.edge || screen.hideSource)
+            if (!screen.edge)
                 return;
-            screen.hideSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT,
-                this._settings.get_int('dock-hide-delay'), () => {
-                screen.hideSource = 0;
+            screen.lifecycle.tasks.timeoutOnce('dock-hide', this._settings.get_int('dock-hide-delay'), () => {
                 const engaged = screen.reorder || screen.dockContainer.hover || screen.edge.hover ||
                     this._dockHasFocus(screen) || (screen.appButtons ?? []).some(button => button._menu?.isOpen) ||
                     (screen.shortcutMenus ?? []).some(menu => menu.isOpen);
                 if (!engaged && (this._settings.get_boolean('dock-autohide') || screen.dockCovered))
                     this._hideDock(screen);
-                return GLib.SOURCE_REMOVE;
             });
         }
 

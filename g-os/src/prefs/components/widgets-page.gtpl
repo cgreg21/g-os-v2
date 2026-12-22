@@ -6,11 +6,11 @@
       <GosButton label="Configurer…" tooltip-text="Configuration des widgets du bureau" (clicked)="m().openWidgetManager('desktop')" />
     </AdwActionRow>
     <GosSwitchRow key="desktop-widget-blur" title="Flouter l’arrière-plan des widgets du bureau" />
-    <GosExpanderRow title="Réglages avancés — Widgets du bureau" subtitle="Intensité du flou."
+    <AdwExpanderRow title="Réglages avancés — Widgets du bureau" subtitle="Intensité du flou."
       [expanded]="true" [visible]="m().details.get() || m().s['desktop-widget-blur']">
       <GosSpinRow key="desktop-widget-blur-radius" title="Intensité du flou des widgets du bureau" range="4 24 1"
         subtitle="Les fonds opaques des widgets restent opaques." />
-    </GosExpanderRow>
+    </AdwExpanderRow>
     <GosSwitchRow key="gallery-blur" title="Flouter l’arrière-plan de la galerie de widgets" />
     <GosSpinRow key="gallery-blur-radius" title="Intensité du flou de la galerie" range="4 48 1" />
   </AdwPreferencesGroup>

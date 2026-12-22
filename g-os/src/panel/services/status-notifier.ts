@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {GOSCache} from 'gnome-extension-framework/runtime';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export const STATUS_NOTIFIER_NAME = 'org.kde.StatusNotifierWatcher';
 export const STATUS_NOTIFIER_PATH = '/StatusNotifierWatcher';
@@ -229,12 +229,11 @@ export class StatusNotifierHost {
                         return;
                     }
                     item.proxy = proxy;
-                    item.cleanup.add(disconnect(proxy,
-                        proxy.connect('g-properties-changed', (_proxy, _changed, invalidated = []) => {
+                    item.cleanup.connect(proxy, 'g-properties-changed', (_proxy, _changed, invalidated = []) => {
                             for (const name of invalidated ?? [])
                                 delete item.properties[name];
                             this._refreshItem(item);
-                        })));
+                        });
                     this._refreshItem(item);
                 } catch {
                     this._removeItem(item);
@@ -302,13 +301,13 @@ export class StatusNotifierHost {
                         return;
                     }
                     this.external = proxy;
-                    this.externalCleanup.add(disconnect(proxy, proxy.connect('g-signal', (_proxy, _sender, name, parameters) => {
-                        const [address] = parameters.deep_unpack<any>();
+                    this.externalCleanup.connect(proxy, 'g-signal', (_proxy, _sender, name, parameters) => {
+                        const [address] = parameters.deep_unpack();
                         if (name === 'StatusNotifierItemRegistered')
                             this._addExternalItem(address);
                         else if (name === 'StatusNotifierItemUnregistered')
                             this._removeExternalItem(address);
-                    })));
+                    });
                     const watcher = Gio.bus_watch_name_on_connection(Gio.DBus.session,
                         STATUS_NOTIFIER_NAME, Gio.BusNameWatcherFlags.NONE, null, () => {
                             this._stopExternal();

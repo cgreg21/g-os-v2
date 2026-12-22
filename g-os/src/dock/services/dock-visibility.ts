@@ -1,7 +1,6 @@
-import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {rectanglesOverlap, ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
+import {rectanglesOverlap, ResourceScope} from 'gnome-extension-framework/runtime';
 import {windowPressesDockEdge} from '../models/dock-edge.ts';
 
 export function withDockVisibility(Base) {
@@ -17,11 +16,11 @@ export function withDockVisibility(Base) {
                 return;
             const cleanup = new ResourceScope();
             for (const signal of ['position-changed', 'size-changed'])
-                cleanup.add(disconnect(window, window.connect(signal, () => this._queueDockCoverageUpdate())));
+                cleanup.connect(window, signal, () => this._queueDockCoverageUpdate());
             for (const signal of ['workspace-changed', 'notify::minimized', 'notify::maximized-horizontally',
                 'notify::maximized-vertically', 'notify::fullscreen'])
-                cleanup.add(disconnect(window, window.connect(signal, () => this._updateDockCoverage())));
-            cleanup.add(disconnect(window, window.connect('unmanaged', () => this._untrackDockCoverageWindow(window))));
+                cleanup.connect(window, signal, () => this._updateDockCoverage());
+            cleanup.connect(window, 'unmanaged', () => this._untrackDockCoverageWindow(window));
             this._dockCoverageWindows.set(window, cleanup);
         }
 
@@ -44,23 +43,14 @@ export function withDockVisibility(Base) {
         }
 
         _disconnectDockCoverageWindows() {
-            if (this._dockCoverageSource)
-                GLib.source_remove(this._dockCoverageSource);
-            this._dockCoverageSource = 0;
+            this._tasks.cancel('dock-coverage');
             for (const cleanup of this._dockCoverageWindows?.values() ?? [])
                 cleanup.dispose();
             this._dockCoverageWindows?.clear();
         }
 
         _queueDockCoverageUpdate() {
-            if (this._dockCoverageSource)
-                return;
-            this._dockCoverageSource = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-                this._dockCoverageSource = 0;
-                if (this._settings)
-                    this._updateDockCoverage();
-                return GLib.SOURCE_REMOVE;
-            });
+            this._tasks.idleOnce('dock-coverage', () => this._updateDockCoverage());
         }
 
         _windowCoversDock(screen, window) {
@@ -118,7 +108,7 @@ export function withDockVisibility(Base) {
                 } else if (!this._settings.get_boolean('dock-autohide') || screen.edge?.hover ||
                     screen.dockContainer.hover || this._dockHasFocus(screen)) {
                     this._revealDock(screen);
-                } else if (screen.dockContainer.visible && !screen.hideSource) {
+                } else if (screen.dockContainer.visible && !screen.lifecycle.tasks.has('dock-hide')) {
                     this._queueDockHide(screen);
                 }
             }

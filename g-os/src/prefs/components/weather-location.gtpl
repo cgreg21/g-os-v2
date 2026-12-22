@@ -1,4 +1,4 @@
-<GosEntryRow title="Ville météo" [showApplyButton]="true" [text]="m().s['panel-weather-location']"
+<AdwEntryRow title="Ville météo" [showApplyButton]="true" [text]="m().s['panel-weather-location']"
   [sensitive]="m().enabled('panel-weather-location')" [class.error]="failed.get()"
   [tooltipText]="failed.get() ? 'Impossible d’enregistrer la ville météo.' : ''"
   (textChange)="draft = $event" (apply)="save()" />

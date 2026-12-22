@@ -10,11 +10,11 @@
     <GosSwitchRow key="desktop-icons-label-shadow" title="Ombre sous les textes des icônes" />
     <GosComboRow key="desktop-icons-alignment" title="Alignement automatique" choices="Gauche, depuis le haut|Droite, depuis le haut|Libre" />
     <GosComboRow key="desktop-icons-label-position" title="Position des libellés" choices="À gauche|À droite|En bas" />
-    <GosExpanderRow title="Réglages avancés — Icônes du bureau" subtitle="Espacement de la grille des icônes."
+    <AdwExpanderRow title="Réglages avancés — Icônes du bureau" subtitle="Espacement de la grille des icônes."
       [expanded]="true" [visible]="m().details.get()">
       <GosSpinRow key="desktop-icons-grid-size" title="Largeur minimale des cellules d’icônes (px)" range="64 256 8"
         subtitle="Alignées sur la grille des widgets, sans recouvrir les widgets." />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
   <AdwPreferencesGroup title="Organiser le bureau">
     <AdwActionRow title="Déplacer les icônes et les widgets"

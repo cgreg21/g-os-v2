@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import { errorMessage as message } from 'gnome-extension-framework/runtime';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 export type TimerPhase = 'work' | 'break' | null;
 type Listener = () => void;
@@ -19,10 +20,9 @@ export class UtilityIndicatorService {
     private disposed = false;
     private inhibitGeneration = 0;
     private cookie: number | null = null;
-    private inhibitSource = 0;
+    private readonly tasks = createGLibTaskScheduler();
     private inhibitPending = false;
     private inhibitMinutes = 0;
-    private timerSource = 0;
     private deadline = 0;
     private remaining = 0;
     private phase: TimerPhase = null;
@@ -59,11 +59,6 @@ export class UtilityIndicatorService {
         return {active: this.cookie !== null, pending: this.inhibitPending, minutes: this.inhibitMinutes};
     }
 
-    private removeSource(id: number): void {
-        if (id)
-            GLib.Source.remove(id);
-    }
-
     private uninhibit(cookie: number): void {
         const failed = (error: unknown) => {
             const body = `Impossible de libérer l’inhibiteur : ${message(error)}`;
@@ -94,8 +89,7 @@ export class UtilityIndicatorService {
         if (!Number.isFinite(minutes) || minutes < 0 || minutes * 60 > 0xffff_ffff)
             throw new RangeError('La durée de l’anti-veille doit être finie, positive ou nulle et prise en charge.');
         const generation = ++this.inhibitGeneration;
-        this.removeSource(this.inhibitSource);
-        this.inhibitSource = 0;
+        this.tasks.cancel('inhibit');
         if (this.cookie !== null)
             this.uninhibit(this.cookie);
         this.cookie = null;
@@ -130,12 +124,7 @@ export class UtilityIndicatorService {
                     this.cookie = cookie;
                     this.inhibitPending = false;
                     this.inhibitMinutes = minutes;
-                    this.inhibitSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT,
-                        Math.ceil(minutes * 60), () => {
-                            this.inhibitSource = 0;
-                            this.setCaffeine(0);
-                            return GLib.SOURCE_REMOVE;
-                        });
+                    this.tasks.timeout('inhibit', Math.ceil(minutes * 60) * 1000, () => this.setCaffeine(0));
                     this.changed();
                 });
         } catch (error) {
@@ -159,25 +148,17 @@ export class UtilityIndicatorService {
         return {...this.timer, durationSeconds: this.timerDuration, finished: this.timerFinished};
     }
 
-    private stopTimerSource(): void {
-        this.removeSource(this.timerSource);
-        this.timerSource = 0;
-    }
-
     private scheduleTimer(): void {
-        this.stopTimerSource();
-        this.timerSource = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 1, () => {
-            if (GLib.get_monotonic_time() >= this.deadline) {
-                this.timerSource = 0;
+        this.tasks.interval('timer', 1000, () => {
+            if (GLib.get_monotonic_time() >= this.deadline)
                 this.completeTimer();
-                return GLib.SOURCE_REMOVE;
-            }
-            this.changed();
-            return GLib.SOURCE_CONTINUE;
+            else
+                this.changed();
         });
     }
 
     private completeTimer(): void {
+        this.tasks.cancel('timer');
         const phase = this.phase;
         this.deadline = 0;
         this.remaining = 0;
@@ -210,13 +191,12 @@ export class UtilityIndicatorService {
         if (this.disposed || !this.deadline)
             return;
         if (GLib.get_monotonic_time() >= this.deadline) {
-            this.stopTimerSource();
             this.completeTimer();
             return;
         }
         this.remaining = this.deadline - GLib.get_monotonic_time();
         this.deadline = 0;
-        this.stopTimerSource();
+        this.tasks.cancel('timer');
         this.changed();
     }
 
@@ -231,7 +211,7 @@ export class UtilityIndicatorService {
     cancelTimer(): void {
         if (this.disposed)
             return;
-        this.stopTimerSource();
+        this.tasks.cancel('timer');
         this.deadline = 0;
         this.remaining = 0;
         this.phase = null;
@@ -246,9 +226,7 @@ export class UtilityIndicatorService {
             return;
         this.disposed = true;
         ++this.inhibitGeneration;
-        this.removeSource(this.inhibitSource);
-        this.stopTimerSource();
-        this.inhibitSource = 0;
+        this.tasks.destroy();
         if (this.cookie !== null)
             this.uninhibit(this.cookie);
         this.cookie = null;

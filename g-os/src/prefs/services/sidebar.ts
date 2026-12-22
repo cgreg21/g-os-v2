@@ -2,16 +2,15 @@ import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk?version=4.0';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
+import type {PrefsModel} from '../models/model.ts';
+import {SearchResults, type Hit} from '../components/search-results.ts';
+import {Sidebar} from '../components/sidebar.ts';
 import {widenPage} from './page-width.ts';
 
-/** The pages of the sidebar: each keeps its own name, title and icon, as the templates declare them. */
-type SidebarPage = Adw.PreferencesPage;
-
-/** A row that matches the search: where it is and the page it belongs to. */
-interface Hit {
+/** A row that matches the search, and the page it belongs to. */
+interface RowHit extends Hit {
     readonly row: Adw.PreferencesRow;
-    readonly page: SidebarPage;
-    readonly section: string;
+    readonly page: Adw.PreferencesPage;
 }
 
 const RESULTS = 'results';
@@ -52,8 +51,7 @@ const SIDEBAR_CSS = `
 `;
 
 /**
- * Replaces the tabs of the preferences window by a sidebar, as in the macOS System Settings: a search field and
- * the list of the pages on the left (icon and title), the selected page on the right, under a header that names it.
+ * Replaces the tabs of the preferences window by a sidebar (sidebar.gtpl) and shows the selected page beside it.
  *
  * The window is the one the Shell creates (an Adw.PreferencesWindow): it requires a visible page, so an unnamed
  * placeholder is added first and then replaced by the split view. The pages are shown by a stack that fades
@@ -62,7 +60,8 @@ const SIDEBAR_CSS = `
  * The search looks through the rows of every page (their titles, the visible ones only). Its results replace the
  * page on the right; choosing one opens its page and gives the focus to its row, so the row is in view.
  */
-export function installSidebar(window: Adw.PreferencesWindow, pages: readonly SidebarPage[]): void {
+export function installSidebar(m: PrefsModel, pages: readonly Adw.PreferencesPage[]): void {
+    const {window} = m;
     loadSidebarStyle();
     // Rows put a title, a dropdown and icon buttons side by side: below this width the titles are squeezed to a few pixels.
     window.set_size_request(PREFERENCES_MIN_WIDTH, -1);
@@ -81,91 +80,46 @@ export function installSidebar(window: Adw.PreferencesWindow, pages: readonly Si
         widenPage(page);
         stack.add_named(page, page.name ?? '');
     }
-
-    const results = new Gtk.ListBox({selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list']});
-    const resultsPane = new Gtk.ScrolledWindow({child: resultsBox(results), vexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER});
-    stack.add_named(resultsPane, RESULTS);
-
-    const content = new Adw.NavigationPage({title: pages[0]?.title ?? ''});
-    const contentBar = new Adw.ToolbarView();
-    contentBar.add_top_bar(new Adw.HeaderBar());
-    contentBar.set_content(stack);
-    content.set_child(contentBar);
-
-    const rows = new Gtk.ListBox({selection_mode: Gtk.SelectionMode.SINGLE, css_classes: ['navigation-sidebar', 'g-os-pref-sidebar']});
-    const sidebarRows = pages.map((page) => sidebarRow(page));
-    for (const row of sidebarRows) rows.append(row);
+    const results = m.mount(SearchResults<RowHit>, {});
+    stack.add_named(results.view.node, RESULTS);
+    const sidebar = m.mount(Sidebar, {pages}, stack);
 
     let current = pages[0];
-    const show = (page: SidebarPage | undefined): void => {
-        if (!page) return;
+    const show = (page: Adw.PreferencesPage): void => {
         current = page;
         stack.set_visible_child_name(page.name ?? '');
-        content.set_title(page.title ?? '');
+        sidebar.instance.title.set(page.title ?? '');
     };
-    rows.connect('row-selected', (_list: Gtk.ListBox, row: Gtk.ListBoxRow | null) => {
-        const index = row ? sidebarRows.indexOf(row) : -1;
-        if (index >= 0) show(pages[index]);
-    });
-
-    const hitOf = new Map<Gtk.Widget, Hit>();
-    const search = new Gtk.SearchEntry({placeholder_text: 'Rechercher', hexpand: true});
-    const showResults = (query: string): void => {
+    sidebar.instance.selected.subscribe(index => show(pages[index]));
+    sidebar.instance.searched.subscribe(text => {
+        const query = text.trim().toLowerCase();
         if (!query) {
             show(current);
             return;
         }
-        const hits = matches(pages, query);
-        results.remove_all();
-        hitOf.clear();
-        if (hits.length === 0) {
-            results.append(emptyRow());
-        }
-        for (const hit of hits) {
-            const line = hitRow(hit);
-            hitOf.set(line, hit);
-            results.append(line);
-        }
+        results.instance.hits.set(matches(pages, query));
         stack.set_visible_child_name(RESULTS);
-        content.set_title('Recherche');
-    };
-    /** Opens the page of a result and gives the focus to its row, once the page is shown. */
-    const open = (hit: Hit): void => {
-        search.set_text('');
-        const index = pages.indexOf(hit.page);
-        rows.select_row(sidebarRows[index] ?? null);
+        sidebar.instance.title.set('Recherche');
+    });
+    // Opens the page of a result and gives the focus to its row, once the page is shown.
+    results.instance.opened.subscribe(({row, page}) => {
+        sidebar.instance.clearSearch();
+        sidebar.instance.select(pages.indexOf(page));
         GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            hit.row.grab_focus();
+            row.grab_focus();
             return GLib.SOURCE_REMOVE;
         });
-    };
-    results.connect('row-activated', (_list: Gtk.ListBox, row: Gtk.ListBoxRow) => {
-        const hit = hitOf.get(row);
-        if (hit) open(hit);
     });
-    search.connect('search-changed', () => showResults(search.get_text().trim().toLowerCase()));
-    search.connect('stop-search', () => search.set_text(''));
 
-    const sidebarBox = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, spacing: 8, margin_start: 8, margin_end: 8, margin_top: 6});
-    sidebarBox.append(search);
-    const scroll = new Gtk.ScrolledWindow({child: rows, vexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER});
-    sidebarBox.append(scroll);
-    const sidebarBar = new Adw.ToolbarView();
-    sidebarBar.add_top_bar(new Adw.HeaderBar({show_title: true, title_widget: new Gtk.Label({label: 'Réglages', css_classes: ['heading']})}));
-    sidebarBar.set_content(sidebarBox);
-    const sidebar = new Adw.NavigationPage({title: 'Réglages'});
-    sidebar.set_child(sidebarBar);
-
-    const split = new Adw.NavigationSplitView({min_sidebar_width: 200, max_sidebar_width: 240, sidebar, content});
-    window.set_content(split);
-    rows.select_row(sidebarRows[0] ?? null);
+    window.set_content(sidebar.view.node);
+    sidebar.instance.select(0);
 }
 
 /** Every visible row of every page whose title contains the query. */
-function matches(pages: readonly SidebarPage[], query: string): Hit[] {
+function matches(pages: readonly Adw.PreferencesPage[], query: string): RowHit[] {
     return pages.flatMap((page) => rowsOf(page)
         .filter((row) => isShown(row, page) && (row.title ?? '').toLowerCase().includes(query))
-        .map((row) => ({row, page, section: groupTitle(row)})));
+        .map((row) => ({row, page, title: row.title ?? '', place: [page.title, groupTitle(row)].filter(Boolean).join(' — ')})));
 }
 
 /** The title of the group a row belongs to, if any. */
@@ -205,41 +159,4 @@ function loadSidebarStyle(): void {
     provider.load_from_string(SIDEBAR_CSS);
     Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
     styleLoaded = true;
-}
-
-/** One row of the sidebar: the icon of the page on its coloured tile, and its title. */
-function sidebarRow(page: SidebarPage): Gtk.ListBoxRow {
-    const row = new Gtk.ListBoxRow();
-    const box = new Gtk.Box({spacing: 10, margin_start: 8, margin_end: 8, margin_top: 5, margin_bottom: 5});
-    const tile = new Gtk.Box({halign: Gtk.Align.CENTER, valign: Gtk.Align.CENTER, css_classes: ['g-os-pref-tile', `g-os-pref-tile-${page.name ?? ''}`]});
-    tile.append(new Gtk.Image({icon_name: page.icon_name ?? 'preferences-system-symbolic', pixel_size: 14, margin_start: 5, margin_end: 5, margin_top: 5, margin_bottom: 5}));
-    box.append(tile);
-    box.append(new Gtk.Label({label: page.title ?? '', xalign: 0, hexpand: true}));
-    row.set_child(box);
-    return row;
-}
-
-/** The scrollable box of the results: a group that holds the matching rows. */
-function resultsBox(list: Gtk.ListBox): Gtk.Box {
-    const box = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL, margin_start: 24, margin_end: 24, margin_top: 18, margin_bottom: 24});
-    box.append(list);
-    return box;
-}
-
-/** A result: the title of the row, with its page and section as subtitle. */
-function hitRow(hit: Hit): Adw.ActionRow {
-    const line = new Adw.ActionRow({
-        title: hit.row.title ?? '',
-        subtitle: [hit.page.title, hit.section].filter(Boolean).join(' — '),
-        activatable: true,
-    });
-    line.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
-    return line;
-}
-
-/** Shown when no row matches the search. */
-function emptyRow(): Gtk.ListBoxRow {
-    const row = new Gtk.ListBoxRow({activatable: false});
-    row.set_child(new Adw.StatusPage({title: 'Aucun résultat', icon_name: 'system-search-symbolic'}));
-    return row;
 }

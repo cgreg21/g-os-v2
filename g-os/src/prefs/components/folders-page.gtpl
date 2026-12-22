@@ -48,11 +48,11 @@
   <AdwPreferencesGroup title="Options par défaut des vues"
     description="Réglages avancés communs aux piles et aux grilles. Chaque dossier peut les remplacer avec son bouton de configuration."
     [visible]="m().details.get()" [sensitive]="m().writable('dock-view-options') && m().s['show-dock']">
-    <GosExpanderRow title="Pile">
+    <AdwExpanderRow title="Pile">
       <g-os-view-options view="pile" files="mark" [values]="defaults('pile')" [changed]="saveDefault('pile')" />
-    </GosExpanderRow>
-    <GosExpanderRow title="Grille">
+    </AdwExpanderRow>
+    <AdwExpanderRow title="Grille">
       <g-os-view-options view="grille" files="mark" [values]="defaults('grille')" [changed]="saveDefault('grille')" />
-    </GosExpanderRow>
+    </AdwExpanderRow>
   </AdwPreferencesGroup>
 </AdwPreferencesPage>

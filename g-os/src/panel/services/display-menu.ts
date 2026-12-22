@@ -1,5 +1,4 @@
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -7,6 +6,7 @@ import Clutter from 'gi://Clutter';
 import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuSwitchRow} from '../models/menu-layout.ts';
 import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 interface BrightnessScale {
     value: number;
@@ -18,6 +18,7 @@ export class DisplayStatusMenu {
     [key: string]: any;
     constructor(menu, { brightnessManager, openSettings}) {
         this.syncingBrightness = false; this.syncingNightLight = false; this.destroyed = false;
+        this.tasks = createGLibTaskScheduler();
         this.cleanup = new ResourceScope();
         this.brightnessCleanup = new ResourceScope();
         this.brightnessManager = brightnessManager;
@@ -31,16 +32,16 @@ export class DisplayStatusMenu {
             {iconName: 'display-brightness-symbolic', control: this.brightnessSlider, value: '—'});
         this.brightnessValue = brightnessRow.controlValue;
         menu.addMenuItem(brightnessRow);
-        this.cleanup.add(disconnect(this.brightnessSlider, this.brightnessSlider.connect('notify::value', () => this._writeBrightness())));
+        this.cleanup.connect(this.brightnessSlider, 'notify::value', () => this._writeBrightness());
 
         this.nightLightItem = createMenuSwitchRow(toolkit, {iconName: 'night-light-symbolic', label: 'Mode nuit',
             checked: this.nightLight.get_boolean('night-light-enabled')}).item;
         this.nightLightToggle = this.nightLightItem;
         menu.addMenuItem(this.nightLightItem);
-        this.cleanup.add(disconnect(this.nightLightItem, this.nightLightItem.connect('toggled', (_item, state) => {
+        this.cleanup.connect(this.nightLightItem, 'toggled', (_item, state) => {
             if (!this.destroyed && !this.syncingNightLight)
                 this.nightLight.set_boolean('night-light-enabled', state);
-        })));
+        });
 
         this.temperatureSlider = expandHorizontally(new Slider.Slider(0));
         this.temperatureSlider.accessible_name = 'Température du mode nuit';
@@ -48,14 +49,13 @@ export class DisplayStatusMenu {
             {iconName: 'thermometer-sun-symbolic', control: this.temperatureSlider});
         this.temperatureValue = this.temperatureRow.controlValue;
         menu.addMenuItem(this.temperatureRow);
-        this.cleanup.add(disconnect(this.temperatureSlider, this.temperatureSlider.connect('notify::value', () => this._writeTemperature())));
+        this.cleanup.connect(this.temperatureSlider, 'notify::value', () => this._writeTemperature());
         for (const signal of ['changed::night-light-enabled', 'changed::night-light-temperature'])
-            this.cleanup.add(disconnect(this.nightLight, this.nightLight.connect(signal, () => this._refreshNightLight())));
+            this.cleanup.connect(this.nightLight, signal, () => this._refreshNightLight());
         addMenuFooter(menu, toolkit, 'Paramètres d’affichage', openSettings);
 
         if (brightnessManager)
-            this.cleanup.add(disconnect(brightnessManager,
-                brightnessManager.connect('changed', () => this._syncBrightnessScale())));
+            this.cleanup.connect(brightnessManager, 'changed', () => this._syncBrightnessScale());
         this._refreshNightLight(); this._syncBrightnessScale();
     }
     _refreshNightLight() {
@@ -76,9 +76,7 @@ export class DisplayStatusMenu {
     }
     _syncBrightnessScale() {
         if (this.destroyed) return;
-        if (this.brightnessWriteSource)
-            GLib.source_remove(this.brightnessWriteSource);
-        this.brightnessWriteSource = 0;
+        this.tasks.cancel('brightness');
         this.brightnessCleanup.dispose();
         this.brightnessCleanup = new ResourceScope();
         this.brightnessScale = this.brightnessManager?.globalScale ?? null;
@@ -87,16 +85,13 @@ export class DisplayStatusMenu {
             return;
         }
         const scale: BrightnessScale = this.brightnessScale;
-        this.brightnessCleanup.add(disconnect(scale,
-            scale.connect('notify::value', () => this._updateBrightness(scale.value * 100))));
+        this.brightnessCleanup.connect(scale, 'notify::value', () => this._updateBrightness(scale.value * 100));
         this._updateBrightness(scale.value * 100);
     }
     _updateBrightness(value) {
         if (this.destroyed) return;
         if (!Number.isFinite(value) || value < 0 || value > 100) return this._disableBrightness();
-        if (this.brightnessWriteSource)
-            GLib.source_remove(this.brightnessWriteSource);
-        this.brightnessWriteSource = 0;
+        this.tasks.cancel('brightness');
         this.brightness = Math.round(value);
         this.syncingBrightness = true; this.brightnessSlider.value = this.brightness / 100;
         this.syncingBrightness = false; this.brightnessSlider.reactive = true;
@@ -104,9 +99,7 @@ export class DisplayStatusMenu {
     }
     _disableBrightness(message = 'Indisponible') {
         if (this.destroyed) return;
-        if (this.brightnessWriteSource)
-            GLib.source_remove(this.brightnessWriteSource);
-        this.brightnessWriteSource = 0;
+        this.tasks.cancel('brightness');
         this.brightness = null; this.brightnessSlider.reactive = false;
         this.brightnessSlider.can_focus = false; this.brightnessValue.text = message;
     }
@@ -114,27 +107,23 @@ export class DisplayStatusMenu {
         if (this.syncingBrightness || this.destroyed || this.brightness === null || !this.brightnessScale) return;
         this.brightness = Math.round(Math.max(0, Math.min(1, this.brightnessSlider.value)) * 100);
         this.brightnessValue.text = `${this.brightness} %`;
-        if (this.brightnessWriteSource) GLib.source_remove(this.brightnessWriteSource);
         const scale: BrightnessScale = this.brightnessScale;
         const value = this.brightness / 100;
-        this.brightnessWriteSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
-            this.brightnessWriteSource = 0;
-            if (this.destroyed || this.brightnessScale !== scale || this.brightness !== Math.round(value * 100))
-                return GLib.SOURCE_REMOVE;
+        this.tasks.timeout('brightness', 80, () => {
+            if (this.brightnessScale !== scale || this.brightness !== Math.round(value * 100))
+                return;
             try {
                 scale.value = value;
             } catch (error) {
                 console.warn('G-OS : réglage de la luminosité impossible', error);
                 this._disableBrightness('Erreur');
             }
-            return GLib.SOURCE_REMOVE;
         });
     }
     destroy() {
         if (this.destroyed) return;
         this.destroyed = true;
-        if (this.brightnessWriteSource) GLib.source_remove(this.brightnessWriteSource);
-        this.brightnessWriteSource = 0;
+        this.tasks.destroy();
         this.brightnessCleanup.dispose(); this.cleanup.dispose();
         this.brightnessScale = null;
     }

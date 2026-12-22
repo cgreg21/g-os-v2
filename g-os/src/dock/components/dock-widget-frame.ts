@@ -13,22 +13,17 @@ export class DockWidgetFrame {
     readonly accessibleName = input('');
     readonly width = input(0);
     readonly height = input(0);
-    readonly parts = {button: null as St.Button | null, viewport: null as St.Widget | null};
-    readonly refs = {
-        button: (button: St.Button) => { this.parts.button = button; },
-        viewport: (viewport: St.Widget) => { this.parts.viewport = viewport; },
-    };
 }
 
 /** A widget button of the given size with `body` in its viewport. */
 export function createDockWidgetFrame(body: Clutter.Actor, inputs: {accessibleName: string; width: number; height: number}) {
     const view = mountShellView(DockWidgetFrame, inputs);
-    view.instance.parts.viewport!.add_child(body);
-    return view.instance.parts as {button: St.Button & Record<string, any>; viewport: St.Widget};
+    const parts = view.refs<{button: St.Button & Record<string, any>; viewport: St.Widget}>();
+    parts.viewport.add_child(body);
+    return parts;
 }
 
 /** The body of a built-in widget: two lines of text. */
 export function createDockWidgetContent(inputs: {styleClass: string; width: number; height: number}) {
-    const view = mountShellView(DockWidgetContent, inputs);
-    return view.instance.parts as {content: St.BoxLayout; primary: St.Label | null; secondary: St.Label | null};
+    return mountShellView(DockWidgetContent, inputs).refs<{content: St.BoxLayout; primary: St.Label; secondary: St.Label}>();
 }

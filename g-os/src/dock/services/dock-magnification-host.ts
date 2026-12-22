@@ -5,7 +5,6 @@ import Meta from 'gi://Meta';
 import {DockMagnification} from '../models/dock-magnification.ts';
 import {fitMagnificationWave} from '../models/magnification-wave.ts';
 import {fittedIconSize} from '../models/dock-fit.ts';
-import {disconnect} from 'gnome-extension-framework/runtime';
 import {colorRunningDot, runningDotOffset} from './running-dot.ts';
 
 const laters = global.compositor.get_laters();
@@ -156,10 +155,9 @@ export function withDockMagnification(Base) {
             }, screen.position !== 0);
             screen.magnification = magnification;
             screen.lifecycle.add(() => magnification.destroy());
-            screen.lifecycle.add(disconnect(screen.dockContainer,
-                screen.dockContainer.connect('notify::hover', () => magnification.refresh())));
+            screen.lifecycle.connect(screen.dockContainer, 'notify::hover', () => magnification.refresh());
             const motion = St.Settings.get();
-            screen.lifecycle.add(disconnect(motion, motion.connect('notify', () => magnification.refresh())));
+            screen.lifecycle.connect(motion, 'notify', () => magnification.refresh());
             return magnification;
         }
 

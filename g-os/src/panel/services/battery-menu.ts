@@ -40,22 +40,22 @@ export class BatteryStatusMenu {
         menu.addMenuItem(this.deviceItems);
         addMenuFooter(menu, this.toolkit, 'Paramètres d’alimentation', openSettings);
         if (this.proxy)
-            this.cleanup.add(disconnect(this.proxy, this.proxy.connect('g-properties-changed', () => this.refresh())));
+            this.cleanup.connect(this.proxy, 'g-properties-changed', () => this.refresh());
         if (profiles?._proxy)
-            this.cleanup.add(disconnect(profiles._proxy, profiles._proxy.connect('g-properties-changed', () => this._buildProfiles())));
+            this.cleanup.connect(profiles._proxy, 'g-properties-changed', () => this._buildProfiles());
         if (deviceClient) {
             try { this.devices = deviceClient.get_devices2() ?? []; } catch { this.devices = []; }
-            this.cleanup.add(disconnect(deviceClient, deviceClient.connect('device-added', (_client, device) => {
+            this.cleanup.connect(deviceClient, 'device-added', (_client, device) => {
                 if (!this.destroyed && !this.devices.includes(device)) this.devices.push(device);
                 this.refresh();
-            })));
-            this.cleanup.add(disconnect(deviceClient, deviceClient.connect('device-removed', (_client, path) => {
+            });
+            this.cleanup.connect(deviceClient, 'device-removed', (_client, path) => {
                 if (this.destroyed) return;
                 this.devices = this.devices.filter(device => device.get_object_path() !== path);
                 this.refresh();
-            })));
+            });
         }
-        this.cleanup.add(disconnect(menu, menu.connect('open-state-changed', () => this.refresh())));
+        this.cleanup.connect(menu, 'open-state-changed', () => this.refresh());
         this._buildProfiles(); this.refresh();
     }
     _buildProfiles() {
@@ -131,7 +131,7 @@ export class BatteryStatusMenu {
             const cleanup = new ResourceScope();
             for (const signal of ['notify::percentage', 'notify::state', 'notify::is-present', 'notify::kind',
                 'notify::model', 'notify::vendor', 'notify::icon-name', 'notify::time-to-empty', 'notify::time-to-full'])
-                cleanup.add(disconnect(device, device.connect(signal, () => this.refresh())));
+                cleanup.connect(device, signal, () => this.refresh());
             this.deviceConnections.set(device, cleanup);
         }
         return batteries;

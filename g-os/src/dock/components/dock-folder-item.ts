@@ -1,5 +1,4 @@
 import Gio from 'gi://Gio';
-import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
@@ -13,16 +12,6 @@ export class DockFolderItem {
     readonly iconSize = input(48);
     readonly textSize = input(0);
     readonly onOpen = input<(file: any) => void>(() => {});
-    label: St.Label | null = null;
-    iconActor: St.Icon | null = null;
-
-    readonly refs = {
-        label: (label: St.Label) => {
-            label.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-            this.label = label;
-        },
-        icon: (icon: St.Icon) => { this.iconActor = icon; },
-    };
 
     icon(): Gio.Icon {
         return gioIcon(this.file().icon ?? (this.file().isDirectory ? 'folder' : 'text-x-generic'));
@@ -37,5 +26,5 @@ export class DockFolderItem {
 export function createDockFolderItem(inputs: InputProps<Pick<DockFolderItem, 'file' | 'fan' | 'iconSize' | 'textSize' | 'onOpen'>>) {
     const view = mountShellView(DockFolderItem, inputs as Record<string, unknown>);
     const button = view.view.node as St.Button & {folderEntryUri?: string};
-    return {button, label: view.instance.label!, icon: view.instance.iconActor!};
+    return {button, ...view.refs<{label: St.Label; icon: St.Icon}>()};
 }

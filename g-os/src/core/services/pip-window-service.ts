@@ -1,5 +1,5 @@
 import Meta from 'gi://Meta';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { PIP_CORNERS, isFirefoxPipWindow, pipCornerPosition, type PipCorner, type PipLook } from '../models/pip-window.ts';
 import { PipDecoration } from '../models/pip-decoration.ts';
@@ -29,10 +29,10 @@ export class PipWindowService implements Service {
 
   start(): void {
     this.settings.watch(['firefox-pip-above', 'firefox-pip-corner', ...LOOK_KEYS], () => this.refresh(), this.scope);
-    connectGObjectSignal(global.display, 'window-created', (_display: unknown, window: unknown) => {
+    this.scope.connect(global.display, 'window-created', (_display: unknown, window: unknown) => {
       this.track(window as Meta.Window);
-    }, this.scope);
-    connectGObjectSignal(global.display, 'restacked', () => this.refresh(), this.scope);
+    });
+    this.scope.connect(global.display, 'restacked', () => this.refresh());
     for (const actor of global.get_window_actors()) {
       const window = actor.get_meta_window();
       if (window) this.track(window);
@@ -62,8 +62,8 @@ export class PipWindowService implements Service {
     if (this.tracked.has(window)) return;
     const scope = new ResourceScope();
     this.tracked.set(window, { scope, decoration: null, placed: false, watchedActor: null });
-    connectGObjectSignal(window, 'notify::title', () => this.apply(window), scope);
-    connectGObjectSignal(window, 'unmanaging', () => this.untrack(window), scope);
+    scope.connect(window, 'notify::title', () => this.apply(window));
+    scope.connect(window, 'unmanaging', () => this.untrack(window));
     this.apply(window);
   }
 
@@ -94,7 +94,7 @@ export class PipWindowService implements Service {
     // The window actor only exists once the window has been mapped; re-apply once it has painted its first frame.
     if (actor && entry.watchedActor !== actor) {
       entry.watchedActor = actor;
-      connectGObjectSignal(actor, 'first-frame', () => this.apply(window), entry.scope);
+      entry.scope.connect(actor, 'first-frame', () => this.apply(window));
     }
     // Placed after the first frame, so mutter's own placement at map time does not override it.
     if (matches && actor && !entry.placed) {

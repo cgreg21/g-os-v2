@@ -10,7 +10,7 @@
   <AdwPreferencesGroup [title]="target() === 'desktop' ? 'Widgets sur cet écran' : 'Widgets du Dock'">
     @for (item of instances(); track item.id) {
       <AdwActionRow [title]="name(item)" [subtitle]="placement(item)" [sensitive]="writable()">
-        <GosSwitch [active]="item.enabled" (activeChange)="setEnabled(item, $event)" />
+        <GtkSwitch [valign]="3" [active]="item.enabled" (activeChange)="setEnabled(item, $event)" />
         <GosButton label="Configurer…" tooltip-text="Configurer ce widget" (clicked)="edit(item)" />
         <GosRowMenu [name]="rowKey(item)" />
       </AdwActionRow>
@@ -21,9 +21,9 @@
     @for (entry of catalog(); track entry.manifest.id) {
       <AdwActionRow [title]="entry.manifest.name" [subtitle]="description(entry)">
         @if (entry.manifest.preview) {
-          <GosPreviewPicture [file]="previewFile(entry)" />
+          <GosPreviewPicture slot="prefix" [file]="previewFile(entry)" />
         } @else {
-          <GosPreviewIcon [iconName]="previewIcon(entry)" />
+          <GtkImage slot="prefix" [pixelSize]="32" [widthRequest]="96" [heightRequest]="64" [iconName]="previewIcon(entry)" />
         }
         <GosButton label="Ajouter" [tooltipText]="'Ajouter ' + entry.manifest.name" [sensitive]="canAdd()" (clicked)="add(entry)" />
         @if (entry.origin === 'user') {

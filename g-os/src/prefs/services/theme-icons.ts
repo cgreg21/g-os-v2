@@ -2,6 +2,7 @@ import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {signal} from 'gnome-extension-framework/runtime';
+import {AUTOMATIC_ICON, FALLBACK_ICON, LOGO} from './host.ts';
 
 /** The icon names of the current theme, as a reactive value, until `destroy()`. */
 export class ThemeIcons {
@@ -17,6 +18,12 @@ export class ThemeIcons {
     destroy(): void {
         this.theme.disconnect(this.changed);
     }
+}
+
+/** The icon of a name of the pickers: the GNOME logo is a file of g-os, and the automatic icon has no name in the theme. */
+export function namedIcon(path: string, name: string): Gio.Icon {
+    return name === LOGO ? Gio.FileIcon.new(Gio.File.new_for_path(`${path}/icons/${LOGO}.svg`))
+        : Gio.ThemedIcon.new(name === AUTOMATIC_ICON ? FALLBACK_ICON : name);
 }
 
 /** The colour icons among `themeNames`, sorted, with the current icon even when it is symbolic. */

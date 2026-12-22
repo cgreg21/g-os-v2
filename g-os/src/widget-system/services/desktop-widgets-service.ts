@@ -14,7 +14,7 @@ import type { WidgetManagerBridge } from '../models/manager-bridge.ts';
 import { widgetGridPlacement, widgetMinimumSize, WIDGET_GRID_SIZE, type Area, type WidgetInstance } from '../models/instances.ts';
 import { createDesktopGrid } from '../components/desktop-grid.ts';
 import { attachWidgetMenu, DesktopBackgroundMenu } from './widget-menus.ts';
-import { WidgetGallery } from '../components/widget-gallery.ts';
+import { WidgetGallery } from './widget-gallery-service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { attachDesktopEditor, type DesktopEditorHandle } from './desktop-editor.ts';
 import { appear, disappear, morph } from '../../common/services/motion.ts';

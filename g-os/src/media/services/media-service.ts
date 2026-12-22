@@ -1,5 +1,5 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {WidgetInstancesService} from '../../widget-system/services/instances-service.ts';
@@ -87,7 +87,7 @@ export class MediaService implements Service {
             if (source) {
                 this.sourceScope = new ResourceScope();
                 for (const name of ['player-added', 'player-removed'])
-                    connectGObjectSignal(source, name, () => this.sync(), this.sourceScope);
+                    this.sourceScope.connect(source, name, () => this.sync());
             }
         }
         const players = source?.players ?? [];
@@ -100,7 +100,7 @@ export class MediaService implements Service {
         for (const player of players) {
             if (!this.players.has(player)) {
                 const scope = new ResourceScope();
-                connectGObjectSignal(player, 'changed', () => this.refresh(), scope);
+                scope.connect(player, 'changed', () => this.refresh());
                 this.players.set(player, scope);
             }
         }

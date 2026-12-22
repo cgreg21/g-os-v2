@@ -1,5 +1,5 @@
 import type Meta from 'gi://Meta';
-import { ResourceScope, connectGObjectSignal, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 
 /** Window changes that can make a window press the top bar: its maximized state, its place, its visibility. */
@@ -16,8 +16,8 @@ export class PanelEdgeWatcher implements Service {
   constructor(private readonly onChange: (pressed: ReadonlySet<number>) => void) {}
 
   start(): void {
-    connectGObjectSignal(global.display, 'window-created', (_display, window) => this.track(window as Meta.Window), this.scope);
-    connectGObjectSignal(global.workspace_manager, 'active-workspace-changed', () => this.notify(), this.scope);
+    this.scope.connect(global.display, 'window-created', (_display, window) => this.track(window as Meta.Window));
+    this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => this.notify());
     for (const actor of global.get_window_actors()) this.track(actor.meta_window);
     this.scope.add(() => {
       for (const cleanup of this.tracked.values()) cleanup.dispose();
@@ -32,8 +32,8 @@ export class PanelEdgeWatcher implements Service {
   private track(window: Meta.Window | null): void {
     if (!window || this.tracked.has(window)) return;
     const cleanup = new ResourceScope();
-    for (const signal of WINDOW_SIGNALS) cleanup.add(disconnect(window, window.connect(signal, () => this.notify())));
-    cleanup.add(disconnect(window, window.connect('unmanaged', () => this.untrack(window))));
+    for (const signal of WINDOW_SIGNALS) cleanup.connect(window, signal, () => this.notify());
+    cleanup.connect(window, 'unmanaged', () => this.untrack(window));
     this.tracked.set(window, cleanup);
     this.notify();
   }

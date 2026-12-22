@@ -12,5 +12,5 @@ export function sparkline(width = 192, height = 48) {
 export function progressRing(size = 104) {
     const view = mountShellView(ProgressRing, {size});
     const actor = view.view.node as St.Widget;
-    return {actor, label: view.instance.label!, setValue: (next: number) => view.instance.setValue(next)};
+    return {actor, label: view.refs<{label: St.Label}>().label, setValue: (next: number) => view.instance.setValue(next)};
 }

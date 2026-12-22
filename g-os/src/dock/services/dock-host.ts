@@ -42,7 +42,7 @@ class DockHostBase {
     readonly _launcherEntries = new Map();
     readonly _runningAppSignals = new Map();
     readonly _workspacesShortcutButtons = new Set();
-    readonly _deferredDockDrops = new Set<number>();
+    _dockDrops = 0;
     _dbusSubscriptions: number[] = [];
     _activityRevision = 0;
     _trashCount: number | null = null;

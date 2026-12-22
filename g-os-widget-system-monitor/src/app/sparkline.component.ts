@@ -1,15 +1,4 @@
-import {
-  Component, connectStCairoDraw, effect, input, type CairoDrawHandle, type StCairoContext,
-} from 'gnome-extension-framework/runtime';
-
-/** The St drawing area of the curve. */
-interface DrawingAreaLike {
-  queue_repaint(): void;
-  connect(signal: 'repaint', callback: (...args: unknown[]) => unknown): number;
-  disconnect(handlerId: number): void;
-  get_context(): StCairoContext;
-  get_surface_size(): readonly [number, number];
-}
+import { Component, computed, input, type DrawFunction } from 'gnome-extension-framework/runtime';
 
 /** The accent blue of the charts of g-os. */
 const CURVE_RED = 10 / 255;
@@ -22,24 +11,11 @@ export class SparklineComponent {
   readonly width = input(192);
   readonly height = input(48);
   readonly values = input<readonly number[]>([]);
-  private drawing: CairoDrawHandle | null = null;
+  readonly draw = computed(() => drawCurve(this.values().slice(-32)));
+}
 
-  readonly refs = {
-    area: (area: DrawingAreaLike) => {
-      this.drawing = connectStCairoDraw(area as never, (context, width, height) => this.draw(context, width, height));
-    },
-  };
-
-  constructor() {
-    // Redraw when the values change.
-    effect(() => {
-      this.values();
-      this.drawing?.queueDraw();
-    });
-  }
-
-  private draw(context: StCairoContext, width: number, height: number): void {
-    const values = this.values().slice(-32);
+function drawCurve(values: readonly number[]): DrawFunction {
+  return (context, width, height) => {
     if (values.length === 0 || width <= 0 || height <= 0) return;
     const points = values.map((value, index) => [
       values.length === 1 ? 0 : index * width / (values.length - 1),
@@ -66,5 +42,5 @@ export class SparklineComponent {
     context.setLineWidth(2.5);
     context.stroke();
     context.restore();
-  }
+  };
 }

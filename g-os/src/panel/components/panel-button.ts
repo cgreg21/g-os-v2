@@ -32,23 +32,6 @@ export class PanelButton {
     readonly visible = input(true);
     readonly canFocus = input(true);
     readonly reactive = input(true);
-    content: St.BoxLayout | null = null;
-    iconActor: St.Icon | null = null;
-    labelActor: St.Label | null = null;
-
-    readonly refs = {
-        content: (content: St.BoxLayout) => {
-            this.content = content;
-        },
-        icon: (icon: St.Icon) => {
-            this.iconActor = icon;
-        },
-        label: (label: St.Label) => {
-            // The label fills the button height (translation_y is an optical baseline correction) and centres its text.
-            label.clutter_text.y_align = Clutter.ActorAlign.CENTER;
-            this.labelActor = label;
-        },
-    };
 
     buttonClass(): string {
         return ['panel-button', 'g-os-panel-button', this.styleClass()].filter(Boolean).join(' ');
@@ -79,11 +62,11 @@ export type PanelButtonOptions = InputProps<Pick<PanelButton, 'iconName' | 'gico
 export function createPanelButton(options: PanelButtonOptions = {}): any {
     const view = mountShellView(PanelButton, options as Record<string, unknown>);
     const button = view.view.node as any;
-    const instance = view.instance as PanelButton;
+    const {content, icon, label} = view.refs<{content: St.BoxLayout; icon: St.Icon; label: St.Label}>();
     // Several children sit in a GEF fragment box inside the content box: the spacing belongs to that box.
-    button.panelContent = instance.iconActor?.get_parent() ?? instance.content;
-    button.panelIcon = instance.hasIcon() ? instance.iconActor : null;
-    button.panelLabel = instance.hasLabel() ? instance.labelActor : null;
+    button.panelContent = icon.get_parent() ?? content;
+    button.panelIcon = view.instance.hasIcon() ? icon : null;
+    button.panelLabel = view.instance.hasLabel() ? label : null;
     return button;
 }
 

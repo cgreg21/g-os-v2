@@ -8,6 +8,7 @@ import {errorMessage} from 'gnome-extension-framework/runtime';
 import {folderBatches} from '../../common/services/gio-call.ts';
 import {fillDownloadRow} from '../components/download-row.ts';
 import {isPartialDownloadName} from './smart-stacks.ts';
+import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 
 export function withDockDownloads(Base) {
@@ -19,7 +20,7 @@ export function withDockDownloads(Base) {
             let loading = false;
             let populated = false;
             let dirty = false;
-            let refreshSource = 0;
+            const tasks = createGLibTaskScheduler();
             let monitor: any = null;
             let monitorSignal = 0;
             const items = new Map();
@@ -27,13 +28,7 @@ export function withDockDownloads(Base) {
                 if (disposed || !menu.isOpen)
                     return;
                 dirty = true;
-                if (!refreshSource) {
-                    refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-                        refreshSource = 0;
-                        load();
-                        return GLib.SOURCE_REMOVE;
-                    });
-                }
+                tasks.timeoutOnce('refresh', 250, () => load());
             };
             const stop = () => {
                 request?.cancel();
@@ -41,9 +36,7 @@ export function withDockDownloads(Base) {
                 loading = false;
                 populated = false;
                 dirty = false;
-                if (refreshSource)
-                    GLib.source_remove(refreshSource);
-                refreshSource = 0;
+                tasks.cancel('refresh');
                 if (monitor) {
                     monitor.disconnect(monitorSignal);
                     monitor.cancel();
