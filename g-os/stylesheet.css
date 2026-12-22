@@ -347,8 +347,11 @@
 	border-radius: 18px;
 	background-color: rgba(28, 28, 32, 0.62);
 	border: 1px solid rgba(255, 255, 255, 0.08);
-	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
 }
+/* "Ombre du widget", on the desktop only: the Dock and the bar have their own shadow. */
+.g-os-widget-surface-desktop.g-os-widget-shadow-none { box-shadow: none; }
+.g-os-widget-surface-desktop.g-os-widget-shadow-soft { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); }
+.g-os-widget-surface-desktop.g-os-widget-shadow-strong { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); }
 /* The background of every widget, whichever classes its own template uses: a card, a Dock tile, a bar item. */
 .g-os-widget-surface-desktop { border-radius: 18px; }
 .g-os-widget-surface-dock,

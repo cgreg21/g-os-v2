@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PANEL_LAYOUT, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry, backgroundAppLayoutId }
@@ -56,4 +57,11 @@ test('a floating bar reserves its height plus twice its gap at the top of the mo
   assert.deepEqual(panelReservation(screen, 32, true, 12), { x: 0, y: 0, width: 1920, height: 32 + 24 });
   assert.deepEqual(panelReservation(screen, 32, true, 12, true), { x: 0, y: 0, width: 1920, height: 32 });
   assert.deepEqual(panelReservation(screen, 32, false, 12), { x: 0, y: 0, width: 1920, height: 32 });
+});
+
+test('the bar is above the strip that reserves its space, so that drags reach its zones', () => {
+  const source = readFileSync(new URL('../src/panel/services/panel-bar.ts', import.meta.url), 'utf8');
+  const strip = source.indexOf('addChrome(this.reservation');
+  const bar = source.indexOf('addChrome(this.panel');
+  assert.ok(strip > 0 && bar > strip);
 });

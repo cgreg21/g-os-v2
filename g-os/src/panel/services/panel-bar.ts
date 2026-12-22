@@ -147,8 +147,10 @@ export class PanelBar {
     applyMetrics(this);
     this.reservation = new St.Widget({ reactive: false });
     this.place();
-    Main.layoutManager.addChrome(this.panel, { trackFullscreen: true });
+    // The reservation goes first, below the bar: a drag looks for its target in every actor, reactive or not, and
+    // would only find the reservation.
     Main.layoutManager.addChrome(this.reservation, { affectsStruts: true, trackFullscreen: true });
+    Main.layoutManager.addChrome(this.panel, { trackFullscreen: true });
     setupBlur(this);
     applyMetrics(this);
   }

@@ -1,7 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  duplicateWidgetInstance, nextWidgetGridCell, readWidgetInstances, readWidgetState, removeWidgetState,
+  WIDGET_APPEARANCE_FIELDS, duplicateWidgetInstance, nextWidgetGridCell, readWidgetInstances, readWidgetState, removeWidgetState,
   widgetConfiguration, widgetGridPlacement, widgetMinimumSize, writeWidgetState,
 } from '../dist/widget-system/models/instances.js';
 
@@ -55,4 +56,10 @@ test('grid placement, minimum size and free cells', () => {
   assert.equal(copy.id, 'b');
   assert.equal(copy.locked, false);
   assert.equal(copy.column, 4);
+});
+
+test('every choice of widget shadow has its style', () => {
+  const css = readFileSync(new URL('../stylesheet.css', import.meta.url), 'utf8');
+  for (const choice of WIDGET_APPEARANCE_FIELDS.find(({ key }) => key === 'shadow').choices)
+    assert.match(css, new RegExp(`\\.g-os-widget-shadow-${choice} \\{ box-shadow: `));
 });
