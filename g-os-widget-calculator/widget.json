@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Expressions calculees par le moteur GNOME Calculatrice.",
+  "description": "Expressions calculées par le moteur GNOME Calculatrice.",
   "category": "Outils",
   "entry": "widget.js",
   "preview": "preview.png",

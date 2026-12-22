@@ -180,8 +180,8 @@
     },
     {
       "key": "day-font",
-      "title": "Jour : police (vide = police du thème)",
-      "type": "text",
+      "title": "Jour : police",
+      "type": "font",
       "default": ""
     },
     {
@@ -279,8 +279,8 @@
     },
     {
       "key": "date-font",
-      "title": "Date : police (vide = police du thème)",
-      "type": "text",
+      "title": "Date : police",
+      "type": "font",
       "default": ""
     },
     {
@@ -378,8 +378,8 @@
     },
     {
       "key": "time-font",
-      "title": "Heure : police (vide = police du thème)",
-      "type": "text",
+      "title": "Heure : police",
+      "type": "font",
       "default": ""
     },
     {
@@ -477,8 +477,8 @@
     },
     {
       "key": "secondary-font",
-      "title": "Fuseau secondaire : police (vide = police du thème)",
-      "type": "text",
+      "title": "Fuseau secondaire : police",
+      "type": "font",
       "default": ""
     },
     {

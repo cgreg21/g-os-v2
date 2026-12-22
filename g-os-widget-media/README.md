@@ -1,6 +1,6 @@
 # g-os-widget-media
 
-Widget **Lecteur media** pour [g-os 2](https://github.com/cgreg21/g-os) : Pochette, informations et commandes MPRIS adaptées au bureau et au Dock.
+Widget **Lecteur média** pour [g-os 2](https://github.com/cgreg21/g-os) : Pochette, informations et commandes MPRIS adaptées au bureau et au Dock.
 
 Ce depot est independant de g-os. g-os le charge depuis `widgets.lock.json` (version publiee) ou
 `widgets.local.json` (dossier local pendant le developpement).

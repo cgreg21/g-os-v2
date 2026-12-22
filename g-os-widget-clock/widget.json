@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Heure et date synchronisees avec GNOME.",
+  "description": "Heure et date synchronisées avec GNOME.",
   "category": "Horloges",
   "entry": "widget.js",
   "preview": "preview.png",

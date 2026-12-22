@@ -1,6 +1,6 @@
 # g-os-widget-system-monitor
 
-Widget **Moniteur systeme** pour [g-os 2](https://github.com/cgreg21/g-os) : Utilisation CPU, memoire, charge et temps de fonctionnement.
+Widget **Moniteur système** pour [g-os 2](https://github.com/cgreg21/g-os) : Utilisation CPU, mémoire, charge et temps de fonctionnement.
 
 Ce depot est independant de g-os. g-os le charge depuis `widgets.lock.json` (version publiee) ou
 `widgets.local.json` (dossier local pendant le developpement).

@@ -16,7 +16,7 @@
   "devDependencies": {
     "typescript": "^5.9.3"
   },
-  "description": "Widget Lecteur media pour g-os 2 (bureau et Dock).",
+  "description": "Widget Lecteur média pour g-os 2 (bureau et Dock).",
   "engines": {
     "node": ">=22"
   }

@@ -1,6 +1,6 @@
 # g-os-widget-calculator
 
-Widget **Calculatrice** pour [g-os 2](https://github.com/cgreg21/g-os) : Expressions calculees par le moteur GNOME Calculatrice.
+Widget **Calculatrice** pour [g-os 2](https://github.com/cgreg21/g-os) : Expressions calculées par le moteur GNOME Calculatrice.
 
 Ce depot est independant de g-os. g-os le charge depuis `widgets.lock.json` (version publiee) ou
 `widgets.local.json` (dossier local pendant le developpement).
