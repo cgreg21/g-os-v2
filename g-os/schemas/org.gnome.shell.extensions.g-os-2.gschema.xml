@@ -17,6 +17,14 @@
       <default>['&lt;Super&gt;space']</default>
       <summary>Raccourci de recherche</summary>
     </key>
+    <key name="drop-terminal-enabled" type="b">
+      <default>true</default>
+      <summary>Activer le terminal déroulant</summary>
+    </key>
+    <key name="drop-terminal" type="as">
+      <default>['&lt;Super&gt;t']</default>
+      <summary>Raccourci du terminal déroulant</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

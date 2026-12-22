@@ -20,6 +20,10 @@
     <GosSwitchRow key="enable-spotlight" title="Recherche avec Super+Espace"
       subtitle="Peut entrer en conflit avec le changement de disposition clavier de GNOME." />
   </AdwPreferencesGroup>
+  <AdwPreferencesGroup title="Terminal">
+    <GosSwitchRow key="drop-terminal-enabled" title="Terminal déroulant avec Super+T"
+      subtitle="Descend du haut de l’écran ; le même raccourci le range sans arrêter ce qui y tourne." />
+  </AdwPreferencesGroup>
   <AdwPreferencesGroup title="Maintenance">
     <AdwActionRow title="Réglages de l’extension">
       <GosButton icon-name="edit-undo-symbolic" tooltip-text="Rétablir les réglages par défaut" (clicked)="confirmReset()" />
