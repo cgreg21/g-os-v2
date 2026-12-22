@@ -27,10 +27,18 @@ test('the grid takes the count, the columns and the preview size from the presen
   const icons = ['a', 'b', 'c', 'd', 'e', 'f'];
   const six = folderPreviewLayout(icons, { ...DEFAULT_FOLDER_PRESENTATION, count: 6 }, 48);
   assert.equal(six.cells.length, 6);
-  assert.deepEqual(six.cells.map(cell => [cell.x, cell.y]), [[2, 2], [18, 2], [34, 2], [2, 18], [18, 18], [34, 18]]);
-  assert.equal(six.height, 32);
+  assert.deepEqual(six.cells.map(cell => [cell.x, cell.y]), [[2, 10], [18, 10], [34, 10], [2, 26], [18, 26], [34, 26]]);
+  assert.deepEqual([six.width, six.height], [48, 48]);
   const one = folderPreviewLayout(['a', 'b'], { ...DEFAULT_FOLDER_PRESENTATION, count: 1 }, 48);
   assert.deepEqual(one.cells.map(cell => cell.size), [44]);
+});
+
+test('fewer applications than the grid holds are centred in it', () => {
+  const positions = icons => folderPreviewLayout(icons, DEFAULT_FOLDER_PRESENTATION, 48).cells.map(cell => [cell.x, cell.y]);
+  assert.equal(DEFAULT_FOLDER_PRESENTATION.count, 4);
+  assert.deepEqual(positions(['a']), [[14, 14]]);
+  assert.deepEqual(positions(['a', 'b']), [[2, 14], [26, 14]]);
+  assert.deepEqual(positions(['a', 'b', 'c']), [[2, 2], [26, 2], [2, 26]]);
 });
 
 test('the offset stack overlaps up to three icons inside the Dock icon size', () => {

@@ -13,7 +13,7 @@ import {createDockFolderItem} from '../components/dock-folder-item.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
 import {stackButtonContent} from '../components/button-stack.ts';
-import {addRunningDot, isAppRunning} from './running-dot.ts';
+import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
 
@@ -151,7 +151,9 @@ export function withDockFolderMenus(Base) {
                 if (file.app) {
                     const {stack} = stackButtonContent(item as St.Button);
                     addNotificationBadge(item as St.Button, stack, file.app.get_id(), counts, this._dockBadgeStyle());
-                    addRunningDot(stack).visible = isAppRunning(file.app);
+                    const dot = addRunningDot(stack);
+                    dot.visible = isAppRunning(file.app);
+                    colorRunningDot(dot, this._settings.get_string('dock-running-dot-color'));
                     const delegate = {
                         app: file.app,
                         folderId: folder.get_uri().slice(11),

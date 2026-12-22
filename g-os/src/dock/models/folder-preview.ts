@@ -38,15 +38,19 @@ export function folderPreviewLayout(icons: readonly any[], presentation: FolderP
 
 function grid(icons: readonly any[], presentation: FolderPresentation, iconSize: number): FolderPreviewLayout {
     const columns = COLUMNS[presentation.count] ?? 2;
-    const rows = Math.ceil(presentation.count / columns);
     const size = presentation.cellSize || Math.max(8, Math.floor(iconSize / columns) - 4);
     const pitch = size + 2 * GAP;
-    const cells = icons.slice(0, presentation.count).map((gicon, key) => ({
+    const shown = icons.slice(0, presentation.count);
+    // The preview is always a square, so that every folder has the height of an application: the icons are centred in it.
+    const side = columns * pitch;
+    const left = (side - Math.min(shown.length, columns) * pitch) / 2 + GAP;
+    const top = (side - Math.ceil(shown.length / columns) * pitch) / 2 + GAP;
+    const cells = shown.map((gicon, key) => ({
         key, gicon, size,
-        x: (key % columns) * pitch + GAP,
-        y: Math.floor(key / columns) * pitch + GAP,
+        x: (key % columns) * pitch + left,
+        y: Math.floor(key / columns) * pitch + top,
     }));
-    return {width: columns * pitch, height: rows * pitch, cells};
+    return {width: side, height: side, cells};
 }
 
 /** Icons overlapping from left to right, the last one on top, centred vertically. */

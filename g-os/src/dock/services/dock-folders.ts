@@ -228,8 +228,10 @@ export function withDockFolders(Base) {
             const item = DockItem.for(button, screen).setIdentity(`app-folder:${folder.id}`, 'app-folder');
             button._delegate = {getDragActorSource: () => layers.content};
             this._attachTooltip(screen, button, folder.name);
-            button.refreshAppFolderActivity = decorateAppFolder(button, layers, {presentation: folder.presentation, apps: folder.apps,
-                isRunning: id => isAppRunning(this._appSystem.lookup_app(id)), padding: iconPadding}).refreshActivity;
+            const activity = decorateAppFolder(button, layers, {presentation: folder.presentation, apps: folder.apps,
+                isRunning: id => isAppRunning(this._appSystem.lookup_app(id))});
+            button.refreshAppFolderActivity = activity.refreshActivity;
+            this._attachDockDot(button, activity.dot);
             this._updateAppFolderDot(button);
             item.configureActions({Clutter, onClick: () => {
                 button.folderMenu ??= this._createShortcutMenu(screen, button, {onOpen: menu => {

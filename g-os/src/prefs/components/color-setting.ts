@@ -12,11 +12,13 @@ export class ColorSetting {
   readonly subtitle = input<string>('');
   /** False while the background uses the theme or no background: the colour has no effect then. */
   readonly active = input<boolean>(true);
+  /** The colour shown, and proposed by the dialog, while the theme's is used. */
+  readonly initial = input<string>('#00000000');
 
   color(): Gdk.RGBA {
     const rgba = new Gdk.RGBA();
     const custom = parseCustomColor(this.m().s[this.key()]);
-    rgba.parse(custom ? formatCustomColor(custom) : '#00000000');
+    rgba.parse(custom ? formatCustomColor(custom) : this.initial());
     return rgba;
   }
 

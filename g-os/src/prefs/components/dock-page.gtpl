@@ -49,6 +49,8 @@
     description="Les favoris se gèrent depuis le menu des applications ; les options ci-dessous concernent les applications ouvertes.">
     <GosSwitchRow key="show-running-apps" title="Afficher les applications ouvertes" />
     <GosSwitchRow key="dock-current-workspace" title="Limiter les applications ouvertes à l’espace courant" />
+    <g-os-color-setting [m]="m()" key="dock-running-dot-color" title="Couleur des indicateurs d’applications ouvertes"
+      subtitle="Le point sous les applications et les groupes. Celle du thème par défaut." initial="#ffffff" />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Fenêtres des applications" description="Choisissez les actions au clic et au survol des applications du Dock.">

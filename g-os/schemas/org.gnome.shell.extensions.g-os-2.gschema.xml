@@ -607,6 +607,10 @@
       <default>''</default>
       <summary>Couleur du fond du Dock (#rrggbb), pour le fond personnalisé</summary>
     </key>
+    <key name="dock-running-dot-color" type="s">
+      <default>''</default>
+      <summary>Couleur des indicateurs des applications ouvertes (#rrggbbaa), vide pour celle du thème</summary>
+    </key>
     <key name="dock-hover-highlight" type="b">
       <default>false</default>
       <summary>Fond arrondi sous l’icône survolée du Dock</summary>

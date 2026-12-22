@@ -14,16 +14,20 @@ export interface AppFolderPresentationOptions {
     readonly presentation: FolderPresentation;
     readonly apps: readonly string[];
     readonly isRunning: (id: string) => boolean;
-    /** The Dock's icon padding: the folder's dots drop by it, to the height of the application dots. */
-    readonly padding?: number;
+}
+
+export interface FolderActivity {
+    readonly dot: St.Widget | null;
+    refreshActivity(): void;
 }
 
 /**
  * The options of an application folder that decorate its Dock button: the count badge, the activity dots, the
- * hover effect and the shadow of the preview icons. `refreshActivity` updates the dots when an app starts or stops.
+ * hover effect and the shadow of the preview icons. `dot` is the activity dot, or the row of dots, that the Dock
+ * places as an application's; `refreshActivity` updates it when an app starts or stops.
  */
 export function decorateAppFolder(button: St.Button, {stack, content: preview}: ButtonStack,
-    {presentation, apps, isRunning, padding = 0}: AppFolderPresentationOptions): {refreshActivity(): void} {
+    {presentation, apps, isRunning}: AppFolderPresentationOptions): FolderActivity {
     if (presentation.shadow && preview.has_style_class_name('g-os-dock-app-folder-preview')) {
         for (const icon of preview.get_children())
             setIconShadow(icon, true);
@@ -34,34 +38,30 @@ export function decorateAppFolder(button: St.Button, {stack, content: preview}: 
     }
     if (presentation.hover)
         attachHover(button, preview, presentation.hover);
-    return {refreshActivity: activityRefresher(stack, presentation.activity, apps, isRunning, padding)};
+    return folderActivity(stack, presentation.activity, apps, isRunning);
 }
 
-function activityRefresher(stack: St.Widget, activity: number, apps: readonly string[],
-    isRunning: (id: string) => boolean, padding: number): () => void {
-    // The folder's dots sit on the bottom padding of its button: they are moved down by the padding plus 1 px,
-    // to the height of the application dots (checked on the Dock's screenshot).
-    const drop = padding + 1;
+function folderActivity(stack: St.Widget, activity: number, apps: readonly string[],
+    isRunning: (id: string) => boolean): FolderActivity {
     if (activity === 1) {
         const dot = addRunningDot(stack);
-        dot.translation_y = drop;
-        return () => { dot.visible = apps.some(isRunning); };
+        return {dot, refreshActivity: () => { dot.visible = apps.some(isRunning); }};
     }
     if (activity === 2) {
         const row = new St.BoxLayout({x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.CENTER,
-            y_align: Clutter.ActorAlign.END, style: 'spacing: 3px;', reactive: false, translation_y: drop});
+            y_align: Clutter.ActorAlign.END, style: 'spacing: 3px;', reactive: false});
         const dots = apps.slice(0, MAX_ACTIVITY_DOTS).map(() => {
             const dot = new St.Widget({style_class: 'app-grid-running-dot', visible: false});
             row.add_child(dot);
             return dot;
         });
         stack.add_child(row);
-        return () => {
+        return {dot: row, refreshActivity: () => {
             const running = apps.filter(isRunning).length;
             dots.forEach((dot, index) => { dot.visible = index < running; });
-        };
+        }};
     }
-    return () => {};
+    return {dot: null, refreshActivity: () => {}};
 }
 
 /** Enlarges the preview (1) or spreads its icons from the centre (2) while the pointer is over the folder. */

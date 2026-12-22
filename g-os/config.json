@@ -896,6 +896,11 @@
         "default": "",
         "summary": "Couleur du fond du Dock (#rrggbb), pour le fond personnalisé"
       },
+      "dock-running-dot-color": {
+        "type": "s",
+        "default": "",
+        "summary": "Couleur des indicateurs des applications ouvertes (#rrggbbaa), vide pour celle du thème"
+      },
       "dock-hover-highlight": {
         "type": "b",
         "default": false,

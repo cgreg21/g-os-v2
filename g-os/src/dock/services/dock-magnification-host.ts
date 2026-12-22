@@ -5,6 +5,7 @@ import Meta from 'gi://Meta';
 import {DockMagnification} from '../models/dock-magnification.ts';
 import {fitMagnificationWave} from '../models/magnification-wave.ts';
 import {disconnect} from 'gnome-extension-framework/runtime';
+import {colorRunningDot, runningDotOffset} from './running-dot.ts';
 
 const laters = global.compositor.get_laters();
 
@@ -129,6 +130,17 @@ export function withDockMagnification(Base) {
             return magnification;
         }
 
+        /** Keeps the running dot of an application or a folder at the place the theme gives it, at any button size. */
+        _attachDockDot(button, dot: St.Widget | null) {
+            if (!dot)
+                return;
+            button._dot = dot;
+            colorRunningDot(dot, this._settings.get_string('dock-running-dot-color'));
+            dot.set_pivot_point(0.5, 1);
+            for (const signal of ['style-changed', 'notify::allocation'])
+                dot.connect(signal as any, () => this._syncDockMagnificationDecorations(button));
+        }
+
         _syncDockMagnificationDecorations(button) {
             if (!button.notificationBadge)
                 return;
@@ -139,7 +151,7 @@ export function withDockMagnification(Base) {
                 button._dot.set_scale(inverse, inverse);
                 button._dot.translation_x = (button.get_child().width / 2 -
                     (button._dot.x + button._dot.width / 2)) * (1 - inverse);
-                button._dot.translation_y = button._dot.get_theme_node().get_length('offset-y') * inverse;
+                button._dot.translation_y = runningDotOffset(button._dot) * inverse;
             }
             this._positionNotificationBadge(button);
         }

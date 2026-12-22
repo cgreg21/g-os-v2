@@ -29,6 +29,7 @@ const rules: Readonly<Record<string, readonly SettingsEffect[]>> = {
     'dock-icons-shadow': appearance,
     'dock-background-mode': appearance,
     'dock-background-color': appearance,
+    'dock-running-dot-color': appearance,
     'panel-height': ['panel-height', 'panel-metrics', 'dock-position', 'active-app', 'desktop-layout'],
     'panel-text-scale': panelMetrics,
     'panel-font': panelMetrics,

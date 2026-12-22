@@ -10,6 +10,7 @@ import {DOCK_BACKGROUND_CUSTOM, DOCK_BACKGROUND_TRANSPARENT, dockBackgroundHasCo
 import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
 import {disconnect} from 'gnome-extension-framework/runtime';
 import {createDockBackground} from '../components/dock-frame.ts';
+import {colorRunningDot} from './running-dot.ts';
 import {setIconShadows} from '../../common/services/icon-shadow.ts';
 import {accentColor, onAccentColor} from '../../common/services/accent-color.ts';
 
@@ -346,8 +347,12 @@ export function withDockAppearance(Base) {
             this._setDockInteraction(screen, screen.dockContainer.visible !== false &&
                 screen.dockContainer.opacity > 0);
             const iconShadow = this._settings.get_boolean('dock-icons-shadow');
-            for (const child of screen.dock?.get_children?.() ?? [])
+            const dotColor = this._settings.get_string('dock-running-dot-color');
+            for (const child of screen.dock?.get_children?.() ?? []) {
                 setIconShadows(child, iconShadow);
+                if (child._dot)
+                    colorRunningDot(child._dot, dotColor);
+            }
         }
 
     };

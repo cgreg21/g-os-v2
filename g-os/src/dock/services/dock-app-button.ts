@@ -60,9 +60,7 @@ export function withDockAppButton(Base) {
             button.notificationBadge = mountActor<St.Label>(DockAppBadge, {});
             button.notificationBadge.set_style(this._dockBadgeStyle());
             button.notificationBadge.set_pivot_point(0.5, 0.5);
-            button._dot?.set_pivot_point(0.5, 1);
-            button._dot?.connect('style-changed', () => this._syncDockMagnificationDecorations(button));
-            button._dot?.connect('notify::allocation', () => this._syncDockMagnificationDecorations(button));
+            this._attachDockDot(button, button._dot);
             button.get_child().add_child(button.notificationBadge);
             let badgePositionSource = 0;
             const positionBadge = () => {
