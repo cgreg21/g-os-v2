@@ -19,4 +19,10 @@
     <GosSwitchRow key="dock-icons-show-removable" title="Périphériques USB et amovibles" />
     <GosSwitchRow key="dock-icons-show-network" title="Partages réseau" />
   </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Widgets">
+    <AdwActionRow title="Widgets du Dock" subtitle="Horloge, météo, lecteur média…" [activatable]="true" (activated)="m().showWidgets('dock')">
+      <GtkImage icon-name="go-next-symbolic" />
+    </AdwActionRow>
+  </AdwPreferencesGroup>
 </AdwPreferencesPage>

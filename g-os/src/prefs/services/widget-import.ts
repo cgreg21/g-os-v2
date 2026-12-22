@@ -24,7 +24,7 @@ function confirm(parent: Gtk.Widget, heading: string, body: string, action: [str
 }
 
 /** Asks for a widget folder, checks the package, asks for trust, then installs it in the user store. */
-export function importWidget(parent: Gtk.Window, model: WidgetManagerModel, notify: Notify, done: () => void): void {
+export function importWidget(parent: Gtk.Window, model: WidgetManagerModel, notify: Notify): void {
     new Gtk.FileDialog({title: 'Importer un dossier de widget'}).select_folder(parent, null, async (source: any, result) => {
         let folder: string;
         let manifest: WidgetManifest;
@@ -39,14 +39,13 @@ export function importWidget(parent: Gtk.Window, model: WidgetManagerModel, noti
             notify(errorMessage(error));
             return;
         }
-        confirm(parent, 'Faire confiance a ce widget ?',
+        confirm(parent, 'Faire confiance à ce widget\u00a0?',
             `Les widgets JavaScript utilisent vos droits. Importez uniquement des paquets de confiance.\n${folder}`,
             ['import', 'Importer'], false, () => {
                 try {
                     model.userStore.install(folder);
                     model.catalogChanged();
-                    notify(`${manifest.name} ${manifest.version} importe`);
-                    done();
+                    notify(`${manifest.name} ${manifest.version} importé`);
                 } catch (error) {
                     notify(errorMessage(error));
                 }
@@ -58,7 +57,7 @@ export function importWidget(parent: Gtk.Window, model: WidgetManagerModel, noti
  * Removes a widget installed by the user. When g-os bundles the same widget, its bundled version takes over
  * and the instances stay; otherwise they are removed too.
  */
-export function uninstallWidget(parent: Gtk.Widget, model: WidgetManagerModel, entry: CatalogEntry, notify: Notify, done: () => void): void {
+export function uninstallWidget(parent: Gtk.Widget, model: WidgetManagerModel, entry: CatalogEntry, notify: Notify): void {
     confirm(parent, `Désinstaller ${entry.manifest.name}\u00a0?`, 'Le paquet importé sera retiré. Sans version fournie avec g-os, ses instances aussi.',
         ['remove', 'Désinstaller'], true, () => {
             try {
@@ -66,7 +65,6 @@ export function uninstallWidget(parent: Gtk.Widget, model: WidgetManagerModel, e
                 model.catalogChanged();
                 if (!model.entry(entry.manifest.id))
                     model.write(model.instances().filter(instance => instance.widget !== entry.manifest.id));
-                done();
             } catch (error) {
                 notify(errorMessage(error));
             }

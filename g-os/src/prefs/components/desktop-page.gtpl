@@ -19,4 +19,10 @@
     <GosSpinRow key="desktop-icons-grid-size" title="Largeur d’une case (px)" range="64 256 8"
       subtitle="Les cases suivent la grille des widgets, sans les recouvrir." />
   </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Widgets">
+    <AdwActionRow title="Widgets du bureau" subtitle="Les ajouter, les configurer ou les supprimer." [activatable]="true" (activated)="m().showWidgets('desktop')">
+      <GtkImage icon-name="go-next-symbolic" />
+    </AdwActionRow>
+  </AdwPreferencesGroup>
 </AdwPreferencesPage>

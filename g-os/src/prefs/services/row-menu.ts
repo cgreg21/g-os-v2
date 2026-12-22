@@ -29,8 +29,8 @@ export function createRowMenu(props: Record<string, unknown> = {}): Gtk.MenuButt
     button.add_css_class('flat');
     const group = new Gio.SimpleActionGroup();
     button.insert_action_group('row', group);
-    button.connect('notify::active', () => {
-        if (!button.active) return;
+    // GTK greys out a menu button that has neither a menu nor this function.
+    button.set_create_popup_func(() => {
         const actions = providers.get(button.name)?.() ?? [];
         for (const name of group.list_actions()) group.remove_action(name);
         const menu = new Gio.Menu();

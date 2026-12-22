@@ -60,8 +60,10 @@ row.g-os-pref-found { animation: g-os-pref-found 1600ms ease-out; }
  *
  * The search looks through the rows of every section (row-search.ts). Its results replace the page on the right;
  * choosing one opens its section, unfolds the block it is in and gives the focus to its row.
+ *
+ * Returns what opens a section of a page.
  */
-export function installSidebar(m: PrefsModel, pages: readonly SectionedPage[]): void {
+export function installSidebar(m: PrefsModel, pages: readonly SectionedPage[]): (page: string, section: number) => void {
     const {window} = m;
     loadSidebarStyle();
     // Rows put a title, a dropdown and icon buttons side by side: below this width the titles are squeezed to a few pixels.
@@ -106,12 +108,15 @@ export function installSidebar(m: PrefsModel, pages: readonly SectionedPage[]): 
         stack.set_visible_child_name(RESULTS);
         searching.set(true);
     });
-    results.instance.opened.subscribe(({row, section, page}) => {
+    const open = (page: SectionedPage, section: Adw.PreferencesPage): void => {
         const index = pages.indexOf(page);
         sidebar.instance.clearSearch();
         sidebar.instance.select(index);
         show(index);
         stacks[index].set_visible_child(section);
+    };
+    results.instance.opened.subscribe(({row, section, page}) => {
+        open(page, section);
         // Once the section is shown, so that the focus scrolls to the row.
         GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
             revealRow(row);
@@ -119,8 +124,18 @@ export function installSidebar(m: PrefsModel, pages: readonly SectionedPage[]): 
         });
     });
 
-    window.set_content(sidebar.view.node);
+    const toasts = new Adw.ToastOverlay({child: sidebar.view.node});
+    m.notify = (title, undo) => {
+        const toast = new Adw.Toast({title, button_label: undo ? 'Annuler' : null});
+        if (undo) toast.connect('button-clicked', undo);
+        toasts.add_toast(toast);
+    };
+    window.set_content(toasts);
     sidebar.instance.select(0);
+    return (name, section) => {
+        const page = pages.find(value => value.name === name)!;
+        open(page, page.sections[section]);
+    };
 }
 
 let styleLoaded = false;

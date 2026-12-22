@@ -3,9 +3,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {ResourceScope, bindGSettingsValue, effect, equalUnpackedVariants, signal, type Signal} from 'gnome-extension-framework/runtime';
 import {DEPENDENCIES, extraRule} from './sensitivity.ts';
+import type {Target, WidgetManagerModel} from './widget-manager-model.ts';
 import type {Mount} from '../services/views.ts';
-
-export type WidgetTarget = 'desktop' | 'dock' | 'topbar';
 
 /**
  * What every preferences template receives (`m`): the settings as reactive values and the sensitivity
@@ -17,6 +16,12 @@ export class PrefsModel {
     readonly s: Record<string, any> = {};
     /** Mounts a component (set by prefs.ts), for the dialogs. */
     mount!: Mount;
+    /** The widgets: their catalog and those placed (set by window.ts, as the two functions below). */
+    widgets!: WidgetManagerModel;
+    /** Shows a message at the bottom of the window, with an "Annuler" button when it can be undone. */
+    notify!: (message: string, undo?: () => void) => void;
+    /** Shows the widgets of a surface, on a screen, and the configuration of one of them. */
+    showWidgets!: (target: Target, monitor?: string | null, instance?: string | null) => void;
     private readonly values = new Map<string, Signal<unknown>>();
     private readonly writableChanges = signal(0);
 
@@ -25,8 +30,6 @@ export class PrefsModel {
         readonly settings: Gio.Settings,
         /** Folder of the extension, for its icons. */
         readonly path: string,
-        /** Opens the widget manager on the desktop or Dock widgets. */
-        readonly openWidgetManager: (target: WidgetTarget, monitor?: string | null) => void,
     ) {
         for (const key of settings.settings_schema.list_keys()) {
             Object.defineProperty(this.s, key, {

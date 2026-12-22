@@ -41,14 +41,14 @@ Adw.init();
 const changes = [];
 settings.connect('changed', (_settings, key) => changes.push(key));
 const window = new Adw.PreferencesWindow();
-fillPreferences(window, settings, extension, () => {});
+fillPreferences(window, settings, extension);
 window.present();
 flush();
 
 const entry = descendants(window).find(child => child instanceof Gtk.SearchEntry);
 check(entry !== undefined, 'la barre latérale a un champ de recherche');
 const sidebarPages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(sidebarPages.length === 10, `10 sections nommées (${sidebarPages.map(page => page.name).join(', ')})`);
+check(sidebarPages.length === 12, `12 sections nommées (${sidebarPages.map(page => page.name).join(', ')})`);
 
 // The results are the activatable rows outside every page: the pages' own groups are boxed lists too.
 const results = () => descendants(window).filter(child => child instanceof Adw.ActionRow && child.activatable && !child.get_ancestor(Adw.PreferencesPage));
@@ -95,8 +95,10 @@ settle();
 check(first.subtitle.startsWith(content.title) && first.subtitle.includes(shownPage().title), `ouvrir un résultat affiche sa page (${content.title}, ${shownPage().title})`);
 pageList.select_row(pageList.get_row_at_index(3));
 settle();
-check(shownPage().name === 'widgets-page' && content.title === 'Widgets', `choisir une page l’affiche (${content.title})`);
+check(shownPage().name === 'widgets-desktop' && content.title === 'Widgets', `choisir une page l’affiche (${content.title})`);
 const switcher = descendants(window).find(child => child instanceof Adw.InlineViewSwitcher);
+pageList.select_row(pageList.get_row_at_index(2));
+settle();
 check(!switcher.visible, 'une page d’une seule section n’a pas d’onglets');
 pageList.select_row(pageList.get_row_at_index(1));
 settle();

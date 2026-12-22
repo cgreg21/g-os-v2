@@ -10,7 +10,6 @@ import System from 'system';
 const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {fillPreferences} = await import(`file://${extension}/prefs/services/window.js`);
 const {editAppFolder} = await import(`file://${extension}/prefs/services/app-folders.js`);
-const {openWidgetManager} = await import(`file://${extension}/prefs/services/manager-dialog.js`);
 const {editFolderViewOptions} = await import(`file://${extension}/prefs/services/folder-options.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
@@ -40,14 +39,14 @@ Adw.init();
 const changes = [];
 settings.connect('changed', (_settings, key) => changes.push(key));
 const window = new Adw.PreferencesWindow();
-const model = fillPreferences(window, settings, extension, () => {});
+const model = fillPreferences(window, settings, extension);
 window.present();
 flush();
 check(changes.length === 0, `construire les pages n’écrit aucun réglage (${changes.join(', ')})`);
 
 const pages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(pages.length === 10, `10 sections (${pages.map(page => page.name).join(', ')})`);
-const [dock, , dockContent, panel, panelItems, panelIcons, , , folders] = pages;
+check(pages.length === 12, `12 sections (${pages.map(page => page.name).join(', ')})`);
+const [dock, , dockContent, panel, panelItems, panelIcons, , desktopWidgets, dockWidgets, barWidgets, folders] = pages;
 
 const iconSize = row(dock, 'Taille des icônes (px)');
 check(iconSize?.value === settings.get_int('icon-size'), 'la taille des icônes suit le réglage');
@@ -243,17 +242,22 @@ optionsDialog?.close();
 flush();
 
 settings.set_string('widget-monitors', JSON.stringify([{id: 'DP-1', name: 'Écran', width: 1920, height: 1080}]));
-const manager = openWidgetManager(model, 'desktop', 'DP-1');
+model.showWidgets('desktop', 'DP-1');
 flush();
-const catalog = rows(manager).filter(child => child.get_ancestor(Adw.PreferencesPage)?.title === 'Catalogue');
+check(desktopWidgets.get_mapped(), 'les widgets du bureau s’affichent dans leur section');
 const isPlaced = child => child instanceof Adw.ActionRow && child.get_ancestor(Adw.PreferencesGroup)?.title === 'Sur le bureau';
-check(rows(manager).filter(isPlaced).map(child => child.title).join() === 'Aucun widget', 'un écran vide le dit');
+const emptyRows = rows(desktopWidgets).filter(isPlaced).map(child => child.title).join();
+check(emptyRows === 'Aucun widget', `un écran vide le dit (${emptyRows})`);
+row(desktopWidgets, 'Ajouter un widget…').emit('activated');
+flush();
+const adder = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Ajouter un widget');
+const catalog = rows(adder);
 check(catalog.length >= 10, `le catalogue liste ${catalog.length} widgets`);
 const clock = catalog.find(child => child.title === 'Horloge');
 const addButton = clock && descendants(clock).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Ajouter Horloge');
 addButton?.emit('clicked');
 flush();
-const placed = rows(manager).filter(isPlaced);
+const placed = rows(desktopWidgets).filter(isPlaced);
 check(placed.length === 1 && placed[0].title === 'Horloge', 'ajouter un widget l’affiche sur l’écran choisi');
 const configure = placed[0] && descendants(placed[0]).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget');
 configure?.emit('clicked');
@@ -265,7 +269,7 @@ const tabs = parent => {
     const {pages: shown} = descendants(parent).find(child => child instanceof Adw.ViewStack);
     return Array.from({length: shown.get_n_items()}, (_page, index) => shown.get_item(index).title).join();
 };
-check(tabs(manager) === 'Mes widgets,Catalogue' && tabs(editor) === 'Contenu,Apparence,Placement', `les fenêtres ont des onglets (${tabs(editor)})`);
+check(tabs(editor) === 'Contenu,Apparence,Placement', `les fenêtres ont des onglets (${tabs(editor)})`);
 const groups = new Set(catalog.map(child => child.get_ancestor(Adw.PreferencesGroup).title));
 check(groups.has('Horloges') && groups.has('Système') && !groups.has('Autres'), `le catalogue est rangé (${[...groups].join(', ')})`);
 check(row(editor, 'Format de l\'heure').model.get_string(0) === 'Comme le système', 'un choix a son texte');
@@ -285,7 +289,7 @@ if (lockRow) {
 const reclock = catalog.find(child => child.title === 'Horloge reClock');
 descendants(reclock).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Ajouter Horloge reClock').emit('clicked');
 flush();
-const reclockRow = rows(manager).find(child => child.title === 'Horloge reClock' && isPlaced(child));
+const reclockRow = rows(desktopWidgets).find(child => child.title === 'Horloge reClock' && isPlaced(child));
 descendants(reclockRow).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget').emit('clicked');
 flush();
 const reclockEditor = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Horloge reClock');
@@ -314,7 +318,7 @@ descendants(reclockEditor).find(child => child instanceof Gtk.Button && child.la
 flush();
 check(saved()['show-timezone'] === true && saved()['day-shadow'] === true && saved()['time-size'] === 44, 'les interrupteurs et les champs cachés sont enregistrés');
 check(saved()['day-font'] === names[1], `la police du widget est enregistrée (${saved()['day-font']})`);
-// The common dialog: "Annuler" closes without saving, "Terminé" closes the manager, which has a tool instead of "Annuler".
+// The common dialog: "Annuler" closes without saving, "Terminé" closes the catalog, which has a tool instead of "Annuler".
 const isOpen = title => descendants(window).some(child => child instanceof Adw.Dialog && child.title === title);
 const closes = title => {
     for (let tries = 0; tries < 100 && isOpen(title); tries++) {
@@ -326,22 +330,52 @@ const closes = title => {
 const button = (parent, label) => descendants(parent).find(child => child instanceof Gtk.Button && child.label === label);
 check(closes('Horloge reClock'), 'enregistrer ferme le dialogue du widget');
 const beforeCancel = settings.get_string('widget-instances');
-descendants(rows(manager).find(child => child.title === 'Horloge')).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget').emit('clicked');
+descendants(rows(desktopWidgets).find(child => child.title === 'Horloge')).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget').emit('clicked');
 flush();
 const cancelled = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Horloge');
 row(cancelled, 'Verrouiller').active = false;
 button(cancelled, 'Annuler').emit('clicked');
 check(closes('Horloge') && settings.get_string('widget-instances') === beforeCancel, 'annuler ferme le dialogue du widget sans enregistrer');
-const importButton = descendants(manager).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Importer un dossier de widget');
-const x = widget => widget.compute_bounds(manager)[1].get_x();
-check(importButton && !button(manager, 'Annuler') && x(importButton) < x(button(manager, 'Terminé')), 'le gestionnaire a son bouton d’import à gauche');
-button(manager, 'Terminé').emit('clicked');
-check(closes('Widgets du bureau'), 'terminer ferme le gestionnaire');
+const importButton = descendants(adder).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Importer un dossier de widget');
+const x = widget => widget.compute_bounds(adder)[1].get_x();
+check(importButton && !button(adder, 'Annuler') && x(importButton) < x(button(adder, 'Terminé')), 'le catalogue a son bouton d’import à gauche');
+button(adder, 'Terminé').emit('clicked');
+check(closes('Ajouter un widget'), 'terminer ferme le catalogue');
+
+// Every row can be removed, and the message gives it back with what it stored.
+const placedTitles = () => rows(desktopWidgets).filter(isPlaced).map(child => child.title);
+const placedIds = () => JSON.parse(settings.get_string('widget-instances')).map(({id}) => id).join();
+const beforeRemoval = [placedIds(), placedTitles().length];
+const removed = JSON.parse(settings.get_string('widget-instances')).find(({widget}) => widget === 'clock').id;
+settings.set_string('widget-state', JSON.stringify({[removed]: {text: 'à garder'}}));
+descendants(row(desktopWidgets, 'Horloge')).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Supprimer ce widget').emit('clicked');
+flush();
+check(!placedTitles().includes('Horloge') && !placedIds().includes(removed), 'la corbeille supprime le widget');
+const undoRemoval = button(window, 'Annuler');
+undoRemoval?.emit('clicked');
+flush();
+check(placedIds() === beforeRemoval[0] && placedTitles().length === beforeRemoval[1], 'annuler le remet à sa place');
+check(JSON.parse(settings.get_string('widget-state'))[removed]?.text === 'à garder', 'annuler rend le contenu du widget');
+const more = descendants(row(desktopWidgets, 'Horloge')).find(child => child instanceof Gtk.MenuButton);
+check(more.is_sensitive(), 'le menu « ⋯ » d’un widget est actif');
+const wasLocked = JSON.parse(settings.get_string('widget-instances')).find(({id}) => id === removed).locked;
+more.popup();
+flush();
+const menuGroup = more.menu_model?.get_item_link(0, 'section');
+check(more.popover?.visible && menuGroup?.get_item_attribute_value(0, 'label', null).unpack() === (wasLocked ? 'Déverrouiller' : 'Verrouiller'), 'il s’ouvre avec ses actions');
+more.popover?.activate_action('row.action-0', null);
+flush();
+check(JSON.parse(settings.get_string('widget-instances')).find(({id}) => id === removed).locked === !wasLocked, 'une action du menu agit sur le widget');
+more.popdown();
 const bar = {...JSON.parse(settings.get_string('widget-instances'))[0], id: 'in-bar', target: 'topbar'};
 settings.set_string('widget-instances', JSON.stringify([bar]));
-openWidgetManager(model, 'topbar', 'DP-1', 'in-bar');
+row(panelItems, 'Widgets de la barre supérieure').emit('activated');
 flush();
-check(isOpen('Widgets de la barre') && isOpen('Horloge'), '« Configurer ce widget » ouvre le widget au-dessus du gestionnaire');
+check(barWidgets.get_mapped() && row(barWidgets, 'Horloge') !== undefined, 'la barre supérieure a la liste de ses widgets');
+check(row(dockWidgets, 'Aucun widget') !== undefined, 'le Dock a la sienne');
+model.showWidgets('topbar', 'DP-1', 'in-bar');
+flush();
+check(isOpen('Horloge'), '« Configurer ce widget » ouvre le widget au-dessus de la liste');
 button(openDialogs('Horloge').at(-1), 'Enregistrer').emit('clicked');
 check(closes('Horloge') && JSON.parse(settings.get_string('widget-instances'))[0].monitor === 'DP-1', 'un widget de la barre garde son écran');
 

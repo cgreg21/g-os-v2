@@ -1,4 +1,5 @@
 import type Gio from 'gi://Gio';
+import {signal} from 'gnome-extension-framework/runtime';
 import {buildCatalog, type Catalog, type CatalogEntry} from '../../widget-system/models/catalog.ts';
 import {GioFileSystem} from '../../widget-system/services/gio-file-system.ts';
 import {WidgetStore} from '../../widget-system/models/store.ts';
@@ -19,13 +20,14 @@ function readJSON<T>(text: string, fallback: T): T {
 }
 
 /**
- * What the widget manager reads and writes: the catalog (bundled and user widgets, as the Shell builds it),
+ * What the widgets page reads and writes: the catalog (bundled and user widgets, as the Shell builds it),
  * the instances, the monitors published by the Shell, and the user store for imports and uninstalls.
  */
 export class WidgetManagerModel {
     readonly userStore = new WidgetStore(new GioFileSystem(), userWidgetRoot());
     private readonly bundledStore: WidgetStore;
-    catalog: Catalog = {entries: new Map(), errors: []};
+    /** What the templates read: they follow the imports, the uninstalls and the changes of the Shell. */
+    private readonly current = signal<Catalog>({entries: new Map(), errors: []});
 
     constructor(readonly settings: Gio.Settings, extensionPath: string) {
         this.bundledStore = new WidgetStore(new GioFileSystem(), bundledWidgetRoot(extensionPath));
@@ -33,7 +35,7 @@ export class WidgetManagerModel {
     }
 
     reload(): void {
-        this.catalog = buildCatalog([{origin: 'bundled', store: this.bundledStore}, {origin: 'user', store: this.userStore}]);
+        this.current.set(buildCatalog([{origin: 'bundled', store: this.bundledStore}, {origin: 'user', store: this.userStore}]));
     }
 
     /** Tells the Shell to read the catalog again. */
@@ -42,8 +44,12 @@ export class WidgetManagerModel {
         this.settings.set_int('widget-catalog-revision', this.settings.get_int('widget-catalog-revision') + 1);
     }
 
+    all(): CatalogEntry[] {
+        return [...this.current.get().entries.values()];
+    }
+
     entry(id: string): CatalogEntry | undefined {
-        return this.catalog.entries.get(id);
+        return this.current.get().entries.get(id);
     }
 
     monitors(): Monitor[] {
@@ -84,7 +90,7 @@ export class WidgetManagerModel {
     /** Errors to show: catalog problems and widgets that failed in the Shell. */
     errors(): [string, string][] {
         const failures: Record<string, string> = {...readJSON(this.settings.get_string('widget-errors'), {})};
-        for (const error of this.catalog.errors)
+        for (const error of this.current.get().errors)
             failures[error.id] = error.message;
         return Object.entries(failures).map(([id, message]) => [id, String(message)]);
     }

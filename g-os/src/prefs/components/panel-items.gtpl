@@ -48,4 +48,10 @@
     </GosFeatureRow>
     <GosSwitchRow key="panel-show-preferences" title="Préférences de g-os" />
   </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Widgets">
+    <AdwActionRow title="Widgets de la barre supérieure" subtitle="Horloges, batterie, réseau…" [activatable]="true" (activated)="m().showWidgets('topbar')">
+      <GtkImage icon-name="go-next-symbolic" />
+    </AdwActionRow>
+  </AdwPreferencesGroup>
 </AdwPreferencesPage>

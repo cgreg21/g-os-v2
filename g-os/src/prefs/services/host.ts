@@ -41,6 +41,7 @@ export function createPrefsHost(model: PrefsModel) {
         adw: Adw as any,
         components: {
             GtkColorChooserWidget: Gtk.ColorChooserWidget,
+            AdwButtonRow: Adw.ButtonRow,
             AdwInlineViewSwitcher: Adw.InlineViewSwitcher,
             GosSwitchRow: keyed(props => new Adw.SwitchRow(props), 'active'),
             GosFeatureRow: function (props: Props) {

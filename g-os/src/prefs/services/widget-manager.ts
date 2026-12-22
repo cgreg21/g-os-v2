@@ -1,5 +1,6 @@
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {duplicateWidgetInstance, nextWidgetGridCell, widgetMinimumSize, type WidgetInstance} from '../../widget-system/models/instances.ts';
+import {duplicateWidgetInstance, nextWidgetGridCell, readWidgetState, widgetMinimumSize, writeWidgetState, type WidgetInstance} from '../../widget-system/models/instances.ts';
 import type {CatalogEntry} from '../../widget-system/models/catalog.ts';
 export {monitorsWithSaved, placementText, catalogDescription, catalogIcon} from '../models/widget-manager-text.ts';
 import type {Target, WidgetManagerModel} from '../models/widget-manager-model.ts';
@@ -21,6 +22,27 @@ export function reorderDockWidget(model: WidgetManagerModel, m: PrefsModel, show
     if (m.writable('dock-item-order'))
         m.s['dock-item-order'] = [...(m.s['dock-item-order'] as string[]).filter(key => !keys.includes(key)), ...keys];
     model.write(values);
+}
+
+/** The picture of a package that has one. */
+export function previewFile(entry: CatalogEntry): Gio.File {
+    return Gio.File.new_for_path(`${entry.directory}/${entry.manifest.preview}`);
+}
+
+/** Removes a widget and what it stored (the text of a note…). Returns what puts both back. */
+export function removeWidget(model: WidgetManagerModel, instance: WidgetInstance): () => void {
+    const {settings} = model;
+    const stored = readWidgetState(settings.get_string('widget-state'), instance.id);
+    const index = model.instances().findIndex(value => value.id === instance.id);
+    model.write(model.instances().filter(value => value.id !== instance.id));
+    return () => {
+        const values = model.instances();
+        if (values.some(value => value.id === instance.id)) return;
+        // The state first: the widget reads it when it comes back.
+        if (Object.keys(stored).length > 0 && settings.is_writable('widget-state'))
+            settings.set_string('widget-state', writeWidgetState(settings.get_string('widget-state'), instance.id, stored));
+        model.write([...values.slice(0, index), instance, ...values.slice(index)]);
+    };
 }
 
 /** Copies a widget into a free cell of its screen. Returns false when the screen has no free cell. */

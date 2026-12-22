@@ -1,4 +1,4 @@
-// Interaction test of the widget manager's services: add, reorder and duplicate a widget, with real settings.
+// Interaction test of the widget manager's services: add, reorder, duplicate and remove a widget, with real settings.
 // Run by `npm run test:gtk` after tests/gtk/stage-prefs.mjs has staged the extension in build/gtk-test.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -6,7 +6,7 @@ import System from 'system';
 
 const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {WidgetManagerModel} = await import(`file://${extension}/prefs/models/widget-manager-model.js`);
-const {addWidget, duplicateWidget, reorderDockWidget} = await import(`file://${extension}/prefs/services/widget-manager.js`);
+const {addWidget, duplicateWidget, removeWidget, reorderDockWidget} = await import(`file://${extension}/prefs/services/widget-manager.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
 
@@ -50,6 +50,15 @@ const copies = instances().filter(instance => instance.widget === 'clock' && ins
 check(instances().length === before + 1 && copies.length === 2, 'la copie s’ajoute aux instances');
 check(copies[0].id !== copies[1].id, 'la copie a un identifiant propre');
 check(copies[1].locked === false && copies[1].enabled === true, 'la copie n’est ni verrouillée ni désactivée');
+
+const all = JSON.stringify(instances());
+settings.set_string('widget-state', JSON.stringify({[first.id]: {text: 'note'}}));
+const undo = removeWidget(model, first);
+check(!instances().some(({id}) => id === first.id) && settings.get_string('widget-state') === '{}', 'supprimer un widget efface aussi ce qu’il gardait');
+undo();
+undo();
+check(JSON.stringify(instances()) === all, 'annuler la suppression rend le widget, une seule fois');
+check(JSON.parse(settings.get_string('widget-state'))[first.id]?.text === 'note', 'et ce qu’il gardait');
 
 settings.set_string('widget-monitors', JSON.stringify([{...monitor, width: 1, height: 1, workArea: {x: 0, y: 0, width: 1, height: 1}}]));
 check(addWidget(model, clock, 'desktop', 'DP-1') === false, 'un écran sans place libre refuse le widget');
