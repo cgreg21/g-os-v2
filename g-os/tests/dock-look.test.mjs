@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dockBackgroundHasColor, dockBackgroundStyle } from '../dist/dock/models/dock-background.js';
+import { edgeBorderStyle } from '../dist/common/models/edge-border.js';
 import { wavePace, FALL_SLOWDOWN, approachIntensity } from '../dist/dock/models/magnification-wave.js';
 
 const theme = { red: 30, green: 30, blue: 32, alpha: 200 };
-const base = { radius: 28, mode: 0, showBorder: true, showShadow: true };
+const base = { radius: 28, mode: 0, border: edgeBorderStyle(true, 1, ''), showShadow: true };
 
 test('the Dock has a hairline edge and a soft shadow when they are shown', () => {
   const css = dockBackgroundStyle(base, theme);
@@ -13,8 +14,13 @@ test('the Dock has a hairline edge and a soft shadow when they are shown', () =>
   assert.match(css, /border-radius: 28px;/);
 });
 
+test('the border takes the chosen width and colour, and ignores an invalid colour', () => {
+  assert.equal(edgeBorderStyle(true, 3, '#ff3b3b80'), 'border: 3px solid rgba(255, 59, 59, 0.502);');
+  assert.equal(edgeBorderStyle(true, 2, 'red'), 'border: 2px solid rgba(255, 255, 255, 0.14);');
+});
+
 test('hiding the edge or the shadow removes them', () => {
-  const css = dockBackgroundStyle({ ...base, showBorder: false, showShadow: false }, theme);
+  const css = dockBackgroundStyle({ ...base, border: edgeBorderStyle(false, 1, ''), showShadow: false }, theme);
   assert.match(css, / border: none;/);
   assert.match(css, /-st-shadow: none; box-shadow: none;/);
 });

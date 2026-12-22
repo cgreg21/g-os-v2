@@ -5,6 +5,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-weather-location', ['panel-show-weather']],
     ['panel-blur-radius', ['panel-blur']],
     ['menu-blur-radius', ['menu-blur']],
+    ['panel-border-width', ['panel-show-border']],
     ['dock-blur-radius', ['show-dock', 'dock-blur']],
     ['desktop-widget-blur-radius', ['desktop-widget-blur']],
     ['notification-blur-radius', ['notification-blur']],
@@ -27,6 +28,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ...withDock(['dock-current-workspace'], 'show-running-apps'),
     ...withDock(['shortcut-overview', 'shortcut-desktop', 'shortcut-files', 'shortcut-downloads', 'shortcut-trash'], 'show-dock-shortcuts'),
     ...withDock(['dock-hide-delay'], 'dock-autohide'),
+    ...withDock(['dock-border-width'], 'dock-show-border'),
 ]);
 
 /** Rules that depend on a number setting (the hover animation and the launch mode). `s` is `PrefsModel.s`. */

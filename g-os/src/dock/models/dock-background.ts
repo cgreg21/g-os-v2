@@ -6,7 +6,8 @@ export const DOCK_BACKGROUND_CUSTOM = 2;
 interface DockBackgroundOptions {
     radius: number;
     mode: number;
-    showBorder: boolean;
+    /** The CSS of the border, from `edgeBorderStyle`. */
+    border: string;
     showShadow: boolean;
     blur?: boolean;
 }
@@ -28,8 +29,7 @@ export function dockBadgeStyle(accent: {red: number; green: number; blue: number
     return `background-color: rgb(${accent.red}, ${accent.green}, ${accent.blue});`;
 }
 
-/** The hairline edge and the soft shadow of the Dock, the same for every theme, as on macOS. */
-const EDGE = 'rgba(255, 255, 255, 0.14)';
+/** The soft shadow of the Dock, the same for every theme, as on macOS. */
 const SHADOW = '0 10px 30px rgba(0, 0, 0, 0.32)';
 
 export function dockBackgroundStyle(options: DockBackgroundOptions, color: ThemeColor): string {
@@ -41,6 +41,6 @@ export function dockBackgroundStyle(options: DockBackgroundOptions, color: Theme
         background = ` background-color: rgba(${color.red}, ${color.green}, ${color.blue}, ${options.blur ? Math.min(opacity, 0.72) : opacity});`;
     }
     return `padding: 0; margin: 0; border-radius: ${options.radius}px;${background}` +
-        `${options.showBorder ? ` border: 1px solid ${EDGE};` : ' border: none;'}` +
+        ` ${options.border}` +
         `${options.showShadow ? ` box-shadow: ${SHADOW};` : ' -st-shadow: none; box-shadow: none;'}`;
 }

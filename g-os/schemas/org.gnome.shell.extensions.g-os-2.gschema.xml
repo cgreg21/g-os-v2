@@ -185,6 +185,15 @@
       <default>true</default>
       <summary>Afficher la bordure du Dock</summary>
     </key>
+    <key name="dock-border-color" type="s">
+      <default>''</default>
+      <summary>Couleur de la bordure du Dock (#rrggbbaa), vide pour celle par défaut</summary>
+    </key>
+    <key name="dock-border-width" type="i">
+      <range min="1" max="6"/>
+      <default>1</default>
+      <summary>Épaisseur de la bordure du Dock en pixels</summary>
+    </key>
     <key name="dock-show-shadow" type="b">
       <default>true</default>
       <summary>Afficher l’ombre du Dock</summary>
@@ -649,6 +658,19 @@
     <key name="panel-shadow" type="b">
       <default>false</default>
       <summary>Ombre sous la barre supérieure</summary>
+    </key>
+    <key name="panel-show-border" type="b">
+      <default>true</default>
+      <summary>Afficher la bordure de la barre supérieure</summary>
+    </key>
+    <key name="panel-border-color" type="s">
+      <default>''</default>
+      <summary>Couleur de la bordure de la barre (#rrggbbaa), vide pour celle par défaut</summary>
+    </key>
+    <key name="panel-border-width" type="i">
+      <range min="1" max="6"/>
+      <default>1</default>
+      <summary>Épaisseur de la bordure de la barre en pixels</summary>
     </key>
     <key name="panel-floating" type="b">
       <default>false</default>

@@ -8,6 +8,7 @@ import { isTransparentBackground } from '../../common/services/transparent-backg
 import type { PanelBar } from '../services/panel-bar.js';
 import { createPanelBox } from '../components/panel-frame.js';
 import { RoundedBackdrop } from '../../core/services/rounded-backdrop.js';
+import { edgeBorderStyle } from '../../common/models/edge-border.js';
 import { customColorCss, parseCustomColor, type CustomColor } from '../../common/services/custom-color.js';
 
 /** Values of panel-background-mode: the theme's background, no background, or the chosen colour. */
@@ -23,8 +24,14 @@ export function applyMetrics(bar: PanelBar): void {
   const verticalPadding = Math.min(settings.int('panel-padding-vertical'), Math.max(0, Math.floor((height - 22) / 2)));
   const textShadowed = settings.bool('panel-text-shadow');
   const textShadow = panelTextShadowStyle(textShadowed);
-  const metrics = { textShadow, ...calculatePanelButtonMetrics({
-    panelHeight: height, panelVerticalPadding: verticalPadding, buttonPadding: settings.int('panel-icon-padding'),
+  // The border takes its place from the padding of the bar, then from the one of the buttons: the texts and the icons
+  // only shrink when both are used up.
+  const buttonPadding = settings.int('panel-icon-padding');
+  const border = settings.bool('panel-show-border') ? settings.int('panel-border-width') : 0;
+  const edge = Math.max(verticalPadding, border - buttonPadding);
+  const borderOverlap = Math.max(0, border - edge);
+  const metrics = { textShadow, borderOverlap, ...calculatePanelButtonMetrics({
+    panelHeight: height, panelVerticalPadding: edge, buttonPadding,
     itemSpacing: settings.int('panel-item-spacing'), textScale: settings.int('panel-text-scale'),
   }) };
   bar.panel.set_height(height);
@@ -55,7 +62,7 @@ export function applyMetrics(bar: PanelBar): void {
     const corner = radius * St.ThemeContext.get_for_stage(global.stage as any).scale_factor;
     blur.cornerRadii = [corner, corner, corner, corner];
   }
-  bar.panel.set_style(`padding: ${verticalPadding}px ${horizontalPadding}px; spacing: ${metrics.itemSpacing}px;${background}${corners} ${panelShadowStyle(settings.bool('panel-shadow'))}`);
+  bar.panel.set_style(`padding: ${Math.max(0, edge - border)}px ${Math.max(0, horizontalPadding - border)}px; spacing: ${metrics.itemSpacing}px;${background}${corners} ${edgeBorderStyle(border > 0, border, settings.string('panel-border-color'))} ${panelShadowStyle(settings.bool('panel-shadow'))}`);
   bar.appLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
   bar.clock.set_style(`font-size: ${metrics.fontSize}px; padding: 0; ${textShadow}`);
   for (const button of bar.sized) applyPanelButtonMetrics(button, metrics);

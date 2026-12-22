@@ -300,6 +300,20 @@
         "default": true,
         "summary": "Afficher la bordure du Dock"
       },
+      "dock-border-color": {
+        "type": "s",
+        "default": "",
+        "summary": "Couleur de la bordure du Dock (#rrggbbaa), vide pour celle par défaut"
+      },
+      "dock-border-width": {
+        "type": "i",
+        "default": 1,
+        "summary": "Épaisseur de la bordure du Dock en pixels",
+        "range": {
+          "min": 1,
+          "max": 6
+        }
+      },
       "dock-show-shadow": {
         "type": "b",
         "default": true,
@@ -957,6 +971,25 @@
         "type": "b",
         "default": false,
         "summary": "Ombre sous la barre supérieure"
+      },
+      "panel-show-border": {
+        "type": "b",
+        "default": true,
+        "summary": "Afficher la bordure de la barre supérieure"
+      },
+      "panel-border-color": {
+        "type": "s",
+        "default": "",
+        "summary": "Couleur de la bordure de la barre (#rrggbbaa), vide pour celle par défaut"
+      },
+      "panel-border-width": {
+        "type": "i",
+        "default": 1,
+        "summary": "Épaisseur de la bordure de la barre en pixels",
+        "range": {
+          "min": 1,
+          "max": 6
+        }
       },
       "panel-floating": {
         "type": "b",

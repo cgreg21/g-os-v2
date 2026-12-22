@@ -5,6 +5,9 @@
     <g-os-launcher-icon [m]="m()" target="dock" title="Icône des applications du Dock" />
     <GosSwitchRow key="show-dock" title="Afficher le Dock" />
     <GosSwitchRow key="dock-show-border" title="Afficher la bordure du Dock" />
+    <g-os-color-setting [m]="m()" key="dock-border-color" title="Couleur de la bordure du Dock"
+      subtitle="Transparence incluse. Un filet blanc discret par défaut." initial="#ffffff24" [active]="m().s['dock-show-border'] === true" />
+    <GosSpinRow key="dock-border-width" title="Épaisseur de la bordure du Dock (px)" range="1 6 1" />
     <GosSwitchRow key="dock-show-shadow" title="Afficher l’ombre du Dock" />
     <GosSwitchRow key="dock-icons-shadow" title="Ombre sous les icônes du Dock" />
     <GosSwitchRow key="dock-blur" title="Flouter l’arrière-plan du Dock" />

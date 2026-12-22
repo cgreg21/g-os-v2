@@ -3,7 +3,7 @@ import {Component, input} from 'gnome-extension-framework/runtime';
 import type {PrefsModel} from '../models/model.ts';
 import {formatCustomColor, parseCustomColor} from '../../common/services/custom-color.ts';
 
-/** A colour with transparency, stored as #rrggbbaa; empty means "use the theme". */
+/** A colour with transparency, stored as #rrggbbaa; empty means the default colour, most often the one of the theme. */
 @Component({selector: 'g-os-color-setting', templateUrl: './color-setting.gtpl'})
 export class ColorSetting {
   readonly m = input.required<PrefsModel>();

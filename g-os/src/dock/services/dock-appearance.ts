@@ -1,5 +1,6 @@
 import {conceal, reveal} from '../../common/services/motion.ts';
 import {parseCustomColor} from '../../common/services/custom-color.ts';
+import {edgeBorderStyle} from '../../common/models/edge-border.ts';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
@@ -334,7 +335,8 @@ export function withDockAppearance(Base) {
             screen.dockBackgroundSurface.set_style(dockBackgroundStyle({
                 radius: this._settings.get_int('dock-border-radius'),
                 mode,
-                showBorder: this._settings.get_boolean('dock-show-border'),
+                border: edgeBorderStyle(this._settings.get_boolean('dock-show-border'),
+                    this._settings.get_int('dock-border-width'), this._settings.get_string('dock-border-color')),
                 showShadow: this._settings.get_boolean('dock-show-shadow'),
                 blur: this._settings.get_boolean('dock-blur'),
             }, color));

@@ -14,6 +14,10 @@
       subtitle="Police du thème si aucune n’est choisie. La taille reste réglée ci-dessus." />
     <GosSwitchRow key="panel-icons-shadow" title="Ombre sous les icônes de la barre" />
     <GosSwitchRow key="panel-text-shadow" title="Ombre sous les textes de la barre" />
+    <GosSwitchRow key="panel-show-border" title="Afficher la bordure de la barre" />
+    <g-os-color-setting [m]="m()" key="panel-border-color" title="Couleur de la bordure de la barre"
+      subtitle="Transparence incluse. Un filet blanc discret par défaut." initial="#ffffff24" [active]="m().s['panel-show-border'] === true" />
+    <GosSpinRow key="panel-border-width" title="Épaisseur de la bordure de la barre (px)" range="1 6 1" />
     <GosSwitchRow key="panel-shadow" title="Ombre sous la barre supérieure" />
     <GosSwitchRow key="panel-floating" title="Barre flottante" subtitle="Détache la barre des bords de l’écran, comme le Dock." />
     <GosSpinRow key="panel-edge-margin" title="Distance de la barre aux bords (px)" range="0 48 1" />
