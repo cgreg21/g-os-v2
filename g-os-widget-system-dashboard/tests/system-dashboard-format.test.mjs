@@ -14,9 +14,11 @@ test('the processor reads as a placeholder until the first reading', () => {
   assert.equal(memoryLine(stats, bytes), 'Mémoire 1 o / 2 o');
 });
 
-test('the temperatures list the sensors, and say why some are missing', () => {
-  assert.equal(temperatureLine(stats), 'cpu 45.3 °C');
-  assert.equal(temperatureLine({ ...stats, sensorError: 'droits insuffisants' }), 'cpu 45.3 °C · Sondes : droits insuffisants');
+test('the temperature is the hottest sensor, and says why it is missing', () => {
+  assert.equal(temperatureLine(stats), '45.3 °C (cpu)');
+  const sensors = [...stats.temperatures, { name: 'disque', value: 51 }];
+  assert.equal(temperatureLine({ ...stats, temperatures: sensors }), 'Max. 51.0 °C (disque)');
+  assert.equal(temperatureLine({ ...stats, sensorError: 'droits insuffisants' }), '45.3 °C (cpu) · Sondes : droits insuffisants');
   assert.equal(temperatureLine({ ...stats, temperatures: [] }), 'Aucune sonde thermique disponible');
 });
 

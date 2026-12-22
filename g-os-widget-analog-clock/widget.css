@@ -2,3 +2,9 @@
 .g-os-analog {
   padding: 0;
 }
+
+/* Top bar: a canvas has no size of its own there. */
+.g-os-widget-surface-topbar .g-os-analog {
+  width: 24px;
+  height: 24px;
+}

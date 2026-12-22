@@ -88,11 +88,20 @@ export function withDockMagnification(Base) {
             if (screen.magnification)
                 return screen.magnification;
             const magnification = new DockMagnification({
-                requestFrame: callback => laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
-                    callback();
-                    return GLib.SOURCE_REMOVE;
-                }),
-                cancelFrame: id => laters.remove(id),
+                requestFrame: callback => {
+                    const id = laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
+                        callback();
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    return () => laters.remove(id);
+                },
+                requestPoll: callback => {
+                    const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
+                        callback();
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    return () => GLib.source_remove(id);
+                },
                 now: () => GLib.get_monotonic_time() / 1000,
                 pointer: () => global.get_pointer(),
             }, {

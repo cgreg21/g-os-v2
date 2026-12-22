@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {Service} from '../../app/service.js';
+import {call} from '../../common/services/gio-call.ts';
 import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.js';
 
 type DebugRuntimeDescriptor = {
@@ -72,18 +73,11 @@ export class DebugRuntimeService implements Service {
             const info = this.file.query_info('unix::mode', Gio.FileQueryInfoFlags.NONE, null);
             if ((info.get_attribute_uint32('unix::mode') & 0o077) !== 0)
                 throw new Error('Debug session descriptor permissions must be 0600');
-            const contents = await new Promise<Uint8Array>((resolve, reject) => {
-                this.file.load_contents_async(null, (file: any, result: any) => {
-                    try {
-                        const [success, bytes] = file.load_contents_finish(result);
-                        if (!success)
-                            reject(new Error('Could not read debug session descriptor'));
-                        else
-                            resolve(bytes);
-                    } catch (error) {
-                        reject(error);
-                    }
-                });
+            const contents = await call<Uint8Array>(done => this.file.load_contents_async(null, done), (file, result) => {
+                const [success, bytes] = file.load_contents_finish(result);
+                if (!success)
+                    throw new Error('Could not read debug session descriptor');
+                return bytes;
             });
             const descriptor = JSON.parse(new TextDecoder().decode(contents)) as DebugRuntimeDescriptor;
             if (descriptor.version !== 1 || typeof descriptor.socketPath !== 'string' ||

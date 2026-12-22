@@ -55,5 +55,6 @@ export function applyPanelButtonMetrics(button, metrics) {
     button.set_style(`padding: ${metrics.padding}px ${horizontalPadding}px; margin: 0; min-height: 0;`);
     button.panelContent?.set_style?.(`spacing: ${metrics.contentSpacing}px;`);
     button.panelIcon?.set_style?.(`icon-size: ${metrics.iconSize}px; margin: 0;`);
-    button.panelLabel?.set_style?.(`font-size: ${metrics.fontSize}px; ${metrics.fontFamily ?? ''} padding: 0; margin: 0;`);
+    // The label's own style is rewritten here, so it carries the text shadow of the bar too.
+    button.panelLabel?.set_style?.(`font-size: ${metrics.fontSize}px; ${metrics.fontFamily ?? ''} padding: 0; margin: 0; ${metrics.textShadow ?? ''}`);
 }

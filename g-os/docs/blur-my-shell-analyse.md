@@ -1,5 +1,8 @@
 # Analyse de Blur my Shell et intégration du flou de fenêtres dans G-OS
 
+> **Décembre 2026 :** le flou de fenêtre décrit ici (`WindowBlurService`) n’a jamais été activé et a été retiré. Seul
+> `NativeWindowBlur` reste pour les fenêtres. Ce document est gardé pour l’historique.
+
 Sources analysées :
 - Blur my Shell, dépôt `aunetx/blur-my-shell`, commit `b497e3e` (19 déc. 2026), cloné en lecture seule.
 - G-OS : `src/blur/`, `schemas/org.gnome.shell.extensions.g-os-2.gschema.xml`.

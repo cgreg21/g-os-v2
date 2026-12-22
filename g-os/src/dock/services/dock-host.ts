@@ -1,8 +1,7 @@
 import Shell from 'gi://Shell';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
+import {ResourceScope, GOSCache} from 'gnome-extension-framework/runtime';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
-import {GOSCache} from 'gnome-extension-framework/runtime';
 import {appendLayoutActions} from '../../core/services/layout-menu.ts';
 import {openLocation} from '../../core/services/apps.ts';
 import type {DockDependencies} from '../models/dock-dependencies.ts';

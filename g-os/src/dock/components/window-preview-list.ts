@@ -1,4 +1,3 @@
-import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {Component, input} from 'gnome-extension-framework/runtime';

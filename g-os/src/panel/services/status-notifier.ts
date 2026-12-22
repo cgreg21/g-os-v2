@@ -1,8 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {GOSCache} from 'gnome-extension-framework/runtime';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 export const STATUS_NOTIFIER_NAME = 'org.kde.StatusNotifierWatcher';
 export const STATUS_NOTIFIER_PATH = '/StatusNotifierWatcher';

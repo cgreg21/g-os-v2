@@ -3,8 +3,7 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import {resolveActiveTransfers} from '../models/transfer-progress.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 export function withDockActivity(Base) {
     return class extends Base {

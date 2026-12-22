@@ -3,13 +3,17 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { applyPanelButtonMetrics, calculatePanelButtonMetrics, calculatePanelLabelFontSize } from './panel-button-metrics.js';
+import { panelShadowStyle, panelTextShadowStyle, withPanelTextShadow } from './panel-shadow.js';
 import { isTransparentBackground } from '../../common/services/transparent-background.js';
 import type { PanelBar } from '../services/panel-bar.js';
 import { createPanelBox } from '../components/panel-frame.js';
 import { RoundedBackdrop } from '../../core/services/rounded-backdrop.js';
+import { customColorCss, parseCustomColor, type CustomColor } from '../../common/services/custom-color.js';
 
-/** Value of the "Thème" choice of panel-background-mode: the bar takes the theme's background. */
+/** Values of panel-background-mode: the theme's background, no background, or the chosen colour. */
 export const PANEL_BACKGROUND_THEME = 0;
+export const PANEL_BACKGROUND_TRANSPARENT = 1;
+export const PANEL_BACKGROUND_CUSTOM = 2;
 
 /** Height, paddings, spacing and text size of the bar and of all its buttons, from the panel-* settings. */
 export function applyMetrics(bar: PanelBar): void {
@@ -17,38 +21,60 @@ export function applyMetrics(bar: PanelBar): void {
   const height = settings.int('panel-height');
   const horizontalPadding = settings.int('panel-padding-horizontal');
   const verticalPadding = Math.min(settings.int('panel-padding-vertical'), Math.max(0, Math.floor((height - 22) / 2)));
-  const metrics = calculatePanelButtonMetrics({
+  const textShadowed = settings.bool('panel-text-shadow');
+  const textShadow = panelTextShadowStyle(textShadowed);
+  const metrics = { textShadow, ...calculatePanelButtonMetrics({
     panelHeight: height, panelVerticalPadding: verticalPadding, buttonPadding: settings.int('panel-icon-padding'),
     itemSpacing: settings.int('panel-item-spacing'), textScale: settings.int('panel-text-scale'),
-  });
+  }) };
   bar.panel.set_height(height);
   const labelWidth = Math.max(48, bar.screen.width - 360 - horizontalPadding * 2);
   const appFontSize = calculatePanelLabelFontSize(metrics.fontSize, bar.appLabel.text?.length ?? 0, labelWidth);
   bar.metrics = metrics;
-  let background = '';
-  if (bar.blurTheme) {
-    const node = bar.blurTheme.get_theme_node();
-    const color = node.get_background_color();
-    const blur = bar.panel.get_effect('g-os-panel-blur') as InstanceType<typeof RoundedBackdrop> | null;
-    if (blur) {
-      blur.enabled = !isTransparentBackground(node, St.GradientType.NONE);
-      blur.cornerRadii = [St.Corner.TOPLEFT, St.Corner.TOPRIGHT, St.Corner.BOTTOMLEFT, St.Corner.BOTTOMRIGHT]
-        .map((corner) => node.get_border_radius(corner)) as [number, number, number, number];
-    }
-    const alpha = Math.min(color.alpha / 255, 0.72);
-    background = ` background-color: rgba(${color.red}, ${color.green}, ${color.blue}, ${alpha});`;
+  const mode = settings.int('panel-background-mode');
+  const radius = Math.max(0, settings.int('panel-border-radius'));
+  // Theme: the theme's colour (read from the hidden copy), faded a little. Custom: the chosen colour, or the theme's
+  // when none is valid. Transparent: no fill at all.
+  const themeNode = bar.blurTheme?.get_theme_node() ?? null;
+  const color = themeNode?.get_background_color();
+  const themeColor: CustomColor | null = color
+    ? { red: color.red, green: color.green, blue: color.blue, alpha: color.alpha }
+    : null;
+  let fill: CustomColor | null = null;
+  if (mode === PANEL_BACKGROUND_THEME && themeColor)
+    fill = { ...themeColor, alpha: Math.min(themeColor.alpha, Math.round(0.72 * 255)) };
+  else if (mode === PANEL_BACKGROUND_CUSTOM)
+    fill = parseCustomColor(settings.string('panel-background-color')) ?? themeColor;
+  const background = fill ? ` background-color: ${customColorCss(fill)};` : '';
+  const corners = ` border-radius: ${radius}px;`;
+  const blur = bar.panel.get_effect('g-os-panel-blur') as RoundedBackdrop | null;
+  if (blur) {
+    blur.enabled = mode === PANEL_BACKGROUND_THEME && themeNode
+      ? !isTransparentBackground(themeNode, St.GradientType.NONE)
+      : !!fill && fill.alpha > 0;
+    const corner = radius * St.ThemeContext.get_for_stage(global.stage as any).scale_factor;
+    blur.cornerRadii = [corner, corner, corner, corner];
   }
-  bar.panel.set_style(`padding: ${verticalPadding}px ${horizontalPadding}px; spacing: ${metrics.itemSpacing}px;${background}`);
+  bar.panel.set_style(`padding: ${verticalPadding}px ${horizontalPadding}px; spacing: ${metrics.itemSpacing}px;${background}${corners} ${panelShadowStyle(settings.bool('panel-shadow'))}`);
   bar.appLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-  bar.clock.set_style(`font-size: ${metrics.fontSize}px; padding: 0;`);
+  bar.clock.set_style(`font-size: ${metrics.fontSize}px; padding: 0; ${textShadow}`);
   for (const button of bar.sized) applyPanelButtonMetrics(button, metrics);
   // The application label is the only width-constrained text: its fit comes after the shared button metrics.
-  bar.appLabel.set_style(`font-size: ${appFontSize}px; max-width: ${labelWidth}px; padding: 0;`);
+  bar.appLabel.set_style(`font-size: ${appFontSize}px; max-width: ${labelWidth}px; padding: 0; ${textShadow}`);
   for (const { content } of bar.zones?.values() ?? []) content.set_style(`spacing: ${metrics.itemSpacing}px;`);
   if (bar.globalMenuBox) {
     bar.globalMenuBox.y_align = Clutter.ActorAlign.FILL;
     bar.globalMenuBox.set_style(`font-size: ${metrics.fontSize}px; spacing: ${metrics.itemSpacing}px;`);
     for (const button of bar.globalMenuBox.get_children()) applyPanelButtonMetrics(button, metrics);
+  }
+  applyTextShadow(bar.panel, textShadowed);
+}
+
+/** Gives every text of the bar the shadow of `panel-text-shadow`, native items and widgets included. */
+function applyTextShadow(actor: Clutter.Actor, enabled: boolean): void {
+  for (const child of actor.get_children()) {
+    if (child instanceof St.Label) child.set_style(withPanelTextShadow(child.get_style() ?? '', enabled));
+    applyTextShadow(child, enabled);
   }
 }
 

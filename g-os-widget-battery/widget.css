@@ -3,11 +3,6 @@
   padding: 8px;
 }
 
-.g-os-battery .g-os-battery-state,
-.g-os-battery .g-os-battery-time {
-  letter-spacing: 1px;
-}
-
 /* macOS battery card: the level large and light, the state and time quiet. */
 .g-os-battery .g-os-battery-level {
   font-size: 40px;

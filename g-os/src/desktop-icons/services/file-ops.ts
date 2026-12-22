@@ -6,15 +6,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import {openLocation} from '../../core/services/apps.ts';
 import {errorMessage} from 'gnome-extension-framework/runtime';
+import {call, folderBatches} from '../../common/services/gio-call.ts';
 import type {DesktopItem} from './items.ts';
 import {fillFileNameForm} from '../components/file-name-form.ts';
-
-/** Wraps a Gio `_async`/`_finish` pair in a promise. */
-function call<T>(start: (done: (source: any, result: Gio.AsyncResult) => void) => void, finish: (source: any, result: Gio.AsyncResult) => T): Promise<T> {
-    return new Promise((resolve, reject) => start((source, result) => {
-        try { resolve(finish(source, result)); } catch (error) { reject(error); }
-    }));
-}
 
 /** Opens an item; a removable volume that is not mounted is mounted first. */
 export function openDesktopItem(item: DesktopItem): void {
@@ -60,22 +54,9 @@ async function copyFile(source: Gio.File, target: Gio.File): Promise<void> {
         return;
     }
     await call(done => target.make_directory_async(GLib.PRIORITY_DEFAULT, null, done), (file, result) => file.make_directory_finish(result));
-    const enumerator = await call<Gio.FileEnumerator>(done => source.enumerate_children_async('standard::name',
-        Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, null, done), (file, result) => file.enumerate_children_finish(result));
-    try {
-        while (true) {
-            const entries = await call<Gio.FileInfo[]>(done => enumerator.next_files_async(64, GLib.PRIORITY_DEFAULT, null, done),
-                (file, result) => file.next_files_finish(result));
-            if (!entries.length)
-                break;
-            for (const entry of entries)
-                await copyFile(source.get_child(entry.get_name()), target.get_child(entry.get_name()));
-        }
-    } finally {
-        await new Promise<void>(resolve => enumerator.close_async(GLib.PRIORITY_DEFAULT, null, (file: any, result) => {
-            try { file.close_finish(result); } catch {}
-            resolve();
-        }));
+    for await (const entries of folderBatches(source, 'standard::name')) {
+        for (const entry of entries)
+            await copyFile(source.get_child(entry.get_name()), target.get_child(entry.get_name()));
     }
 }
 

@@ -1,7 +1,6 @@
 import {
-  Component, formatBytes, input, signal, type GosWidgetContext,
+  Component, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
-import {ProgressRingComponent} from './progress-ring.component.ts';
 import {
   STORAGE_LOADING, STORAGE_UNAVAILABLE, storageView, type DiskStats, type StorageView,
 } from './storage-format.ts';
@@ -13,12 +12,9 @@ export interface StorageConfig {
   readonly [key: string]: string | number | boolean;
 }
 
-@Component({
-  selector: 'g-os-storage-widget',
-  templateUrl: './widget.component.gtpl',
-  imports: [ProgressRingComponent],
-})
-export default class StorageWidgetComponent {
+@Component({selector: 'g-os-storage-widget', templateUrl: './widget.component.gtpl'})
+export default class StorageWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'storage-widget';
   readonly context = input.required<GosWidgetContext<StorageConfig>>();
   readonly view = signal<StorageView>({
     topText: STORAGE_LOADING, valueText: STORAGE_LOADING, ring: 0, ringLabel: '0%', freeText: '', pathText: '',
@@ -31,28 +27,6 @@ export default class StorageWidgetComponent {
     api.onCleanup(() => { this.closed = true; });
     api.every(config.interval * 1000, () => this.update());
     this.update();
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isSquareDock(): boolean {
-    return this.context().target === 'dock' && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card storage-widget`;
   }
 
   /** Reads the disk again; a reading still in progress is not repeated. */

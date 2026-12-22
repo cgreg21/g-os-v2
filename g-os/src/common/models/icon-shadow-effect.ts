@@ -29,6 +29,9 @@ alpha = alpha / 25.0 * icon_strength;
 cogl_color_out = vec4(cogl_color_out.rgb, cogl_color_out.a + alpha * (1.0 - cogl_color_out.a));
 `;
 
+/** Shared by every effect: Cogl compiles one program for each snippet object, even with the same source. */
+let snippet: Cogl.Snippet | null = null;
+
 /**
  * Draws a soft drop shadow under an icon, shaped like the icon. The uniforms are the icon size in logical pixels
  * and the shadow strength (0 to 1); the caller keeps the size up to date with `set_uniform_value`.
@@ -36,6 +39,6 @@ cogl_color_out = vec4(cogl_color_out.rgb, cogl_color_out.a + alpha * (1.0 - cogl
 export const IconShadowEffect = registerUniqueClass(GObject, 'IconShadowEffect',
 class IconShadowEffect extends Clutter.ShaderEffect {
   vfunc_get_static_snippet(): Cogl.Snippet {
-    return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, code);
+    return (snippet ??= Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, code));
   }
 });

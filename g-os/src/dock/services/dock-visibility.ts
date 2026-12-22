@@ -1,10 +1,8 @@
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {rectanglesOverlap} from 'gnome-extension-framework/runtime';
+import {rectanglesOverlap, ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
 import {windowPressesDockEdge} from '../models/dock-edge.ts';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {disconnect} from 'gnome-extension-framework/runtime';
 
 export function withDockVisibility(Base) {
     return class extends Base {

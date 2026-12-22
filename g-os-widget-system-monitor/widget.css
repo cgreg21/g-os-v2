@@ -1,8 +1,7 @@
 .system-monitor-widget .g-os-utility-body { spacing: 7px; }
-.system-monitor-widget .g-os-utility-value { font-size: 1.35em; font-weight: bold; }
 .system-monitor-widget .g-os-widget-sparkline { height: 40px; }
 
-/* macOS widget values: large and light, the digits steady. Added after the rules above, which they replace. */
+/* macOS widget values: large and light, the digits steady. */
 .system-monitor-widget .g-os-utility-value {
     font-size: 30px;
     font-weight: 300;

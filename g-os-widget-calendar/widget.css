@@ -2,6 +2,7 @@
  * large and light, the weekday quiet. The month view reuses the g-os calendar, styled in g-os (stylesheet.css). */
 .g-os-desktop-widget-calendar {
     spacing: 2px;
+    padding: 10px;
     text-align: center;
 }
 

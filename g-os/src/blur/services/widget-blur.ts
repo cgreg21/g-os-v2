@@ -1,5 +1,5 @@
 import St from 'gi://St';
-import {roundedBackdropClass} from 'gnome-extension-framework/ui';
+import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
 import {isTransparentBackground} from '../../common/services/transparent-background.ts';
 
 const EFFECT = 'g-os-widget-blur';
@@ -10,7 +10,7 @@ const styleSignals = new WeakMap<St.Widget, number>();
  * background the effect stays off; an opaque background skips the blur.
  */
 export function syncWidgetBlur(actor: St.Widget, enabled: boolean, radius: number): void {
-    let effect = actor.get_effect(EFFECT) as any | null;
+    let effect = actor.get_effect(EFFECT) as RoundedBackdrop | null;
     if (!enabled) {
         if (effect) {
             const id = styleSignals.get(actor);
@@ -22,7 +22,7 @@ export function syncWidgetBlur(actor: St.Widget, enabled: boolean, radius: numbe
         return;
     }
     if (!effect) {
-        effect = new (roundedBackdropClass())();
+        effect = new RoundedBackdrop();
         actor.add_effect_with_name(EFFECT, effect);
         styleSignals.set(actor, actor.connect('style-changed', () => syncWidgetBlur(actor, true, effect!.blurRadius)));
     }

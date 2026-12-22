@@ -1,8 +1,6 @@
 import {registerShadowDragSource, type ShadowDragSourceOptions} from 'gnome-extension-framework/ui';
 import type {DropTargetDelegate} from 'gnome-extension-framework/ui';
-import {bindContextMenu} from 'gnome-extension-framework/runtime';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import {bindContextMenu, ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
 
 /**
  * Shared interaction contract for dock items.

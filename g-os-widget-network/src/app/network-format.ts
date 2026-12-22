@@ -37,26 +37,7 @@ export function formatRate(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB/s`;
 }
 
+/** The size keeps its decimals: rounded to a pixel, a text fitted to the widget would not always fit. */
 export function textStyle(size: number, color: string, bold: boolean): string {
-  return `font-size: ${Math.max(1, Math.round(size))}px; color: ${color}; font-weight: ${bold ? 'bold' : 'normal'};`;
-}
-
-export const SCALE_MIN = 0.3;
-export const SCALE_MAX = 4;
-/** Padding of the root element, from widget.css (8px on each side). */
-export const ROOT_PADDING = 16;
-
-/**
- * Scale that fits the content in the allocated size.
- * `naturalSize` is the content's preferred size at `currentScale` (padding included), `allocated` the actor's size.
- * The text is linear in its font size, so the content size at scale 1 is the measure divided by `currentScale`.
- */
-export function fitScale(naturalSize: {width: number; height: number}, allocated: {width: number; height: number}, currentScale: number): number | null {
-  const contentW = (naturalSize.width - ROOT_PADDING) / currentScale;
-  const contentH = (naturalSize.height - ROOT_PADDING) / currentScale;
-  const availW = allocated.width - ROOT_PADDING;
-  const availH = allocated.height - ROOT_PADDING;
-  if (contentW <= 0 || contentH <= 0 || availW <= 0 || availH <= 0) return null;
-  const fitted = Math.min(availW / contentW, availH / contentH);
-  return Math.min(SCALE_MAX, Math.max(SCALE_MIN, fitted));
+  return `font-size: ${Math.max(1, Math.floor(size * 100) / 100)}px; color: ${color}; font-weight: ${bold ? 'bold' : 'normal'};`;
 }

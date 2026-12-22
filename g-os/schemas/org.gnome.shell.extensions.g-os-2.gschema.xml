@@ -85,10 +85,6 @@
       <default>500</default>
       <summary>Délai des aperçus de fenêtres en millisecondes</summary>
     </key>
-    <key name="dock-magnify" type="b">
-      <default>false</default>
-      <summary>Agrandir les icônes au survol ou au focus clavier</summary>
-    </key>
     <key name="dock-hover-animation" type="i">
       <range min="0" max="4"/>
       <default>0</default>
@@ -151,10 +147,6 @@
       <default>true</default>
       <summary>Afficher les applications ouvertes</summary>
     </key>
-    <key name="dock-local-apps" type="b">
-      <default>false</default>
-      <summary>Afficher les applications ouvertes uniquement sur leurs écrans</summary>
-    </key>
     <key name="dock-current-workspace" type="b">
       <default>false</default>
       <summary>Afficher les applications ouvertes dans l'espace de travail courant</summary>
@@ -196,11 +188,6 @@
     <key name="dock-show-shadow" type="b">
       <default>true</default>
       <summary>Afficher l’ombre du Dock</summary>
-    </key>
-    <key name="dock-background-style" type="i">
-      <range min="0" max="3"/>
-      <default>0</default>
-      <summary>Fond du Dock : thème actuel, discret, opaque ou transparent</summary>
     </key>
     <key name="dock-blur" type="b">
       <default>false</default>
@@ -276,10 +263,6 @@
       <default>{}</default>
       <summary>Mode d'ouverture par dossier du Dock : pile ou grille</summary>
     </key>
-    <key name="widgets-managed" type="b">
-      <default>false</default>
-      <summary>Utiliser les instances du gestionnaire de widgets</summary>
-    </key>
     <key name="widget-instances" type="s">
       <default>'[]'</default>
       <summary>Instances de widgets, positions, ecrans, verrouillage et configuration JSON</summary>
@@ -322,48 +305,9 @@
       <default>''</default>
       <summary>Surface demandee lors de l'ouverture du gestionnaire</summary>
     </key>
-    <key name="dock-widget-clock" type="b">
-      <default>false</default>
-      <summary>Afficher l'horloge dans le Dock</summary>
-    </key>
-    <key name="dock-widget-calendar" type="b">
-      <default>false</default>
-      <summary>Afficher la date dans le Dock</summary>
-    </key>
-    <key name="dock-widget-media" type="b">
-      <default>false</default>
-      <summary>Afficher le lecteur média dans le Dock</summary>
-    </key>
     <key name="dock-widget-sizes" type="a{si}">
       <default>{}</default>
       <summary>Taille par widget du Dock : 0 pour large, 1 pour 1x1</summary>
-    </key>
-    <key name="desktop-widget-clock" type="b">
-      <default>false</default>
-      <summary>Afficher le widget horloge sur le bureau</summary>
-    </key>
-    <key name="desktop-widget-calendar" type="b">
-      <default>false</default>
-      <summary>Afficher le widget calendrier sur le bureau</summary>
-    </key>
-    <key name="desktop-widget-media" type="b">
-      <default>false</default>
-      <summary>Afficher le lecteur média sur le bureau</summary>
-    </key>
-    <key name="desktop-widget-media-x" type="i">
-      <range min="0" max="16384"/>
-      <default>24</default>
-      <summary>Position horizontale du lecteur média sur le bureau</summary>
-    </key>
-    <key name="desktop-widget-media-y" type="i">
-      <range min="0" max="16384"/>
-      <default>408</default>
-      <summary>Position verticale du lecteur média sur le bureau</summary>
-    </key>
-    <key name="desktop-widget-width" type="i">
-      <range min="120" max="360"/>
-      <default>220</default>
-      <summary>Largeur des widgets du bureau</summary>
     </key>
     <key name="desktop-icons-show-folder" type="b">
       <default>true</default>
@@ -404,30 +348,6 @@
     <key name="desktop-icons-layout" type="s">
       <default>'{}'</default>
       <summary>Positions des icônes du bureau alignées sur la grille</summary>
-    </key>
-    <key name="desktop-widget-clock-x" type="i">
-      <range min="0" max="16384"/>
-      <default>24</default>
-      <summary>Position horizontale du widget horloge</summary>
-    </key>
-    <key name="desktop-widget-clock-y" type="i">
-      <range min="0" max="16384"/>
-      <default>72</default>
-      <summary>Position verticale du widget horloge</summary>
-    </key>
-    <key name="desktop-widget-calendar-x" type="i">
-      <range min="0" max="16384"/>
-      <default>24</default>
-      <summary>Position horizontale du widget calendrier</summary>
-    </key>
-    <key name="desktop-widget-calendar-y" type="i">
-      <range min="0" max="16384"/>
-      <default>240</default>
-      <summary>Position verticale du widget calendrier</summary>
-    </key>
-    <key name="panel-style" type="b">
-      <default>true</default>
-      <summary>Appliquer le style de la barre supérieure</summary>
     </key>
     <key name="panel-blur" type="b">
       <default>false</default>

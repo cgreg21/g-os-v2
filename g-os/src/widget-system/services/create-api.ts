@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { formatBytes, formatDuration } from 'gnome-extension-framework/runtime';
+import { disconnect, formatBytes, formatDuration } from 'gnome-extension-framework/runtime';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { WidgetApiExtensions } from '../models/api-extensions.ts';
@@ -80,7 +80,7 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     onCleanup: (callback: () => void) => scope.add(callback),
     connect: (object: any, signal: string, callback: (...args: unknown[]) => unknown) => {
       const id = object.connect(signal, scope.guard(callback));
-      scope.add(() => object.disconnect(id));
+      scope.add(disconnect(object, id));
       return id;
     },
     every: (milliseconds: number, callback: () => void) => {

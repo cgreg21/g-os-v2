@@ -37,10 +37,10 @@ export function validateSimpleWidget(value: SimpleWidgetDescription): void {
         if (index > 0 && elements === undefined)
             continue;
         if (!Array.isArray(elements) || elements.length < 1 || elements.length > 16)
-            throw new Error('Une vue de widget simple doit contenir de 1 a 16 elements');
+            throw new Error('Une vue de widget simple doit contenir de 1 à 16 éléments');
         for (const element of elements) {
             if (!element || !['text', 'clock', 'button'].includes(element.type))
-                throw new Error('Type d\'element de widget simple invalide');
+                throw new Error('Type d\'élément de widget simple invalide');
             if (element.type !== 'clock' && (typeof element.text !== 'string' || element.text.length > 512))
                 throw new Error('Texte de widget simple invalide');
             if (element.icon !== undefined && (typeof element.icon !== 'string' || element.icon.length > 128))

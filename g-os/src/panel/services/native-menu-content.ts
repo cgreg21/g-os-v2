@@ -1,6 +1,5 @@
 import Clutter from 'gi://Clutter';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 import {getActorParent, removeActorFromParent} from 'gnome-extension-framework/ui';
 import {alignMenuRows} from '../models/menu-rows.ts';
 

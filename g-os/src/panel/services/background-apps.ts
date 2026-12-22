@@ -1,6 +1,5 @@
 import Gio from 'gi://Gio';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 /**
  * Applications running in the background without a window, as GNOME lists them

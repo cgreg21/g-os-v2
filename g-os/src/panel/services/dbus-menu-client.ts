@@ -1,7 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 import { DBUS_MENU_XML, decodeDbusMenuLayout } from './dbus-menu.ts';
 import { DbusMenuModel } from './dbus-menu-model.ts';
 import { DbusMenuActions } from './dbus-menu-actions.ts';

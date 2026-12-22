@@ -41,9 +41,12 @@ export function memoryLine(stats: DashboardStats, formatBytes: (bytes: number) =
   return `Mémoire ${formatBytes(stats.memoryUsed)} / ${formatBytes(stats.memoryTotal)}`;
 }
 
-/** The temperatures of the sensors, or why they are missing. */
+/** The hottest sensor, the only one that fits on the line, or why it is missing. */
 export function temperatureLine(stats: DashboardStats): string {
-  const readings = stats.temperatures.map((sensor) => `${sensor.name} ${sensor.value.toFixed(1)} °C`).join(' · ');
+  const [hottest] = [...stats.temperatures].sort((first, second) => second.value - first.value);
+  const readings = hottest
+    ? `${stats.temperatures.length > 1 ? 'Max. ' : ''}${hottest.value.toFixed(1)} °C (${hottest.name})`
+    : '';
   if (stats.sensorError) return `${readings ? `${readings} · ` : ''}Sondes : ${stats.sensorError}`;
   return readings || 'Aucune sonde thermique disponible';
 }

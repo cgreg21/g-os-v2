@@ -1,5 +1,5 @@
 <AdwPreferencesPage name="system" title="Système" icon-name="preferences-system-symbolic">
-  <g-os-details-toggle [m]="m" />
+  <g-os-details-toggle [m]="m()" />
   <AdwPreferencesGroup title="Fenêtres">
     <GosSwitchRow key="window-buttons-left" title="Boutons de fenêtre à gauche"
       subtitle="Fermer, réduire, agrandir. Les applications avec leurs propres décorations peuvent ignorer ce réglage." />
@@ -12,7 +12,7 @@
     <GosSwitchRow key="coverflow-enabled" title="Cover Flow des fenêtres avec Alt+Tab" />
     <GosSwitchRow key="coverflow-current-workspace-only" title="Cover Flow limité à l’espace courant" />
     <GosExpanderRow title="Réglages avancés — Sélecteur de fenêtres" subtitle="Durée de transition du sélecteur."
-      [expanded]="true" [visible]="m.details.get() || m.s['coverflow-enabled']">
+      [expanded]="true" [visible]="m().details.get() || m().s['coverflow-enabled']">
       <GosSpinRow key="coverflow-animation-duration" title="Durée de transition du Cover Flow (ms)" range="0 500 20" />
     </GosExpanderRow>
   </AdwPreferencesGroup>

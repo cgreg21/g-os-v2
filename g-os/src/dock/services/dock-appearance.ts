@@ -7,7 +7,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DockWindowPreview} from './window-previews.ts';
 import {DockItem} from '../models/dock-item.ts';
 import {DOCK_BACKGROUND_CUSTOM, DOCK_BACKGROUND_TRANSPARENT, dockBackgroundHasColor, dockBackgroundStyle, dockBadgeStyle} from '../models/dock-background.ts';
-import {roundedBackdropClass} from 'gnome-extension-framework/ui';
+import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
 import {disconnect} from 'gnome-extension-framework/runtime';
 import {createDockBackground} from '../components/dock-frame.ts';
 import {setIconShadows} from '../../common/services/icon-shadow.ts';
@@ -276,7 +276,7 @@ export function withDockAppearance(Base) {
             screen.lifecycle.chrome?.add(screen.magnificationBackground, {trackFullscreen: true});
             Main.uiGroup.set_child_below_sibling(screen.magnificationBackground, screen.dockContainer);
             if (this._settings.get_boolean('dock-blur')) {
-                screen.dockBlur = new (roundedBackdropClass())();
+                screen.dockBlur = new RoundedBackdrop();
                 screen.dockBlur.blurRadius = this._settings.get_int('dock-blur-radius');
                 screen.magnificationBackground.add_effect_with_name('g-os-dock-blur', screen.dockBlur);
             }

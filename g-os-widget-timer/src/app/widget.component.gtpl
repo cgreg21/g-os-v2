@@ -2,7 +2,7 @@
   @if (isTopbar()) {
     <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Démarrer ou mettre en pause"
       [iconName]="playIcon()" (clicked)="toggle()" />
-    <GefLabel [styleClass]="valueClass()" [text]="view.get().text" />
+    <GefLabel [styleClass]="valueClass()" [yAlign]="2" [text]="view.get().text" />
   } @else {
     <Flex class="g-os-utility-header" [visible]="isDesktop()">
       <GefIcon [iconName]="'preferences-system-time'" [size]="16" cssStyle="-st-icon-style: regular;" />
@@ -15,11 +15,11 @@
         <GefLabel [styleClass]="valueClass()" [text]="view.get().text" />
       }
       @if (!isDock()) {
-        <g-os-progress-ring [size]="96" [value]="view.get().ring" [label]="view.get().ringLabel" />
-        <Flex>
+        <GefProgressRing [size]="68" [value]="view.get().ring" [label]="view.get().ringLabel" />
+        <Flex gap="6">
           <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Démarrer ou mettre en pause"
             [iconName]="playIcon()" (clicked)="toggle()" />
-          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Reinitialiser le minuteur"
+          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Réinitialiser le minuteur"
             iconName="view-refresh" (clicked)="reset()" />
         </Flex>
       }

@@ -2,6 +2,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import type {FolderPresentation} from '../../common/models/app-folders.ts';
 import {setIconShadow} from '../../common/services/icon-shadow.ts';
+import type {ButtonStack} from '../components/button-stack.ts';
 import {addRunningDot} from './running-dot.ts';
 
 /** Points of the activity row: at most one per application shown in the preview. */
@@ -21,28 +22,28 @@ export interface AppFolderPresentationOptions {
  * The options of an application folder that decorate its Dock button: the count badge, the activity dots, the
  * hover effect and the shadow of the preview icons. `refreshActivity` updates the dots when an app starts or stops.
  */
-export function decorateAppFolder(button: St.Button, {presentation, apps, isRunning, padding = 0}: AppFolderPresentationOptions): {refreshActivity(): void} {
-    const preview = button.get_child() as St.Widget | null;
-    if (presentation.shadow && preview?.has_style_class_name('g-os-dock-app-folder-preview')) {
+export function decorateAppFolder(button: St.Button, {stack, content: preview}: ButtonStack,
+    {presentation, apps, isRunning, padding = 0}: AppFolderPresentationOptions): {refreshActivity(): void} {
+    if (presentation.shadow && preview.has_style_class_name('g-os-dock-app-folder-preview')) {
         for (const icon of preview.get_children())
             setIconShadow(icon, true);
     }
     if (presentation.badge) {
-        button.add_child(new St.Label({style_class: 'g-os-dock-app-folder-badge', text: String(apps.length),
+        stack.add_child(new St.Label({style_class: 'g-os-dock-app-folder-badge', text: String(apps.length),
             x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START}));
     }
     if (presentation.hover)
-        attachHover(button, presentation.hover);
-    return {refreshActivity: activityRefresher(button, presentation.activity, apps, isRunning, padding)};
+        attachHover(button, preview, presentation.hover);
+    return {refreshActivity: activityRefresher(stack, presentation.activity, apps, isRunning, padding)};
 }
 
-function activityRefresher(button: St.Button, activity: number, apps: readonly string[],
+function activityRefresher(stack: St.Widget, activity: number, apps: readonly string[],
     isRunning: (id: string) => boolean, padding: number): () => void {
     // The folder's dots sit on the bottom padding of its button: they are moved down by the padding plus 1 px,
     // to the height of the application dots (checked on the Dock's screenshot).
     const drop = padding + 1;
     if (activity === 1) {
-        const dot = addRunningDot(button);
+        const dot = addRunningDot(stack);
         dot.translation_y = drop;
         return () => { dot.visible = apps.some(isRunning); };
     }
@@ -54,7 +55,7 @@ function activityRefresher(button: St.Button, activity: number, apps: readonly s
             row.add_child(dot);
             return dot;
         });
-        button.add_child(row);
+        stack.add_child(row);
         return () => {
             const running = apps.filter(isRunning).length;
             dots.forEach((dot, index) => { dot.visible = index < running; });
@@ -64,11 +65,8 @@ function activityRefresher(button: St.Button, activity: number, apps: readonly s
 }
 
 /** Enlarges the preview (1) or spreads its icons from the centre (2) while the pointer is over the folder. */
-function attachHover(button: St.Button, mode: number): void {
+function attachHover(button: St.Button, target: any, mode: number): void {
     button.connect('notify::hover', () => {
-        const target = button.get_child() as any;
-        if (!target)
-            return;
         const hovered = button.hover;
         if (mode === 1) {
             target.set_pivot_point(0.5, 0.5);

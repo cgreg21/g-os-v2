@@ -1,8 +1,7 @@
 import type Gio from 'gi://Gio';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, connectGObjectSignal, matchesKey, type KeyFilter } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { EXTENSION, type ExtensionInfo } from './tokens.ts';
-import { matchesKey, type KeyFilter } from 'gnome-extension-framework/runtime';
 
 /**
  * The g-os GSettings, shared by every service. Services subscribe to the keys they own with `watch`, instead

@@ -1,5 +1,4 @@
-import { validateGosWidgetManifest } from 'gnome-extension-framework/runtime';
-import { parseRange, parseVersion, satisfies } from 'gnome-extension-framework/runtime';
+import { validateGosWidgetManifest, parseRange, parseVersion, satisfies } from 'gnome-extension-framework/runtime';
 import { WIDGET_APPEARANCE_FIELDS, type ConfigurationField } from './instances.ts';
 import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { validateSimpleWidget } from './simple-widget.ts';

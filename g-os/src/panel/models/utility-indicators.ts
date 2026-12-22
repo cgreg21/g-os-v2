@@ -1,7 +1,6 @@
 import type {IndicatorContext} from './indicator-types.ts';
 import {createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
-import { disconnect } from 'gnome-extension-framework/runtime';
-import { errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
+import { disconnect, errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
 function addRow(context: IndicatorContext, menu: any, label: string, onActivate?: () => void,

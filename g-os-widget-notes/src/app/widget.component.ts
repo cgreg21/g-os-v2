@@ -1,8 +1,8 @@
 import Pango from 'gi://Pango';
 import {
-  Component, effect, input, type GosWidgetContext, type StActor,
+  Component, effect, GosUtilityWidget, input, type GosWidgetContext, type StActor,
 } from 'gnome-extension-framework/runtime';
-import {cardClasses, clampNote, noteFirstLine, NOTE_MAX_LENGTH} from './notes-format.ts';
+import {clampNote, noteFirstLine, NOTE_MAX_LENGTH} from './notes-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface NotesConfig {
@@ -29,7 +29,8 @@ interface NoteEntry {
 }
 
 @Component({selector: 'g-os-notes-widget', templateUrl: './widget.component.gtpl'})
-export default class NotesWidgetComponent {
+export default class NotesWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'notes-widget';
   readonly context = input.required<GosWidgetContext<NotesConfig, NotesState>>();
   private entry: NoteEntry | null = null;
   private header: StActor | null = null;
@@ -64,28 +65,8 @@ export default class NotesWidgetComponent {
     return noteFirstLine(this.text());
   }
 
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isDock(): boolean {
-    return this.context().target === 'dock';
-  }
-
   isSquare(): boolean {
     return this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    return this.isTopbar() ? '' : cardClasses(this.context().target, 'notes');
   }
 
   clear(): void {

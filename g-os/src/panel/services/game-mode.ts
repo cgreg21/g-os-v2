@@ -1,6 +1,5 @@
 import type GioAPI from 'gi://Gio';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 export const GAME_MODE_NAME = 'com.feralinteractive.GameMode';
 export const GAME_MODE_PATH = '/com/feralinteractive/GameMode';

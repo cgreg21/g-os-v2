@@ -1,11 +1,7 @@
 /* Shared geometry. Appearance comes from GNOME Shell and the active theme. */
 
 .g-os-active-app { max-width: 180px; }
-.g-os-notification-dot { width: 6px; height: 6px; }
 .g-os-notification-list { spacing: 12px; }
-.g-os-notification-header { spacing: 8px; }
-.g-os-notification-clear { padding: 4px; }
-.g-os-notification-empty { padding: 18px 0; }
 /* Dock tooltip: a small dark, translucent label with a hairline edge, as on macOS (it fades, see common/services/motion.ts). */
 .g-os-dock-tooltip {
 	max-width: 240px;
@@ -34,8 +30,6 @@
 .g-os-transfer-progress { height: 4px; }
 .g-os-download-label { width: 260px; }
 .g-os-desktop-icon-content { spacing: 4px; padding: 4px; }
-/* Texts of the top bar when `panel-text-shadow` is on: the same soft shadow as the desktop icon names. */
-.g-os-panel-text-shadow StLabel { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
 
 /* Application folders in the Dock: the background behind the preview, and the count badge in a corner. */
 .g-os-dock-app-folder-tile { background-color: rgba(255, 255, 255, 0.14); border-radius: 12px; }
@@ -69,7 +63,6 @@
 .g-os-menu-segments .g-os-menu-segment { padding-left: 4px; padding-right: 4px; }
 .g-os-network-traffic-graph { height: 56px; }
 
-/* Common widget card geometry. */
 /* Common widget card geometry. The Shell theme paints native card, entry,
    button and label classes; G-Os only defines structure and usable bounds. */
 .g-os-utility-widget {
@@ -146,7 +139,6 @@
 .g-os-task-row:hover {
 	background-color: rgba(255, 255, 255, 0.06);
 }
-.g-os-desktop-widget-clock,
 .g-os-desktop-widget-calendar,
 .g-os-desktop-widget-media {
 	spacing: 8px;
@@ -353,6 +345,17 @@
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
 }
+/* The background of every widget, whichever classes its own template uses: a card, a Dock tile, a bar item. */
+.g-os-widget-surface-desktop { border-radius: 18px; }
+.g-os-widget-surface-dock,
+.g-os-widget-surface-dock.overview-tile { border-radius: 12px; }
+.g-os-widget-surface-topbar { border-radius: 6px; padding: 0 8px; }
+/* The surface gives the margins: a padding of the widget itself would shrink its text to fit the bar. */
+StBin.g-os-widget-surface-topbar > * { padding: 0; }
+/* The factory writes the background in the inline style, so this padding cannot be there. */
+.g-os-dock-widget.overview-tile { padding: 0; }
+.g-os-utility-widget.g-os-utility-dock { padding: 8px 4px; }
+.g-os-utility-widget.g-os-utility-dock .g-os-utility-value { font-size: 20px; }
 .g-os-widget-error {
 	padding: 12px;
 	spacing: 6px;

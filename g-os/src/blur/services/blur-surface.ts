@@ -1,5 +1,5 @@
 import St from 'gi://St';
-import {roundedBackdropClass} from 'gnome-extension-framework/ui';
+import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
 import {isTransparentBackground} from '../../common/services/transparent-background.ts';
 import {isTranslucentAlpha, planBlurSurface, type BlurCorners} from '../models/blur-surface.ts';
 
@@ -40,10 +40,10 @@ function translucentFill(node: St.ThemeNode): boolean {
  * Puts the blur effect `name` on `actor`, created once, and applies the plan of the request. The effect is
  * kept (and switched off) rather than removed, so that toggling a surface does not rebuild its pipeline.
  */
-export function syncBlurSurface(actor: St.Widget, options: BlurSurfaceOptions): any {
-    let effect = actor.get_effect(options.name) as any | null;
+export function syncBlurSurface(actor: St.Widget, options: BlurSurfaceOptions): RoundedBackdrop {
+    let effect = actor.get_effect(options.name) as RoundedBackdrop | null;
     if (!effect) {
-        effect = new (roundedBackdropClass())();
+        effect = new RoundedBackdrop();
         actor.add_effect_with_name(options.name, effect);
     }
     const fillVisible = options.fill === 'translucent'

@@ -15,9 +15,3 @@ export function noteFirstLine(text: string | undefined): string {
 export function clampNote(text: string): string {
   return text.slice(0, NOTE_MAX_LENGTH);
 }
-
-/** The classes of the card frame, as g-os gives them to the utility widgets. */
-export function cardClasses(target: string, widget: string): string {
-  const frame = target === 'desktop' ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-  return `${frame} card ${widget}-widget`;
-}

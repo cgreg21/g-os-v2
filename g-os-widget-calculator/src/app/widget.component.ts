@@ -1,5 +1,5 @@
 import {
-  Component, effect, input, signal, type GosWidgetContext,
+  Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
 import {CALCULATOR_TITLE, shownResult, topbarResult} from './calculator-format.ts';
 
@@ -16,7 +16,8 @@ export interface CalculatorState {
 }
 
 @Component({selector: 'g-os-calculator-widget', templateUrl: './widget.component.gtpl'})
-export default class CalculatorWidgetComponent {
+export default class CalculatorWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'calculator-widget';
   readonly context = input.required<GosWidgetContext<CalculatorConfig, CalculatorState>>();
   /** The calculation in progress, or its error; null shows the saved result. */
   readonly pending = signal<string | null>(null);
@@ -49,33 +50,6 @@ export default class CalculatorWidgetComponent {
 
   topResult(): string {
     return topbarResult(this.context().state.get().result);
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isDock(): boolean {
-    return this.context().target === 'dock';
-  }
-
-  /** The 1x1 Dock format shows the calculator icon instead of the result. */
-  isSquareDock(): boolean {
-    return this.isDock() && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card calculator-widget`;
   }
 
   calculate(): void {

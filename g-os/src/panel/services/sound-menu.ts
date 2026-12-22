@@ -4,8 +4,7 @@ import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
 import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 
 export class SoundStatusMenu {

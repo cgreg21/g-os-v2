@@ -1,8 +1,7 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import { effect } from 'gnome-extension-framework/runtime';
+import { effect, errorMessage } from 'gnome-extension-framework/runtime';
 import type { LayoutService } from './layout-service.js';
-import { errorMessage } from 'gnome-extension-framework/runtime';
 
 /**
  * Adds the "Disposition" section to a menu: the "Modifier la disposition" switch and the undo action. Used by

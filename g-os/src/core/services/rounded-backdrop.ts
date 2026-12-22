@@ -5,6 +5,9 @@ import Mtk from 'gi://Mtk';
 import {backdropPadding, redrawBackdrop, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
 
+/** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
+let maskSnippet: Cogl.Snippet | null = null;
+
 /** The saturation and grain that GNOME gives to the blur behind windows, so that every blur looks the same. */
 function nativeBlurLook(): {saturation: number; noise: number} {
     const compositor = global.compositor as unknown as {get_background_blur_params?(): [number, number, number]};
@@ -97,7 +100,7 @@ class RoundedBackdrop extends Clutter.Effect {
         this.inputPipeline.set_layer_texture(0, this.input.get_texture());
         if (!this.outputPipeline) {
             this.outputPipeline = Cogl.Pipeline.new(cogl);
-            this.outputPipeline.add_snippet(Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, maskDeclarations, maskCode));
+            this.outputPipeline.add_snippet(maskSnippet ??= Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, maskDeclarations, maskCode));
         }
         this.outputPipeline.set_layer_texture(0, this.output.get_texture());
         this.textureWidth = width;
@@ -178,16 +181,13 @@ class RoundedBackdrop extends Clutter.Effect {
         return true;
     }
 
-    private setUniform(name: string, value: number, pipeline: Cogl.Pipeline) {
-        let uniform = this.uniforms.get(name);
-        if (uniform && uniform.value === value)
+    private setUniform(name: string, value: number) {
+        const uniform = this.uniforms.get(name);
+        if (uniform?.value === value)
             return;
-        if (!uniform) {
-            uniform = {location: pipeline.get_uniform_location(name), value};
-            this.uniforms.set(name, uniform);
-        }
-        pipeline.set_uniform_1f(uniform.location, value);
-        uniform.value = value;
+        const location = uniform?.location ?? this.outputPipeline!.get_uniform_location(name);
+        this.outputPipeline!.set_uniform_1f(location, value);
+        this.uniforms.set(name, {location, value});
     }
 
     vfunc_paint_node(root: Clutter.PaintNode, context: Clutter.PaintContext) {
@@ -270,22 +270,21 @@ class RoundedBackdrop extends Clutter.Effect {
             continuePainting();
             return;
         }
-        const pipeline = this.outputPipeline!;
-        this.setUniform('surface_width', localWidth, pipeline);
-        this.setUniform('surface_height', localHeight, pipeline);
-        this.setUniform('clip_x', clipX, pipeline);
-        this.setUniform('clip_y', clipY, pipeline);
+        this.setUniform('surface_width', localWidth);
+        this.setUniform('surface_height', localHeight);
+        this.setUniform('clip_x', clipX);
+        this.setUniform('clip_y', clipY);
         // The shader receives cropped UVs, so its coordinate extent includes allocation padding.
-        this.setUniform('texture_width', this.textureWidth * unitX, pipeline);
-        this.setUniform('texture_height', this.textureHeight * unitY, pipeline);
-        this.setUniform('corner_top_left', this.cornerRadii?.[0] ?? this.cornerRadius, pipeline);
-        this.setUniform('corner_top_right', this.cornerRadii?.[1] ?? this.cornerRadius, pipeline);
-        this.setUniform('corner_bottom_left', this.cornerRadii?.[2] ?? this.cornerRadius, pipeline);
-        this.setUniform('corner_bottom_right', this.cornerRadii?.[3] ?? this.cornerRadius, pipeline);
-        this.setUniform('pixel_scale', scale * width / localWidth, pipeline);
-        this.setUniform('surface_opacity', actor.get_paint_opacity() / 255, pipeline);
-        this.setUniform('saturation', this.look.saturation, pipeline);
-        this.setUniform('noise', this.look.noise, pipeline);
+        this.setUniform('texture_width', this.textureWidth * unitX);
+        this.setUniform('texture_height', this.textureHeight * unitY);
+        this.setUniform('corner_top_left', this.cornerRadii?.[0] ?? this.cornerRadius);
+        this.setUniform('corner_top_right', this.cornerRadii?.[1] ?? this.cornerRadius);
+        this.setUniform('corner_bottom_left', this.cornerRadii?.[2] ?? this.cornerRadius);
+        this.setUniform('corner_bottom_right', this.cornerRadii?.[3] ?? this.cornerRadius);
+        this.setUniform('pixel_scale', scale * width / localWidth);
+        this.setUniform('surface_opacity', actor.get_paint_opacity() / 255);
+        this.setUniform('saturation', this.look.saturation);
+        this.setUniform('noise', this.look.noise);
 
         // Only the actor's own rectangle is shown: the pixels around it only feed the blur.
         const [left, top] = [x1 - sourceX, y1 - sourceY];
@@ -294,7 +293,7 @@ class RoundedBackdrop extends Clutter.Effect {
             x2: clipX + (left + inner.width) * unitX, y2: clipY + (top + inner.height) * unitY,
         });
         const textureBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: textureWidth, y2: textureHeight});
-        const output = Clutter.LayerNode.new_to_framebuffer(this.output!, pipeline);
+        const output = Clutter.LayerNode.new_to_framebuffer(this.output!, this.outputPipeline!);
         root.add_child(output);
         output.add_texture_rectangle(outputBox, left / this.textureWidth, top / this.textureHeight,
             (left + inner.width) / this.textureWidth, (top + inner.height) / this.textureHeight);
@@ -307,3 +306,4 @@ class RoundedBackdrop extends Clutter.Effect {
         continuePainting();
     }
 });
+export type RoundedBackdrop = InstanceType<typeof RoundedBackdrop>;

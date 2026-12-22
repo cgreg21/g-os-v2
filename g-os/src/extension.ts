@@ -1,10 +1,7 @@
 import Clutter from 'gi://Clutter';
-import Cogl from 'gi://Cogl';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gio from 'gi://Gio';
-import Meta from 'gi://Meta';
-import Mtk from 'gi://Mtk';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
@@ -21,10 +18,11 @@ import { EXTENSION } from './core/services/tokens.ts';
 export default class GOsExtension extends Extension {
   private injector: Injector | undefined;
   private host: ServiceHost | undefined;
+  private logout = 0;
 
   override enable(): void {
     if (this.host) return;
-    configureShell({ St, Clutter, Cogl, GObject, Gio, GLib, Pango, Meta, Mtk, DND, Main, PopupMenu, global });
+    configureShell({ St, Clutter, GObject, Gio, GLib, Pango, DND, PopupMenu, global });
     const injector = new Injector([{ provide: EXTENSION, useValue: this }, ...serviceProviders()]);
     const host = new ServiceHost(
       SERVICES.map(({ name, provide }) => [name, () => injector.get(provide)] as const),
@@ -33,9 +31,16 @@ export default class GOsExtension extends Extension {
     this.injector = injector;
     this.host = host;
     host.start();
+    // At logout the Shell destroys its actors without disabling extensions: stop while they still exist.
+    this.logout = Main.uiGroup.connect('destroy', () => {
+      this.logout = 0;
+      this.disable();
+    });
   }
 
   override disable(): void {
+    if (this.logout) Main.uiGroup.disconnect(this.logout);
+    this.logout = 0;
     this.host?.stop();
     this.injector?.destroy();
     this.host = undefined;

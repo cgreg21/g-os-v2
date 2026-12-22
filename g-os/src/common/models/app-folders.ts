@@ -31,15 +31,6 @@ export const DEFAULT_FOLDER_PRESENTATION: FolderPresentation = {
     count: 4, layout: 0, background: 0, cellSize: 0, shadow: false, badge: false, activity: 1, hover: 0,
 };
 
-/** The choices of each presentation option, in the order of its numeric value (the editor and the tests use them). */
-export const FOLDER_PRESENTATION_CHOICES = {
-    count: ['1', '4', '6', '9'],
-    layout: ['Grille', 'Pile décalée', 'Mosaïque'],
-    background: ['Aucun', 'Tuile', 'Cadre'],
-    activity: ['Aucun', 'Un point si une application tourne', 'Un point par application ouverte'],
-    hover: ['Aucune', 'Agrandir', 'Écarter les icônes'],
-} as const;
-
 const COUNTS = [1, 4, 6, 9];
 
 /** Reads the presentation of a stored folder; anything missing or out of range falls back to the default. */

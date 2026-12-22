@@ -2,8 +2,7 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {disconnect} from 'gnome-extension-framework/runtime';
+import {ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
 import {createMenuAnchor} from 'gnome-extension-framework/ui';
 
 /**

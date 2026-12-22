@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Espace libre et utilise du disque contenant un dossier.",
+  "description": "Espace libre et utilisé du disque contenant un dossier.",
   "category": "Système",
   "entry": "widget.js",
   "preview": "preview.png",
@@ -33,7 +33,7 @@
     },
     {
       "key": "interval",
-      "title": "Rafraichissement (secondes)",
+      "title": "Rafraîchissement (secondes)",
       "type": "number",
       "min": 5,
       "max": 300,

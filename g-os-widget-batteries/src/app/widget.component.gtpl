@@ -8,8 +8,8 @@
       @for (battery of devices.get(); track battery.key) {
         <Flex direction="column" gap="4" class="g-os-batteries-item">
           <g-os-battery-ring [value]="battery.percentage" [size]="ringSize()" [tint]="tintOf(battery)" [track]="context().config.color" />
-          <GefLabel styleClass="g-os-batteries-percent" [cssStyle]="textStyle()" [text]="percentOf(battery)" />
-          <GefLabel styleClass="g-os-batteries-name" [cssStyle]="textStyle()" [text]="battery.name" />
+          <GefLabel styleClass="g-os-batteries-percent" [xAlign]="2" [cssStyle]="textStyle()" [text]="percentOf(battery)" />
+          <GefLabel styleClass="g-os-batteries-name" [xAlign]="2" [cssStyle]="textStyle()" [text]="battery.name" />
         </Flex>
       }
     </Flex>

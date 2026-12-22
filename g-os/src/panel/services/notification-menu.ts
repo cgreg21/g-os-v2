@@ -2,10 +2,9 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSwitchRow, type MenuToolkit} from '../models/menu-layout.ts';
-import {ResourceScope, signal} from 'gnome-extension-framework/runtime';
+import {ResourceScope, signal, disconnect} from 'gnome-extension-framework/runtime';
 import {createTextButton} from 'gnome-extension-framework/ui';
 import {createNotificationList, type NotificationEntry} from '../components/notification-list.ts';
-import { disconnect } from 'gnome-extension-framework/runtime';
 
 /**
  * Notifications menu of the topbar: a header with the clear button, the

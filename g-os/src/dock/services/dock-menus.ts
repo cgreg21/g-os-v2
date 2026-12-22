@@ -1,4 +1,4 @@
-import {conceal, reveal} from '../../common/services/motion.ts';
+import {conceal} from '../../common/services/motion.ts';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
@@ -6,12 +6,11 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
-import {errorMessage} from 'gnome-extension-framework/runtime';
+import {errorMessage, ownPopupMenu, ResourceScope} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
-import {ownPopupMenu} from 'gnome-extension-framework/runtime';
 import {appendCustomizationActions} from 'gnome-extension-framework/ui';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {anchorDockMenu} from './dock-menu-anchor.ts';
+import {emptyTrash} from './empty-trash.ts';
 
 export function withDockMenus(Base) {
     return class extends Base {
@@ -108,47 +107,8 @@ export function withDockMenus(Base) {
             if (this._trashEmptying || this._trashCount === 0)
                 return;
             this._trashEmptying = true;
-            const enumerate = directory => new Promise<Gio.FileEnumerator>((resolve, reject) => {
-                directory.enumerate_children_async('standard::name,standard::type', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
-                    GLib.PRIORITY_DEFAULT, null, (file, result) => {
-                        try { resolve(file.enumerate_children_finish(result)); } catch (error) { reject(error); }
-                    });
-            });
-            const nextFiles = enumerator => new Promise<Gio.FileInfo[]>((resolve, reject) => {
-                enumerator.next_files_async(100, GLib.PRIORITY_DEFAULT, null, (file, result) => {
-                    try { resolve(file.next_files_finish(result)); } catch (error) { reject(error); }
-                });
-            });
-            const close = enumerator => new Promise<boolean>((resolve, reject) => {
-                enumerator.close_async(GLib.PRIORITY_DEFAULT, null, (file, result) => {
-                    try { resolve(file.close_finish(result)); } catch (error) { reject(error); }
-                });
-            });
-            const remove = file => new Promise<boolean>((resolve, reject) => {
-                file.delete_async(GLib.PRIORITY_DEFAULT, null, (entry, result) => {
-                    try { resolve(entry.delete_finish(result)); } catch (error) { reject(error); }
-                });
-            });
-            const emptyDirectory = async directory => {
-                const enumerator = await enumerate(directory);
-                try {
-                    while (true) {
-                        const entries = await nextFiles(enumerator);
-                        if (entries.length === 0)
-                            break;
-                        for (const info of entries) {
-                            const entry = directory.get_child(info.get_name());
-                            if (info.get_file_type() === Gio.FileType.DIRECTORY)
-                                await emptyDirectory(entry);
-                            await remove(entry);
-                        }
-                    }
-                } finally {
-                    await close(enumerator);
-                }
-            };
             try {
-                await emptyDirectory(this._trashFile ?? Gio.File.new_for_uri('trash:///'));
+                await emptyTrash(this._trashFile ?? Gio.File.new_for_uri('trash:///'));
                 this._trashCount = 0;
                 this._updateTrashButtons();
                 this._refreshTrash();

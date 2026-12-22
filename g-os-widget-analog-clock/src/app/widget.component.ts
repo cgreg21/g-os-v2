@@ -7,31 +7,19 @@ import { canvasAngle, faceRadius, handAngles, parseColor, type AnalogConfig, typ
 interface DrawingAreaLike {
   get_surface_size(): readonly [number, number];
   queue_repaint(): void;
-  set_size(width: number, height: number): void;
   connect(signal: 'repaint', callback: (...args: unknown[]) => unknown): number;
   disconnect(handlerId: number): void;
   get_context(): StCairoContext;
 }
 
-/** The parts of the root St actor used to size the face. */
-interface SizedActor {
-  get_width(): number;
-  get_height(): number;
-  connect(signal: string, callback: () => void): number;
-}
-
 @Component({ selector: 'g-os-analog-clock-widget', templateUrl: './widget.component.gtpl' })
 export default class AnalogClockWidgetComponent {
   readonly context = input.required<GosWidgetContext<AnalogConfig>>();
-  private area: DrawingAreaLike | null = null;
   private drawing: CairoDrawHandle | null = null;
-  private root: SizedActor | null = null;
 
   readonly refs = {
     area: (area: DrawingAreaLike) => {
-      this.area = area;
       this.drawing = connectStCairoDraw(area as never, (context, width, height) => this.draw(context, width, height));
-      this.resize();
     },
   };
 
@@ -45,27 +33,6 @@ export default class AnalogClockWidgetComponent {
       this.drawing?.dispose();
       this.drawing = null;
     });
-  }
-
-  /**
-   * Called by widget.ts with the root actor: the face always fills the widget, so it is resized with it.
-   * The signal connections are disconnected by g-os when the widget is destroyed.
-   */
-  bindSize(root: object): void {
-    this.root = root as SizedActor;
-    const { api } = this.context();
-    api.connect(this.root, 'notify::width', () => this.resize());
-    api.connect(this.root, 'notify::height', () => this.resize());
-    this.resize();
-  }
-
-  private resize(): void {
-    if (!this.area || !this.root) return;
-    const width = this.root.get_width();
-    const height = this.root.get_height();
-    if (width <= 0 || height <= 0) return;
-    this.area.set_size(width, height);
-    this.area.queue_repaint();
   }
 
   private draw(context: StCairoContext, width: number, height: number): void {

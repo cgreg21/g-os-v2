@@ -202,7 +202,6 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
   anchorTarget.connect('button-press-event', (_target: unknown, event: any) => {
     if (event.get_button() !== 1 || cancelTracking)
       return Clutter.EVENT_PROPAGATE;
-    let changes: Partial<WidgetInstance> = {};
     cancelTracking = trackPointer((pointer) => {
       // The target follows the pointer while the button is held; it snaps to an anchor point on release.
       const [overlayX = 0, overlayY = 0] = overlay.get_position();

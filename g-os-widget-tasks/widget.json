@@ -1,12 +1,12 @@
 {
   "apiVersion": 1,
   "id": "tasks",
-  "name": "Taches",
+  "name": "Tâches",
   "version": "1.0.0",
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Liste de taches avec progression et cases a cocher.",
+  "description": "Liste de tâches avec progression et cases à cocher.",
   "category": "Productivité",
   "entry": "widget.js",
   "preview": "preview.png",
@@ -27,7 +27,7 @@
   "configuration": [
     {
       "key": "show-done",
-      "title": "Afficher les taches terminees",
+      "title": "Afficher les tâches terminées",
       "type": "switch",
       "default": true
     }

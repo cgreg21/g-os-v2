@@ -1,5 +1,5 @@
 import {
-  Component, cpuUsage, formatBytes, formatDuration, input, signal, type GosWidgetContext, type SystemStats,
+  Component, cpuUsage, formatBytes, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext, type SystemStats,
 } from 'gnome-extension-framework/runtime';
 import {SparklineComponent} from './sparkline.component.ts';
 import {
@@ -29,7 +29,8 @@ const UNAVAILABLE = 'Système indisponible';
   templateUrl: './widget.component.gtpl',
   imports: [SparklineComponent],
 })
-export default class SystemMonitorWidgetComponent {
+export default class SystemMonitorWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'system-monitor-widget';
   readonly context = input.required<GosWidgetContext<SystemMonitorConfig>>();
   readonly view = signal<MonitorView>(LOADING);
   private previous: SystemStats | null = null;
@@ -41,28 +42,6 @@ export default class SystemMonitorWidgetComponent {
     api.onCleanup(() => { this.closed = true; });
     api.every(config.interval * 1000, () => this.update());
     this.update();
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isSquareDock(): boolean {
-    return this.context().target === 'dock' && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card system-monitor-widget`;
   }
 
   /** Reads the system again; a reading still in progress is not repeated. */

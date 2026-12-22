@@ -5,8 +5,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {applyNativeMenuTheme} from '../models/menu-theme.ts';
 import {alignMenuRows} from '../models/menu-rows.ts';
 import {DbusMenuClient} from './dbus-menu-client.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 export class StatusNotifierMenu {
     [key: string]: any;

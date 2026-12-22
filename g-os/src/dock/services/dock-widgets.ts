@@ -81,7 +81,8 @@ export function withDockBuiltinWidgets(Base) {
         }
 
         _updateDockWidget(button) {
-            if (!['clock', 'calendar'].includes(button.dockWidgetType))
+            // The clock and the calendar of the catalog have the same types, but draw themselves.
+            if (!button.dockWidgetPrimary || !['clock', 'calendar'].includes(button.dockWidgetType))
                 return;
             const date = GLib.DateTime.new_now_local();
             if (button.dockWidgetType === 'clock') {

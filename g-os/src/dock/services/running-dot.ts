@@ -3,10 +3,10 @@ import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 
 /**
- * Adds the running dot of a Shell app icon (`app-grid-running-dot`, drawn by the theme) at the foot of a Dock button.
- * The dot is a sibling overlay: the button keeps its child, so code that reads `get_child()` is unaffected.
+ * Adds the running dot of a Shell app icon (`app-grid-running-dot`, drawn by the theme) at the foot of the stack of a
+ * Dock button.
  */
-export function addRunningDot(button: St.Button): St.Widget {
+export function addRunningDot(stack: St.Widget): St.Widget {
     const dot = new St.Widget({
         style_class: 'app-grid-running-dot',
         x_expand: true,
@@ -15,7 +15,7 @@ export function addRunningDot(button: St.Button): St.Widget {
         y_align: Clutter.ActorAlign.END,
         visible: false,
     });
-    button.add_child(dot);
+    stack.add_child(dot);
     return dot;
 }
 

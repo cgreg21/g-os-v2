@@ -1,5 +1,5 @@
 import Pango from 'gi://Pango';
-import { Component, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
+import { Component, input, refitOnResize, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
 import { elementStyle, layoutSettings, visibleElements, type Config, type ElementId, type LayoutSettings } from '../services/reclock-config.ts';
 import { contentSize, fixedSize, fitScale, rootStyle, textStyle } from '../services/reclock-style.ts';
 import { reclockTexts, type ReclockTexts } from '../services/reclock-texts.ts';
@@ -73,10 +73,7 @@ export default class ReclockWidgetComponent {
   bindSize(root: object): void {
     const actor = root as SizedActor;
     this.actor = actor;
-    const { api } = this.context();
-    api.connect(actor, 'notify::width', () => this.fit());
-    api.connect(actor, 'notify::height', () => this.fit());
-    this.fit();
+    refitOnResize(this.context().api, actor, () => this.fit());
   }
 
   private fit(): void {

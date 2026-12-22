@@ -4,7 +4,6 @@ import {WIDGET_APPEARANCE_FIELDS, widgetConfiguration, widgetMinimumSize, type C
     type WidgetInstance} from '../../widget-system/models/instances.ts';
 import {stringList} from '../services/host.ts';
 import {instanceChanges} from '../models/instance-changes.ts';
-import type {PrefsModel} from '../models/model.ts';
 import type {Monitor, Target, WidgetManagerModel} from '../models/widget-manager-model.ts';
 
 type PositionKey = 'column' | 'row' | 'columns' | 'rows';

@@ -28,7 +28,7 @@
     </StBoxLayout>
     <StBoxLayout [orientation]="1" [xExpand]="true" [visible]="network().trafficAvailable.get()">
       <GosActor [actor]="network().trafficRow" />
-      <StDrawingArea class="g-os-network()-traffic-graph" [xExpand]="true" [visible]="network().trafficExpanded.get()"
+      <StDrawingArea class="g-os-network-traffic-graph" [xExpand]="true" [visible]="network().trafficExpanded.get()"
         [ref]="network().trafficAreaRef" />
     </StBoxLayout>
   </StBoxLayout>

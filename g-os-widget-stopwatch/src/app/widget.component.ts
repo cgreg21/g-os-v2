@@ -1,7 +1,6 @@
 import {
-  Component, formatDuration, input, signal, type GosWidgetContext,
+  Component, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
-import {ProgressRingComponent} from './progress-ring.component.ts';
 import {
   lapRows, stopwatchElapsed, stopwatchRingValue, withLap, type LapRow, type StopwatchState,
 } from './stopwatch-format.ts';
@@ -11,12 +10,9 @@ export interface StopwatchConfig {
   readonly [key: string]: string | number | boolean;
 }
 
-@Component({
-  selector: 'g-os-stopwatch-widget',
-  templateUrl: './widget.component.gtpl',
-  imports: [ProgressRingComponent],
-})
-export default class StopwatchWidgetComponent {
+@Component({selector: 'g-os-stopwatch-widget', templateUrl: './widget.component.gtpl'})
+export default class StopwatchWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'stopwatch-widget';
   readonly context = input.required<GosWidgetContext<StopwatchConfig, StopwatchState>>();
   /** The current time, refreshed every second while the widget is shown. */
   readonly now = signal(0);
@@ -26,32 +22,6 @@ export default class StopwatchWidgetComponent {
     this.now.set(api.wallTime());
     api.watchState(() => this.tick());
     api.every(1000, () => this.tick());
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isDock(): boolean {
-    return this.context().target === 'dock';
-  }
-
-  isSquareDock(): boolean {
-    return this.isDock() && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card stopwatch-widget`;
   }
 
   time(): number {

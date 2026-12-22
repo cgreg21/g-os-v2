@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fitScale, formatRate, ratesBetween } from '../dist/app/network-format.js';
+import { formatRate, ratesBetween, textStyle } from '../dist/app/network-format.js';
 import { readTrafficCounters } from '../dist/app/traffic-counters.js';
 
 const counters = (rx, tx, interfaces = 'wlan0') => ({ rx, tx, interfaces });
@@ -49,8 +49,9 @@ test('no counters when no interface is up', () => {
   assert.equal(readTrafficCounters(reader), null);
 });
 
-test('fitScale grows the text to fill a larger widget', () => {
-  assert.equal(fitScale({ width: 216, height: 116 }, { width: 416, height: 216 }, 1), 2);
+test('textStyle keeps the decimals of a fitted size, never above it', () => {
+  assert.match(textStyle(26, '#fff', true), /^font-size: 26px;/);
+  assert.match(textStyle(23.579, '#fff', true), /^font-size: 23\.57px;/);
 });
 
 test('package.json and widget.json have the same version', () => {

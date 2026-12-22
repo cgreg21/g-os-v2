@@ -2,8 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import {MenuSignals} from './menu-signals.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 export const REGISTRAR_NAME = 'com.canonical.AppMenu.Registrar';
 export const REGISTRAR_PATH = '/com/canonical/AppMenu/Registrar';

@@ -16,7 +16,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-show-battery-level', ['panel-show-battery']],
     ...withDock(['dock-window-previews', 'dock-smart-recent', 'dock-smart-downloads', 'dock-smart-days', 'reserve-dock-space',
         'dock-position', 'icon-size', 'dock-icon-padding', 'dock-border-radius', 'dock-edge-margin', 'dock-item-spacing',
-        'dock-padding-top', 'dock-show-border', 'dock-show-shadow', 'dock-background-style', 'dock-blur', 'dock-padding-horizontal',
+        'dock-padding-top', 'dock-show-border', 'dock-show-shadow', 'dock-blur', 'dock-padding-horizontal',
         'dock-padding-bottom', 'dock-hover-animation', 'dock-autohide', 'dock-hide-when-covered', 'dock-cycle-windows',
         'show-running-apps', 'show-dock-shortcuts', 'dock-slide-duration', 'dock-slide-curve', 'dock-hover-duration',
         'dock-hover-strength', 'dock-magnify-icons', 'dock-magnify-max', 'dock-launch-animation',

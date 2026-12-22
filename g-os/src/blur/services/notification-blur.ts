@@ -1,12 +1,12 @@
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {roundedBackdropClass} from 'gnome-extension-framework/ui';
+import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
 import {createThemeProbe} from '../components/backdrop.ts';
 
 export class NotificationBlurService {
     private banner: any = null;
     private theme: St.Button | null = null;
-    private effect: any | null = null;
+    private effect: RoundedBackdrop | null = null;
     private signals: number[] = [];
     private themeSignal = 0;
     private originalStyle: string | null = null;
@@ -48,7 +48,7 @@ export class NotificationBlurService {
         this.warned = false;
         this.theme = createThemeProbe();
         this.tray._bannerBin.add_child(this.theme);
-        this.effect = new (roundedBackdropClass())();
+        this.effect = new RoundedBackdrop();
         banner.add_effect_with_name('g-os-notification-blur', this.effect);
         this.signals = [
             banner.connect('style-changed', () => this.updateAppearance()),

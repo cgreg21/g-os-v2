@@ -131,11 +131,6 @@
           "max": 3000
         }
       },
-      "dock-magnify": {
-        "type": "b",
-        "default": false,
-        "summary": "Agrandir les icônes au survol ou au focus clavier"
-      },
       "dock-hover-animation": {
         "type": "i",
         "default": 0,
@@ -241,11 +236,6 @@
         "default": true,
         "summary": "Afficher les applications ouvertes"
       },
-      "dock-local-apps": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher les applications ouvertes uniquement sur leurs écrans"
-      },
       "dock-current-workspace": {
         "type": "b",
         "default": false,
@@ -314,15 +304,6 @@
         "type": "b",
         "default": true,
         "summary": "Afficher l’ombre du Dock"
-      },
-      "dock-background-style": {
-        "type": "i",
-        "default": 0,
-        "summary": "Fond du Dock : thème actuel, discret, opaque ou transparent",
-        "range": {
-          "min": 0,
-          "max": 3
-        }
       },
       "dock-blur": {
         "type": "b",
@@ -433,11 +414,6 @@
         "default": {},
         "summary": "Mode d'ouverture par dossier du Dock : pile ou grille"
       },
-      "widgets-managed": {
-        "type": "b",
-        "default": false,
-        "summary": "Utiliser les instances du gestionnaire de widgets"
-      },
       "widget-instances": {
         "type": "s",
         "default": "[]",
@@ -496,67 +472,10 @@
         "default": "",
         "summary": "Surface demandee lors de l'ouverture du gestionnaire"
       },
-      "dock-widget-clock": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher l'horloge dans le Dock"
-      },
-      "dock-widget-calendar": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher la date dans le Dock"
-      },
-      "dock-widget-media": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher le lecteur média dans le Dock"
-      },
       "dock-widget-sizes": {
         "type": "a{si}",
         "default": {},
         "summary": "Taille par widget du Dock : 0 pour large, 1 pour 1x1"
-      },
-      "desktop-widget-clock": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher le widget horloge sur le bureau"
-      },
-      "desktop-widget-calendar": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher le widget calendrier sur le bureau"
-      },
-      "desktop-widget-media": {
-        "type": "b",
-        "default": false,
-        "summary": "Afficher le lecteur média sur le bureau"
-      },
-      "desktop-widget-media-x": {
-        "type": "i",
-        "default": 24,
-        "summary": "Position horizontale du lecteur média sur le bureau",
-        "range": {
-          "min": 0,
-          "max": 16384
-        }
-      },
-      "desktop-widget-media-y": {
-        "type": "i",
-        "default": 408,
-        "summary": "Position verticale du lecteur média sur le bureau",
-        "range": {
-          "min": 0,
-          "max": 16384
-        }
-      },
-      "desktop-widget-width": {
-        "type": "i",
-        "default": 220,
-        "summary": "Largeur des widgets du bureau",
-        "range": {
-          "min": 120,
-          "max": 360
-        }
       },
       "desktop-icons-show-folder": {
         "type": "b",
@@ -618,47 +537,6 @@
         "type": "s",
         "default": "{}",
         "summary": "Positions des icônes du bureau alignées sur la grille"
-      },
-      "desktop-widget-clock-x": {
-        "type": "i",
-        "default": 24,
-        "summary": "Position horizontale du widget horloge",
-        "range": {
-          "min": 0,
-          "max": 16384
-        }
-      },
-      "desktop-widget-clock-y": {
-        "type": "i",
-        "default": 72,
-        "summary": "Position verticale du widget horloge",
-        "range": {
-          "min": 0,
-          "max": 16384
-        }
-      },
-      "desktop-widget-calendar-x": {
-        "type": "i",
-        "default": 24,
-        "summary": "Position horizontale du widget calendrier",
-        "range": {
-          "min": 0,
-          "max": 16384
-        }
-      },
-      "desktop-widget-calendar-y": {
-        "type": "i",
-        "default": 240,
-        "summary": "Position verticale du widget calendrier",
-        "range": {
-          "min": 0,
-          "max": 16384
-        }
-      },
-      "panel-style": {
-        "type": "b",
-        "default": true,
-        "summary": "Appliquer le style de la barre supérieure"
       },
       "panel-blur": {
         "type": "b",

@@ -1,12 +1,11 @@
-import {conceal, reveal} from '../../common/services/motion.ts';
+import {conceal} from '../../common/services/motion.ts';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
-import {DragSession} from 'gnome-extension-framework/runtime';
-import {LinearReorderAdapter} from 'gnome-extension-framework/runtime';
+import {DragSession, LinearReorderAdapter} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
 import {dockRemovalFor, isOutsideDock, type DockRemoval} from './dock-removal.ts';
 

@@ -28,6 +28,18 @@ test('button metrics fit the panel height', () => {
   assert.ok(metrics.fontSize > 0);
 });
 
+test('the shadows of the bar follow their settings, and a widget keeps its own text shadow', async () => {
+  const { panelShadowStyle, withPanelTextShadow } = await import('../dist/panel/models/panel-shadow.js');
+  assert.match(panelShadowStyle(true), /^box-shadow: 0 .*rgba/);
+  assert.equal(panelShadowStyle(false), 'box-shadow: none;');
+  const off = withPanelTextShadow('padding: 0;', false);
+  assert.equal(off, 'padding: 0; text-shadow: none;');
+  const on = withPanelTextShadow(off, true);
+  assert.match(on, /^padding: 0; text-shadow: 0 1px 3px rgba\([^)]*\);$/);
+  assert.equal(withPanelTextShadow(on, true), on);
+  assert.equal(withPanelTextShadow(on, false), off);
+  assert.equal(withPanelTextShadow('text-shadow: 1px 1px 2px red;', false), 'text-shadow: 1px 1px 2px red;');
+});
 
 test('a floating bar lies flush while a window is maximized under it', async () => {
   const { panelInset, panelPlacement } = await import('../dist/panel/models/panel-placement.js');

@@ -1,7 +1,6 @@
 .system-dashboard-widget .g-os-utility-body { spacing: 7px; }
-.system-dashboard-widget .g-os-utility-value { font-size: 1.35em; font-weight: bold; }
 
-/* macOS widget values: large and light, the digits steady. Added after the rules above, which they replace. */
+/* macOS widget values: large and light, the digits steady. */
 .system-dashboard-widget .g-os-utility-value {
     font-size: 30px;
     font-weight: 300;

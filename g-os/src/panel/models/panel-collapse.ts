@@ -1,6 +1,5 @@
 import {COLLAPSIBLE_PANEL_INDICATORS} from './panel-indicator-registry.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 export const PANEL_COLLAPSE_ITEMS = COLLAPSIBLE_PANEL_INDICATORS;
 

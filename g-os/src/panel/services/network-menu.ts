@@ -3,11 +3,9 @@ import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import GLib from 'gi://GLib';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
-import {ResourceScope, signal} from 'gnome-extension-framework/runtime';
-import {disconnect} from 'gnome-extension-framework/runtime';
+import {ResourceScope, signal, disconnect, formatRate, readTrafficCounters} from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {NativeMenuContent} from './native-menu-content.ts';
-import {formatRate, readTrafficCounters} from 'gnome-extension-framework/runtime';
 import {drawTrafficGraph} from 'gnome-extension-framework/ui';
 import {createNetworkMenuView} from '../components/network-menu-view.ts';
 

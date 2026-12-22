@@ -1,6 +1,5 @@
 import {createMenuHeader, type MenuToolkit} from './menu-layout.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 
 /**
  * Session menu of the topbar: who is logged in, then the system actions grouped

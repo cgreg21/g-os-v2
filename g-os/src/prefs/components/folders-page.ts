@@ -4,7 +4,7 @@ import {Component, input} from 'gnome-extension-framework/runtime';
 import {readAppFolders} from '../../common/models/app-folders.ts';
 import {editAppFolder} from '../services/app-folders.ts';
 import {editFolderViewOptions, viewIndex} from '../services/folder-options.ts';
-import {acceptDroppedFiles, chooseDockFolder, defaultViewOptions, dissolveAppFolder, dropTargetFor, removeDockFolder, saveDefaultViewOption, setFolderView} from '../services/folders-settings.ts';
+import {chooseDockFolder, defaultViewOptions, dissolveAppFolder, dropTargetFor, removeDockFolder, saveDefaultViewOption, setFolderView} from '../services/folders-settings.ts';
 import type {PrefsModel} from '../models/model.ts';
 import type {FolderView} from './view-options.ts';
 

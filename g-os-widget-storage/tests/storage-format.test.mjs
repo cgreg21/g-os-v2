@@ -14,7 +14,7 @@ test('the share in use is rounded and never above 100', () => {
 test('a reading gives the texts and the ring', () => {
   const view = storageView({ total: 200, free: 50 }, '~', bytes);
   assert.equal(view.topText, 'Disque 75 %');
-  assert.equal(view.valueText, '75 % utilise');
+  assert.equal(view.valueText, '75 % utilisé');
   assert.equal(view.ring, 75);
   assert.equal(view.ringLabel, '75%');
   assert.equal(view.freeText, '50 o libres');

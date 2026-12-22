@@ -13,10 +13,10 @@
         <GefLabel styleClass="g-os-utility-value" [text]="summary()" />
       }
       @if (isDesktop()) {
-        <Flex>
-          <GefInput styleClass="entry g-os-widget-entry" placeholder="Nouvelle tache" [value]="draft.get()"
+        <Flex gap="6">
+          <GefInput styleClass="entry g-os-widget-entry" placeholder="Nouvelle tâche" [value]="draft.get()"
             (valueChange)="draft.set($event)" (activated)="add()" />
-          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Ajouter la tache" iconName="list-add"
+          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Ajouter la tâche" iconName="list-add"
             (clicked)="add()" />
         </Flex>
         <Flex [direction]="'column'">
@@ -24,20 +24,20 @@
             <Flex class="g-os-task-row">
               <GefButton styleClass="icon-button flat g-os-widget-button" [accessibleName]="row.toggleName"
                 [iconName]="row.toggleIcon" (clicked)="toggle(row.index)" />
-              <GefLabel [styleClass]="row.textClass" [text]="row.text" [expand]="true" />
-              <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Retirer la tache" iconName="user-trash"
+              <GefLabel [styleClass]="row.textClass" [yAlign]="2" [text]="row.text" [expand]="true" />
+              <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Retirer la tâche" iconName="user-trash"
                 (clicked)="remove(row.index)" />
             </Flex>
           } @empty {
-            <GefLabel [text]="'Aucune tache'" />
+            <GefLabel [text]="'Aucune tâche'" />
           }
         </Flex>
-        <Flex>
-          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Page precedente" iconName="go-previous"
+        <Flex gap="6">
+          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Page précédente" iconName="go-previous"
             (clicked)="previousPage()" />
           <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Page suivante" iconName="go-next"
             (clicked)="nextPage()" />
-          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Retirer les taches terminees" iconName="edit-clear"
+          <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Retirer les tâches terminées" iconName="edit-clear"
             (clicked)="clearDone()" />
         </Flex>
       }

@@ -3,16 +3,14 @@ import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {removeActorFromParent} from 'gnome-extension-framework/ui';
+import {removeActorFromParent, createScrollBox} from 'gnome-extension-framework/ui';
 import {DbusMenuClient} from './dbus-menu-client.ts';
 import {alignMenuRows} from '../models/menu-rows.ts';
 import {applyPanelButtonMetrics} from '../models/panel-button-metrics.ts';
 import {createPanelButton} from '../components/panel-button.ts';
 import {applyNativeMenuTheme} from '../models/menu-theme.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
 import {addMenuAccel} from '../components/menu-accel.ts';
-import {createScrollBox} from 'gnome-extension-framework/ui';
 
 export function removeGlobalMenuActor(actor, expectedParent) {
     return expectedParent ? removeActorFromParent(actor, expectedParent) : false;

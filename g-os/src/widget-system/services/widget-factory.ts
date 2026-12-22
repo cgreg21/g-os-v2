@@ -9,6 +9,7 @@ import type { WidgetInstancesService } from './instances-service.ts';
 import { widgetConfiguration, type WidgetInstance } from '../models/instances.ts';
 import { createWidgetApi } from './create-api.ts';
 import { ViewScope } from '../models/view-scope.ts';
+import { createTopbarSurface } from '../components/topbar-surface.ts';
 import { createWidgetError } from '../components/widget-error.ts';
 import { accentColor, onAccentColor } from '../../common/services/accent-color.ts';
 
@@ -73,7 +74,7 @@ export class WidgetFactory implements Service {
     const scope = new ViewScope((error) => this.instances.report(instance.id, error));
     let result: any;
     try {
-      if (!entry || !create) throw new Error(`Widget non installe : ${instance.widget}`);
+      if (!entry || !create) throw new Error(`Widget non installé : ${instance.widget}`);
       if (!entry.manifest.targets.includes(instance.target)) throw new Error(`Widget indisponible pour cette surface : ${instance.widget}`);
       const config = widgetConfiguration(entry.manifest.configuration ?? [], instance.config);
       let actor: St.Widget | undefined;
@@ -82,10 +83,12 @@ export class WidgetFactory implements Service {
         { instance, entry, config, screen: options.screen, setDynamicLevel: () => undefined }, scope);
       result = create({ api, instance, monitor, target: instance.target, config, ...options, orientation: Clutter.Orientation } as any) as any;
       if (!result?.actor || typeof result.actor.add_child !== 'function') throw new Error('create(context) doit retourner {actor, destroy?}');
+      if (instance.target === 'topbar') result = { ...result, actor: createTopbarSurface(result.actor) };
       actor = result.actor;
       const style = config['background-style'];
       result.actor.add_style_class_name(`g-os-widget-background-${style}`);
       result.actor.add_style_class_name(`g-os-widget-shadow-${config.shadow}`);
+      result.actor.add_style_class_name(`g-os-widget-surface-${instance.target}`);
       if (style === 'custom') {
         result.actor.set_style(background(widgetColor(config['background-color'])));
       } else if (style === 'transparent') {

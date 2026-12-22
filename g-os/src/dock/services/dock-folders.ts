@@ -12,6 +12,7 @@ import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockAppFolderButton} from '../components/dock-app-folder-button.ts';
 import {folderPreviewLayout} from '../models/folder-preview.ts';
 import {isAppRunning} from './running-dot.ts';
+import {stackButtonContent} from '../components/button-stack.ts';
 import {decorateAppFolder} from './app-folder-presentation.ts';
 import {SmartStackReader, type SmartStackKind} from './smart-stacks.ts';
 import {errorMessage} from 'gnome-extension-framework/runtime';
@@ -222,11 +223,12 @@ export function withDockFolders(Base) {
             button.notificationBadge.set_style(this._dockBadgeStyle());
             button.notificationBadge.x_align = Clutter.ActorAlign.END;
             button.notificationBadge.y_align = Clutter.ActorAlign.START;
-            button.add_child(button.notificationBadge);
+            const layers = stackButtonContent(button);
+            layers.stack.add_child(button.notificationBadge);
             const item = DockItem.for(button, screen).setIdentity(`app-folder:${folder.id}`, 'app-folder');
-            button._delegate = {getDragActorSource: () => button.get_child()!};
+            button._delegate = {getDragActorSource: () => layers.content};
             this._attachTooltip(screen, button, folder.name);
-            button.refreshAppFolderActivity = decorateAppFolder(button, {presentation: folder.presentation, apps: folder.apps,
+            button.refreshAppFolderActivity = decorateAppFolder(button, layers, {presentation: folder.presentation, apps: folder.apps,
                 isRunning: id => isAppRunning(this._appSystem.lookup_app(id)), padding: iconPadding}).refreshActivity;
             this._updateAppFolderDot(button);
             item.configureActions({Clutter, onClick: () => {

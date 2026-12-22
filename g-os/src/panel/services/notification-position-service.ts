@@ -4,8 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
-import { getActorParent, removeActorFromParent } from 'gnome-extension-framework/ui';
-import { createOverlayHolder } from 'gnome-extension-framework/ui';
+import { getActorParent, removeActorFromParent, createOverlayHolder } from 'gnome-extension-framework/ui';
 
 const { START, CENTER, END } = Clutter.ActorAlign;
 /** The nine positions of the setting, row by row from the top left. */

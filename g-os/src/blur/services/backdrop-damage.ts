@@ -1,7 +1,6 @@
 import Meta from 'gi://Meta';
 import type Clutter from 'gi://Clutter';
-import {ResourceScope, connectGObjectSignal} from 'gnome-extension-framework/runtime';
-import {disconnect} from '../../core/models/signals.js';
+import {ResourceScope, connectGObjectSignal, disconnect} from 'gnome-extension-framework/runtime';
 import type {Area} from '../../core/models/backdrop-areas.js';
 import {hasBackdrops, redrawBackdropsOver} from '../../core/services/backdrop-registry.js';
 

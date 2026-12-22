@@ -5,14 +5,14 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {folderViewOptions} from '../../common/models/app-folders.ts';
-import {mountActor, registerShadowDragSource} from 'gnome-extension-framework/ui';
+import {mountActor, registerShadowDragSource, createFixedBox} from 'gnome-extension-framework/ui';
 import {registerStackLabel} from './stack-label-registry.ts';
+import {folderBatches} from '../../common/services/gio-call.ts';
 import {conceal, reveal} from '../../common/services/motion.ts';
 import {createDockFolderItem} from '../components/dock-folder-item.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {disconnect} from 'gnome-extension-framework/runtime';
-import {createFixedBox} from 'gnome-extension-framework/ui';
+import {ResourceScope, disconnect} from 'gnome-extension-framework/runtime';
+import {stackButtonContent} from '../components/button-stack.ts';
 import {addRunningDot, isAppRunning} from './running-dot.ts';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
@@ -149,8 +149,9 @@ export function withDockFolderMenus(Base) {
                 if (!fan)
                     item.set_size(cellWidth, cellHeight);
                 if (file.app) {
-                    addNotificationBadge(item as St.Button, file.app.get_id(), counts, this._dockBadgeStyle());
-                    addRunningDot(item as St.Button).visible = isAppRunning(file.app);
+                    const {stack} = stackButtonContent(item as St.Button);
+                    addNotificationBadge(item as St.Button, stack, file.app.get_id(), counts, this._dockBadgeStyle());
+                    addRunningDot(stack).visible = isAppRunning(file.app);
                     const delegate = {
                         app: file.app,
                         folderId: folder.get_uri().slice(11),
@@ -275,64 +276,38 @@ export function withDockFolderMenus(Base) {
             if (cached !== undefined)
                 return cached;
 
-            const enumerator = await new Promise<Gio.FileEnumerator>((resolve, reject) => {
-                folder.enumerate_children_async(
-                    'standard::name,standard::display-name,standard::type,standard::is-hidden,standard::icon,' +
-                        'standard::size,time::modified',
-                    Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
-                    GLib.PRIORITY_DEFAULT,
-                    cancellable,
-                    (source, result) => {
-                        try { resolve(source.enumerate_children_finish(result)); } catch (error) { reject(error); }
-                    });
-            });
             const files: DockFolderEntry[] = [];
-            try {
-                while (true) {
-                    const batch = await new Promise<Gio.FileInfo[]>((resolve, reject) => {
-                        enumerator.next_files_async(64, GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                            try { resolve(source!.next_files_finish(result)); } catch (error) { reject(error); }
-                        });
+            const attributes = 'standard::name,standard::display-name,standard::type,standard::is-hidden,standard::icon,' +
+                'standard::size,time::modified';
+            for await (const batch of folderBatches(folder, attributes, cancellable)) {
+                for (const info of batch) {
+                    if (info.get_is_hidden())
+                        continue;
+                    files.push({
+                        name: info.get_display_name(),
+                        uri: folder.get_child(info.get_name()).get_uri(),
+                        isDirectory: info.get_file_type() === Gio.FileType.DIRECTORY,
+                        icon: info.get_icon()!,
+                        size: info.get_size(),
+                        modified: info.get_attribute_uint64('time::modified'),
                     });
-                    if (batch.length === 0)
-                        break;
-                    for (const info of batch) {
-                        if (info.get_is_hidden())
-                            continue;
-                        const child = folder.get_child(info.get_name());
-                        files.push({
-                            name: info.get_display_name(),
-                            uri: child.get_uri(),
-                            isDirectory: info.get_file_type() === Gio.FileType.DIRECTORY,
-                            icon: info.get_icon()!,
-                            size: info.get_size(),
-                            modified: info.get_attribute_uint64('time::modified'),
-                        });
-                    }
                 }
-                if (!cancellable.is_cancelled())
-                    this._cache?.set(cacheKey, files, DOCK_FOLDER_CACHE_TTL_MS);
-                return files;
-            } finally {
-                await new Promise<void>(resolve => {
-                    enumerator.close_async(GLib.PRIORITY_DEFAULT, null, (source, result) => {
-                        try { source!.close_finish(result); } catch {}
-                        resolve();
-                    });
-                });
             }
+            if (!cancellable.is_cancelled())
+                this._cache?.set(cacheKey, files, DOCK_FOLDER_CACHE_TTL_MS);
+            return files;
         }
 
     };
 }
 
 /** The count badge of an application in a folder: a corner of its item, as the Dock's application icons have. */
-function addNotificationBadge(item: St.Button, appId: string, counts: Map<string, number>, style: string): void {
+function addNotificationBadge(item: St.Button, stack: St.Widget, appId: string, counts: Map<string, number>, style: string): void {
     const badge = mountActor<St.Label>(DockAppBadge, {});
     badge.set_style(style);
     badge.x_align = Clutter.ActorAlign.END;
     badge.y_align = Clutter.ActorAlign.START;
-    item.add_child(badge);
+    stack.add_child(badge);
     Object.assign(item, {notificationBadge: badge, notificationAppId: appId});
     setNotificationBadgeCount(badge, counts.get(appId) ?? 0);
 }

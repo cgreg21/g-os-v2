@@ -1,13 +1,10 @@
-import {conceal, reveal} from '../../common/services/motion.ts';
+import {conceal} from '../../common/services/motion.ts';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {ChromeActorManager} from 'gnome-extension-framework/runtime';
-import {LifecycleScope} from 'gnome-extension-framework/runtime';
-import {disconnect} from 'gnome-extension-framework/runtime';
+import {ResourceScope, ChromeActorManager, LifecycleScope, disconnect} from 'gnome-extension-framework/runtime';
 import {screenId} from '../../core/services/screens-service.ts';
 import {createDockTooltip} from '../components/dock-tooltip.ts';
 import {createDockBox, createDockContainer, createDockStrip, createDockViewport} from '../components/dock-frame.ts';
@@ -29,7 +26,12 @@ export function withDockScreens(Base) {
                 (actor, options) => actor === topChromeActor
                     ? Main.layoutManager.addTopChrome(actor, options)
                     : Main.layoutManager.addChrome(actor, options),
-                actor => Main.layoutManager.removeChrome(actor));
+                actor => {
+                    // Mutter keeps the pending layout of an actor hidden in the same frame, and would then lay out
+                    // a Dock that is not on the stage any more. Reading the allocation runs that layout now.
+                    actor.get_allocation_box();
+                    Main.layoutManager.removeChrome(actor);
+                });
             const screen: any = {monitor, position, dockDocked: false, dockViewport: null,
                 // The side of a popup's arrow: the bottom dock's popups open above it, so their arrow is on the bottom.
                 popupSide: [St.Side.BOTTOM, St.Side.LEFT, St.Side.RIGHT][position],

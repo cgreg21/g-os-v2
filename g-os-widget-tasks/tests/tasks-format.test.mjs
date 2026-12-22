@@ -32,5 +32,5 @@ test('toggle, remove and clear keep the other tasks in place', () => {
   assert.deepEqual(toggleTask(items, 0)[0], task('a', true));
   assert.deepEqual(removeTask(items, 1), [task('a'), task('c')]);
   assert.deepEqual(clearDone(items), [task('a'), task('c')]);
-  assert.equal(taskSummary(items), '1/3 terminees');
+  assert.equal(taskSummary(items), '1/3 terminées');
 });

@@ -1,19 +1,10 @@
 import Gio from 'gi://Gio';
-import { Component, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
+import { Component, fitOnResize, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
 import {
-  batteriesOf, chargeColor, fitScale, percentText, textStyle, type BatteriesConfig, type BatteryDevice,
+  batteriesOf, chargeColor, percentText, textStyle, type BatteriesConfig, type BatteryDevice,
 } from './batteries-format.ts';
 import { BatteryRingComponent } from './battery-ring.component.ts';
 import { readAllDevices, type GioLike } from './upower.ts';
-
-/** The parts of the root St actor used to measure the widget. */
-interface SizedActor {
-  get_stage(): unknown;
-  get_width(): number;
-  get_height(): number;
-  get_preferred_width(forHeight: number): number[];
-  get_preferred_height(forWidth: number): number[];
-}
 
 /** How often the levels are read again: UPower signals changes, but polling keeps the list simple. */
 const REFRESH_SECONDS = 30;
@@ -29,7 +20,7 @@ export default class BatteriesWidgetComponent {
   readonly status = signal('Chargement…');
   /** Factor applied to the configured sizes, so the widget follows its size. */
   readonly scale = signal(1);
-  private actor: SizedActor | null = null;
+  private shrinkToFit: (() => void) | null = null;
   private destroyed = false;
   private reading = false;
 
@@ -56,28 +47,13 @@ export default class BatteriesWidgetComponent {
     }
     finally {
       this.reading = false;
+      if (!this.destroyed) this.shrinkToFit?.();
     }
   }
 
   /** Called by widget.ts with the root actor: the sizes follow the widget. */
   bindSize(root: object): void {
-    const actor = root as SizedActor;
-    this.actor = actor;
-    const { api } = this.context();
-    api.connect(actor, 'notify::width', () => this.fit());
-    api.connect(actor, 'notify::height', () => this.fit());
-    this.fit();
-  }
-
-  private fit(): void {
-    const actor = this.actor;
-    // A widget being removed still gets size notifications: measuring it then makes St warn about a detached actor.
-    if (!actor || this.destroyed || !actor.get_stage()) return;
-    const [, naturalWidth] = actor.get_preferred_width(-1);
-    const [, naturalHeight] = actor.get_preferred_height(-1);
-    const current = this.scale.get();
-    const next = fitScale({ width: naturalWidth, height: naturalHeight }, { width: actor.get_width(), height: actor.get_height() }, current);
-    if (next !== null && Math.abs(next - current) > 0.01) this.scale.set(next);
+    this.shrinkToFit = fitOnResize(this.context().api, root, this.scale);
   }
 
   isRings(): boolean {

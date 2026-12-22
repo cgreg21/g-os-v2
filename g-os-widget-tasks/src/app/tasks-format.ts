@@ -35,7 +35,7 @@ export function taskTopText(items: readonly Task[]): string {
 
 /** The summary of the card. */
 export function taskSummary(items: readonly Task[]): string {
-  return `${doneCount(items)}/${items.length} terminees`;
+  return `${doneCount(items)}/${items.length} terminées`;
 }
 
 /** The first page is the start; the page is kept on a whole number of pages, within the visible rows. */
@@ -52,7 +52,7 @@ export function taskRows(items: readonly Task[], showDone: boolean, start: numbe
     text: item.text,
     textClass: item.done ? 'g-os-task-text g-os-task-done' : 'g-os-task-text',
     toggleIcon: item.done ? 'emblem-default' : 'checkbox',
-    toggleName: item.done ? 'Marquer a faire' : 'Terminer la tache',
+    toggleName: item.done ? 'Marquer à faire' : 'Terminer la tâche',
   }));
 }
 

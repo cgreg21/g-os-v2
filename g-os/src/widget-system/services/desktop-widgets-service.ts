@@ -1,13 +1,12 @@
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, effect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, effect, LifecycleScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { ScreensService, Screen } from '../../core/services/screens-service.ts';
 import type { LayoutService } from '../../core/services/layout-service.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
-import { LifecycleScope } from 'gnome-extension-framework/runtime';
 import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import type { WidgetFactory, WidgetView } from './widget-factory.ts';
@@ -55,10 +54,6 @@ const DISPLAY_KEYS = ['widget-grid-size', 'widget-show-grid'];
 
 /** The fields that only say where a widget is: changing them moves it, it does not rebuild it. */
 const PLACEMENT_FIELDS = ['column', 'row', 'offsetX', 'offsetY', 'anchor'] as const;
-
-function sameArea(a: Area, b: Area): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-}
 
 /**
  * Desktop widgets: each enabled desktop instance is placed on the grid of its monitor's work area, in the

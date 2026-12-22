@@ -1,5 +1,5 @@
 import {
-  Component, cpuUsage, errorMessage, formatBytes, input, signal, type GosWidgetContext, type SystemStats,
+  Component, cpuUsage, errorMessage, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext, type SystemStats,
 } from 'gnome-extension-framework/runtime';
 import {
   cpuLabel, DASHBOARD_LOADING, diskLine, memoryLine, temperatureLine, topbarText,
@@ -13,8 +13,12 @@ export interface SystemDashboardConfig {
   readonly [key: string]: string | number | boolean;
 }
 
+/** Milliseconds between the first two readings. */
+const FIRST_LOAD_DELAY = 1000;
+
 @Component({selector: 'g-os-system-dashboard-widget', templateUrl: './widget.component.gtpl'})
-export default class SystemDashboardWidgetComponent {
+export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'system-dashboard-widget';
   readonly context = input.required<GosWidgetContext<SystemDashboardConfig>>();
   readonly view = signal<DashboardView>(DASHBOARD_LOADING);
   private previous: SystemStats | null = null;
@@ -27,28 +31,9 @@ export default class SystemDashboardWidgetComponent {
     api.onCleanup(() => { this.closed = true; });
     api.every(config.interval * 1000, () => this.update());
     this.update();
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isSquareDock(): boolean {
-    return this.context().target === 'dock' && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card system-dashboard-widget`;
+    // The processor load is the difference between two readings: take the second one at once, not after an interval.
+    const second = setTimeout(() => this.updateSystem(), FIRST_LOAD_DELAY);
+    api.onCleanup(() => clearTimeout(second));
   }
 
   /** Reads the system, and the disk on the desktop only. */

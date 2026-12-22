@@ -5,6 +5,7 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {errorMessage} from 'gnome-extension-framework/runtime';
+import {folderBatches} from '../../common/services/gio-call.ts';
 import {fillDownloadRow} from '../components/download-row.ts';
 import {isPartialDownloadName} from './smart-stacks.ts';
 
@@ -186,48 +187,26 @@ export function withDockDownloads(Base) {
         }
 
         async _readRecentDownloads(folder, cancellable) {
-            const enumerator = await new Promise<Gio.FileEnumerator>((resolve, reject) => {
-                folder.enumerate_children_async(
-                    'standard::name,standard::display-name,standard::type,standard::is-hidden,' +
-                        'standard::symbolic-icon,standard::fast-content-type,time::modified',
-                    Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, cancellable,
-                    (source, result) => {
-                        try { resolve(source.enumerate_children_finish(result)); } catch (error) { reject(error); }
-                    });
-            });
             let recent: any[] = [];
-            try {
-                while (true) {
-                    const batch = await new Promise<Gio.FileInfo[]>((resolve, reject) => {
-                        enumerator.next_files_async(100, GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                            try { resolve(source!.next_files_finish(result)); } catch (error) { reject(error); }
+            const attributes = 'standard::name,standard::display-name,standard::type,standard::is-hidden,' +
+                'standard::symbolic-icon,standard::fast-content-type,time::modified';
+            for await (const batch of folderBatches(folder, attributes, cancellable)) {
+                for (const info of batch) {
+                    if (!info.get_is_hidden() && info.get_file_type() === Gio.FileType.REGULAR) {
+                        recent.push({
+                            name: info.get_display_name(),
+                            basename: info.get_name(),
+                            uri: folder.get_child(info.get_name()).get_uri(),
+                            modified: info.get_attribute_uint64('time::modified'),
+                            icon: info.get_symbolic_icon(),
+                            contentType: info.get_attribute_string('standard::fast-content-type'),
                         });
-                    });
-                    if (batch.length === 0)
-                        break;
-                    for (const info of batch) {
-                        if (!info.get_is_hidden() && info.get_file_type() === Gio.FileType.REGULAR) {
-                            recent.push({
-                                name: info.get_display_name(),
-                                basename: info.get_name(),
-                                uri: folder.get_child(info.get_name()).get_uri(),
-                                modified: info.get_attribute_uint64('time::modified'),
-                                icon: info.get_symbolic_icon(),
-                                contentType: info.get_attribute_string('standard::fast-content-type'),
-                            });
-                        }
                     }
-                    recent.sort((first, second) => second.modified - first.modified || first.name.localeCompare(second.name));
-                    recent = recent.slice(0, 12);
                 }
-                return recent;
-            } finally {
-                await new Promise<boolean>((resolve, reject) => {
-                    enumerator.close_async(GLib.PRIORITY_DEFAULT, null, (source, result) => {
-                        try { resolve(source!.close_finish(result)); } catch (error) { reject(error); }
-                    });
-                });
+                recent.sort((first, second) => second.modified - first.modified || first.name.localeCompare(second.name));
+                recent = recent.slice(0, 12);
             }
+            return recent;
         }
 
     };

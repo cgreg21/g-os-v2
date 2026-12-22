@@ -3,11 +3,6 @@
   padding: 8px;
 }
 
-.g-os-batteries .g-os-batteries-name,
-.g-os-batteries .g-os-batteries-percent {
-  letter-spacing: 1px;
-}
-
 /* Top bar: one line of text, sized by the bar. */
 .g-os-batteries .g-os-batteries-topbar {
   padding: 0 8px;

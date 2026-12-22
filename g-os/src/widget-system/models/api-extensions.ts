@@ -41,7 +41,7 @@ export class WidgetApiExtensions implements Service {
 
   get<K extends keyof WidgetApiExtensionMap>(name: K): WidgetApiExtensionMap[K] {
     const part = this.parts.get(name);
-    if (!part) throw new Error(`Fonction indisponible : ${name} (la fonction de g-os correspondante est desactivee).`);
+    if (!part) throw new Error(`Fonction indisponible : ${name} (la fonction de g-os correspondante est désactivée).`);
     return part as WidgetApiExtensionMap[K];
   }
 

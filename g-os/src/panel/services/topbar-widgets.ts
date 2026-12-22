@@ -1,37 +1,12 @@
 import St from 'gi://St';
 import type { WidgetInstance } from '../../widget-system/models/instances.ts';
 import { widgetLayoutId } from '../models/panel-layout.ts';
+import { BarFitLayout } from './bar-fit-layout.ts';
 import { attachLayoutItem, reloadLayout } from './layout.ts';
 import type { PanelBar } from './panel-bar.ts';
 
 /** Vertical room a top bar widget leaves around itself, in pixels, on each side of the bar's height. */
 const ITEM_MARGIN = 2;
-
-/**
- * Sizes a top bar item to the bar height. A widget that is taller than the bar is scaled down to it, and the item
- * takes the scaled width, so a widget made for the desktop still fits in the bar. Keeps fitting when its
- * own size changes.
- */
-function fitToBar(item: any, child: any, height: number): void {
-  const fit = () => {
-    child.set_scale(1, 1);
-    child.set_size(-1, -1);
-    const [, measuredWidth] = child.get_preferred_width(-1);
-    // A widget that draws without a natural size (a canvas) takes a square of the bar height.
-    const [, measuredHeight] = child.get_preferred_height(Math.max(1, measuredWidth));
-    const contentHeight = measuredHeight > 0 ? measuredHeight : height;
-    const width = measuredWidth > 0 ? measuredWidth : contentHeight;
-    const scale = Math.min(1, height / contentHeight);
-    child.set_size(width, contentHeight);
-    child.set_pivot_point(0, 0);
-    child.set_scale(scale, scale);
-    child.set_position(0, (height - contentHeight * scale) / 2);
-    item.set_size(Math.ceil(width * scale), height);
-  };
-  child.connect('notify::width', fit);
-  child.connect('notify::height', fit);
-  fit();
-}
 
 /** A top bar widget placed in the bar: its item, its layout id and the settings it was built with. */
 export interface TopbarWidgetButton {
@@ -79,9 +54,10 @@ export function syncTopbarWidgets(bar: PanelBar): void {
       { screen: bar.screen, barHeight: itemHeight });
     // The widget's module may still be loading: the bar is synced again when the catalog changes.
     if (!view) continue;
-    const item = new St.Widget({ reactive: true, clip_to_allocation: true });
+    const layout = new BarFitLayout();
+    layout.barHeight = itemHeight;
+    const item = new St.Widget({ reactive: true, clip_to_allocation: true, layout_manager: layout });
     item.add_child(view.actor);
-    fitToBar(item, view.actor as any, itemHeight);
     const layoutId = widgetLayoutId(instance.id);
     bar.items.set(layoutId, item);
     bar.widgetButtons.set(instance.id, { item, layoutId, key: keyOf(instance, height) });

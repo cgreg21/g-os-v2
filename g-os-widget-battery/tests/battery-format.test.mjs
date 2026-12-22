@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  fitScale, formatDuration, levelColor, remainingText, stateLabel, textStyle,
+  formatDuration, levelColor, remainingText, stateLabel, textStyle,
 } from '../dist/app/battery-format.js';
 
 test('durations read as hours and minutes', () => {
@@ -33,16 +33,6 @@ test('the level turns orange then red only while discharging', () => {
 
 test('textStyle builds an inline St style declaration', () => {
   assert.equal(textStyle(48, '#ffffff', true), 'font-size: 48px; color: #ffffff; font-weight: bold;');
-});
-
-test('fitScale grows the text to fill a larger widget and shrinks it for a smaller one', () => {
-  // Content of 200x100 at scale 1 (padding included: 216x116), allocated 416x216: fits twice as large.
-  assert.equal(fitScale({ width: 216, height: 116 }, { width: 416, height: 216 }, 1), 2);
-  // Same content at scale 2 (416x216 measured), allocated 216x116: back to scale 1.
-  assert.equal(fitScale({ width: 416, height: 216 }, { width: 216, height: 116 }, 2), 1);
-  assert.equal(fitScale({ width: 216, height: 116 }, { width: 2000, height: 2000 }, 1), 4);
-  assert.equal(fitScale({ width: 216, height: 116 }, { width: 20, height: 20 }, 1), 0.3);
-  assert.equal(fitScale({ width: 216, height: 116 }, { width: 8, height: 8 }, 1), null);
 });
 
 test('package.json and widget.json have the same version', () => {

@@ -1,6 +1,4 @@
-import {
-  Component, input, signal, type GosWidgetContext,
-} from 'gnome-extension-framework/runtime';
+import {Component, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
 import {
   addTask, clearDone, PAGE_SIZE, readTasks, removeTask, taskRows, taskSummary, taskTopText, toggleTask,
   type Task, type TaskRow,
@@ -19,7 +17,8 @@ export interface TasksState {
 }
 
 @Component({selector: 'g-os-tasks-widget', templateUrl: './widget.component.gtpl'})
-export default class TasksWidgetComponent {
+export default class TasksWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'tasks-widget';
   readonly context = input.required<GosWidgetContext<TasksConfig, TasksState>>();
   /** The index of the first visible row of the list. */
   readonly start = signal(0);
@@ -27,7 +26,7 @@ export default class TasksWidgetComponent {
   readonly draft = signal('');
 
   title(): string {
-    return 'Taches';
+    return 'Tâches';
   }
 
   items(): Task[] {
@@ -44,32 +43,6 @@ export default class TasksWidgetComponent {
 
   rows(): TaskRow[] {
     return taskRows(this.items(), this.context().config['show-done'], this.start.get());
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isDock(): boolean {
-    return this.context().target === 'dock';
-  }
-
-  isSquareDock(): boolean {
-    return this.isDock() && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card tasks-widget`;
   }
 
   add(): void {

@@ -11,11 +11,11 @@ import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {DockService} from '../../dock/services/dock-service.ts';
 import {CoverflowController, createCoverflowSwitcher} from '../models/coverflow.ts';
 import {createCoverflowCard, createCoverflowScene} from '../components/coverflow-card.ts';
-import {roundedBackdropClass} from 'gnome-extension-framework/ui';
+import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
 
 /** The blur behind the Cover Flow: the backdrop shows the desktop softened under the translucent scene. */
 const createCoverflowBlur = () => {
-    const effect = new (roundedBackdropClass())();
+    const effect = new RoundedBackdrop();
     effect.blurRadius = 30;
     return effect;
 };

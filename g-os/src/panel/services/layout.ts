@@ -4,15 +4,11 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
-import { getActorParent, removeActorFromParent } from 'gnome-extension-framework/ui';
+import {
+  getActorParent, removeActorFromParent, PlaceholderDragSession, appendCustomizationActions, registerShadowDragSource,
+} from 'gnome-extension-framework/ui';
 import { appendLayoutActions } from '../../core/services/layout-menu.ts';
-import { errorMessage } from 'gnome-extension-framework/runtime';
-import { resolveLinearInsertion } from 'gnome-extension-framework/runtime';
-import { PlaceholderDragSession } from 'gnome-extension-framework/ui';
-import { ownPopupMenu } from 'gnome-extension-framework/runtime';
-import { bindContextMenu } from 'gnome-extension-framework/runtime';
-import { appendCustomizationActions } from 'gnome-extension-framework/ui';
-import { registerShadowDragSource } from 'gnome-extension-framework/ui';
+import { errorMessage, resolveLinearInsertion, ownPopupMenu, bindContextMenu } from 'gnome-extension-framework/runtime';
 import { PANEL_LAYOUT_GROUPS, isWidgetLayoutId, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry, widgetLayoutId } from '../models/panel-layout.ts';
 import { isCollapsiblePanelItem } from '../models/panel-collapse.ts';
 import type { PanelBar } from './panel-bar.ts';

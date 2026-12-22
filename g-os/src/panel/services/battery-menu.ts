@@ -2,9 +2,8 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
-import { ResourceScope, signal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal, disconnect } from 'gnome-extension-framework/runtime';
 import {createPowerProfiles, type PowerProfileChoice} from '../components/power-profiles.ts';
-import { disconnect } from 'gnome-extension-framework/runtime';
 
 export class BatteryStatusMenu {
     [key: string]: any;

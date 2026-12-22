@@ -1,10 +1,11 @@
 import type GioAPI from 'gi://Gio';
 import type GLibAPI from 'gi://GLib';
-import {type JsonHttpRequest} from 'gnome-extension-framework/runtime';
-import {formatBytes, parseSystemStats} from 'gnome-extension-framework/runtime';
-import {SystemDataService, type SystemRequest, type SystemSnapshot} from 'gnome-extension-framework/runtime';
+import {
+    type JsonHttpRequest, formatBytes, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot,
+    errorMessage,
+} from 'gnome-extension-framework/runtime';
 export type {SystemSnapshot} from 'gnome-extension-framework/runtime';
-import {errorMessage} from 'gnome-extension-framework/runtime';
+import {call} from '../../common/services/gio-call.ts';
 import {createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
 import {type IndicatorContext} from '../models/indicator-types.ts';
 
@@ -40,30 +41,20 @@ interface DataEnvironment {
 
 export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): SystemRequest {
     const cancellable = new Gio.Cancellable();
-    const read = (path: string) => new Promise<string>((resolve, reject) => {
-        Gio.File.new_for_path(path).load_contents_async(cancellable, (file, result) => {
-            try {
-                const [ok, contents] = file!.load_contents_finish(result);
-                if (!ok)
-                    throw new Error(`Lecture impossible : ${path}`);
-                resolve(new TextDecoder().decode(contents));
-            } catch (error) {
-                reject(error);
-            }
+    const read = (path: string) => call<string>(done => Gio.File.new_for_path(path).load_contents_async(cancellable, done),
+        (file, result) => {
+            const [ok, contents] = file.load_contents_finish(result);
+            if (!ok)
+                throw new Error(`Lecture impossible : ${path}`);
+            return new TextDecoder().decode(contents);
         });
-    });
     const sensors = async () => {
         const directory = Gio.File.new_for_path('/sys/class/thermal');
-        const enumerator = await new Promise<GioAPI.FileEnumerator>((resolve, reject) =>
-            directory.enumerate_children_async('standard::name', Gio.FileQueryInfoFlags.NONE, priority,
-                cancellable, (file, result) => {
-                    try { resolve(file!.enumerate_children_finish(result)); } catch (error) { reject(error); }
-                }));
+        const enumerator = await call<GioAPI.FileEnumerator>(done => directory.enumerate_children_async('standard::name',
+            Gio.FileQueryInfoFlags.NONE, priority, cancellable, done), (file, result) => file.enumerate_children_finish(result));
         try {
-            const entries = await new Promise<GioAPI.FileInfo[]>((resolve, reject) =>
-                enumerator.next_files_async(32, priority, cancellable, (sender, result) => {
-                    try { resolve(sender!.next_files_finish(result)); } catch (error) { reject(error); }
-                }));
+            const entries = await call<GioAPI.FileInfo[]>(done => enumerator.next_files_async(32, priority, cancellable, done),
+                (sender, result) => sender.next_files_finish(result));
             const paths = entries.map(entry => entry.get_name()).filter(name => /^thermal_zone\d+$/.test(name))
                 .sort((a, b) => a.localeCompare(b, undefined, {numeric: true})).slice(0, 8);
             const temperatures: {name: string; value: number}[] = [];
@@ -82,9 +73,7 @@ export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): Syst
             }
             return {temperatures, sensorError: errors.join('; ')};
         } finally {
-            await new Promise<void>((resolve, reject) => enumerator.close_async(priority, null, (sender, result) => {
-                try { sender!.close_finish(result); resolve(); } catch (error) { reject(error); }
-            }));
+            await call(done => enumerator.close_async(priority, null, done), (sender, result) => sender.close_finish(result));
         }
     };
     const promise = (async () => {

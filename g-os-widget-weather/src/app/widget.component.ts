@@ -1,6 +1,4 @@
-import {
-  Component, input, signal, type GosWidgetContext,
-} from 'gnome-extension-framework/runtime';
+import {Component, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
 import {
   forecastRows, statusText, topbarText, valueText, weatherIcon, type ForecastRow, type WeatherUpdate,
 } from './weather-format.ts';
@@ -11,7 +9,8 @@ export interface WeatherConfig {
 }
 
 @Component({selector: 'g-os-weather-widget', templateUrl: './widget.component.gtpl'})
-export default class WeatherWidgetComponent {
+export default class WeatherWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'weather-widget';
   readonly context = input.required<GosWidgetContext<WeatherConfig>>();
   readonly update = signal<WeatherUpdate>({city: ''});
 
@@ -42,27 +41,5 @@ export default class WeatherWidgetComponent {
 
   forecast(): ForecastRow[] {
     return forecastRows(this.update.get().weather);
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isSquareDock(): boolean {
-    return this.context().target === 'dock' && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card weather-widget`;
   }
 }

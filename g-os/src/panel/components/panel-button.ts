@@ -2,8 +2,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {Component, input} from 'gnome-extension-framework/runtime';
-import {ownPopupMenu} from 'gnome-extension-framework/runtime';
+import {Component, input, ownPopupMenu} from 'gnome-extension-framework/runtime';
 import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {InputProps} from 'gnome-extension-framework/runtime';
 

@@ -1,4 +1,4 @@
-import {conceal, reveal} from '../../common/services/motion.ts';
+import {conceal} from '../../common/services/motion.ts';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';

@@ -1,16 +1,16 @@
 // GTK smoke test of the preferences templates: `npm run test:gtk` (needs gjs, GTK 4, libadwaita and xvfb-run).
-// It builds the real windows from the packaged extension with an in-memory GSettings backend.
+// It builds the real windows from the staged extension (stage-prefs.mjs) with an in-memory GSettings backend.
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 import System from 'system';
 
-const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'g-os-2@greg.local']);
+const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {fillPreferences} = await import(`file://${extension}/prefs/services/window.js`);
-const {editAppFolder} = await import(`file://${extension}/prefs/components/app-folder-dialog.js`);
+const {editAppFolder} = await import(`file://${extension}/prefs/services/app-folders.js`);
 const {openWidgetManager} = await import(`file://${extension}/prefs/services/manager-dialog.js`);
-const {editFolderViewOptions} = await import(`file://${extension}/prefs/components/folder-options-dialog.js`);
+const {editFolderViewOptions} = await import(`file://${extension}/prefs/services/folder-options.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
 
@@ -96,7 +96,7 @@ const wide = rows(window).map(child => [child.title, child.measure(Gtk.Orientati
 check(wide.length === 0, `aucune ligne plus large que 700 px (${wide.map(([title, width]) => `${title} : ${width}`).join(', ')})`);
 
 const launcher = row(dock, 'Icône des applications du Dock');
-check(launcher && descendants(launcher).some(child => child instanceof Gtk.DropDown) && launcher.get_first_child() !== null
+check(launcher && descendants(launcher).some(child => child instanceof Gtk.MenuButton) && launcher.get_first_child() !== null
     && descendants(launcher).some(child => child instanceof Gtk.Label && child.label === 'Icône des applications du Dock'),
     'les boutons d’une ligne sont des suffixes (le titre reste affiché)');
 const advanced = row(dock, 'Réglages avancés — Apparence du Dock');
@@ -134,18 +134,18 @@ const clock = catalog.find(child => child.title === 'Horloge');
 const addButton = clock && descendants(clock).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Ajouter Horloge');
 addButton?.emit('clicked');
 flush();
-const placed = rows(manager).filter(child => child.get_ancestor(Adw.PreferencesGroup)?.title === 'Widgets sur cet ecran');
+const placed = rows(manager).filter(child => child.get_ancestor(Adw.PreferencesGroup)?.title === 'Widgets sur cet écran');
 check(placed.length === 1 && placed[0].title === 'Horloge', 'ajouter un widget l’affiche sur l’écran choisi');
 const configure = placed[0] && descendants(placed[0]).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget');
 configure?.emit('clicked');
 flush();
-const editor = dialogs().find(dialog => dialog.heading === 'Horloge');
+const editor = descendants(window).find(child => child instanceof Adw.Dialog && child.title === 'Horloge');
 check(editor !== undefined && row(editor, 'Colonne') !== undefined && row(editor, 'Afficher la date') !== undefined,
     'le dialogue d’un widget montre sa position et sa configuration');
 const lockRow = editor && row(editor, 'Verrouiller le placement');
 if (lockRow) {
     lockRow.active = true;
-    editor.emit('response', 'save');
+    descendants(editor).find(child => child instanceof Gtk.Button && child.label === 'Enregistrer').emit('clicked');
     flush();
     check(JSON.parse(settings.get_string('widget-instances'))[0]?.locked === true, 'enregistrer le widget écrit l’instance');
 }

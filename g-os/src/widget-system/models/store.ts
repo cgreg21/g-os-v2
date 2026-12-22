@@ -1,6 +1,5 @@
-import { GOS_WIDGET_PACKAGE_LIMITS, copyFileTree } from 'gnome-extension-framework/runtime';
+import { GOS_WIDGET_PACKAGE_LIMITS, copyFileTree, compareVersionStrings } from 'gnome-extension-framework/runtime';
 import { manifestFiles, validateWidgetManifest, type WidgetManifest } from './contract.ts';
-import { compareVersionStrings } from 'gnome-extension-framework/runtime';
 import { joinPath, type WidgetFileSystem } from './file-system.ts';
 
 /** A widget version present on disk. */

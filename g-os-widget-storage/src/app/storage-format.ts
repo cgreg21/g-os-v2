@@ -35,7 +35,7 @@ export function storageView(stats: DiskStats, path: string, formatBytes: (bytes:
   const percent = usedPercent(stats);
   return {
     topText: `Disque ${percent} %`,
-    valueText: `${percent} % utilise`,
+    valueText: `${percent} % utilisé`,
     ring: percent,
     ringLabel: `${percent}%`,
     freeText: `${formatBytes(stats.free)} libres`,

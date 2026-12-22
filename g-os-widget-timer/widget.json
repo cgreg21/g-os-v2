@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Compte a rebours partage ou independant avec pause et notification.",
+  "description": "Compte à rebours partagé ou indépendant avec pause et notification.",
   "category": "Outils",
   "entry": "widget.js",
   "preview": "preview.png",
@@ -37,7 +37,7 @@
     },
     {
       "key": "minutes",
-      "title": "Duree (minutes)",
+      "title": "Durée (minutes)",
       "type": "number",
       "min": 1,
       "max": 240,
@@ -46,7 +46,7 @@
     },
     {
       "key": "notify",
-      "title": "Notification de fin (independant)",
+      "title": "Notification de fin (indépendant)",
       "type": "switch",
       "default": true
     }

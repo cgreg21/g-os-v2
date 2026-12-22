@@ -1,7 +1,7 @@
 import GLib from 'gi://GLib';
 import GnomeDesktop from 'gi://GnomeDesktop';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, connectGObjectSignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, connectGObjectSignal, effect, GOSCache, clockFormatNeedsSeconds, formatClock } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.js';
 import type { ExtensionInfo } from '../../core/services/tokens.js';
 import type { SettingsService } from '../../core/services/settings-service.js';
@@ -13,12 +13,11 @@ import type { DesktopMenuService } from '../../core/services/desktop-menu-servic
 import type { NotificationSourcesService } from '../../core/services/notification-sources-service.js';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.js';
 import type { WidgetFactory } from '../../widget-system/services/widget-factory.js';
+import type { WidgetCatalogService } from '../../widget-system/services/catalog-service.js';
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.js';
 import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.js';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.js';
-import { GOSCache } from 'gnome-extension-framework/runtime';
 import { gnomeLogo, launcherIcon } from '../../core/services/apps.js';
-import { clockFormatNeedsSeconds, formatClock } from 'gnome-extension-framework/runtime';
 import type { PanelDataService } from './panel-data-service.js';
 import type { TrayService } from './tray-service.js';
 import type { PanelDependencies } from './context.js';
@@ -30,6 +29,7 @@ import { syncAppTitleVisibility, syncGlobalMenu, updateAppTitle } from './app-ti
 import { updateNotifications } from './notifications.js';
 import { updateLauncherIcon } from './launcher.js';
 import { syncNativeItems } from './native-items.js';
+import { syncTopbarWidgets } from './topbar-widgets.js';
 import { syncTrayItems } from './tray-items.js';
 import { syncBackgroundItems } from './background-items.js';
 
@@ -41,6 +41,8 @@ const LIVE: Record<string, (bar: PanelBar) => void> = {
   'panel-padding-vertical': applyMetrics,
   'panel-icon-padding': applyMetrics,
   'panel-item-spacing': applyMetrics,
+  'panel-shadow': applyMetrics,
+  'panel-text-shadow': applyMetrics,
   'panel-layout': reloadLayout,
   'panel-collapse-items': (bar) => { finishDrag(bar, false); syncCollapse(bar); },
   'panel-collapsed': (bar) => { finishDrag(bar, false); syncCollapse(bar); },
@@ -88,6 +90,7 @@ export class PanelService implements Service {
     private readonly factory: WidgetFactory,
     private readonly instances: WidgetInstancesService,
     private readonly manager: WidgetManagerBridge,
+    private readonly catalog: WidgetCatalogService,
   ) {}
 
   start(): void {
@@ -134,6 +137,12 @@ export class PanelService implements Service {
     this.scope.add(this.tray.registrar.subscribe(each((bar) => { syncGlobalMenu(bar); applyMetrics(bar); })));
     this.scope.add(this.focus.focus.subscribe(each((bar) => { updateAppTitle(bar); applyMetrics(bar); })));
     this.scope.add(this.notifications.revision.subscribe(each(updateNotifications)));
+    // A widget is added, removed or configured, or its module has finished loading.
+    this.scope.add(effect(() => {
+      this.instances.instances.get();
+      this.catalog.loaded.get();
+      this.tasks.idle('widgets', each((bar) => { syncTopbarWidgets(bar); applyMetrics(bar); }));
+    }));
     connectGObjectSignal(Main.sessionMode, 'updated', each(syncNativeItems), this.scope);
     this.scope.add(() => this.destroyBars());
     const edges = new PanelEdgeWatcher((pressed) => {

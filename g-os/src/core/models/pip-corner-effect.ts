@@ -18,6 +18,9 @@ float dist = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - pip_radius;
 cogl_color_out *= 1.0 - smoothstep(-0.5, 0.5, dist);
 `;
 
+/** Shared by every effect: Cogl compiles one program for each snippet object, even with the same source. */
+let snippet: Cogl.Snippet | null = null;
+
 /**
  * Clips a window actor to rounded corners. The uniforms are the window size and the radius, in logical pixels;
  * the caller keeps them up to date with `set_uniform_value`.
@@ -25,6 +28,6 @@ cogl_color_out *= 1.0 - smoothstep(-0.5, 0.5, dist);
 export const PipCornerEffect = registerUniqueClass(GObject, 'PipCornerEffect',
 class PipCornerEffect extends Clutter.ShaderEffect {
   vfunc_get_static_snippet(): Cogl.Snippet {
-    return Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, code);
+    return (snippet ??= Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, code));
   }
 });

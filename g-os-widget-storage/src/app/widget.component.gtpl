@@ -9,7 +9,7 @@
     <Flex class="g-os-utility-body" [direction]="'column'" [xExpand]="true">
       @if (isDesktop()) {
         <Flex class="storage-widget-summary">
-          <g-os-progress-ring [size]="84" [value]="view.get().ring" [label]="view.get().ringLabel" />
+          <GefProgressRing [size]="84" [value]="view.get().ring" [label]="view.get().ringLabel" />
           <Flex class="storage-widget-details" [direction]="'column'">
             <GefLabel styleClass="g-os-utility-value" [text]="view.get().valueText" />
             <GefLabel [text]="view.get().freeText" />

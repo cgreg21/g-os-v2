@@ -1,7 +1,6 @@
 import {
-  Component, formatDuration, input, signal, type GosWidgetContext,
+  Component, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
-import {ProgressRingComponent} from './progress-ring.component.ts';
 import {
   ownRemaining, sharedLeft, sharedTotal, timerView, type OwnTimerState, type SharedTimerState, type TimerView,
 } from './timer-format.ts';
@@ -31,12 +30,9 @@ interface SharedTimer {
 
 const EMPTY_VIEW: TimerView = {text: '', ring: 0, ringLabel: '', running: false, finished: false};
 
-@Component({
-  selector: 'g-os-timer-widget',
-  templateUrl: './widget.component.gtpl',
-  imports: [ProgressRingComponent],
-})
-export default class TimerWidgetComponent {
+@Component({selector: 'g-os-timer-widget', templateUrl: './widget.component.gtpl'})
+export default class TimerWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'timer-widget';
   readonly context = input.required<GosWidgetContext<TimerConfig, TimerState>>();
   readonly view = signal<TimerView>(EMPTY_VIEW);
   private shared: SharedTimer | null = null;
@@ -47,7 +43,7 @@ export default class TimerWidgetComponent {
     this.duration = config.minutes * 60000;
     if (config.source !== 'independent') {
       this.shared = (api.sharedTimer ?? null) as unknown as SharedTimer | null;
-      if (!this.shared) throw new Error('Le minuteur partage est indisponible');
+      if (!this.shared) throw new Error('Le minuteur partagé est indisponible');
     }
     if (this.shared) {
       const shared = this.shared;
@@ -60,34 +56,8 @@ export default class TimerWidgetComponent {
     this.refresh();
   }
 
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
-  isDesktop(): boolean {
-    return this.context().target === 'desktop';
-  }
-
-  isDock(): boolean {
-    return this.context().target === 'dock';
-  }
-
-  isSquareDock(): boolean {
-    return this.isDock() && this.context().square;
-  }
-
-  iconSize(): number {
-    return this.context().iconSize ?? 24;
-  }
-
   playIcon(): string {
     return this.view.get().running ? 'media-playback-pause' : 'media-playback-start';
-  }
-
-  rootClass(): string {
-    if (this.isTopbar()) return '';
-    const frame = this.isDesktop() ? 'g-os-desktop-widget g-os-utility-widget' : 'g-os-utility-widget g-os-utility-dock';
-    return `${frame} card timer-widget`;
   }
 
   valueClass(): string {
@@ -138,7 +108,7 @@ export default class TimerWidgetComponent {
     const now = api.wallTime();
     if (state.running && ownRemaining(state, now, this.duration) === 0) {
       this.context().state.set({...state, running: false, remaining: 0, finished: true});
-      if (config.notify) api.notify('Minuteur termine');
+      if (config.notify) api.notify('Minuteur terminé');
       state = this.context().state.get();
     }
     this.view.set(timerView(

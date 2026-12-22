@@ -1,5 +1,6 @@
 import type GioAPI from 'gi://Gio';
 import type GLibAPI from 'gi://GLib';
+import {call, folderBatches} from '../../common/services/gio-call.ts';
 
 export type SmartStackKind = 'recent' | 'downloads';
 
@@ -93,10 +94,8 @@ export class SmartStackReader {
 
     private fileInfo(file: GioAPI.File, cancellable: GioAPI.Cancellable): Promise<GioAPI.FileInfo> {
         const {Gio, GLib} = this.environment;
-        return new Promise((resolve, reject) => file.query_info_async(FILE_ATTRIBUTES,
-            Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                try { resolve(source!.query_info_finish(result)); } catch (error) { reject(error); }
-            }));
+        return call(done => file.query_info_async(FILE_ATTRIBUTES, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
+            GLib.PRIORITY_DEFAULT, cancellable, done), (source, result) => source.query_info_finish(result));
     }
 
     private entry(file: GioAPI.File, info: GioAPI.FileInfo, modified: number): SmartStackEntry | null {
@@ -111,19 +110,16 @@ export class SmartStackReader {
 
     private async readHistory(file: GioAPI.File, cancellable: GioAPI.Cancellable): Promise<Uint8Array> {
         const {GLib} = this.environment;
-        const stream = await new Promise<GioAPI.FileInputStream>((resolve, reject) =>
-            file.read_async(GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                try { resolve(source!.read_finish(result)); } catch (error) { reject(error); }
-            }));
+        const stream = await call<GioAPI.FileInputStream>(done => file.read_async(GLib.PRIORITY_DEFAULT, cancellable, done),
+            (source, result) => source.read_finish(result));
         const chunks: Uint8Array[] = [];
         let length = 0;
         try {
             while (true) {
-                const bytes = await new Promise<Uint8Array>((resolve, reject) =>
-                    stream.read_bytes_async(Math.min(32768, RECENT_HISTORY_MAX_BYTES + 1 - length),
-                        GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                            try { resolve(source!.read_bytes_finish(result).get_data()!); } catch (error) { reject(error); }
-                        }));
+                const size = Math.min(32768, RECENT_HISTORY_MAX_BYTES + 1 - length);
+                const bytes = await call<Uint8Array | null>(
+                    done => stream.read_bytes_async(size, GLib.PRIORITY_DEFAULT, cancellable, done),
+                    (source, result) => source.read_bytes_finish(result).get_data());
                 if (!bytes?.length)
                     break;
                 length += bytes.length;
@@ -132,9 +128,8 @@ export class SmartStackReader {
                 chunks.push(bytes);
             }
         } finally {
-            await new Promise<void>((resolve, reject) => stream.close_async(GLib.PRIORITY_DEFAULT, null, (source, result) => {
-                try { source!.close_finish(result); resolve(); } catch (error) { reject(error); }
-            }));
+            await call(done => stream.close_async(GLib.PRIORITY_DEFAULT, null, done),
+                (source, result) => source.close_finish(result));
         }
         const contents = new Uint8Array(length);
         let offset = 0;
@@ -195,38 +190,20 @@ export class SmartStackReader {
     }
 
     private async readDownloads(days: number, now: number, cancellable: GioAPI.Cancellable): Promise<SmartStackResult> {
-        const {Gio, GLib} = this.environment;
         const folder = this.source('downloads');
         if (!folder)
             return {files: [], message: 'Dossier Téléchargements non configuré dans GNOME'};
-        const enumerator = await new Promise<GioAPI.FileEnumerator>((resolve, reject) =>
-            folder.enumerate_children_async(FILE_ATTRIBUTES, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
-                GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                    try { resolve(source!.enumerate_children_finish(result)); } catch (error) { reject(error); }
-                }));
         let files: SmartStackEntry[] = [];
-        try {
-            while (true) {
-                const batch = await new Promise<GioAPI.FileInfo[]>((resolve, reject) =>
-                    enumerator.next_files_async(64, GLib.PRIORITY_DEFAULT, cancellable, (source, result) => {
-                        try { resolve(source!.next_files_finish(result)); } catch (error) { reject(error); }
-                    }));
-                if (!batch.length)
-                    break;
-                for (const info of batch) {
-                    const modified = info.get_attribute_uint64('time::modified');
-                    if (!inPeriod(modified, days, now) || isPartialDownloadName(info.get_name()))
-                        continue;
-                    const entry = this.entry(folder.get_child(info.get_name()), info, modified);
-                    if (entry)
-                        files.push(entry);
-                }
-                files = newestFirst(files).slice(0, SMART_STACK_LIMIT);
+        for await (const batch of folderBatches(folder, FILE_ATTRIBUTES, cancellable)) {
+            for (const info of batch) {
+                const modified = info.get_attribute_uint64('time::modified');
+                if (!inPeriod(modified, days, now) || isPartialDownloadName(info.get_name()))
+                    continue;
+                const entry = this.entry(folder.get_child(info.get_name()), info, modified);
+                if (entry)
+                    files.push(entry);
             }
-        } finally {
-            await new Promise<void>((resolve, reject) => enumerator.close_async(GLib.PRIORITY_DEFAULT, null, (source, result) => {
-                try { source!.close_finish(result); resolve(); } catch (error) { reject(error); }
-            }));
+            files = newestFirst(files).slice(0, SMART_STACK_LIMIT);
         }
         return {files, message: ''};
     }

@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {errorMessage} from 'gnome-extension-framework/runtime';
 import {snapshotStage} from 'gnome-extension-framework/ui';
+import {call} from '../../common/services/gio-call.ts';
 import {highlightActor} from '../components/debug-highlight.ts';
 
 const PROTOCOL_VERSION = 1;
@@ -40,11 +41,8 @@ export class DebugRuntime {
     async connect(): Promise<Message> {
         const client = new Gio.SocketClient();
         const address = Gio.UnixSocketAddress.new(this.socketPath);
-        this.connection = await new Promise<Gio.SocketConnection>((resolve, reject) => {
-            client.connect_async(address, this.cancellable, (source, result) => {
-                try { resolve(source!.connect_finish(result)); } catch (error) { reject(error); }
-            });
-        });
+        this.connection = await call<Gio.SocketConnection>(done => client.connect_async(address, this.cancellable, done),
+            (source, result) => source.connect_finish(result));
         this.input = new Gio.DataInputStream({base_stream: this.connection.get_input_stream()});
         this.output = this.connection.get_output_stream();
         await this.write({type: 'hello', protocolVersion: PROTOCOL_VERSION, adapterVersion: RUNTIME_VERSION, token: this.token});
@@ -71,19 +69,14 @@ export class DebugRuntime {
 
     private write(message: Record<string, unknown>): Promise<void> {
         const bytes = new TextEncoder().encode(JSON.stringify(message) + '\n');
-        return new Promise((resolve, reject) => {
-            this.output!.write_all_async(bytes, GLib.PRIORITY_DEFAULT, this.cancellable, (stream, result) => {
-                try { stream!.write_all_finish(result); resolve(); } catch (error) { reject(error); }
-            });
-        });
+        return call(done => this.output!.write_all_async(bytes, GLib.PRIORITY_DEFAULT, this.cancellable, done),
+            (stream, result) => { stream.write_all_finish(result); });
     }
 
     private async read(): Promise<Message | null> {
-        const [line] = await new Promise<[string | null, number]>((resolve, reject) => {
-            this.input!.read_line_async(GLib.PRIORITY_DEFAULT, this.cancellable, (stream, result) => {
-                try { resolve((stream as Gio.DataInputStream).read_line_finish_utf8(result)); } catch (error) { reject(error); }
-            });
-        });
+        const [line] = await call<[string | null, number]>(
+            done => this.input!.read_line_async(GLib.PRIORITY_DEFAULT, this.cancellable, done),
+            (stream, result) => stream.read_line_finish_utf8(result));
         if (line === null) return null;
         if (new TextEncoder().encode(line).length > MAX_MESSAGE_BYTES)
             throw new Error('G-Os debug message exceeds 16 KiB');

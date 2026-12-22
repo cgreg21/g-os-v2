@@ -15,7 +15,7 @@
       @if (!isDock()) {
         <GefInput styleClass="entry g-os-widget-entry" placeholder="Exemple : 2 + 3 * 4" [value]="expression.get()"
           (valueChange)="expression.set($event)" (activated)="calculate()" />
-        <Flex>
+        <Flex gap="6">
           <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Calculer" iconName="accessories-calculator"
             (clicked)="calculate()" />
           <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Effacer" iconName="edit-clear"

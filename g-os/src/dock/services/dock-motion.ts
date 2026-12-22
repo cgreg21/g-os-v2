@@ -1,4 +1,4 @@
-import {conceal, reveal} from '../../common/services/motion.ts';
+import {conceal} from '../../common/services/motion.ts';
 import {panelInset} from '../../panel/models/panel-placement.ts';
 import {dockGap, dockReservation} from '../models/dock-reservation.ts';
 import Clutter from 'gi://Clutter';
