@@ -9,7 +9,7 @@ import { call } from '../../common/services/gio-call.ts';
 import { readPicture } from '../../common/services/read-picture.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
-import { colorUnder, STYLE, type Rect, type Rgb } from '../models/backdrop.ts';
+import { colorUnder, STYLE, type Backdrop, type Rect, type Rgb } from '../models/backdrop.ts';
 
 /** The size a picture is read at: a few points of the screen for each of its pixels. */
 const SIZE = 480;
@@ -87,12 +87,13 @@ export class BackdropService implements Service {
     for (const listener of [...this.listeners]) listener();
   }
 
-  /** The colour under each area of the stage; null where the wallpaper cannot be read. */
-  private colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]> {
-    return Promise.all(areas.map((area) => this.colorUnder(area)));
+  /** The colour under each area of the stage, all on the monitor of the first one; null where the wallpaper cannot be read. */
+  private async colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]> {
+    const backdrop = areas[0] ? await this.backdropAt(areas[0]) : null;
+    return areas.map((area) => backdrop && colorUnder(area, backdrop));
   }
 
-  private async colorUnder(area: Rect): Promise<Rgb | null> {
+  private async backdropAt(area: Rect): Promise<Backdrop | null> {
     const [x, y] = [area.x + area.width / 2, area.y + area.height / 2];
     const { monitors } = Main.layoutManager as any;
     const index = monitors.findIndex((one: Rect) => x >= one.x && x < one.x + one.width && y >= one.y && y < one.y + one.height);
@@ -105,11 +106,11 @@ export class BackdropService implements Service {
     const file: Gio.File | undefined = background._animation?.keyFrameFiles?.[0] ?? background._file;
     const picture = style === STYLE.NONE || !file ? null : await this.picture(file);
     if (style !== STYLE.NONE && !picture) return null;
-    return colorUnder(area, {
+    return {
       pixels: picture?.pixels ?? null, size: picture?.size ?? { width: 1, height: 1 }, style, scale: scale ?? 1,
       monitor: { x: left, y: top, width, height }, screen: { x: 0, y: 0, width: global.screen_width, height: global.screen_height },
       color: known ? [color.red, color.green, color.blue] : [0, 0, 0],
-    });
+    };
   }
 
   /** Read once, until the file changes: GNOME Settings writes every wallpaper in the same one. */

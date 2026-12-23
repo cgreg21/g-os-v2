@@ -16,3 +16,9 @@ export function parseColor(value: string): Rgba {
   const channel = (index: number): number => parseInt(full.slice(index, index + 2), 16) / 255;
   return { red: channel(0), green: channel(2), blue: channel(4), alpha: full.length === 8 ? channel(6) : 1 };
 }
+
+/** A colour of the configuration, as the style of what is drawn with it. */
+export function colorStyle(value: string): string {
+  const { red, green, blue, alpha } = parseColor(value);
+  return `color: rgba(${[red, green, blue].map((channel) => Math.round(channel * 255)).join(', ')}, ${alpha});`;
+}

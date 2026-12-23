@@ -13,7 +13,6 @@ import type { WidgetFileSystem } from '../models/file-system.ts';
 import type { WidgetInstance } from '../models/instances.ts';
 import { createElements } from './elements.ts';
 import { progressRing, sparkline } from '../components/widget-charts.ts';
-import { createBackdropApi } from './backdrop-api.ts';
 import { createSystemApi } from './system.ts';
 import type { ViewScope } from '../models/view-scope.ts';
 
@@ -55,7 +54,6 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     sparkline,
     progressRing,
     ...createSystemApi(scope, extensions),
-    ...createBackdropApi(scope, extensions, target.config),
     get sharedTimer() {
       return extensions.has('sharedTimer') ? extensions.get('sharedTimer')() : undefined;
     },

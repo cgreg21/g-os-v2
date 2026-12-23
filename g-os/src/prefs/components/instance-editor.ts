@@ -39,7 +39,7 @@ export class InstanceEditor {
         this.locked = instance.locked;
         this.foreground = instance.foreground;
         const declared = (this.model().entry(instance.widget)?.manifest.configuration ?? []) as readonly ConfigurationField[];
-        this.fields = [...declared, ...WIDGET_APPEARANCE_FIELDS];
+        this.fields = [...declared, ...WIDGET_APPEARANCE_FIELDS].filter(({targets}) => targets?.includes(this.target()) ?? true);
         this.content = formGroups(this.fields, 'content');
         this.appearance = formGroups(this.fields, 'appearance');
         this.config = reactiveValues(widgetConfiguration(declared, instance.config));

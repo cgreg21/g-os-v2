@@ -62,7 +62,10 @@
       "key": "color",
       "title": "Couleur",
       "type": "color",
-      "default": "#ffffff"
+      "default": "#ffffff",
+      "when": {
+        "adaptive-colors": "Choisies"
+      }
     }
   ],
   "previews": {

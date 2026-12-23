@@ -8,16 +8,20 @@ export const WIDGET_GRID_SIZE = 32;
 export const WIDGET_PANEL_WIDTH = 288;
 
 /** Fields g-os adds to every widget for its card appearance. A package cannot declare these keys. */
-export const WIDGET_APPEARANCE_FIELDS = [
+export const WIDGET_APPEARANCE_FIELDS: readonly ConfigurationField[] = [
   { key: 'background-style', title: 'Fond', type: 'select', choices: ['theme', 'transparent', 'custom'],
-    labels: ['Thème', 'Transparent', 'Personnalisé'], default: 'theme', section: 'appearance', group: 'Fond et ombres' },
-  { key: 'background-color', title: 'Couleur du fond', type: 'color', default: '#3978c880', section: 'appearance', group: 'Fond et ombres',
+    labels: ['Thème', 'Transparent', 'Personnalisé'], default: 'theme', section: 'appearance', group: 'Fond, couleurs et ombres' },
+  { key: 'background-color', title: 'Couleur du fond', type: 'color', default: '#3978c880', section: 'appearance', group: 'Fond, couleurs et ombres',
     when: { 'background-style': 'custom' } },
+  { key: 'adaptive-colors', title: 'Couleurs des textes et des icônes', subtitle: 'Elles peuvent suivre la partie du fond d’écran située sous le widget.',
+    type: 'select', choices: ['Choisies', 'Contraste', 'Teintes'],
+    labels: ['Celles du widget', 'Claires ou sombres selon le fond d’écran', 'Teintes du fond d’écran'], default: 'Choisies',
+    section: 'appearance', group: 'Fond, couleurs et ombres', targets: ['desktop'] },
   { key: 'shadow', title: 'Ombre du widget', type: 'select', choices: ['none', 'soft', 'strong'],
-    labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft', section: 'appearance', group: 'Fond et ombres' },
-  { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false, section: 'appearance', group: 'Fond et ombres' },
-  { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false, section: 'appearance', group: 'Fond et ombres' },
-] as const;
+    labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft', section: 'appearance', group: 'Fond, couleurs et ombres' },
+  { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres' },
+  { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres' },
+];
 
 /** The tab of a field in the configuration window. */
 export type FieldSection = 'content' | 'appearance';
@@ -39,6 +43,8 @@ export interface ConfigurationField {
   /** The folded block that holds the field. */
   readonly block?: string;
   readonly subtitle?: string;
+  /** The surfaces where the field has an effect; all of them when absent. */
+  readonly targets?: readonly WidgetTarget[];
   /** The field has an effect only when the others have these values, as `{"show-date": true}`. */
   readonly when?: Readonly<Record<string, GosWidgetConfigValue>>;
 }

@@ -305,7 +305,7 @@ const reclockEditor = descendants(window).find(child => child instanceof Adw.Dia
 const blocks = () => rows(reclockEditor).filter(child => child instanceof Adw.ExpanderRow && child.get_ancestor(Adw.PreferencesGroup).title === 'Textes');
 const day = blocks()[0];
 check(blocks().map(child => child.title).join() === 'Jour,Date,Heure' && !day.show_enable_switch, 'les textes affichés ont chacun leur bloc');
-const colorShown = choice => (row(reclockEditor, 'Couleurs').selected = choice, flush(), row(day, 'Couleur') !== undefined);
+const colorShown = choice => (row(reclockEditor, 'Couleurs des textes et des icônes').selected = choice, flush(), row(day, 'Couleur') !== undefined);
 check(!colorShown(2) && colorShown(0), 'une couleur ne se choisit que si elle ne suit pas le fond d’écran');
 const [dayColor, dayFont] = [row(day, 'Couleur'), row(day, 'Police')];
 const zone = rows(reclockEditor).find(child => child instanceof Adw.ExpanderRow && child.title === 'Fuseau secondaire');

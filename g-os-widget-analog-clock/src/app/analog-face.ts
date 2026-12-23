@@ -1,13 +1,19 @@
 import type { CairoContext, DrawFunction } from 'gnome-extension-framework/runtime';
 import { canvasAngle, faceRadius, handAngles, parseColor, type AnalogConfig, type Rgba } from './analog-format.ts';
 
+/** The St drawing area: its style has the colour of the hands. */
+interface StyledArea {
+  get_theme_node(): { get_foreground_color(): Rgba };
+}
+
 /** The clock at a given time: face, marks and hands. */
 export function drawClock(config: AnalogConfig, now: Date): DrawFunction {
-  return (context, width, height) => {
+  return (context, width, height, area) => {
     const centreX = width / 2;
     const centreY = height / 2;
     const radius = faceRadius(width, height);
-    const ink = parseColor(config.color);
+    const { red, green, blue, alpha } = (area as StyledArea).get_theme_node().get_foreground_color();
+    const ink = { red: red / 255, green: green / 255, blue: blue / 255, alpha: alpha / 255 };
     const accent = parseColor(config['accent-color']);
     const angles = handAngles({ hours: now.getHours(), minutes: now.getMinutes(), seconds: now.getSeconds() });
 

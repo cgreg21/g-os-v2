@@ -36,6 +36,8 @@ Chaque champ de `configuration` peut dire où et comment la fenêtre de configur
 | `block` | Titre d'un bloc replié, pour une longue série de champs. |
 | `when` | `{"autre-champ": valeur}` : le champ ne sert que si l'autre a cette valeur, et reste caché sinon. Avec un interrupteur du même onglet (`{"show-date": true}`), le champ devient une option repliée sous cet interrupteur. Avec plusieurs champs, toutes les valeurs sont attendues. |
 
+Sur le bureau, l'option commune « Couleurs des textes et des icônes » (`adaptive-colors`) laisse g-os remplacer le blanc, le noir et les gris du widget selon le fond d'écran. Une couleur vive est gardée, éclaircie ou foncée si elle devient illisible. Un champ `color` qui n'a de sens qu'avec l'option par défaut le dit par `"when": {"adaptive-colors": "Choisies"}` : le widget reçoit alors du blanc. Un dessin suit l'option s'il lit sa couleur dans le style de sa zone (`area.get_theme_node().get_foreground_color()`).
+
 La valeur enregistrée d'un champ caché est conservée. Une version de g-os qui ne connaît pas ces champs les ignore.
 
 ## Détails dans la barre supérieure
@@ -51,8 +53,6 @@ Un clic sur un widget de la barre ouvre un menu. Par défaut, il montre la vue d
 | `calendar` | Le calendrier du mois. |
 
 `api.createMediaProgress()` donne la barre de lecture du morceau en cours (un acteur à placer dans la vue, ou `null`) : elle interroge le lecteur chaque seconde et se cache s'il ne dit pas sa position.
-
-`api.watchBackdrop(racine, parties, rappel)` suit la couleur du fond d'écran derrière un widget. `parties()` donne les acteurs à regarder ; `rappel` reçoit une couleur `#rrggbb` pour chacun, vue à travers la carte du widget, ou `null` si l'image ne peut pas être lue. Il est appelé quand le widget apparaît, est déplacé, ou quand le fond d'écran change. La fonction renvoyée demande une nouvelle lecture, par exemple après un changement de texte.
 
 Un bouton du widget garde son action : seul un clic à côté ouvre le menu. Une valeur inconnue est ignorée.
 

@@ -1,7 +1,6 @@
 import Pango from 'gi://Pango';
 import { Component, input, refitOnResize, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
-import { elementStyle, layoutSettings, text, visibleElements, type Config, type ElementId, type LayoutSettings } from '../services/reclock-config.ts';
-import { adaptedColor, type ColorMode } from '../services/reclock-colors.ts';
+import { elementStyle, layoutSettings, visibleElements, type Config, type ElementId, type LayoutSettings } from '../services/reclock-config.ts';
 import { contentSize, fixedSize, fitScale, rootStyle, textStyle } from '../services/reclock-style.ts';
 import { reclockTexts, type ReclockTexts } from '../services/reclock-texts.ts';
 import { zonedNow } from '../services/reclock-clock.ts';
@@ -41,11 +40,6 @@ function elementBoxes(actor: Container): Container[] {
   return actor.get_children().filter((child) => labelsOf(child).length > 0);
 }
 
-/** Added to the api by g-os; missing from its first versions. */
-interface BackdropApi {
-  watchBackdrop?(root: object, parts: () => readonly object[], callback: (colors: (string | null)[]) => void): () => void;
-}
-
 const EMPTY: ReclockTexts = { day: '', date: '', time: '', secondary: '' };
 
 /**
@@ -58,9 +52,6 @@ export default class ReclockWidgetComponent {
   readonly texts = signal<ReclockTexts>(EMPTY);
   /** Factor applied to every configured size, so the text follows the widget size when it is fitted. */
   readonly scale = signal(1);
-  /** What each element covers, as #rrggbb, while its colour follows the wallpaper. */
-  private readonly behind = signal<Partial<Record<ElementId, string>>>({});
-  private lookBehind: (() => void) | null = null;
   private actor: SizedActor | null = null;
   private destroyed = false;
 
@@ -71,8 +62,6 @@ export default class ReclockWidgetComponent {
       const zoned = visibleElements(config, target).includes('secondary') ? zonedNow(String(config.timezone ?? '')) : null;
       this.texts.set(reclockTexts(api.now(), config, api.clockTimeText(), zoned));
       this.fit();
-      // A text that changes covers another part of the wallpaper.
-      this.lookBehind?.();
     };
     // Seconds need a tick every second; otherwise the minute change is enough. g-os disconnects both.
     if (config['show-seconds']) api.every(1000, update);
@@ -85,19 +74,6 @@ export default class ReclockWidgetComponent {
     const actor = root as SizedActor;
     this.actor = actor;
     refitOnResize(this.context().api, actor, () => this.fit());
-    if (this.context().target === 'desktop' && this.colorMode() !== 'Choisies') this.followBackdrop(actor);
-  }
-
-  private followBackdrop(actor: SizedActor): void {
-    const ids = visibleElements(this.context().config, 'desktop');
-    this.lookBehind = (this.context().api as BackdropApi).watchBackdrop?.(actor, () => labelsOf(actor), (colors) => {
-      const next = Object.fromEntries(ids.flatMap((id, index) => (colors[index] ? [[id, colors[index]]] : [])));
-      if (JSON.stringify(next) !== JSON.stringify(this.behind.get())) this.behind.set(next);
-    }) ?? null;
-  }
-
-  private colorMode(): ColorMode {
-    return text(this.context().config, 'adaptive-colors') as ColorMode;
   }
 
   private fit(): void {
@@ -169,6 +145,8 @@ export default class ReclockWidgetComponent {
     return this.layout().gap;
   }
 
+
+
   shows(id: ElementId): boolean {
     return visibleElements(this.context().config, this.context().target).includes(id);
   }
@@ -190,9 +168,7 @@ export default class ReclockWidgetComponent {
   }
 
   style(id: ElementId): string {
-    const style = elementStyle(this.context().config, id);
-    const behind = this.behind.get()[id];
-    return textStyle(behind ? { ...style, color: adaptedColor(this.colorMode(), behind) } : style, this.scale.get());
+    return textStyle(elementStyle(this.context().config, id), this.scale.get());
   }
 
   dayStyle(): string {

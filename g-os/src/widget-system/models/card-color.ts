@@ -25,6 +25,6 @@ export function cardColor(config: Readonly<Record<string, unknown>>, accent: Rgb
 export const cardStyle = ({ rgb, alpha }: CardColor): string =>
   `background-color: rgba(${rgb.join(', ')}, ${alpha.toFixed(3)}); background-image: none; background-gradient-direction: none;`;
 
-/** The colour seen through a card, as #rrggbb. */
-export const seenThrough = ({ rgb, alpha }: CardColor, behind: Rgb): string =>
-  `#${rgb.map((value, channel) => Math.round(value * alpha + behind[channel]! * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`;
+/** The colour of the wallpaper seen through a card. */
+export const seenThrough = ({ rgb, alpha }: CardColor, behind: Rgb): Rgb =>
+  rgb.map((value, channel) => Math.round(value * alpha + behind[channel]! * (1 - alpha))) as unknown as Rgb;

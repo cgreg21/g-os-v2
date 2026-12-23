@@ -230,25 +230,6 @@
       "group": "Disposition"
     },
     {
-      "key": "adaptive-colors",
-      "title": "Couleurs",
-      "subtitle": "Sur le bureau, elles peuvent suivre la partie du fond d'écran située sous chaque texte.",
-      "type": "select",
-      "choices": [
-        "Choisies",
-        "Contraste",
-        "Teintes"
-      ],
-      "labels": [
-        "Choisies pour chaque texte",
-        "Claires ou sombres selon le fond d'écran",
-        "Teintes du fond d'écran"
-      ],
-      "default": "Choisies",
-      "section": "appearance",
-      "group": "Textes"
-    },
-    {
       "key": "day-size",
       "title": "Taille (px)",
       "type": "number",

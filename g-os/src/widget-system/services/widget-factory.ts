@@ -7,7 +7,9 @@ import type { WidgetApiExtensions } from '../models/api-extensions.ts';
 import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import { widgetConfiguration, type WidgetInstance } from '../models/instances.ts';
+import { ADAPTIVE, AS_CHOSEN, withoutChosenColors, type ColorMode } from '../models/adaptive-color.ts';
 import { cardColor, cardStyle } from '../models/card-color.ts';
+import { adaptColors } from './adaptive-colors.ts';
 import { createWidgetApi } from './create-api.ts';
 import { ViewScope } from '../models/view-scope.ts';
 import { createTopbarSurface } from '../components/topbar-surface.ts';
@@ -66,7 +68,11 @@ export class WidgetFactory implements Service {
     try {
       if (!entry || !create) throw new Error(`Widget non installé : ${instance.widget}`);
       if (!entry.manifest.targets.includes(instance.target)) throw new Error(`Widget indisponible pour cette surface : ${instance.widget}`);
-      const config = widgetConfiguration(entry.manifest.configuration ?? [], instance.config);
+      const fields = entry.manifest.configuration ?? [];
+      const chosen = widgetConfiguration(fields, instance.config);
+      const mode = chosen[ADAPTIVE] as ColorMode;
+      const adaptive = instance.target === 'desktop' && !options.panel && mode !== AS_CHOSEN && this.extensions.has('backdrop');
+      const config = adaptive ? withoutChosenColors(fields, chosen) : chosen;
       let actor: St.Widget | undefined;
       // The card has no animated background any more: widgets that report a level keep their static card.
       const api = createWidgetApi({ fs: this.catalog.fs, settings: this.settings, clock: this.clock, instances: this.instances, extensions: this.extensions },
@@ -85,6 +91,7 @@ export class WidgetFactory implements Service {
       result.actor.set_style(card(config));
       // The theme card takes the GNOME accent colour, and changes with it.
       if (style === 'theme') result.actor.connect('destroy', onAccentColor(() => actor?.set_style(card(config))));
+      if (adaptive) adaptColors(result.actor, mode, config, scope, this.extensions.get('backdrop'));
       this.instances.clearError(instance.id);
     } catch (error) {
       this.instances.report(instance.id, error);

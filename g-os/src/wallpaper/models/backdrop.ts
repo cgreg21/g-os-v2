@@ -32,10 +32,11 @@ export interface Backdrop {
 const COLUMNS = 24;
 const ROWS = 16;
 
-const linear = (value: number): number => {
+/** The light of each value of a channel. */
+const LINEAR = Array.from({ length: 256 }, (_none, value) => {
   const part = value / 255;
   return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-};
+});
 const encoded = (value: number): number => Math.round(255 * (value <= 0.0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - 0.055));
 
 /** Where the Shell draws the whole picture, in the coordinates of the stage. */
@@ -64,7 +65,7 @@ export function colorUnder(area: Rect, backdrop: Backdrop): Rgb {
       const at = Math.floor(y * pixels.height) * pixels.rowstride + Math.floor(x * pixels.width) * pixels.channels;
       const alpha = !inside ? 0 : pixels.channels === 4 ? pixels.bytes[at + 3]! / 255 : 1;
       for (let channel = 0; channel < 3; channel++) {
-        total[channel]! += linear(inside ? pixels.bytes[at + channel]! : 0) * alpha + linear(color[channel]!) * (1 - alpha);
+        total[channel]! += LINEAR[inside ? pixels.bytes[at + channel]! : 0]! * alpha + LINEAR[color[channel]!]! * (1 - alpha);
       }
     }
   }

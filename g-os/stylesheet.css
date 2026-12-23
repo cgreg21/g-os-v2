@@ -556,3 +556,5 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 /* Options of every widget. Labels inherit the text shadow of the widget; one that sets its own keeps it. */
 .g-os-widget-text-shadow { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
 .g-os-widget-icon-shadow StIcon { icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+.g-os-widget-dark-text.g-os-widget-text-shadow { text-shadow: 0 1px 3px rgba(255, 255, 255, 0.75); }
+.g-os-widget-dark-text.g-os-widget-icon-shadow StIcon { icon-shadow: 0 1px 3px rgba(255, 255, 255, 0.75); }

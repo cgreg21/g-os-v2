@@ -20,6 +20,8 @@ export interface NoteEntry {
   reactive: boolean;
   min_height: number;
   min_height_set: boolean;
+  natural_height: number;
+  natural_height_set: boolean;
   get_preferred_height(width: number): [minimum: number, natural: number];
   get_text(): string;
   set_text(text: string): void;
@@ -95,12 +97,18 @@ export class NoteEditor {
     clearTimeout(this.fitting);
   }
 
-  /** An St entry asks for one line at least: without the height of its text, nothing would scroll. */
+  /**
+   * An St entry asks for one line at least: without the height of its text, nothing would scroll. Both heights are set:
+   * the Shell stops when the natural one becomes smaller than the minimum, as when the style of the field changes.
+   */
   private fit(): void {
     const { entry } = this;
     if (!entry || entry.width <= 0) return;
     entry.min_height_set = false;
-    entry.min_height = entry.get_preferred_height(entry.width)[1];
+    entry.natural_height_set = false;
+    const [, height] = entry.get_preferred_height(entry.width);
+    entry.natural_height = height;
+    entry.min_height = height;
   }
 
   /**

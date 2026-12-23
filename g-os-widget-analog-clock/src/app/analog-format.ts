@@ -50,6 +50,12 @@ export function parseColor(value: string): Rgba {
   };
 }
 
+/** A colour of the configuration, as the style of what is drawn with it. */
+export function inkStyle(value: string): string {
+  const { red, green, blue, alpha } = parseColor(value);
+  return `color: rgba(${[red, green, blue].map((channel) => Math.round(channel * 255)).join(', ')}, ${alpha});`;
+}
+
 /** Radius of the face from the drawing size: fills the smaller side, minus a margin for the stroke. */
 export function faceRadius(width: number, height: number): number {
   return Math.max(1, Math.min(width, height) / 2 - 2);

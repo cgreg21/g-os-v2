@@ -36,9 +36,9 @@ test('around the picture, or without one, it is the colour of the desktop', () =
 test('the card colours what is behind it', () => {
   const accent = [10, 20, 30];
   const color = (config) => cardColor(config, accent);
-  assert.equal(seenThrough(color({ 'background-style': 'transparent' }), [1, 2, 3]), '#010203');
-  assert.equal(seenThrough(color({ 'background-style': 'custom', 'background-color': '#ff0000' }), [1, 2, 3]), '#ff0000');
-  assert.equal(seenThrough(color({ 'background-style': 'theme' }), [10, 20, 30]), '#0a141e');
+  assert.deepEqual(seenThrough(color({ 'background-style': 'transparent' }), [1, 2, 3]), [1, 2, 3]);
+  assert.deepEqual(seenThrough(color({ 'background-style': 'custom', 'background-color': '#ff0000' }), [1, 2, 3]), [255, 0, 0]);
+  assert.deepEqual(seenThrough(color({ 'background-style': 'theme' }), [10, 20, 30]), [10, 20, 30]);
   assert.match(cardStyle(color({ 'background-style': 'theme' })), /rgba\(10, 20, 30, 0\.800\)/);
   assert.match(cardStyle(color({ 'background-style': 'custom', 'background-color': '#3978c880' })), /rgba\(57, 120, 200, 0\.502\)/);
   assert.match(cardStyle(color({ 'background-style': 'transparent' })), /rgba\(0, 0, 0, 0\.000\)/);
