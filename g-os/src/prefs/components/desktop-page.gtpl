@@ -20,7 +20,7 @@
       subtitle="Les cases suivent la grille des widgets, sans les recouvrir." />
   </AdwPreferencesGroup>
 
-  <AdwPreferencesGroup title="Clair et sombre">
+  <AdwPreferencesGroup title="Style et couleurs">
     <GosFeatureRow key="theme-auto" title="Changer de style selon l’heure"
       subtitle="Clair le jour, sombre la nuit. Un style choisi à la main reste jusqu’au prochain changement.">
       <GosComboRow key="theme-auto-mode" title="Passer au sombre" choices="Avec le soleil|À heures fixes" />
@@ -41,6 +41,8 @@
         <GtkImage icon-name="folder-open-symbolic" />
       </AdwActionRow>
     }
+    <GosSwitchRow key="accent-auto" title="Couleur d’accent selon le fond d’écran"
+      subtitle="Prend la plus proche des neuf couleurs de GNOME. La vôtre revient quand l’option est coupée." />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Fonds d’écran tournants">

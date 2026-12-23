@@ -24,7 +24,7 @@ export const SESSION_KEYS: ReadonlySet<string> = new Set([
   'widget-monitors', 'widget-errors', 'widget-catalog-revision', 'widget-manager-request',
   'window-button-layout-backup', 'background-apps-detected', 'panel-collapse-detected',
   'tiling-edge-turned-off', 'wallpaper-period', 'wallpaper-backup', 'tiling-saved-layouts', 'window-memory-places',
-  'concentration-active', 'concentration-automatic', 'concentration-undo', 'theme-auto-last', 'theme-place', 'picked-colors', 'clipboard-snippets',
+  'concentration-active', 'concentration-automatic', 'concentration-undo', 'accent-state', 'theme-auto-last', 'theme-place', 'picked-colors', 'clipboard-snippets',
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);

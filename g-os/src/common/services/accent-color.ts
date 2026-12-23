@@ -1,10 +1,6 @@
 import Gio from 'gi://Gio';
+import { ACCENT_COLORS } from '../models/accents.ts';
 
-/** The GNOME accent colours (`org.gnome.desktop.interface accent-color`), as libadwaita draws them. */
-const ACCENT_COLORS: Readonly<Record<string, string>> = {
-  blue: '#3584e4', teal: '#2190a4', green: '#3a944a', yellow: '#c88800', orange: '#ed5b00',
-  red: '#e62d42', pink: '#d56199', purple: '#9141ac', slate: '#6f8396',
-};
 const DEFAULT_ACCENT = 'blue';
 
 export interface AccentColor {

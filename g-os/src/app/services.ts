@@ -24,6 +24,7 @@ import { WallpaperService } from '../wallpaper/services/wallpaper-service.ts';
 import { AccessoryBatteryService } from '../accessories/services/accessory-battery-service.ts';
 import { ConcentrationService } from '../concentration/services/concentration-service.ts';
 import { ThemeScheduleService } from '../appearance/services/theme-schedule-service.ts';
+import { WallpaperAccentService } from '../appearance/services/wallpaper-accent-service.ts';
 import { ScreenToolsService } from '../screen-tools/services/screen-tools-service.ts';
 import { TilingService } from '../tiling/services/tiling-service.ts';
 import { WindowMemoryService } from '../window-memory/services/window-memory-service.ts';
@@ -66,6 +67,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'shortcuts-help', provide: ShortcutsHelpService, deps: [SettingsService] },
   { name: 'wallpaper', provide: WallpaperService, deps: [SettingsService, ClockService] },
   { name: 'theme-schedule', provide: ThemeScheduleService, deps: [SettingsService, ClockService] },
+  { name: 'wallpaper-accent', provide: WallpaperAccentService, deps: [SettingsService] },
   { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
   { name: 'tiling', provide: TilingService, deps: [SettingsService] },

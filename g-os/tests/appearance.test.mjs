@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { isNight, sunHeight } from '../src/appearance/models/sun.ts';
+import { ACCENT_COLORS, accentOf } from '../src/common/models/accents.ts';
 import { pairedTheme, readPlace } from '../src/appearance/models/theme-pair.ts';
 
 const utc = (...parts) => new Date(Date.UTC(...parts));
@@ -40,4 +41,16 @@ test('the place kept is only used for its city', () => {
   assert.equal(readPlace(text, 'Paris'), null);
   assert.equal(readPlace('', 'Brest'), null);
   assert.equal(readPlace('{"city":"Brest"}', 'Brest'), null);
+});
+
+test('the accent is the one of the vivid part of a picture, and slate without any colour', () => {
+  /** A line of pixels, with two bytes at its end that are not one. */
+  const picture = (...parts) => {
+    const pixels = parts.flatMap(([hex, count]) => Array(count).fill([1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)))).flat();
+    return { bytes: Uint8Array.from([...pixels, 0, 255, ...pixels]), width: pixels.length / 3, height: 2, channels: 3, rowstride: pixels.length + 2 };
+  };
+  for (const [name, hex] of Object.entries(ACCENT_COLORS)) assert.equal(accentOf(picture([hex, 4])), name);
+  assert.equal(accentOf(picture(['#f0e6d2', 80], ['#b01820', 20])), 'red', 'red ink on beige paper');
+  assert.equal(accentOf(picture(['#000000', 5], ['#808080', 5], ['#ffffff', 5])), 'slate');
+  assert.equal(accentOf(picture(['#0a1a40', 90], ['#ffffff', 10])), 'blue', 'dark, but coloured');
 });

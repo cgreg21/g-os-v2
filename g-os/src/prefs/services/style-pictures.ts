@@ -1,9 +1,8 @@
 import Gdk from 'gi://Gdk?version=4.0';
-import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk?version=4.0';
 import {bindGSettingsValue, effect, signal, type Signal} from 'gnome-extension-framework/runtime';
-import {call} from '../../common/services/gio-call.ts';
+import {readPicture} from '../../common/services/read-picture.ts';
 import type {PrefsModel} from '../models/model.ts';
 
 /** The wallpapers of the light and the dark styles: GNOME keeps both, and shows the one of the style in use. */
@@ -19,12 +18,7 @@ const PREVIEW = {width: 96, height: 54};
 const opened = new WeakMap<PrefsModel, Record<StylePicture, Picture>>();
 
 async function readPreview(uri: string, cancellable: Gio.Cancellable): Promise<Gdk.Texture> {
-    const stream = await call<Gio.FileInputStream>(done => Gio.File.new_for_uri(uri).read_async(0, cancellable, done),
-        (file, result) => file.read_finish(result));
-    const pixbuf = await call<GdkPixbuf.Pixbuf>(
-        done => GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, PREVIEW.width, PREVIEW.height, true, cancellable, done),
-        (_source, result) => GdkPixbuf.Pixbuf.new_from_stream_finish(result)!);
-    return Gdk.Texture.new_for_pixbuf(pixbuf);
+    return Gdk.Texture.new_for_pixbuf(await readPicture(Gio.File.new_for_uri(uri), PREVIEW.width, PREVIEW.height, cancellable));
 }
 
 function open(m: PrefsModel, settings: Gio.Settings, key: StylePicture): Picture {

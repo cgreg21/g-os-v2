@@ -1369,6 +1369,16 @@
         "default": "",
         "summary": "Coordonnées de la ville, pour l’heure du soleil (JSON)"
       },
+      "accent-auto": {
+        "type": "b",
+        "default": false,
+        "summary": "Prendre la couleur d’accent du fond d’écran"
+      },
+      "accent-state": {
+        "type": "as",
+        "default": [],
+        "summary": "Image suivie, accent donné et accent à rendre"
+      },
       "color-picker": {
         "type": "as",
         "default": [

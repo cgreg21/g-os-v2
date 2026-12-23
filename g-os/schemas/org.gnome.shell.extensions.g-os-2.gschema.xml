@@ -927,6 +927,14 @@
       <default>''</default>
       <summary>Coordonnées de la ville, pour l’heure du soleil (JSON)</summary>
     </key>
+    <key name="accent-auto" type="b">
+      <default>false</default>
+      <summary>Prendre la couleur d’accent du fond d’écran</summary>
+    </key>
+    <key name="accent-state" type="as">
+      <default>[]</default>
+      <summary>Image suivie, accent donné et accent à rendre</summary>
+    </key>
     <key name="color-picker" type="as">
       <default>['&lt;Super&gt;&lt;Shift&gt;c']</default>
       <summary>Raccourci de la pipette à couleurs</summary>
