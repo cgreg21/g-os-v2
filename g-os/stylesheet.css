@@ -58,6 +58,8 @@
 	width: 320px;
 }
 .g-os-menu-notifications .popup-menu-content { width: 360px; }
+/* The bubble of a new notification, as wide as that menu: GNOME makes it 34em, about 500px. */
+.notification-banner { width: 360px; }
 .g-os-menu-session .user-icon { icon-size: 32px; }
 .g-os-menu-session .user-icon StIcon { padding: 6px; }
 .g-os-menu-segments { spacing: 4px; }
