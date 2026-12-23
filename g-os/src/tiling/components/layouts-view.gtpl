@@ -7,7 +7,7 @@
           @for (card of row.cards; track card.layout) {
             <g-os-layout-card #card [layout]="card.layout" [number]="card.index + 1" [width]="state().cardWidth" [iconOf]="iconOf()"
               [selected]="card.index === state().index.get()" [removing]="card.layout === state().removing.get()"
-              (picked)="picked.emit(card.layout)" (removed)="state().remove(card.layout)" />
+              (picked)="picked.emit(card.layout)" (removed)="state().remove(card.layout)" (autoToggled)="state().toggleAuto(card.layout)" />
           }
         </StBoxLayout>
       } @empty {

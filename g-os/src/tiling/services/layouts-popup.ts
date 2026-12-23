@@ -9,9 +9,10 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import { LayoutsView } from '../components/layouts-view.ts';
 import { LayoutsState } from '../models/layouts-state.ts';
 import { readLayouts, withLayout, type WindowLayout } from '../models/window-layouts.ts';
+import { connectedScreens } from './connected-screens.ts';
 import { appIcon, currentLayout } from './layout-windows.ts';
 
-const SAVED = 'tiling-saved-layouts';
+export const SAVED = 'tiling-saved-layouts';
 const WIDTH = 760;
 const COLUMNS = 3;
 /** The padding and the border of the panel. */
@@ -44,7 +45,7 @@ export class LayoutsPopup {
     const layouts = readLayouts(this.settings.string(SAVED));
     const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
     const width = Math.min(WIDTH, area.width);
-    const state = this.state = new LayoutsState(layouts, width - 2 * PADDING, COLUMNS, (left) => this.write(left));
+    const state = this.state = new LayoutsState(layouts, width - 2 * PADDING, COLUMNS, connectedScreens(), (changed) => this.write(changed));
     const view = mountShellView(LayoutsView, { state, width, suggestion: currentLayout('')?.name ?? '', iconOf: appIcon });
     view.instance.picked.subscribe((layout) => this.pick(layout));
     view.instance.saved.subscribe(() => this.save());
@@ -94,9 +95,10 @@ export class LayoutsPopup {
       if (enter) this.save();
       return enter;
     }
+    const selected = state.selected();
     const pad = symbol - Clutter.KEY_KP_1;
     const digit = pad >= 0 && pad < 9 ? pad : event.get_key_code() - FIRST_DIGIT;
-    const layout = digit >= 0 && digit < 9 ? state.layouts.get()[digit] : enter ? state.selected() : null;
+    const layout = digit >= 0 && digit < 9 ? state.layouts.get()[digit] : enter ? selected : null;
     if (layout) {
       this.pick(layout);
       return true;
@@ -106,11 +108,9 @@ export class LayoutsPopup {
       case Clutter.KEY_Right: state.move(1); return true;
       case Clutter.KEY_Up: state.move(-state.columns); return true;
       case Clutter.KEY_Down: state.move(state.columns); return true;
-      case Clutter.KEY_Delete: {
-        const selected = state.selected();
-        if (selected) state.remove(selected);
-        return true;
-      }
+      case Clutter.KEY_Delete: if (selected) state.remove(selected); return true;
+      case Clutter.KEY_a:
+      case Clutter.KEY_A: if (selected) state.toggleAuto(selected); return true;
       default: return false;
     }
   }

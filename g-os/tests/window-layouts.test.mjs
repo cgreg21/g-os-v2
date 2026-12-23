@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  fromFraction, layoutName, layoutPicture, matchWindows, readLayouts, seenWindows, toFraction, withLayout,
+  autoText, fromFraction, layoutFor, layoutName, layoutPicture, matchWindows, readLayouts, seenWindows, toFraction, toggleAuto, withLayout,
 } from '../src/tiling/models/window-layouts.ts';
 
 const frame = (x, y, width, height) => ({ x, y, width, height });
 const place = (app, options = {}) => ({ app, title: '', screen: 0, maximized: false, zone: null, frame: frame(0, 0, 0.5, 1), ...options });
-const layout = (name, windows = [place('a')], screens = ['DP-1']) => ({ name, screens, windows });
+const layout = (name, windows = [place('a')], screens = ['DP-1']) => ({ name, auto: [], screens, windows });
 
 test('layouts are read back, and those that are damaged are left out', () => {
   const good = layout('Travail', [place('a', { zone: frame(0, 0, 3, 2) })]);
@@ -20,6 +20,26 @@ test('saving under the same name replaces the layout where it is', () => {
   const [a, b, c] = [layout('Travail'), layout('Dev'), layout('travail', [place('b')])];
   assert.deepEqual(withLayout([a, b], c), [c, b]);
   assert.deepEqual(withLayout([a], b), [a, b]);
+  const auto = [{ id: 'x', name: 'X' }];
+  assert.deepEqual(withLayout([{ ...a, auto }], c), [{ ...c, auto }], 'and still opens with the same screens');
+});
+
+test('a layout opens with the screens it was given, in any order, and only one does', () => {
+  const [laptop, dell] = [{ id: 'l', name: 'écran intégré', index: 0 }, { id: 'd', name: 'Dell 27"', index: 1 }];
+  const layouts = [layout('Bureau'), layout('Portable')];
+  const first = toggleAuto(layouts, layouts[0], [laptop, dell]);
+  assert.equal(layoutFor(first, [dell, laptop]), first[0]);
+  assert.equal(layoutFor(first, [laptop]), null);
+  assert.equal(autoText(first[0]), 'Automatique : écran intégré + Dell 27"');
+  const moved = toggleAuto(first, first[1], [laptop, dell]);
+  assert.deepEqual(moved.map(({ auto }) => auto.length), [0, 2]);
+  assert.deepEqual(toggleAuto(moved, moved[1], [dell, laptop]).map(({ auto }) => auto.length), [0, 0]);
+  assert.equal(layoutFor(layouts, []), null);
+});
+
+test('a layout saved before the screens is opened by hand', () => {
+  const { auto, ...old } = layout('Ancienne');
+  assert.deepEqual(readLayouts(JSON.stringify([old])), [layout('Ancienne')]);
 });
 
 test('a layout without a name takes the one of its applications', () => {

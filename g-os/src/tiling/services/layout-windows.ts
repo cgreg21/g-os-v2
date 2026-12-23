@@ -3,8 +3,8 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { gioIcon } from 'gnome-extension-framework/ui';
-import { screenId } from '../../core/services/screens-service.ts';
 import { layoutName, seenWindows, toFraction, type LayoutWindow, type WindowLayout } from '../models/window-layouts.ts';
+import { connectedScreens } from './connected-screens.ts';
 import { canTile, frameOf, zoneOf } from './window-tiles.ts';
 
 /** The desktop file of the application of a window; null when it has none, and could not be opened again. */
@@ -30,10 +30,12 @@ export function currentLayout(typed: string): WindowLayout | null {
   if (windows.length === 0) return null;
   const screens = Main.layoutManager.monitors.filter(({ index }) => windows.some(({ window }) => window.get_monitor() === index))
     .sort((a, b) => a.x - b.x || a.y - b.y);
+  const connected = connectedScreens();
   const names = windows.map(({ app }) => Shell.AppSystem.get_default().lookup_app(app)?.get_name() ?? app);
   return {
     name: layoutName(typed, names),
-    screens: screens.map((screen) => screenId(screen)),
+    auto: [],
+    screens: screens.map((screen) => connected.find(({ index }) => index === screen.index)?.id ?? ''),
     windows: windows.map(({ window, frame, app }): LayoutWindow => ({
       app,
       title: windows.filter((other) => other.app === app).length > 1 ? window.title ?? '' : '',

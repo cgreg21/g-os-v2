@@ -3,8 +3,8 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
-import { screenId } from '../../core/services/screens-service.ts';
 import { fromFraction, matchWindows, type LayoutWindow, type WindowLayout } from '../models/window-layouts.ts';
+import { connectedScreens } from './connected-screens.ts';
 import { appOf } from './layout-windows.ts';
 import { canTile, type WindowTiles } from './window-tiles.ts';
 
@@ -98,7 +98,7 @@ export class LayoutOpener {
 
   private place(window: Meta.Window, { screen, zone, maximized, frame }: LayoutWindow): void {
     const id = this.opening!.layout.screens[screen];
-    const monitor = Main.layoutManager.monitors.find((other) => screenId(other) === id)?.index ?? Main.layoutManager.primaryIndex;
+    const monitor = connectedScreens().find((other) => other.id === id)?.index ?? Main.layoutManager.primaryIndex;
     if (window.minimized) window.unminimize();
     if (maximized) this.tiles.place(window, monitor, 'maximized');
     else if (zone) this.tiles.place(window, monitor, zone);

@@ -7,9 +7,11 @@ import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { changesWidth } from '../models/fit-zone.ts';
 import { nextPlace, type Direction } from '../models/tiles.ts';
+import { autoText, layoutFor, readLayouts } from '../models/window-layouts.ts';
 import { takeOverEdgeTiling } from './edge-tiling.ts';
 import { LayoutOpener } from './layout-opener.ts';
-import { LayoutsPopup } from './layouts-popup.ts';
+import { LayoutScreens } from './layout-screens.ts';
+import { LayoutsPopup, SAVED } from './layouts-popup.ts';
 import { SnapAssist } from './snap-assist.ts';
 import { TilingDrag } from './tiling-drag.ts';
 import { TilingResize } from './tiling-resize.ts';
@@ -57,7 +59,8 @@ export class TilingService implements Service {
     if (!this.enabled) return;
     const gap = () => this.settings.int(GAP);
     const tiles = new WindowTiles(gap);
-    active.add(() => tiles.dispose(Main.sessionMode.currentMode !== 'unlock-dialog'));
+    const stopping = () => Main.sessionMode.currentMode !== 'unlock-dialog';
+    active.add(() => tiles.dispose(stopping()));
     this.settings.watch([GAP], () => tiles.layoutAll(), active);
     const assist = new SnapAssist(tiles, gap, (panel) => syncGalleryBlur(panel, this.settings));
     active.add(() => assist.dispose());
@@ -79,6 +82,15 @@ export class TilingService implements Service {
       layouts.close();
       this.layouts = null;
     });
+    const screens = new LayoutScreens((connected) => {
+      const layout = layoutFor(readLayouts(this.settings.string(SAVED)), connected);
+      if (!layout) return;
+      layouts.close();
+      assist.cancel();
+      opener.open(layout);
+      Main.notify(`Disposition « ${layout.name} »`, autoText(layout));
+    });
+    active.add(() => screens.dispose(stopping()));
     Main.wm.addKeybinding(LAYOUTS, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => layouts.toggle());
     active.add(() => Main.wm.removeKeybinding(LAYOUTS));
     for (const direction of DIRECTIONS) {

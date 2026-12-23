@@ -19,6 +19,10 @@
   <StBoxLayout class="g-os-snap-card-title">
     <StLabel class="g-os-shortcuts-key" [visible]="number() <= 9" [text]="String(number())" [yAlign]="2" />
     <StLabel [text]="layout().name" [xExpand]="true" [yAlign]="2" ellipsize="end" />
+    <StButton class="g-os-clipboard-action" [class.g-os-clipboard-pinned]="layout().auto.length > 0" [reactive]="true" [trackHover]="true" [yAlign]="2"
+      [visible]="!removing()" [accessibleName]="'Ouvrir ' + layout().name + ' avec les écrans actuels'" (clicked)="autoToggled.emit()">
+      <StIcon icon-name="video-display-symbolic" [iconSize]="14" />
+    </StButton>
     <StButton class="g-os-clipboard-action" [class.g-os-layout-remove]="removing()" [reactive]="true" [trackHover]="true" [yAlign]="2"
       [accessibleName]="'Supprimer ' + layout().name" (clicked)="removed.emit()">
       <StBoxLayout>
@@ -27,4 +31,5 @@
       </StBoxLayout>
     </StButton>
   </StBoxLayout>
+  <StLabel class="g-os-gallery-tile-description" [text]="autoText(layout())" ellipsize="end" />
 </StBoxLayout>

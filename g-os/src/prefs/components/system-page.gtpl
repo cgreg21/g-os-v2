@@ -41,7 +41,7 @@
       <g-os-shortcut-row [m]="m()" setting="tiling-up" title="Vers le haut" subtitle="Quart du haut, puis plein écran." />
       <g-os-shortcut-row [m]="m()" setting="tiling-down" title="Vers le bas" subtitle="Quart du bas, puis taille d’origine." />
       <g-os-shortcut-row [m]="m()" setting="tiling-layouts" title="Dispositions enregistrées"
-        subtitle="Enregistre les fenêtres de l’écran, puis les rouvre et les replace." />
+        subtitle="Enregistre les fenêtres, puis les rouvre et les replace, à la demande ou quand vous branchez un écran." />
     </GosFeatureRow>
     <GosSwitchRow key="window-buttons-left" title="Boutons de fenêtre à gauche"
       subtitle="Certaines applications dessinent leurs propres boutons et ignorent ce réglage." />

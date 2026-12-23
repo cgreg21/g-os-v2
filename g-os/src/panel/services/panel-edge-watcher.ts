@@ -18,6 +18,8 @@ export class PanelEdgeWatcher implements Service {
   start(): void {
     this.scope.connect(global.display, 'window-created', (_display, window) => this.track(window as Meta.Window));
     this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => this.notify());
+    // A maximized window sent to another screen stays maximized all along.
+    this.scope.connect(global.display, 'window-entered-monitor', () => this.notify());
     for (const actor of global.get_window_actors()) this.track(actor.meta_window);
     this.scope.add(() => {
       for (const cleanup of this.tracked.values()) cleanup.dispose();
