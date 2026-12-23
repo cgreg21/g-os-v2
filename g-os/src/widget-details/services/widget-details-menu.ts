@@ -5,7 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ownPopupMenu, ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import { gioIcon } from 'gnome-extension-framework/ui';
-import { activateApp, openSettingsPanel } from '../../core/services/apps.ts';
+import { activateApp, lookupApp, openSettingsPanel } from '../../core/services/apps.ts';
 import { createMonthCalendar } from '../../panel/components/month-calendar.ts';
 import { addMenuFooter } from '../../panel/models/menu-layout.ts';
 import { applyNativeMenuTheme } from '../../panel/models/menu-theme.ts';
@@ -31,8 +31,8 @@ interface Details {
 function detailsOf(bar: PanelBar, instance: WidgetInstance): Details | null {
   const { catalog, data, extension, factory, manager } = bar.deps;
   const manifest = catalog.entry(instance.widget)?.manifest;
-  const icon = (name: string) => (OWN_ICONS.has(name)
-    ? new Gio.FileIcon({ file: extension.dir.get_child('icons').get_child(`${name}.svg`) }) : gioIcon(name));
+  const icon = (name: string) => (OWN_ICONS.has(name) ? new Gio.FileIcon({ file: extension.dir.get_child('icons').get_child(`${name}.svg`) })
+    : lookupApp(name)?.get_icon() ?? gioIcon(name));
   const list = (source: DetailSource) => (scope: ResourceScope) => {
     const rows = signal<readonly DetailRow[]>([]);
     source((next) => rows.set(next), scope);

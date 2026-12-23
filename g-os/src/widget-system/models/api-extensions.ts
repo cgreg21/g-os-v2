@@ -16,6 +16,8 @@ export interface WidgetApiExtensionMap {
     cycle(): void;
     retain(): () => void;
     subscribe(callback: () => void): () => void;
+    /** The bar of the position in the track, as an actor. */
+    progress(scope: { add(cleanup: () => void): void }): unknown;
   };
   weather: (location: string, callback: () => void) => { unsubscribe(): void; read(): { weather: unknown; error?: string } };
   monthCalendar: (scope: { add(cleanup: () => void): void }) => unknown;

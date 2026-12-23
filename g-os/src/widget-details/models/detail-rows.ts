@@ -1,10 +1,11 @@
 import { formatBytes, formatRate } from 'gnome-extension-framework/runtime';
+import { heaviestApps, type AppUsage } from './app-usage.ts';
 import { accessoryKind, isAccessory } from '../../accessories/models/accessory-battery.ts';
 
 /** One line of the details of a widget. Plain data, so that it can be tested with Node. */
 export interface DetailRow {
   readonly key: string;
-  /** A symbolic icon of the theme, or of g-os. */
+  /** A symbolic icon of the theme or of g-os, or the desktop file of an application. */
   readonly icon: string;
   readonly label: string;
   /** At the end of the line. */
@@ -69,6 +70,14 @@ export function systemRows(facts: SystemFacts): DetailRow[] {
   }
   rows.push(row('system', 'computer-symbolic', facts.system, '', [facts.versions, `Allumé depuis ${durationText(facts.uptime)}`]));
   return rows;
+}
+
+const APPLICATIONS = 4;
+
+/** The open applications that use the computer the most. */
+export function applicationRows(apps: readonly AppUsage[], memoryTotal: number): DetailRow[] {
+  return heaviestApps(apps, memoryTotal, APPLICATIONS).map(({ id, name, cpu, memory }) =>
+    row(id, id, name, cpu === null ? '…' : `${Math.round(cpu)} %`, [`${size(memory)} de mémoire`]));
 }
 
 /** What is read from a device of UPower. */

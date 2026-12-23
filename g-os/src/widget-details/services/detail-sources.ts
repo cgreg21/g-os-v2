@@ -4,35 +4,22 @@ import NM from 'gi://NM';
 import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { readTrafficCounters, type ResourceScope, type TrafficCounters } from 'gnome-extension-framework/runtime';
+import { every } from '../../common/services/every.ts';
 import { call } from '../../common/services/gio-call.ts';
 import { createPowerDeviceClient } from '../../common/services/power-devices.ts';
 import type { DataIndicatorService } from '../../panel/services/data-indicators.ts';
 import {
-  batteryRows, networkRows, processorName, systemRows, type ConnectionFacts, type DetailRow, type SystemFacts,
+  applicationRows, batteryRows, networkRows, processorName, systemRows, type ConnectionFacts, type DetailRow, type SystemFacts,
 } from '../models/detail-rows.ts';
+import { createAppUsageReader } from './app-usage-reader.ts';
+import { readText } from './read-text.ts';
 
 /** Gives lines, again each time they change, until the scope is disposed. */
 export type DetailSource = (show: (rows: readonly DetailRow[]) => void, scope: ResourceScope) => void;
 
 const BATTERY_SECONDS = 5;
 const NETWORK_SECONDS = 2;
-
-/** The files of /proc and /sys are in memory: they are read at once. */
-function readText(path: string): string {
-  try {
-    return new TextDecoder().decode(GLib.file_get_contents(path)[1]);
-  } catch {
-    return '';
-  }
-}
-
-function every(seconds: number, callback: () => void, scope: ResourceScope): void {
-  const id = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
-    callback();
-    return GLib.SOURCE_CONTINUE;
-  });
-  scope.add(() => GLib.source_remove(id));
-}
+const APPLICATION_SECONDS = 2;
 
 /** The sensor of the processor, among the ones that are read. */
 function processorSensor(names: readonly string[]): string | undefined {
@@ -55,17 +42,23 @@ export const systemDetails = (data: DataIndicatorService): DetailSource => (show
   };
   let disk: SystemFacts['disk'] = null;
   let sensor: string | undefined;
+  const readApplications = createAppUsageReader();
+  let applications = readApplications();
   const refresh = () => {
     const stats = data.system;
     if (!stats) return;
     sensor ??= processorSensor(stats.temperatures.map(({ name }) => name));
-    show(systemRows({
+    show([...systemRows({
       ...computer, disk, cpu: data.cpu, load: stats.load, uptime: stats.uptime,
       temperature: stats.temperatures.find(({ name }) => name === sensor)?.value ?? null,
       memoryUsed: stats.memoryUsed, memoryTotal: stats.memoryTotal, swapUsed: swapUsed(),
-    }));
+    }), ...applicationRows(applications, stats.memoryTotal)]);
   };
   scope.add(data.subscribeSystem(refresh));
+  every(APPLICATION_SECONDS, () => {
+    applications = readApplications();
+    refresh();
+  }, scope);
   const cancellable = new Gio.Cancellable();
   scope.add(() => cancellable.cancel());
   call<Gio.FileInfo>((done) => Gio.File.new_for_path(GLib.get_home_dir())

@@ -71,6 +71,10 @@
 .g-os-details-value { font-weight: bold; }
 .g-os-details-track { height: 6px; margin-top: 4px; border-radius: 999px; background-color: rgba(127, 127, 127, 0.35); }
 .g-os-details-level { border-radius: 999px; background-color: -st-accent-color; }
+.g-os-media-progress { spacing: 2px; }
+/* White, as the controls of the player: its card may have the accent color. */
+.g-os-media-progress .slider { -barlevel-active-background-color: #f5f5f7; -barlevel-background-color: rgba(255, 255, 255, 0.25); }
+.g-os-media-progress-time { font-size: 0.85em; }
 .g-os-app-volume { spacing: 8px; padding: 4px 0; }
 .g-os-menu-segments { spacing: 4px; }
 .g-os-menu-segments .g-os-menu-segment { padding-left: 4px; padding-right: 4px; }

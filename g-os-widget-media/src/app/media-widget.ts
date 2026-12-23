@@ -11,6 +11,8 @@ interface MediaApi {
     mediaAction(action: string): void;
     mediaCycle(): void;
     watchMedia(callback: () => void): void;
+    /** Missing from the first versions of g-os. */
+    createMediaProgress?(): unknown;
 }
 
 
@@ -40,6 +42,13 @@ export class MediaWidgetComponent {
     private readonly current = signal<MediaState>(EMPTY);
     private readonly size = signal<[number, number]>([0, 0]);
     private readonly hovered = signal(false);
+    readonly refs = {
+        progress: (host: any) => {
+            const bar = this.api().createMediaProgress?.();
+            if (bar)
+                host.add_child(bar);
+        },
+    };
     /**
      * Called with the root actor when the widget is mounted (see widget.ts): the size and the hover of the root
      * drive the layout. A `ref` on the root is not used because GEF cannot bind it on this path.
@@ -91,9 +100,14 @@ export class MediaWidgetComponent {
         return this.context().iconSize ?? 48;
     }
 
+    /** In a menu of the bar or of the Dock: only there does the view follow the position in the track. */
+    isPanel(): boolean {
+        return this.context().target === 'desktop' && Boolean(this.context().raw?.panel);
+    }
+
     /** On the desktop, the height is given; in a menu of the bar or of the Dock, it follows the content. */
     isConstrained(): boolean {
-        return this.context().target === 'desktop' && !this.context().raw?.panel && !this.context().instance?.legacy && !this.context().instance?.legacyPosition;
+        return this.context().target === 'desktop' && !this.isPanel() && !this.context().instance?.legacy && !this.context().instance?.legacyPosition;
     }
 
     verticalDock(): boolean {

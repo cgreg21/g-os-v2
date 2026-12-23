@@ -121,6 +121,8 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
       scope.add(media.retain());
       scope.add(media.subscribe(scope.guard(() => callback()) as () => void));
     },
+    /** How far the track is; it hides itself when the player does not tell. */
+    createMediaProgress: () => (scope.disposed ? null : extensions.get('media').progress(scope)),
     watchWeather: (callback: (weather: Record<string, unknown>) => void) => {
       if (scope.disposed) return;
       let subscription: { unsubscribe(): void; read(): { weather: unknown; error?: string } } | undefined;

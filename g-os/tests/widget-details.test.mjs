@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batteryRows, durationText, networkRows, processorName, systemRows } from '../dist/widget-details/models/detail-rows.js';
+import { groupApplication } from '../dist/widget-details/models/app-usage.js';
+import { applicationRows, batteryRows, durationText, networkRows, processorName, systemRows } from '../dist/widget-details/models/detail-rows.js';
 
 const GIB = 1024 ** 3;
 
@@ -54,4 +55,27 @@ test('the network tells its connections and its traffic, not the ones of the vir
   assert.equal(rows[0].detail, 'Wi-Fi · wlan0\n192.168.1.2');
   assert.deepEqual(rows.slice(1).map(({ value }) => value), ['2.0 KB/s', '…']);
   assert.equal(networkRows([], null)[0].label, 'Hors ligne');
+});
+
+test('a control group names its application', () => {
+  assert.equal(groupApplication('app-gnome-org.gnome.Nautilus-1234.scope'), 'org.gnome.Nautilus');
+  assert.equal(groupApplication('app-flatpak-com.visualstudio.code-21803824.scope'), 'com.visualstudio.code');
+  assert.equal(groupApplication('app-gnome-google\\x2dchrome-99.scope'), 'google-chrome');
+  assert.equal(groupApplication('app-org.gnome.Calendar-12.scope'), 'org.gnome.Calendar');
+  assert.equal(groupApplication('app-gnome-firefox@5f3c.service'), 'firefox');
+  assert.equal(groupApplication('app-org.gnome.Software@autostart.service'), 'org.gnome.Software');
+  assert.equal(groupApplication('dbus-:1.2-org.gnome.Maps@0.service'), 'org.gnome.Maps');
+  for (const other of ['dconf.service', 'flatpak-session-helper.service', 'vte-spawn-91acb164-178f.scope', 'app-gnome\\x2dsession\\x2dmanager.slice'])
+    assert.equal(groupApplication(other), null, other);
+});
+
+test('the applications that use the most come first, on the processor or in the memory', () => {
+  const app = (id, cpu, memory) => ({ id: `${id}.desktop`, name: id, cpu, memory });
+  const apps = [app('a', 0, GIB / 10), app('b', 40, GIB / 10), app('c', 0, 4 * GIB), app('d', 2, GIB), app('e', 0, 0)];
+  assert.deepEqual(applicationRows(apps, 8 * GIB).map(({ label, value, detail, icon }) => [label, value, detail, icon]), [
+    ['c', '0 %', '4,0 Gio de mémoire', 'c.desktop'], ['b', '40 %', '102,4 Mio de mémoire', 'b.desktop'],
+    ['d', '2 %', '1,0 Gio de mémoire', 'd.desktop'], ['a', '0 %', '102,4 Mio de mémoire', 'a.desktop'],
+  ]);
+  assert.equal(applicationRows([app('a', null, GIB)], 8 * GIB)[0].value, '…');
+  assert.deepEqual(applicationRows([], 0), []);
 });

@@ -20,6 +20,9 @@
           <GefScrollingLabel styleClass="g-os-media-identity" [text]="state().identity" [visible]="!verticalDock() && metrics().showIdentity" />
         </Flex>
       </Flex>
+      @if (isPanel()) {
+        <Flex [direction]="'column'" [xExpand]="true" [ref]="refs.progress" />
+      }
       <Flex class="g-os-media-controls" [direction]="verticalDock() ? 'column' : 'row'" [xAlign]="2" [yAlign]="2" [visible]="controlsShown()">
         @for (control of controls(); track control.action) {
           <GefButton [styleClass]="control.style" [accessibleName]="control.name"

@@ -1,5 +1,10 @@
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
+import {call} from '../../common/services/gio-call.ts';
+import {trackLength} from '../models/track-time.ts';
+import {createMediaProgress} from './media-progress.ts';
 import type {Service} from '../../app/service.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {WidgetInstancesService} from '../../widget-system/services/instances-service.ts';
@@ -16,7 +21,12 @@ export type MediaState = {
     canPrevious: boolean;
     canNext: boolean;
     playerCount: number;
+    /** Of the track, in seconds; 0 when it is not known. */
+    length: number;
+    canSeek: boolean;
 };
+
+const PLAYER = 'org.mpris.MediaPlayer2.Player';
 
 /**
  * The MPRIS players GNOME shows in its message list, followed while something needs them: the media indicator
@@ -53,10 +63,8 @@ export class MediaService implements Service {
                     this.sync();
                 };
             },
-            subscribe: (callback) => {
-                this.listeners.add(callback);
-                return () => this.listeners.delete(callback);
-            },
+            subscribe: (callback) => this.subscribe(callback),
+            progress: (scope) => createMediaProgress(this, scope),
         }, this.scope);
         this.sync();
     }
@@ -107,6 +115,11 @@ export class MediaService implements Service {
         this.refresh();
     }
 
+    subscribe(callback: () => void): () => void {
+        this.listeners.add(callback);
+        return () => this.listeners.delete(callback);
+    }
+
     state(): MediaState {
         const players = [...this.players.keys()].filter((player) => {
             try {
@@ -128,6 +141,8 @@ export class MediaService implements Service {
             canPrevious: Boolean(player?.canGoPrevious),
             canNext: Boolean(player?.canGoNext),
             playerCount: players.length,
+            length: trackLength(player?._playerProxy?.Metadata?.['mpris:length']?.deepUnpack()),
+            canSeek: Boolean(player?._playerProxy?.get_cached_property('CanSeek')?.deepUnpack()) && trackId(player) !== null,
         };
     }
 
@@ -153,4 +168,32 @@ export class MediaService implements Service {
             state.player[action]();
     }
 
+    /** Where the current track is, in seconds; null when the player does not tell. */
+    async position(): Promise<number | null> {
+        const proxy: Gio.DBusProxy | undefined = this.state().player?._playerProxy;
+        if (!proxy)
+            return null;
+        try {
+            const reply = await call<GLib.Variant>(done => proxy.get_connection().call(proxy.get_name(), proxy.get_object_path(),
+                'org.freedesktop.DBus.Properties', 'Get', new GLib.Variant('(ss)', [PLAYER, 'Position']), null,
+                Gio.DBusCallFlags.NONE, 1000, null, done), (source, result) => source.call_finish(result));
+            return Number((reply.recursiveUnpack() as [unknown])[0]) / 1e6;
+        } catch {
+            return null;
+        }
+    }
+
+    seek(seconds: number): void {
+        const {player, canSeek} = this.state();
+        const track = trackId(player);
+        if (canSeek && track)
+            player._playerProxy.call('SetPosition', new GLib.Variant('(ox)', [track, Math.round(seconds * 1e6)]),
+                Gio.DBusCallFlags.NONE, 1000, null, null);
+    }
+}
+
+/** What names the track to its player; null for the players that give none, or a wrong one. */
+function trackId(player: any): string | null {
+    const id = player?._playerProxy?.Metadata?.['mpris:trackid']?.deepUnpack();
+    return typeof id === 'string' && GLib.Variant.is_object_path(id) ? id : null;
 }
