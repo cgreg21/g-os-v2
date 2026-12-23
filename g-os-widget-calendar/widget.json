@@ -17,6 +17,7 @@
     "topbar"
   ],
   "details": "calendar",
+  "dockLength": 3,
   "size": {
     "columns": 7,
     "rows": 5

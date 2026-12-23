@@ -1,5 +1,6 @@
-import {Component, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
-import { clockShowsDate, clockTexts, type ClockFormat } from './clock-format.ts';
+import {Component, effect, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
+import { clockCompact, clockTexts, type ClockFormat } from './clock-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface ClockConfig {
@@ -23,10 +24,11 @@ export default class ClockWidgetComponent {
     // Disconnected by g-os when the view is destroyed.
     this.context().api.watchClock(update);
     update();
+    const { compact, compactFormat } = this.context().api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(clockCompact(this.time.get(), this.date.get(), this.showDate(), compactFormat)));
   }
 
-  /** The date is shown on the desktop and in the Dock detail panel, not in the compact Dock formats. */
   showDate(): boolean {
-    return clockShowsDate(this.context().config['show-date'], this.context().target);
+    return this.context().config['show-date'];
   }
 }

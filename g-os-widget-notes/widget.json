@@ -16,6 +16,7 @@
     "dock",
     "topbar"
   ],
+  "dockLength": 3.5,
   "size": {
     "columns": 8,
     "rows": 8

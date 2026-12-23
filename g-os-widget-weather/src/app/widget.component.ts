@@ -1,6 +1,7 @@
-import {Component, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import {Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  airText, dayRows, daysFor, feelsLikeText, hourColumns, hourWidth, placeName, statusText, topbarText, valueText, weatherIcon,
+  airText, dayRows, daysFor, feelsLikeText, hourColumns, hourWidth, placeName, statusText, valueText, weatherCompact, weatherIcon,
   type DayRow, type HourColumn, type WeatherUpdate,
 } from './weather-format.ts';
 
@@ -22,7 +23,10 @@ export default class WeatherWidgetComponent extends GosUtilityWidget {
 
   onInit(): void {
     // g-os calls back at once with the current weather, then on each change.
+    const { compact, compactFormat, setEmpty } = this.context().api as unknown as CompactApi;
     this.context().api.watchWeather((next) => this.update.set(next as unknown as WeatherUpdate));
+    effect(() => setEmpty(!this.hasWeather()));
+    if (compactFormat) effect(() => compact(weatherCompact(this.update.get(), compactFormat)));
   }
 
   /** In a menu of the bar or of the Dock, the height follows the content. */
@@ -41,10 +45,6 @@ export default class WeatherWidgetComponent extends GosUtilityWidget {
 
   icon(): string {
     return weatherIcon(this.update.get());
-  }
-
-  topbarText(): string {
-    return topbarText(this.update.get());
   }
 
   valueText(): string {

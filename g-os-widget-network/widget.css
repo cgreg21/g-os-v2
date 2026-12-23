@@ -1,9 +1,4 @@
 /* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-network. */
 .g-os-network { padding: 8px; }
 .g-os-network.g-os-network-card { padding: 14px; }
-.g-os-utility-widget.g-os-utility-dock.g-os-network { padding: 0 4px; }
 .g-os-network .g-os-network-name { font-size: 12px; font-weight: 600; color: rgba(245, 245, 247, 0.72); }
-
-/* Top bar: both rates on one line, in a steady width, so that the other items of the bar do not move. */
-.g-os-network .g-os-network-topbar { spacing: 4px; }
-.g-os-network .g-os-network-rate { min-width: 76px; text-align: center; }

@@ -10,7 +10,6 @@ import type {LayoutService} from '../../core/services/layout-service.ts';
 import type {FocusService} from '../../core/services/focus-service.ts';
 import type {DesktopToggleService} from '../../core/services/desktop-toggle-service.ts';
 import type {NotificationSourcesService} from '../../core/services/notification-sources-service.ts';
-import type {ClockService} from '../../core/services/clock-service.ts';
 import type {WidgetInstancesService} from '../../widget-system/services/instances-service.ts';
 import type {WidgetCatalogService} from '../../widget-system/services/catalog-service.ts';
 import type {WidgetFactory} from '../../widget-system/services/widget-factory.ts';
@@ -46,7 +45,6 @@ export class DockService implements Service {
         private readonly focus: FocusService,
         private readonly desktop: DesktopToggleService,
         private readonly notifications: NotificationSourcesService,
-        private readonly clock: ClockService,
         private readonly instances: WidgetInstancesService,
         private readonly catalog: WidgetCatalogService,
         private readonly factory: WidgetFactory,
@@ -79,7 +77,6 @@ export class DockService implements Service {
         scope.add(this.notifications.revision.subscribe(() => host._updateNotificationCounts()));
         scope.add(this.catalog.loaded.subscribe(() => host._queueDockRebuild()));
         scope.add(this.instances.instances.subscribe(() => host._queueDockRebuild()));
-        scope.connect(this.clock.full!, 'notify::clock', () => host._updateDockWidgets());
         scope.add(this.screens.screens.subscribe((screens) => {
             if (geometry(screens) !== this.shape) host._tasks.idle('dock-screens', () => this.rebuild());
         }));
@@ -217,7 +214,5 @@ export class DockService implements Service {
             }
             host._attachTooltip(screen, actor, title, options ?? {});
         }, scope);
-        this.extensions.provide('dockBuiltin', (type, context: any, instance) =>
-            host._addDockWidget(context.screen, type, context.iconSize, context.iconPadding, instance), scope);
     }
 }

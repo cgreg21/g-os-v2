@@ -26,7 +26,6 @@ export interface WidgetApiExtensionMap {
   /** The colour of the wallpaper under parts of the stage; null where it cannot be read. */
   backdrop: { colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]>; watch(callback: () => void): () => void };
   monthCalendar: (scope: { add(cleanup: () => void): void }) => unknown;
-  dockBuiltin: (type: string, context: Record<string, unknown>, instance: unknown) => unknown;
   openManager: (target: string, monitor: string, instance: string) => void;
 }
 

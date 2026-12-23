@@ -35,53 +35,52 @@ export function withDockWidgetInstances(Base) {
             queueFit();
         }
 
-        _destroyDockWidget(screen, actor) {
-            const menuIndex = screen.shortcutMenus?.indexOf(actor.shortcutMenu) ?? -1;
-            if (menuIndex >= 0)
-                screen.shortcutMenus.splice(menuIndex, 1);
-            if (actor.get_parent?.() === screen.dock)
+        /** Takes the widgets out of a Dock that is filled again: made anew, they would read their data again, and blink. */
+        _takeDockWidgets(screen) {
+            const widgets = new Map<string, any>();
+            for (const actor of screen.dock.get_children().filter(child => child.widgetInstance)) {
                 screen.dock.remove_child(actor);
-            actor.destroy();
+                widgets.set(actor.widgetInstance.id, actor);
+            }
+            return widgets;
         }
 
-        _addDockWidgetInstances(screen, iconSize, iconPadding) {
-            const existing = new Map<string, any>((screen.dock.get_children() as any[])
-                .filter(actor => actor.dockWidgetType && actor.widgetInstance)
-                .map(actor => [actor.widgetInstance.id, actor]));
+        /** Places the widgets in order: `existing` are the ones of the last time. */
+        _addDockWidgetInstances(screen, existing: Map<string, any>, iconSize, iconPadding) {
             for (const instance of this._instances.instances.get().filter(value => value.enabled && value.target === 'dock')) {
-                const layoutKey = `${iconSize}:${iconPadding}:${screen.position}:${instance.dockSize === 1}:` +
-                    JSON.stringify(instance.config ?? {});
+                const entry = this._catalog.entry(instance.widget);
+                const layoutKey = JSON.stringify([iconSize, iconPadding, screen.position, instance.dockSize === 1, instance.locked,
+                    entry?.manifest.version, entry?.directory, instance.config ?? {}]);
                 let actor = existing.get(instance.id) ?? null;
                 existing.delete(instance.id);
                 if (actor && actor._dockWidgetLayoutKey !== layoutKey) {
-                    this._destroyDockWidget(screen, actor);
+                    actor.destroy();
                     actor = null;
                 }
-                if (!actor) {
+                if (actor) {
+                    screen.shortcutMenus.push(actor.shortcutMenu);
+                    screen.dock.add_child(actor);
+                } else {
                     const result = this._factory.create(instance, screen.monitor,
                         {screen, iconSize, iconPadding, square: instance.dockSize === 1});
                     // The JavaScript module of the widget is still loading: the Dock is rebuilt once it is.
                     if (!result)
                         continue;
-                    actor = result.actor;
-                    if (!screen.dock.get_children().includes(actor))
-                        actor = this._wrapDockWidget(screen, instance, actor, iconSize, iconPadding);
+                    actor = this._wrapDockWidget(screen, instance, result, iconSize, iconPadding);
                 }
-                const entry = this._catalog.entry(instance.widget);
                 actor.widgetInstance = instance;
                 actor._dockWidgetLayoutKey = layoutKey;
                 actor.widgetConfig = entry ? widgetConfiguration(entry.manifest.configuration ?? [], instance.config) : {};
                 actor.dockWidgetType = instance.widget;
                 DockItem.for(actor, screen).setIdentity(`widget-instance:${instance.id}`, 'widget');
-                if (actor.dockWidgetPrimary)
-                    this._updateDockWidget(actor);
             }
             for (const actor of existing.values())
-                this._destroyDockWidget(screen, actor);
+                actor.destroy();
         }
 
         /** A Dock button around the body of a catalog widget, with its detail view and actions in a menu. */
-        _wrapDockWidget(screen, instance, body, iconSize, iconPadding) {
+        _wrapDockWidget(screen, instance, view, iconSize, iconPadding) {
+            const body = view.actor;
             const thickness = iconSize + iconPadding * 2;
             const entry = this._catalog.entry(instance.widget);
             const square = instance.dockSize === 1;
@@ -92,16 +91,29 @@ export function withDockWidgetInstances(Base) {
             body.set_pivot_point(0.5, 0.5);
             // A square is as long as wide: it stays upright.
             body.rotation_angle_z = horizontal || square ? 0 : screen.position === 1 ? 90 : -90;
-            const {button: actor} = createDockWidgetFrame(body, {accessibleName: instance.widget,
+            const {button: actor, viewport} = createDockWidgetFrame(body, {accessibleName: instance.widget,
                 width: horizontal ? length : thickness, height: horizontal ? thickness : length});
             body.set_position(horizontal ? iconPadding : (thickness - length + iconPadding * 2) / 2,
                 horizontal ? iconPadding : (length - iconSize) / 2);
             this._fitDockContent(body, length - iconPadding * 2, iconSize,
                 horizontal ? iconPadding : (thickness - length + iconPadding * 2) / 2,
                 horizontal ? iconPadding : (length - iconSize) / 2);
+            const standIn = view.createStandIn(Math.round(iconSize * 0.58));
+            standIn.set_position(iconPadding, iconPadding);
+            standIn.set_size(actor.width - iconPadding * 2, actor.height - iconPadding * 2);
+            viewport.add_child(standIn);
             screen.dock.add_child(actor);
+            view.onPresence(presence => {
+                body.visible = presence === 'widget';
+                standIn.visible = presence === 'icon';
+                actor.visible = presence !== 'absent';
+                this._tasks.idle('dock-presence', () => {
+                    this._positionDock();
+                    this._updateDockIconGeometries();
+                });
+            });
             // A widget can name what it shows, like the track of the player.
-            this._attachTooltip(screen, actor, () => body.accessible_name || (entry?.manifest.name ?? instance.widget), {magnify: false});
+            this._attachTooltip(screen, actor, () => (body.visible && body.accessible_name) || (entry?.manifest.name ?? instance.widget), {magnify: false});
             const menu = this._createShortcutMenu(screen, actor, {onOpen: () => {}});
             menu.removeAll();
             if (entry?.manifest.targets.includes('desktop')) {

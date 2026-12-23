@@ -443,6 +443,43 @@
 .g-os-widget-surface-topbar { border-radius: 6px; padding: 0 8px; }
 /* The surface gives the margins: a padding of the widget itself would shrink its text to fit the bar. */
 StBin.g-os-widget-surface-topbar > * { padding: 0; }
+/* The icon in place of a widget without data, while the layout is edited. */
+.g-os-stand-in { color: rgba(245, 245, 247, 0.8); background-color: rgba(28, 28, 32, 0.62); }
+.g-os-stand-in-desktop { border-radius: 18px; }
+.g-os-stand-in-dock { border-radius: 12px; }
+.g-os-stand-in-topbar { border-radius: 6px; padding: 0 8px; }
+/* What g-os draws for a widget in the bar and in the Dock: see compact-view.ts, which knows the paddings. */
+.g-os-compact, .g-os-compact-line { color: #f5f5f7; }
+.g-os-compact-large { spacing: 8px; padding: 0 10px 0 4px; }
+.g-os-compact-pictures .g-os-compact-picture { margin: 0 3px; }
+.g-os-compact-framed { background-color: rgba(255, 255, 255, 0.14); }
+.g-os-compact-alert { color: #ffb340; }
+.g-os-compact-caption { font-weight: 700; color: #ff453a; }
+/* Red is hard to read on the accent colour. */
+.g-os-widget-background-theme .g-os-compact-caption { color: rgba(245, 245, 247, 0.85); }
+.g-os-compact-text { font-weight: 600; font-feature-settings: "tnum"; }
+.g-os-compact-title { font-weight: bold; font-feature-settings: "tnum"; }
+.g-os-compact-control {
+	margin: 0 2px;
+	padding: 0;
+	min-width: 0;
+	min-height: 0;
+	border-radius: 999px;
+	color: #f5f5f7;
+	background-color: transparent;
+}
+.g-os-compact-primary { background-color: rgba(255, 255, 255, 0.12); }
+.g-os-compact-control:hover { background-color: rgba(255, 255, 255, 0.2); }
+.g-os-compact-control:active { background-color: rgba(255, 255, 255, 0.28); }
+.g-os-compact-over, .g-os-compact-over:hover { background-color: rgba(20, 20, 24, 0.6); }
+.g-os-compact-over:active { background-color: rgba(20, 20, 24, 0.8); }
+.g-os-compact-progress-over { margin-bottom: 5px; }
+.g-os-compact-line { spacing: 6px; }
+.g-os-compact-part { spacing: 5px; margin-right: 6px; }
+.g-os-compact-part:last-child { margin-right: 0; }
+.g-os-compact-line .g-os-topbar-text { font-feature-settings: "tnum"; }
+.g-os-compact-line-title, .g-os-compact-line-detail { max-width: 240px; }
+.g-os-compact-line-detail { font-size: 13px; font-weight: 500; }
 /* The factory writes the background in the inline style, so this padding cannot be there. */
 .g-os-dock-widget.overview-tile { padding: 0; }
 .g-os-utility-widget.g-os-utility-dock { padding: 8px 4px; }

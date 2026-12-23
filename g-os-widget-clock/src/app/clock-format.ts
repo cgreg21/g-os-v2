@@ -1,4 +1,6 @@
 /** Formats used by the clock, kept apart from GJS so they can be tested with Node. */
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 export type ClockFormat = 'Systeme' | '24 h' | '12 h';
 
 /** GLib.DateTime.format pattern of the time, or undefined to use the GNOME system clock text. */
@@ -16,7 +18,8 @@ export function clockTexts(now: {format(pattern: string): string | null}, format
   return {time: pattern ? now.format(pattern) ?? '' : systemTimeText, date: now.format(DATE_PATTERN) ?? ''};
 }
 
-/** The date is shown on the desktop and in the Dock detail panel, not in the compact Dock formats. */
-export function clockShowsDate(showDate: boolean, target: string): boolean {
-  return showDate && target === 'desktop';
+/** What g-os shows in the bar and in the Dock. The square format has the hours above the minutes. */
+export function clockCompact(time: string, date: string, showDate: boolean, format: CompactFormat): CompactView {
+  if (format === 'square') return { pictures: [{ text: (time.match(/\d+/g) ?? [time]).slice(0, 2).join('\n') }], name: `${time} — ${date}` };
+  return { title: time, detail: showDate && format === 'large' ? date : '', name: `${time} — ${date}` };
 }

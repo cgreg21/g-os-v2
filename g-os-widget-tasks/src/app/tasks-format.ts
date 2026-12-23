@@ -1,5 +1,7 @@
 /** Formats and list rules of the tasks widget, kept apart from GJS so they can be tested with Node. */
 
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 export interface Task {
   readonly text: string;
   readonly done: boolean;
@@ -84,4 +86,18 @@ export function removeTask(items: readonly Task[], index: number): Task[] {
 /** The list without the tasks done. */
 export function clearDone(items: readonly Task[]): Task[] {
   return items.filter((item) => !item.done);
+}
+
+/** What g-os shows in the bar and in the Dock: the share that is done, what is left and the next task. */
+export function tasksCompact(items: readonly Task[], format: CompactFormat): CompactView {
+  const left = items.length - doneCount(items);
+  const icon = left > 0 || items.length === 0 ? 'view-list-bullet-symbolic' : 'object-select-symbolic';
+  const summary = taskSummary(items);
+  if (format === 'line') return { pictures: [{ icon }], title: summary };
+  const ring = items.length > 0 ? doneCount(items) / items.length * 100 : 0;
+  return {
+    pictures: [{ ring, ...(left > 0 ? { text: String(left) } : { icon }) }],
+    title: summary,
+    detail: items.find((item) => !item.done)?.text ?? '',
+  };
 }

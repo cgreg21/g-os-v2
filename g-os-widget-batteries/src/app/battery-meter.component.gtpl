@@ -1,4 +1,4 @@
-<Flex [style]="sideStyle()" [direction]="stacked() ? 'column' : 'row'" [gap]="sizes().gap" align="center">
+<Flex [style]="placeStyle()" [direction]="stacked() ? 'column' : 'row'" [gap]="sizes().gap" align="center">
   @if (!stacked()) {
     <GefIcon styleClass="g-os-batteries-meter-icon" [iconName]="icon()" [size]="sizes().icon" [cssStyle]="iconStyle()" />
   }

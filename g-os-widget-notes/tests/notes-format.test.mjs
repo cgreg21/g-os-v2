@@ -1,21 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  edited, eraseOrRestore, noteFirstLine, noteHeight, NOTE_MAX_LENGTH, scrollTo, topbarLine,
+  edited, eraseOrRestore, noteHeight, NOTE_MAX_LENGTH, notesCompact, scrollTo,
 } from '../dist/app/notes-format.js';
 
-test('the top bar and the Dock show the first written line of the note', () => {
-  assert.equal(noteFirstLine('Courses\nPain'), 'Courses');
-  assert.equal(noteFirstLine('\n  \n  Pain '), 'Pain');
-  assert.equal(noteFirstLine(''), 'Note vide');
-  assert.equal(noteFirstLine(undefined), 'Note vide');
-});
-
-test('a long line is cut in the top bar', () => {
-  assert.equal(topbarLine('Courses'), 'Courses');
-  const line = topbarLine('Liste de courses pour le week-end');
-  assert.equal(line, 'Liste de courses pour le we…');
-  assert.ok(line.length <= 28);
+test('the bar and the Dock show the first written lines of the note', () => {
+  const texts = (text, format) => { const { title, detail } = notesCompact(text, 'Notes', format); return [title, detail]; };
+  assert.deepEqual(texts('Courses\n\n Pain ', 'large'), ['Courses', 'Pain']);
+  assert.deepEqual(texts('\n  \n  Pain ', 'large'), ['Pain', 'Notes']);
+  assert.deepEqual(texts('', 'large'), ['Note vide', 'Notes']);
+  assert.deepEqual(texts('Courses\nPain', 'line'), ['Courses', '']);
 });
 
 test('a note is kept at most 4000 characters', () => {

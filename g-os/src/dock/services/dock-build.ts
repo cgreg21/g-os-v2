@@ -79,7 +79,7 @@ export function withDockBuild(Base) {
             this._restoreDockFocus(focus);
         }
 
-        /** Replaces the items of a Dock with those of `content`, at one icon size. Application buttons are kept. */
+        /** Replaces the items of a Dock with those of `content`, at one icon size. Application buttons and widgets are kept. */
         _fillDock(screen, iconSize, {apps, shortcuts, downloads, dockFolders, appFolders}) {
             const iconPadding = this._settings.get_int('dock-icon-padding');
             const existingAppButtons = new Map<string, any>();
@@ -91,6 +91,7 @@ export function withDockBuild(Base) {
             }
             conceal(screen.tooltip);
             screen.hoverAnimationUpdates.clear();
+            const widgets = this._takeDockWidgets(screen);
             screen.dock.destroy_all_children();
             screen.appButtons = [];
             screen.shortcutMenus = [];
@@ -142,7 +143,7 @@ export function withDockBuild(Base) {
             }
             for (const folder of appFolders)
                 this._addDockAppFolder(screen, folder, iconSize, iconPadding);
-            this._addDockWidgetInstances(screen, iconSize, iconPadding);
+            this._addDockWidgetInstances(screen, widgets, iconSize, iconPadding);
         }
 
         _addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding) {

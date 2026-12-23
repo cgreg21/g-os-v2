@@ -2,8 +2,9 @@ import GLib from 'gi://GLib';
 import {
   Component, effect, fitOnResize, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  curves, formatRate, networkSizes, ratesBetween, textStyle, withRates, type NetworkConfig, type NetworkSizes, type Rates,
+  curves, formatRate, networkCompact, networkSizes, OFFLINE, ratesBetween, textStyle, withRates, type NetworkConfig, type NetworkSizes, type Rates,
 } from './network-format.ts';
 import { readTrafficCounters, type TrafficCounters } from './traffic-counters.ts';
 
@@ -43,6 +44,9 @@ export default class NetworkWidgetComponent extends GosUtilityWidget {
     // Sampled on the configured interval; the rate is the difference between two samples.
     api.every(Math.max(1, config.interval) * 1000, () => this.sample());
     this.sample();
+    const { compact, compactFormat, setEmpty } = api as unknown as CompactApi;
+    effect(() => setEmpty(this.history.get().length === 0));
+    if (compactFormat) effect(() => compact(networkCompact(this.history.get().at(-1) ?? null, this.down.get(), config.color, compactFormat)));
   }
 
   /**
@@ -55,13 +59,11 @@ export default class NetworkWidgetComponent extends GosUtilityWidget {
 
   /** The desktop card has its own margins, smaller than the ones of the other widgets. */
   override rootClass(): string {
-    if (this.isDock()) return super.rootClass();
     return this.sizes() ? 'g-os-network g-os-network-card' : 'g-os-network';
   }
 
-  /** The top bar and the Dock always show both directions. */
   showUpload(): boolean {
-    return !this.isDesktop() || this.context().config['show-upload'];
+    return this.context().config['show-upload'];
   }
 
   sizes(): NetworkSizes | null {
@@ -79,7 +81,6 @@ export default class NetworkWidgetComponent extends GosUtilityWidget {
 
   rateStyle(): string {
     const { config } = this.context();
-    if (!this.isDesktop()) return textStyle(this.isDock() ? 12 : 13, config.color, true);
     return textStyle((this.sizes()?.text ?? config['rate-size']) * this.scale.get(), config.color, true);
   }
 
@@ -106,7 +107,7 @@ export default class NetworkWidgetComponent extends GosUtilityWidget {
       this.history.set(withRates(this.history.get(), rates));
     } else {
       // Offline, or the first sample of a connection: no rate yet.
-      this.down.set(counters ? '…' : 'Hors ligne');
+      this.down.set(counters ? '…' : OFFLINE);
       this.up.set('');
       this.history.set([]);
     }

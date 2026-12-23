@@ -1,5 +1,7 @@
 /** Formats of the timer, kept apart from GJS so they can be tested with Node. */
 
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 export interface TimerView {
   /** The time shown, or Terminé when finished. */
   readonly text: string;
@@ -62,4 +64,30 @@ export function timerView(
     running,
     finished,
   };
+}
+
+export interface TimerActions {
+  readonly toggle: () => void;
+  readonly reset: () => void;
+}
+
+/** What g-os shows in the bar and in the Dock. `end` is when the timer finishes. */
+export function timerCompact(view: TimerView, end: Date, format: CompactFormat, { toggle, reset }: TimerActions): CompactView {
+  const started = view.running || (view.ring > 0 && view.ring < 100);
+  const detail = view.running ? timerTitle(true, end).replace(/^.*fin/, 'Fin') : view.finished ? '' : started ? 'En pause' : 'Minuteur';
+  const play = view.running ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+  return {
+    pictures: format === 'line' ? [] : [{ ring: view.ring, ...(format === 'square' && !view.finished ? { text: view.text } : { icon: 'alarm-symbolic' }) }],
+    title: view.text,
+    detail: format === 'line' ? '' : detail,
+    controls: [
+      { icon: play, name: view.running ? 'Mettre en pause' : 'Démarrer', primary: true, run: toggle },
+      { icon: 'view-refresh-symbolic', name: 'Réinitialiser', enabled: started || view.finished, run: reset },
+    ],
+  };
+}
+
+/** The size of the ring, in pixels, on a card of this size: between the title and the buttons. */
+export function ringSize(width: number, height: number): number {
+  return Math.max(72, Math.min(200, width - 30, height - 96));
 }

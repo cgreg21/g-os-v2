@@ -8,6 +8,7 @@
   },
   "description": "Niveau de la batterie, affiché sur une ligne dans la barre supérieure.",
   "category": "Système",
+  "icon": "battery-level-80-symbolic",
   "entry": "widget.js",
   "preview": "assets/previews/topbar.png",
   "targets": [

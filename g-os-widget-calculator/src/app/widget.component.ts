@@ -2,8 +2,9 @@ import St from 'gi://St';
 import {
   Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  CALCULATOR_TITLE, calculationError, SHOWN_CALCULATIONS, shownResult, topbarResult, withCalculation, type Calculation,
+  CALCULATOR_TITLE, calculationError, calculatorCompact, SHOWN_CALCULATIONS, shownResult, withCalculation, type Calculation,
 } from './calculator-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json (none). */
@@ -50,6 +51,8 @@ export default class CalculatorWidgetComponent extends GosUtilityWidget {
       this.closed = true;
       this.serial++;
     });
+    const {compact, compactFormat} = api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(calculatorCompact(this.shown(), this.context().state.get().expression, compactFormat)));
   }
 
   title(): string {
@@ -58,10 +61,6 @@ export default class CalculatorWidgetComponent extends GosUtilityWidget {
 
   shown(): string {
     return shownResult(this.pending.get(), this.context().state.get().result);
-  }
-
-  topResult(): string {
-    return topbarResult(this.context().state.get().result);
   }
 
   /** All of them in a menu, which has the room. */

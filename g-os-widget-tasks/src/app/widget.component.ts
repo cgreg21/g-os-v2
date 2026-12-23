@@ -1,6 +1,7 @@
-import {Component, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import {Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  addTask, clampStart, clearDone, doneCount, PAGE_SIZE, pageText, readTasks, removeTask, taskRows, taskSummary, toggleTask, visibleCount,
+  addTask, clampStart, clearDone, doneCount, PAGE_SIZE, pageText, readTasks, removeTask, taskRows, tasksCompact, taskSummary, toggleTask, visibleCount,
   type Task, type TaskRow,
 } from './tasks-format.ts';
 
@@ -31,8 +32,9 @@ export default class TasksWidgetComponent extends GosUtilityWidget {
     },
   };
 
-  title(): string {
-    return 'Tâches';
+  onInit(): void {
+    const {compact, compactFormat} = this.context().api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(tasksCompact(this.items(), compactFormat)));
   }
 
   items(): Task[] {

@@ -17,7 +17,6 @@ import {withDockDownloads} from './dock-downloads.ts';
 import {withDockActivity} from './dock-activity.ts';
 import {withDockGeometry} from './dock-geometry.ts';
 import {withDockShortcuts} from './dock-shortcuts.ts';
-import {withDockBuiltinWidgets} from './dock-widgets.ts';
 import {withDockWidgetInstances} from './dock-widget-instances.ts';
 import {withDockBuild} from './dock-build.ts';
 import {withDockAppButton} from './dock-app-button.ts';
@@ -85,7 +84,7 @@ class DockHostBase {
 
 const DockHostClass: any = [withDockVisibility, withDockMotion, withDockOrder, withDockFolders, withDockFolderMenus,
     withDockAppearance, withDockMagnification, withDockMenus, withDockDownloads, withDockActivity, withDockGeometry,
-    withDockShortcuts, withDockBuiltinWidgets, withDockWidgetInstances, withDockBuild, withDockAppButton, withDockScreens,
+    withDockShortcuts, withDockWidgetInstances, withDockBuild, withDockAppButton, withDockScreens,
     withDockSettings].reduce<any>((base, part: any) => part(base), DockHostBase);
 
 export type DockHost = DockHostBase;

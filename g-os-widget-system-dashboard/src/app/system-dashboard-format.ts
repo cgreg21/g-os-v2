@@ -1,4 +1,5 @@
 /** Formats of the system dashboard, kept apart from GJS so they can be tested with Node. */
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
 
 export interface TemperatureSensor {
   readonly name: string;
@@ -30,6 +31,9 @@ const KEPT_VALUES = 32;
 /** From this temperature, it is shown in orange. */
 const HOT = 85;
 
+/** From this share in use, a disk is shown in orange. */
+const NEARLY_FULL = 90;
+
 const percent = (part: number, total: number): number => (total > 0 ? Math.max(0, Math.min(100, Math.round(part / total * 100))) : 0);
 
 /** « 8,9 Gio », and « 310 Gio » without its decimal: little room is left under a ring. */
@@ -57,16 +61,6 @@ export function memoryGauge({ memoryUsed, memoryTotal }: DashboardStats, format:
 export function diskGauge(free: number, total: number, format: FormatBytes): Gauge {
   const level = percent(total - free, total);
   return { name: 'Disque', level, text: `${level} %`, detail: `${shortBytes(free, format)} libres` };
-}
-
-/** The Dock: the processor in use. */
-export function processorText(cpu: number | null): string {
-  return cpu === null ? 'CPU …' : `CPU ${cpu} %`;
-}
-
-/** The top bar: the processor and the memory in use. */
-export function topbarText(cpu: number | null, stats: DashboardStats): string {
-  return `${processorText(cpu)} · RAM ${percent(stats.memoryUsed, stats.memoryTotal)} %`;
 }
 
 /** The hottest sensor; empty when there is none. */
@@ -105,4 +99,16 @@ export function dashboardSizes(width: number, height: number): DashboardSizes {
   const ring = Math.max(48, Math.min(LARGEST_RING, column - 10, height - PADDING - TITLE - LINES));
   const left = height - PADDING - TITLE - LINES - ring;
   return { column, ring, curveWidth, curveHeight: left < LOWEST_CURVE ? 0 : Math.min(HIGHEST_CURVE, left) };
+}
+
+/** What g-os shows in the bar and in the Dock: a ring for the processor, the memory and the disk, each with its icon. */
+export function dashboardCompact(
+  processor: Gauge, memory: Gauge, disk: Gauge, icons: { readonly cpu: unknown; readonly ram: unknown }, format: CompactFormat,
+): CompactView {
+  const name = [processor, memory, disk].filter(({ text }) => text !== '…').map((gauge) => `${gauge.name} ${gauge.text}`).join(' · ') || 'Système';
+  if (format === 'line') return { pictures: [{ gicon: icons.cpu, text: processor.text }, { gicon: icons.ram, text: memory.text }], name };
+  if (format === 'square') return { pictures: [{ ring: processor.level, text: processor.text }], name };
+  return { pictures: [
+    { ring: processor.level, gicon: icons.cpu }, { ring: memory.level, gicon: icons.ram }, { ring: disk.level, icon: 'drive-harddisk-symbolic', alert: disk.level >= NEARLY_FULL },
+  ], name };
 }

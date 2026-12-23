@@ -8,6 +8,7 @@
   },
   "description": "Espace libre et utilisé du disque contenant un dossier.",
   "category": "Système",
+  "icon": "drive-harddisk-symbolic",
   "details": "disks",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-8x6.png",
@@ -17,6 +18,7 @@
     "dock",
     "topbar"
   ],
+  "dockLength": 3,
   "size": {
     "columns": 8,
     "rows": 6

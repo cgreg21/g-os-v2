@@ -1,13 +1,12 @@
 /** Formats of the notes widget, kept apart from GJS so they can be tested with Node. */
 
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 /** Longest note kept in the state (characters). */
 export const NOTE_MAX_LENGTH = 4000;
 
 /** Shown when the note is empty. */
 export const EMPTY_NOTE = 'Note vide';
-
-/** Longest line shown in the top bar (characters): the bar has other items. */
-const TOPBAR_LENGTH = 28;
 
 /** The persistent state of the note. */
 export interface NotesState {
@@ -15,16 +14,6 @@ export interface NotesState {
   /** The note that was just erased, until something else is written. */
   readonly erased?: string;
   readonly [key: string]: unknown;
-}
-
-/** The first written line of the note, for the top bar and the Dock. */
-export function noteFirstLine(text: string | undefined): string {
-  return text?.split('\n').map((line) => line.trim()).find(Boolean) ?? EMPTY_NOTE;
-}
-
-export function topbarLine(text: string | undefined): string {
-  const line = [...noteFirstLine(text)];
-  return line.length > TOPBAR_LENGTH ? `${line.slice(0, TOPBAR_LENGTH - 1).join('').trimEnd()}…` : line.join('');
 }
 
 /** The note after an edit, cut to the maximum length. */
@@ -44,3 +33,9 @@ export function scrollTo(value: number, page: number, top: number, bottom: numbe
 
 /** Height of the text: a card without its margins (30) and its title (36). */
 export const noteHeight = (rows: number): number => Math.max(60, rows * 32 - 66);
+
+/** What g-os shows in the bar and in the Dock: the first two written lines. */
+export function notesCompact(text: string, title: string, format: CompactFormat): CompactView {
+  const [first = EMPTY_NOTE, second = title] = text.split('\n').map((line) => line.trim()).filter(Boolean);
+  return { pictures: [{ icon: 'document-edit-symbolic' }], title: first, detail: format === 'line' ? '' : second };
+}

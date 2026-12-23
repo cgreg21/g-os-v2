@@ -17,7 +17,7 @@ import { attachWidgetMenu, DesktopBackgroundMenu } from './widget-menus.ts';
 import { WidgetGallery } from './widget-gallery-service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { attachDesktopEditor, type DesktopEditorHandle } from './desktop-editor.ts';
-import { appear, disappear, morph } from '../../common/services/motion.ts';
+import { appear, conceal, disappear, morph, reveal } from '../../common/services/motion.ts';
 
 /**
  * A foreground widget is chrome (full-screen tracking, struts) placed directly above the windows, so that every
@@ -50,6 +50,8 @@ interface Mounted {
   editor: { handle: DesktopEditorHandle; lifecycle: LifecycleScope } | null;
 }
 
+/** The icon in place of a widget without data. */
+const STAND_IN_SIZE = 40;
 const DISPLAY_KEYS = ['widget-grid-size', 'widget-show-grid'];
 
 /** The fields that only say where a widget is: changing them moves it, it does not rebuild it. */
@@ -224,8 +226,11 @@ export class DesktopWidgetsService implements Service {
   private attachEditor(mounted: Mounted): void {
     const { instance, view } = mounted;
     const lifecycle = new LifecycleScope();
+    const standIn = view.createStandIn(STAND_IN_SIZE);
+    lifecycle.add(view.onPresence((presence) => { standIn.visible = presence === 'icon'; }));
+    this.attachMenu(standIn, undefined, instance);
     const handle = attachDesktopEditor({
-      actor: view.actor, instance, area: mounted.area, grid: mounted.grid, foreground: mounted.foreground,
+      actor: view.actor, standIn, instance, area: mounted.area, grid: mounted.grid, foreground: mounted.foreground,
       minimum: mounted.minimum,
       commit: (changes) => this.instances.update(instance.id, changes),
       remove: () => this.instances.remove(instance.id),
@@ -248,12 +253,17 @@ export class DesktopWidgetsService implements Service {
     if (instance.foreground) placeForegroundWidget(actor);
     else (Main.layoutManager as any)._backgroundGroup.add_child(actor);
     appear(actor);
+    view.onPresence((presence) => (presence === 'widget' ? reveal(actor) : conceal(actor)));
     this.mounted.set(instance.id, {
       shape: built.shape, view, foreground: instance.foreground, lifecycle: new LifecycleScope(), grid,
       minimum: this.catalog.entry(instance.widget)?.manifest.minimum,
       instance, area: screen.workArea, placement, position: built.position, editor: null,
     });
-    attachWidgetMenu(actor, view.dragHandle, instance, this.instances, this.manager, this.layout, this.settings.settings.is_writable('widget-instances'));
+    this.attachMenu(actor, view.dragHandle, instance);
+  }
+
+  private attachMenu(actor: St.Widget, handle: St.Widget | undefined, instance: WidgetInstance): void {
+    attachWidgetMenu(actor, handle, instance, this.instances, this.manager, this.layout, this.settings.settings.is_writable('widget-instances'));
   }
 
   /**

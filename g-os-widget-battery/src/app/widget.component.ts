@@ -1,9 +1,10 @@
 import Gio from 'gi://Gio';
 import {
-  Component, createUPowerDisplayDeviceProxy, fitOnResize, input, readUPowerBatteryInfo, signal, type GosWidgetContext,
+  Component, effect, createUPowerDisplayDeviceProxy, fitOnResize, input, readUPowerBatteryInfo, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  levelColor, remainingText, stateLabel, textStyle, type BatteryConfig, type BatteryState,
+  batteryCompact, levelColor, remainingText, stateLabel, textStyle, type BatteryConfig, type BatteryState,
 } from './battery-format.ts';
 
 /** The UPower proxy: its cached properties are updated by UPower, which emits `g-properties-changed`. */
@@ -16,6 +17,7 @@ export default class BatteryWidgetComponent {
   readonly levelTint = signal('');
   readonly state = signal('');
   readonly remaining = signal('');
+  private readonly reading = signal<{ percentage: number | null; state: BatteryState }>({ percentage: null, state: 'unknown' });
   /** Factor applied to the configured font sizes, so the text follows the widget size. */
   readonly scale = signal(1);
   private shrinkToFit: (() => void) | null = null;
@@ -26,6 +28,10 @@ export default class BatteryWidgetComponent {
     const { api } = this.context();
     api.onCleanup(() => { this.destroyed = true; });
     this.level.set('…');
+    const { compact, compactFormat, setEmpty } = api as unknown as CompactApi;
+    effect(() => setEmpty(this.reading.get().percentage === null));
+    if (compactFormat) effect(() => compact(batteryCompact(this.level.get(), this.reading.get().percentage, this.reading.get().state,
+      this.context().config['show-time'] ? this.remaining.get() : '', this.levelTint.get() || this.context().config.color)));
     createUPowerDisplayDeviceProxy(Gio as unknown as Parameters<typeof createUPowerDisplayDeviceProxy>[0])
       .then((device) => {
         if (this.destroyed) return;
@@ -46,6 +52,7 @@ export default class BatteryWidgetComponent {
     try {
       const info = readUPowerBatteryInfo(this.device);
       if (!info) {
+        this.reading.set({ percentage: null, state: 'unknown' });
         this.level.set('—');
         this.levelTint.set(config.color);
         this.state.set('Pas de batterie');
@@ -53,6 +60,7 @@ export default class BatteryWidgetComponent {
         return;
       }
       const state = info.state as BatteryState;
+      this.reading.set({ percentage: info.percentage, state });
       this.level.set(`${Math.round(info.percentage)} %`);
       this.levelTint.set(levelColor(info.percentage, state, config.color));
       this.state.set(stateLabel(state));
@@ -75,18 +83,16 @@ export default class BatteryWidgetComponent {
   }
 
   showState(): boolean {
-    return this.context().target === 'desktop' && this.context().config['show-state'];
+    return this.context().config['show-state'];
   }
 
   /** There is no time left to show once the battery is full. */
   showTime(): boolean {
-    return this.context().target === 'desktop' && this.context().config['show-time'] && this.remaining.get() !== '';
+    return this.context().config['show-time'] && this.remaining.get() !== '';
   }
 
   levelStyle(): string {
     const config = this.context().config;
-    // In the top bar the level is one line of text, sized for the bar.
-    if (this.context().target === 'topbar') return textStyle(13, this.levelTint.get() || config.color, true);
     return textStyle(config['level-size'] * this.scale.get(), this.levelTint.get() || config.color, true);
   }
 

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  formatDuration, levelColor, remainingText, stateLabel, textStyle,
+  batteryCompact, batteryIcon, formatDuration, levelColor, remainingText, stateLabel, textStyle,
 } from '../dist/app/battery-format.js';
 
 test('durations read as hours and minutes', () => {
@@ -38,4 +38,16 @@ test('textStyle builds an inline St style declaration', () => {
 test('package.json and widget.json have the same version', () => {
   const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
   assert.equal(read('widget.json').version, read('package.json').version);
+});
+
+test('the icon follows the level and the charge', () => {
+  assert.equal(batteryIcon(78, false), 'battery-level-80-symbolic');
+  assert.equal(batteryIcon(3, true), 'battery-level-0-charging-symbolic');
+  assert.equal(batteryIcon(100, true), 'battery-level-100-charged-symbolic');
+});
+
+test('the bar shows the level and the time left', () => {
+  const view = batteryCompact('78 %', 78, 'discharging', 'Restant 4 h 12 min', '#fff');
+  assert.deepEqual([view.title, view.detail, view.pictures[0].icon], ['78 %', '4 h 12 min', 'battery-level-80-symbolic']);
+  assert.equal(batteryCompact('—', null, 'unknown', '', '#fff').pictures[0].icon, 'battery-missing-symbolic');
 });

@@ -1,4 +1,5 @@
 /** Formats of the weather widget, kept apart from GJS so they can be tested with Node. */
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
 
 export interface WeatherDay {
   readonly date: string;
@@ -61,7 +62,7 @@ const RAIN_TOLD = 10;
 const DAY_HEIGHT = 22;
 const ABOVE_DAYS = 156;
 
-/** The icon in full colour. */
+/** The icon of the theme in full colour; the Shell takes the symbolic one when the theme has no other. */
 const colored = (icon = 'weather-overcast'): string => icon.replace(/-symbolic$/, '');
 const degrees = (value: number): string => `${Math.round(value)}°`.replace(/^-0/, '0');
 
@@ -79,12 +80,6 @@ export function placeName(location: string): string {
 function missing({ error, city }: WeatherUpdate): string {
   if (error) return 'Météo indisponible';
   return city.trim() ? 'Chargement…' : 'Ville non configurée';
-}
-
-/** The top bar: the temperature and the place, or what is missing. */
-export function topbarText(update: WeatherUpdate): string {
-  const { weather } = update;
-  return weather ? `${Math.round(weather.temperature)} °C · ${placeName(weather.location)}` : missing(update);
 }
 
 /** The value of the card: the temperature, or what is missing. */
@@ -139,4 +134,14 @@ export function dayRows(weather: WeatherData | null | undefined, count: number):
 /** How many days a card of the desktop has room for, from its height in pixels. */
 export function daysFor(height: number): number {
   return Math.max(0, Math.floor((height - ABOVE_DAYS) / DAY_HEIGHT));
+}
+
+/** What g-os shows in the bar, with a symbolic icon like the others, and in the Dock, in full colour. */
+export function weatherCompact(update: WeatherUpdate, format: CompactFormat): CompactView {
+  const { weather } = update;
+  const icon = `${weatherIcon(update)}-symbolic`;
+  const name = weather ? `${placeName(weather.location)} — ${valueText(update)}, ${weather.condition}` : [missing(update), statusText(update)].filter(Boolean).join(' — ');
+  if (format === 'line') return { pictures: [{ icon }], title: valueText(update), detail: weather ? placeName(weather.location) : '', name };
+  if (format === 'square') return { pictures: [{ icon, colored: true, text: weather ? valueText(update) : '' }], name };
+  return { pictures: [{ icon, colored: true }], title: valueText(update), detail: statusText(update), name };
 }

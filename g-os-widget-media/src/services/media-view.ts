@@ -1,3 +1,5 @@
+import type {CompactView} from '../../../g-os/types/compact-view.js';
+
 export type MediaState = {
     player: any;
     title: string;
@@ -16,7 +18,6 @@ export type MediaState = {
 export const EMPTY: MediaState = {player: null, title: 'Aucune lecture', artist: 'Aucun lecteur actif', identity: 'Lecteur média',
     cover: '', playing: false, canPlay: false, canPrevious: false, canNext: false, playerCount: 0};
 
-
 const CONTROLS = [
     ['previous', 'media-skip-backward-symbolic', 'Piste précédente'],
     ['playPause', 'media-playback-start-symbolic', 'Lire'],
@@ -34,4 +35,17 @@ export function mediaControls(state: MediaState) {
         name: action === 'playPause' && state.playing ? 'Mettre en pause' : name,
         style: action === 'playPause' ? 'button g-os-media-control g-os-media-control-primary' : 'icon-button g-os-media-control',
     }));
+}
+
+/** What g-os shows in the bar and in the Dock; `position` goes from 0 to 1. */
+export function mediaCompact(state: MediaState, position: number | null, run: (action: string) => void): CompactView {
+    return {
+        pictures: [{cover: state.cover, icon: 'audio-x-generic-symbolic'}],
+        title: state.title,
+        detail: state.artist,
+        progress: position,
+        controls: state.player ? mediaControls(state).filter(({visible}) => visible)
+            .map(({action, icon, name, enabled}) => ({icon, name, enabled, primary: action === 'playPause', run: () => run(action)})) : [],
+        showControl: !state.playing,
+    };
 }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addTask, clampStart, clearDone, MAX_TASKS, pageText, readTasks, removeTask, taskRows, taskSummary, toggleTask, visibleCount,
+  addTask, clampStart, clearDone, MAX_TASKS, pageText, readTasks, removeTask, taskRows, tasksCompact, taskSummary, toggleTask, visibleCount,
 } from '../dist/app/tasks-format.js';
 
 const task = (text, done = false) => ({ text, done });
@@ -46,4 +46,15 @@ test('the pages are told only when there are several', () => {
   assert.equal(pageText(5, 40), '2/2');
   assert.equal(visibleCount([task('a'), task('b', true)], false), 1);
   assert.equal(visibleCount([task('a'), task('b', true)], true), 2);
+});
+
+test('the bar and the Dock show what is left to do, and the next task', () => {
+  const items = [task('Relire', true), task('Envoyer'), task('Arroser')];
+  const large = tasksCompact(items, 'large');
+  assert.deepEqual([large.title, large.detail, large.pictures[0].text], ['2 à faire', 'Envoyer', '2']);
+  assert.equal(Math.round(large.pictures[0].ring), 33);
+  assert.deepEqual(tasksCompact(items, 'line').pictures, [{ icon: 'view-list-bullet-symbolic' }]);
+  const done = tasksCompact([task('Relire', true)], 'square');
+  assert.deepEqual([done.pictures[0].ring, done.pictures[0].icon], [100, 'object-select-symbolic']);
+  assert.equal(tasksCompact([], 'square').pictures[0].ring, 0);
 });

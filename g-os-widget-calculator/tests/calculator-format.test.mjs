@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calculationError, shownResult, topbarResult, withCalculation } from '../dist/app/calculator-format.js';
+import { calculationError, calculatorCompact, shownResult, withCalculation } from '../dist/app/calculator-format.js';
 
 test('the calculation in progress or its error replaces the saved result', () => {
   assert.equal(shownResult('Calcul…', '14'), 'Calcul…');
@@ -8,10 +8,8 @@ test('the calculation in progress or its error replaces the saved result', () =>
   assert.equal(shownResult(null, '14'), '14');
 });
 
-test('an empty result shows 0, in the top bar too', () => {
+test('an empty result shows 0', () => {
   assert.equal(shownResult(null, undefined), '0');
-  assert.equal(topbarResult(''), '= 0');
-  assert.equal(topbarResult('14'), '= 14');
 });
 
 test('the history keeps the last five calculations, each one once', () => {
@@ -25,4 +23,15 @@ test('an error is short and without codes', () => {
   assert.equal(calculationError('Error: La division par zéro n’est pas définie\n'), 'La division par zéro n’est pas définie');
   assert.equal(calculationError('Error: ErrorCode.INVALID'), 'Calcul incorrect');
   assert.equal(calculationError(''), 'Calcul incorrect');
+});
+
+test('the bar and the Dock show the result once there is a calculation', () => {
+  const texts = ({ pictures, title, detail }) => [pictures[0].text, title, detail];
+  assert.deepEqual(texts(calculatorCompact('14', '10+4', 'line')), [undefined, '14', '']);
+  assert.deepEqual(texts(calculatorCompact('0', undefined, 'line')), [undefined, 'Calculatrice', '']);
+  assert.deepEqual(texts(calculatorCompact('14', '10+4', 'large')), [undefined, '14', '10+4']);
+  assert.deepEqual(texts(calculatorCompact('0', undefined, 'large')), [undefined, 'Calculatrice', 'Aucun calcul']);
+  assert.equal(calculatorCompact('14', '10+4', 'square').pictures[0].text, '14');
+  // A long result cannot be read there: the icon stays alone.
+  assert.equal(calculatorCompact('3.14159265358979', 'pi', 'square').pictures[0].text, '');
 });

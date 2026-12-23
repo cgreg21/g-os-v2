@@ -12,11 +12,14 @@ const laters = global.compositor.get_laters();
 
 export function withDockMagnification(Base) {
     return class extends Base {
-        /** Logical size of the items of a Dock: along its axis, across it, and along it with spacing and margins. */
+        /**
+         * Logical size of the items of a Dock: along its axis, across it, and along it with spacing and margins. The
+         * widgets without data count too: the icons keep their size when a widget comes and goes.
+         */
         _measureDockRow(screen) {
             const horizontal = screen.position === 0;
             const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-            const children = screen.dock.get_children().filter(child => child.visible);
+            const children = screen.dock.get_children().filter(child => child.visible || child.widgetInstance);
             let items = 0;
             let crossSize = 0;
             for (const child of children) {

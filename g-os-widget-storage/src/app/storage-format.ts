@@ -1,5 +1,7 @@
 /** Formats of the storage widget, kept apart from GJS so they can be tested with Node. */
 
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 /** Capacity of a disk, in bytes. */
 export interface DiskStats {
   readonly total: number;
@@ -8,8 +10,6 @@ export interface DiskStats {
 
 /** What the widget shows for one reading of the disk. */
 export interface StorageView {
-  /** The top bar text. */
-  readonly topText: string;
   /** The value of the card. */
   readonly valueText: string;
   /** The ring, from 0 to 100. */
@@ -46,7 +46,6 @@ export function storageView(stats: DiskStats, path: string, formatBytes: (bytes:
   const percent = usedPercent(stats);
   const size = (bytes: number) => shortSize(formatBytes(bytes));
   return {
-    topText: `Disque ${percent} %`,
     valueText: size(stats.free),
     ring: percent,
     ringLabel: `${percent} %`,
@@ -54,4 +53,17 @@ export function storageView(stats: DiskStats, path: string, formatBytes: (bytes:
     pathText: percent >= NEARLY_FULL ? 'Presque plein' : path === '~' ? 'Dossier personnel' : path,
     full: percent >= NEARLY_FULL,
   };
+}
+
+/** What g-os shows in the bar and in the Dock. */
+export function storageCompact(view: StorageView, format: CompactFormat): CompactView {
+  const text = view.ringLabel;
+  const { ring, full: alert } = view;
+  if (format === 'line') return { pictures: [{ icon: 'drive-harddisk-symbolic', text, alert }] };
+  return { pictures: [{ ring, text: format === 'large' ? text.replace(' %', '') : text, alert }], title: view.valueText, detail: view.totalText.replace(/^libres /, '') };
+}
+
+/** The size of the ring, in pixels, on a card of this size: beside the texts, and under the title. */
+export function ringSize(width: number, height: number): number {
+  return Math.max(56, Math.min(120, width - 166, height - 58));
 }

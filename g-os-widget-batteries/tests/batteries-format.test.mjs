@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { batteriesOf, chargeColor, percentText, isBatteryDevice } from '../dist/app/batteries-format.js';
-import { levelHeight, lowestOf, meterSizes } from '../dist/app/meter-layout.js';
+import {
+  desktopRoom, DOCK_LENGTH, dockRoom, levelHeight, lowestOf, meterSizes, ringSizes, rowSizes, spaceBetween,
+} from '../dist/app/meter-layout.js';
 import { parseColor } from '../dist/app/ring-colors.js';
 
 const raw = (overrides) => ({
@@ -47,8 +49,6 @@ test('the Dock keeps the lowest batteries, in their usual order', () => {
 test('a bar is filled up to the level', () => {
   assert.equal(levelHeight(50, 200), 100);
   assert.equal(levelHeight(130, 200), 200);
-  assert.equal(meterSizes('desktop', 0.5).barHeight, 85);
-  assert.equal(meterSizes('topbar', 0.01).barWidth, 1);
 });
 
 test('percentages are clamped and rounded', () => {
@@ -78,4 +78,49 @@ test('colours parse as hex with a white fallback', () => {
 test('package.json and widget.json have the same version', () => {
   const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
   assert.equal(read('widget.json').version, read('package.json').version);
+});
+
+const CARDS = [[7, 4], [5, 4], [4, 6], [9, 6], [14, 8]];
+const between = (item, spacing, count) => item * count + spacing * (count - 1);
+
+test('the devices go from one edge of the room to the other', () => {
+  assert.equal(spaceBetween(200, 20, 4), 40);
+  assert.equal(spaceBetween(200, 20, 1), 0);
+  assert.equal(spaceBetween(50, 20, 4), 0);
+  assert.deepEqual(desktopRoom(undefined, undefined), { width: 194, height: 98 });
+});
+
+test('the bars and the rings fit in every card, and leave less than a pixel by device', () => {
+  for (const [columns, rows] of CARDS) {
+    const room = desktopRoom(columns, rows);
+    for (const count of [2, 3, 4, 6]) {
+      for (const text of [0, 14, 40]) {
+        const { icon, gap, barHeight, item, spacing, text: size } = meterSizes('desktop', room, count, text);
+        const used = between(item, spacing, count);
+        assert.ok(used <= room.width && used > room.width - count, `${columns}x${rows}, ${count}: ${used}`);
+        assert.ok(icon + gap + barHeight + (size > 0 ? gap + size * 1.3 : 0) <= room.height + 1, `${columns}x${rows}, ${count}`);
+        assert.ok(barHeight > icon);
+      }
+      const { ring, item, spacing, text } = ringSizes(room, count, 56, 14);
+      assert.ok(ring <= item && between(item, spacing, count) <= room.width, `${columns}x${rows}, ${count}`);
+      assert.ok(ring + text * 2.6 + 8 <= room.height);
+    }
+  }
+});
+
+test('the rows of the list take the width and fit in the height', () => {
+  const { width, height, icon, text } = rowSizes(desktopRoom(7, 4), 4, 14);
+  assert.deepEqual([width, height * 4 <= 98, icon < height, text < icon], [194, true, true, true]);
+});
+
+test('in the Dock, the bars fill the height of its icons', () => {
+  const read = JSON.parse(readFileSync(new URL('../widget.json', import.meta.url), 'utf8'));
+  assert.equal(read.dockLength, DOCK_LENGTH);
+  for (const size of [24, 40, 48, 64, 96]) {
+    const large = meterSizes('dock', dockRoom(size, false), 4);
+    // Two devices are further from each other than an icon from its bar.
+    assert.ok(large.spacing > large.gap * 2, `${size}: ${large.spacing}`);
+    const tile = meterSizes('tile', dockRoom(size, true), 2);
+    assert.ok(tile.spacing >= 2 && tile.icon + tile.gap + tile.barHeight <= Math.max(40, size), `${size}: ${tile.spacing}`);
+  }
 });

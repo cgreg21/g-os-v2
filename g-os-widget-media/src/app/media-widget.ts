@@ -1,12 +1,12 @@
-import {Component, input, signal} from 'gnome-extension-framework/runtime';
+import {Component, effect, input, signal} from 'gnome-extension-framework/runtime';
 import {mediaViewMetrics} from '../services/media-metrics.ts';
 import {coverStyle} from '../services/media-drawing.ts';
-import {EMPTY, mediaControls, type MediaState} from '../services/media-view.ts';
-import {MediaDockComponent} from './media-dock.ts';
+import {EMPTY, mediaCompact, mediaControls, type MediaState} from '../services/media-view.ts';
+import type {CompactApi} from '../../../g-os/types/compact-view.js';
 export type {MediaState} from '../services/media-view.ts';
 
 /** The media part of the widget api, provided by g-os (the MPRIS players of the message list). */
-interface MediaApi {
+interface MediaApi extends CompactApi {
     mediaState(): MediaState;
     mediaAction(action: string): void;
     mediaCycle(): void;
@@ -16,7 +16,6 @@ interface MediaApi {
     mediaPosition?(): Promise<number | null>;
     every(milliseconds: number, callback: () => void): void;
 }
-
 
 /** The first actor below `actor` (itself included) that has the style class. */
 function findActor(actor: any, styleClass: string): any {
@@ -32,12 +31,11 @@ function findActor(actor: any, styleClass: string): any {
     return null;
 }
 
-
 /** The round corners of the cover. */
 const COVER_RADIUS = 10;
 
 /** Cover, title, artist and controls of the current MPRIS player: the whole card on the desktop, one line in the top bar. */
-@Component({selector: 'g-os-media-widget', templateUrl: './media-widget.gtpl', imports: [MediaDockComponent]})
+@Component({selector: 'g-os-media-widget', templateUrl: './media-widget.gtpl'})
 export class MediaWidgetComponent {
     readonly context = input.required<any>();
     private rootActor: any = null;
@@ -65,12 +63,6 @@ export class MediaWidgetComponent {
             if (width !== root.width || height !== root.height)
                 this.size.set([root.width, root.height]);
         });
-        // The boxes GEF puts around the content learn that it expands only when something in it changes.
-        const content = findActor(root, 'g-os-media-dock') ?? findActor(root, 'g-os-media-header');
-        for (let box = content?.get_parent(); box && box !== root; box = box.get_parent()) {
-            box.x_expand = true;
-            box.y_expand = this.isConstrained();
-        }
     }
 
     /**
@@ -86,14 +78,17 @@ export class MediaWidgetComponent {
         const changed = () => {
             const state = api.mediaState();
             // Only a local file: the Shell waits for the picture of a style. g-os brings the ones of the web.
+            api.setEmpty(state.player === null);
             this.current.set({...state, cover: state.cover.startsWith('file://') ? state.cover : ''});
             if (this.isDock()) void this.follow();
         };
         changed();
+        if (api.compactFormat)
+            effect(() => api.compact(mediaCompact(this.state(), this.position.get(), this.run)));
         api.watchMedia(changed);
         // A player never announces its position.
         if (this.isDock())
-            api.every(1000, () => { if (this.state().playing && this.rootActor?.mapped) void this.follow(); });
+            api.every(1000, () => { if (this.state().playing) void this.follow(); });
     }
 
     private async follow(): Promise<void> {
@@ -114,20 +109,6 @@ export class MediaWidgetComponent {
         return this.context().target === 'desktop';
     }
 
-    isSquare(): boolean {
-        return Boolean(this.context().square);
-    }
-
-    /** The widget is turned with a vertical Dock, on the left (1) or on the right: this turns its pictures back. */
-    dockAngle(): number {
-        const position = this.context().raw?.screen?.position ?? 0;
-        return position === 0 || this.isSquare() ? 0 : position === 1 ? -90 : 90;
-    }
-
-    iconPixels(): number {
-        return this.context().iconSize ?? 48;
-    }
-
     /** In a menu of the bar or of the Dock: only there does the view follow the position in the track. */
     isPanel(): boolean {
         return this.isDesktop() && Boolean(this.context().raw?.panel);
@@ -136,25 +117,6 @@ export class MediaWidgetComponent {
     /** On the desktop, the height is given; in a menu of the bar or of the Dock, it follows the content. */
     isConstrained(): boolean {
         return this.isDesktop() && !this.isPanel() && !this.context().instance?.legacy && !this.context().instance?.legacyPosition;
-    }
-
-    rootClass(): string {
-        return this.isTopbar() ? 'g-os-media-topbar' : this.isDesktop() ? 'g-os-media-view' : this.isSquare() ? 'g-os-media-dock-square' : 'g-os-media-dock-large';
-    }
-
-    /** The top bar: the play/pause control and the title on one line. */
-    isTopbar(): boolean {
-        return this.context().target === 'topbar';
-    }
-
-    playIcon(): string {
-        return this.state().playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
-    }
-
-    /** Also the name of the widget for screen readers and for the tooltip of the Dock. */
-    trackName(): string {
-        const state = this.state();
-        return state.artist && state.player ? `${state.title} — ${state.artist}` : state.title;
     }
 
     state(): MediaState {

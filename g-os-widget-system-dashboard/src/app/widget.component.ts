@@ -1,9 +1,10 @@
 import {
   Component, cpuUsage, effect, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext, type SystemStats,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import { GaugeComponent, type Ring } from './gauge.component.ts';
 import {
-  dashboardSizes, diskGauge, emptyGauge, memoryGauge, processorGauge, processorText, temperature, topbarText, withValue,
+  dashboardCompact, dashboardSizes, diskGauge, emptyGauge, memoryGauge, processorGauge, temperature, withValue,
   type DashboardSizes, type DashboardStats,
 } from './system-dashboard-format.ts';
 
@@ -37,8 +38,7 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
   readonly memory = signal(emptyGauge('Mémoire'));
   readonly disk = signal(emptyGauge('Disque'));
   readonly heat = signal(temperature([]));
-  readonly topText = signal('CPU …');
-  readonly dockText = signal('CPU …');
+  cpuIcon: unknown = null;
   /** The last loads of the processor. */
   private readonly loads = signal<readonly number[]>([]);
   private previous: SystemStats | null = null;
@@ -65,6 +65,11 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
     // The processor load is the difference between two readings: take the second one at once, not after an interval.
     const second = setTimeout(() => this.updateSystem(), FIRST_LOAD_DELAY);
     api.onCleanup(() => clearTimeout(second));
+    // The icon themes rarely have these two icons: the widget brings its own.
+    this.cpuIcon = api.fileIcon(api.asset('assets/cpu-symbolic.svg'));
+    const icons = { cpu: this.cpuIcon, ram: api.fileIcon(api.asset('assets/ram-symbolic.svg')) };
+    const { compact, compactFormat } = api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(dashboardCompact(this.processor.get(), this.memory.get(), this.disk.get(), icons, compactFormat)));
   }
 
   sizes(): DashboardSizes {
@@ -74,10 +79,10 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
       : dashboardSizes(cells('columns', DEFAULT_COLUMNS), cells('rows', DEFAULT_ROWS));
   }
 
-  /** Reads the system, and the disk on the desktop only. */
+  /** Reads the system, and the disk where it is shown. */
   update(): void {
     this.updateSystem();
-    if (this.isDesktop()) this.updateDisk();
+    if (!this.isTopbar() && !this.isSquareDock()) this.updateDisk();
   }
 
   private charts(): Charts {
@@ -95,8 +100,6 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
       this.processor.set(processorGauge(cpu, stats));
       this.memory.set(memoryGauge(stats, formatBytes));
       this.heat.set(temperature(stats.temperatures));
-      this.topText.set(topbarText(cpu, stats));
-      this.dockText.set(processorText(cpu));
       this.loads.set(withValue(this.loads.get(), cpu));
     }).catch(() => {
       if (this.closed) return;
@@ -104,8 +107,6 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
       this.processor.set(emptyGauge('Processeur', '—'));
       this.memory.set(emptyGauge('Mémoire', '—'));
       this.heat.set(temperature([]));
-      this.topText.set('Système indisponible');
-      this.dockText.set('CPU —');
     }).finally(() => { this.systemPending = false; });
   }
 

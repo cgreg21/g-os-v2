@@ -8,6 +8,7 @@
   },
   "description": "Batteries des accessoires (souris, clavier, casque…) et de l'ordinateur, en barres, en anneaux ou en liste.",
   "category": "Système",
+  "icon": "battery-level-80-symbolic",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-7x4.png",
   "css": "widget.css",
@@ -17,6 +18,7 @@
     "topbar"
   ],
   "details": "batteries",
+  "dockLength": 3.25,
   "size": {
     "columns": 7,
     "rows": 4

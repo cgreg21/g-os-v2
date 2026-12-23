@@ -8,6 +8,8 @@ import type { PanelBar } from './panel-bar.ts';
 
 /** Vertical room a top bar widget leaves around itself, in pixels, on each side of the bar's height. */
 const ITEM_MARGIN = 2;
+/** The icon in place of a widget without data. */
+const STAND_IN_SIZE = 16;
 
 /** A top bar widget placed in the bar: its item, its layout id and the settings it was built with. */
 export interface TopbarWidgetButton {
@@ -59,6 +61,12 @@ export function syncTopbarWidgets(bar: PanelBar): void {
     layout.barHeight = itemHeight;
     const item = new St.Widget({ reactive: true, clip_to_allocation: true, layout_manager: layout });
     item.add_child(view.actor);
+    const standIn = view.createStandIn(STAND_IN_SIZE);
+    item.add_child(standIn);
+    view.onPresence((presence) => {
+      view.actor.visible = presence === 'widget';
+      standIn.visible = presence === 'icon';
+    });
     attachWidgetDetails(bar, item, instance);
     const layoutId = widgetLayoutId(instance.id);
     bar.items.set(layoutId, item);

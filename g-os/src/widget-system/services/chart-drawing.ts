@@ -4,9 +4,12 @@ import type {DrawFunction} from 'gnome-extension-framework/runtime';
 /** Opacity of the desktop grid lines, relative to the theme's foreground color. */
 const GRID_OPACITY = 0.5;
 
-/** The charts have the color of the text: a card may have the accent color. */
+/** The charts have the color of the text: a card may have the accent color. Outside the stage (a Dock being rebuilt), there is no theme. */
 function foreground(area: unknown): readonly [number, number, number, number] {
-    const color = (area as St.DrawingArea).get_theme_node().get_foreground_color();
+    const chart = area as St.DrawingArea;
+    if (!chart.get_stage())
+        return [0, 0, 0, 0];
+    const color = chart.get_theme_node().get_foreground_color();
     return [color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255];
 }
 
@@ -26,6 +29,24 @@ export function drawRing(value: number): DrawFunction {
             context.arc(width / 2, height / 2, radius, start, start + Math.PI * 2 * value / 100);
             context.stroke();
         }
+    };
+}
+
+/** A thin line with round ends, 3 px high at the bottom of its area, filled from the start up to a share from 0 to 1. */
+export function drawProgress(share: number): DrawFunction {
+    return (context, width, height, area) => {
+        const [red, green, blue, alpha] = foreground(area);
+        const radius = 1.5;
+        const middle = height - radius;
+        const bar = (end: number, opacity: number): void => {
+            context.setSourceRGBA(red, green, blue, opacity * alpha);
+            context.arc(radius, middle, radius, Math.PI / 2, Math.PI * 1.5);
+            context.arc(Math.max(radius, end - radius), middle, radius, -Math.PI / 2, Math.PI / 2);
+            context.closePath();
+            context.fill();
+        };
+        bar(width, 0.3);
+        if (share > 0) bar(width * Math.min(1, share), 1);
     };
 }
 

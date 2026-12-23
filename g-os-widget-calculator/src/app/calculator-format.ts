@@ -1,15 +1,12 @@
 /** Formats of the calculator, kept apart from GJS so they can be tested with Node. */
 
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 export const CALCULATOR_TITLE = 'Calculatrice';
 
 /** The result shown: the calculation in progress or its error, else the saved result. */
 export function shownResult(pending: string | null, result: string | undefined): string {
   return pending ?? (result || '0');
-}
-
-/** The top bar: the saved result on one line. */
-export function topbarResult(result: string | undefined): string {
-  return `= ${result || '0'}`;
 }
 
 export interface Calculation {
@@ -30,4 +27,14 @@ export function withCalculation(history: readonly Calculation[], calculation: Ca
 export function calculationError(message: string): string {
   const text = message.replace(/^Error:\s*/, '').split('\n')[0]!.trim();
   return !text || text.startsWith('ErrorCode') ? 'Calcul incorrect' : text;
+}
+
+/** A longer result cannot be read in the square format. */
+const SQUARE_LENGTH = 6;
+
+/** What g-os shows in the bar and in the Dock: the last result and its calculation. */
+export function calculatorCompact(result: string, expression: string | undefined, format: CompactFormat): CompactView {
+  const icon = 'accessories-calculator-symbolic';
+  if (format === 'square') return { pictures: [{ icon, text: expression && result.length <= SQUARE_LENGTH ? result : '' }], name: CALCULATOR_TITLE };
+  return { pictures: [{ icon }], title: expression ? result : CALCULATOR_TITLE, detail: format === 'large' ? expression || 'Aucun calcul' : '' };
 }

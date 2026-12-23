@@ -1,8 +1,9 @@
 import {
   Component, effect, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  ownRemaining, PRESETS, sharedLeft, sharedTotal, timerTitle, timerView, type OwnTimerState, type SharedTimerState, type TimerView,
+  ownRemaining, PRESETS, ringSize, sharedLeft, sharedTotal, timerCompact, timerTitle, timerView, type OwnTimerState, type SharedTimerState, type TimerView,
 } from './timer-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -28,7 +29,12 @@ interface SharedTimer {
   reset(): void;
 }
 
-const RING_SIZE = 96;
+/** A cell of the desktop grid, in pixels, and the size of the widget in cells: the one of widget.json, unless it was changed. */
+const CELL = 32;
+const DEFAULT_COLUMNS = 7;
+const DEFAULT_ROWS = 6;
+/** In a menu, in pixels. */
+const PANEL_RING = 96;
 
 /** The ring of progress of g-os. */
 interface Ring {
@@ -43,12 +49,13 @@ export default class TimerWidgetComponent extends GosUtilityWidget {
   protected readonly cardClass = 'timer-widget';
   readonly context = input.required<GosWidgetContext<TimerConfig, TimerState>>();
   readonly view = signal<TimerView>(EMPTY_VIEW);
-  readonly title = signal('Minuteur');
+  /** When the timer finishes, if it runs. */
+  readonly end = signal(new Date(0));
   readonly presets = PRESETS;
   private readonly ring = signal<Ring | null>(null);
   readonly refs = {
     ring: (host: {add_child(child: unknown): void}) => {
-      const ring = (this.context().api as unknown as {progressRing(size: number): Ring}).progressRing(RING_SIZE);
+      const ring = (this.context().api as unknown as {progressRing(size: number): Ring}).progressRing(this.ringSize());
       host.add_child(ring.actor);
       this.ring.set(ring);
     },
@@ -73,14 +80,22 @@ export default class TimerWidgetComponent extends GosUtilityWidget {
       api.every(1000, () => this.refresh());
     }
     this.refresh();
+    const {compact, compactFormat} = api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(timerCompact(this.view.get(), this.end.get(), compactFormat, {toggle: () => this.toggle(), reset: () => this.reset()})));
+  }
+
+  private ringSize(): number {
+    const {instance, raw} = this.context();
+    if ((raw as {panel?: boolean}).panel) return PANEL_RING;
+    return ringSize((Number(instance.columns) || DEFAULT_COLUMNS) * CELL, (Number(instance.rows) || DEFAULT_ROWS) * CELL);
   }
 
   playIcon(): string {
-    return this.view.get().running ? 'media-playback-pause' : 'media-playback-start';
+    return this.view.get().running ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
   }
 
-  valueClass(): string {
-    return this.isTopbar() ? 'g-os-timer-topbar' : 'g-os-utility-value';
+  title(): string {
+    return timerTitle(this.view.get().running, this.end.get());
   }
 
   /** Starts or pauses the timer. */
@@ -134,8 +149,8 @@ export default class TimerWidgetComponent extends GosUtilityWidget {
   }
 
   private show(left: number, total: number, running: boolean, finished: boolean): void {
+    this.end.set(new Date(this.context().api.wallTime() + left));
     this.view.set(timerView(left, total, running, finished, formatDuration));
-    this.title.set(timerTitle(running, new Date(this.context().api.wallTime() + left)));
   }
 
   private refresh(): void {

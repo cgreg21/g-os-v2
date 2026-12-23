@@ -16,26 +16,3 @@ export function mediaViewMetrics({width, height, constrainedHeight}: {width: num
         showArtist: !constrainedHeight || height <= 0 || height >= 80,
         showIdentity: innerWidth >= 180 && (!constrainedHeight || height <= 0 || height >= 130)};
 }
-
-/** Around the cover, beside the track in the Dock. */
-const DOCK_MARGIN = 4;
-/** g-os draws a widget at this height at least, and shrinks it for a smaller Dock. */
-const DOCK_HEIGHT = 40;
-/** The length in widget.json, for this height, and what the margins of widget.css take from it. */
-const DOCK_LENGTH = 3.5;
-const DOCK_PADDING = 22;
-const DOCK_CONTROL_MARGIN = 2;
-
-/**
- * Sizes in the Dock, for the size of its icons and the number of controls: the cover fills the square format, whose card
- * has corners of 12 px.
- */
-export function mediaDockSizes(iconSize: number, square: boolean, controls = 3) {
-    const height = Math.max(DOCK_HEIGHT, iconSize);
-    const cover = square ? height : height - DOCK_MARGIN * 2;
-    const play = Math.round(cover * 0.6);
-    const side = height * DOCK_LENGTH - cover - DOCK_PADDING;
-    const control = Math.min(32, Math.round(cover * 0.64), Math.floor(side / controls) - DOCK_CONTROL_MARGIN * 2);
-    return {cover, radius: square ? 12 : 8, empty: Math.round(cover / 2), play, playIcon: Math.round(play * 0.55),
-        control, controlIcon: Math.round(control * 0.6)};
-}

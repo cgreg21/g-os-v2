@@ -8,6 +8,7 @@
   },
   "description": "Niveau de la batterie, son état et le temps restant, lus depuis UPower.",
   "category": "Système",
+  "icon": "battery-level-80-symbolic",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-5x3.png",
   "css": "widget.css",

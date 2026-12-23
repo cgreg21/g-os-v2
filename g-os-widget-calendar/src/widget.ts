@@ -10,8 +10,6 @@ export const create = defineGosWidget({
   St: St as StNamespace,
   clutter: Clutter as StClutterNamespace,
   components: createStUiRegistry,
-  // The 1x1 and detail Dock formats keep the built-in calendar view.
-  dock: (raw) => raw.api.createDockBuiltin('calendar', raw),
   dragHandle: (root, instance) => {
     instance.bindSize(root);
     return root;

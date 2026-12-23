@@ -9,7 +9,7 @@ import { collapsibleItems, setCollapsedItem } from '../dist/prefs/services/panel
 import { catalogDescription, catalogIcon, monitorsWithSaved, placementText } from '../dist/prefs/models/widget-manager-text.js';
 import { instanceChanges } from '../dist/prefs/models/instance-changes.js';
 import { storeFolderViewOptions } from '../dist/prefs/models/folder-view-store.js';
-import { drawRing, drawSparkline } from '../dist/widget-system/services/chart-drawing.js';
+import { drawProgress, drawRing, drawSparkline } from '../dist/widget-system/services/chart-drawing.js';
 import { regular } from '../dist/widget-system/services/regular-icon.js';
 
 test('a calendar day carries the Shell classes, edge classes on the first row and column', () => {
@@ -123,13 +123,15 @@ test('folder view options save the shown values without the excluded ones, and r
 });
 
 test('the charts have the color of the text, to be read on any card', () => {
-  const area = { get_theme_node: () => ({ get_foreground_color: () => ({ red: 255, green: 0, blue: 51, alpha: 255 }) }) };
-  for (const draw of [drawRing(40), drawSparkline([10, 60])]) {
+  const area = { get_stage: () => ({}), get_theme_node: () => ({ get_foreground_color: () => ({ red: 255, green: 0, blue: 51, alpha: 255 }) }) };
+  for (const draw of [drawRing(40), drawSparkline([10, 60]), drawProgress(0.4)]) {
     const colors = [];
     const context = new Proxy({}, { get: (_target, name) => (...values) => { if (name === 'setSourceRGBA') colors.push(values.slice(0, 3)); } });
     draw(context, 80, 80, area);
     assert.equal(colors.length, 2);
     for (const color of colors) assert.deepEqual(color, [1, 0, 0.2]);
+    // An area that leaves the stage has no theme to ask.
+    assert.doesNotThrow(() => draw(context, 80, 80, { get_stage: () => null }));
   }
 });
 

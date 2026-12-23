@@ -1,6 +1,8 @@
 import {
-  Component, input, refitOnResize, signal, type GosWidgetContext, type StActor,
+  Component, effect, input, refitOnResize, signal, type GosWidgetContext, type StActor,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
+import { calendarCompact } from './calendar-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface CalendarConfig {
@@ -46,6 +48,8 @@ export default class CalendarWidgetComponent {
     // Disconnected by g-os when the view is destroyed.
     this.context().api.watchClock(() => this.update());
     this.update();
+    const { compact, compactFormat } = this.context().api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(calendarCompact((pattern) => this.now(pattern), this.showWeekday(), compactFormat)));
   }
 
   /** Called by widget.ts with the root actor: the month follows the size of its card. */
@@ -74,24 +78,12 @@ export default class CalendarWidgetComponent {
     return this.now('%A');
   }
 
-  topText(): string {
-    return this.now('%A %d %B');
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
-  }
-
   isMonth(): boolean {
-    return this.context().config.view === 'Mois';
+    return this.context().target === 'desktop' && this.context().config.view === 'Mois';
   }
 
   showWeekday(): boolean {
     return this.context().config['show-weekday'];
-  }
-
-  rootClass(): string {
-    return this.isTopbar() ? '' : 'g-os-desktop-widget g-os-desktop-widget-calendar';
   }
 
   private now(format: string): string {

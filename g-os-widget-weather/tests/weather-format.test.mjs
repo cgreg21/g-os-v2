@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  airText, dayRows, daysFor, feelsLikeText, hourColumns, hourWidth, statusText, topbarText, valueText, weatherIcon,
+  airText, dayRows, daysFor, feelsLikeText, hourColumns, hourWidth, statusText, valueText, weatherCompact, weatherIcon,
 } from '../dist/app/weather-format.js';
 
 const day = { date: '2026-12-21', minimum: -0.2, maximum: 9.7, rainProbability: 60.4, icon: 'weather-showers-symbolic' };
@@ -19,9 +19,8 @@ test('the icon drops the symbolic suffix and warns on error', () => {
 });
 
 test('the texts follow the weather, the error and the configured city', () => {
-  assert.equal(topbarText({ weather, city: 'Paris' }), '13 °C · Paris');
   assert.equal(valueText({ weather, city: 'Paris' }), '13°');
-  assert.equal(topbarText({ error: 'hors ligne', city: 'Paris' }), 'Météo indisponible');
+  assert.equal(valueText({ error: 'hors ligne', city: 'Paris' }), 'Météo indisponible');
   assert.equal(valueText({ city: '' }), 'Ville non configurée');
   assert.equal(valueText({ city: 'Paris' }), 'Chargement…');
   assert.equal(statusText({ error: 'hors ligne', weather, city: 'Paris' }), 'Dernière mesure connue');
@@ -48,4 +47,20 @@ test('each day has its name, and its rain when it is likely', () => {
 test('a taller card has more days, a wider one wider hours', () => {
   assert.equal(hourWidth(288), 43);
   assert.deepEqual([192, 224, 288].map(daysFor), [1, 3, 6]);
+});
+
+test('the icon is in full colour in the Dock, and symbolic in the bar', () => {
+  const update = { weather, city: 'Paris' };
+  assert.deepEqual(weatherCompact(update, 'line').pictures, [{ icon: 'weather-showers-symbolic' }]);
+  assert.deepEqual(weatherCompact(update, 'large').pictures, [{ icon: 'weather-showers-symbolic', colored: true }]);
+  assert.deepEqual(weatherCompact(update, 'square').pictures, [{ icon: 'weather-showers-symbolic', colored: true, text: '13°' }]);
+});
+
+test('the bar tells the city, the Dock the sky, and both why there is no weather', () => {
+  const texts = (update, format) => { const { title, detail } = weatherCompact(update, format); return [title, detail]; };
+  assert.deepEqual(texts({ weather, city: 'Paris' }, 'line'), ['13°', 'Paris']);
+  assert.deepEqual(texts({ weather, city: 'Paris' }, 'large'), ['13°', 'Pluie']);
+  assert.deepEqual(texts({ error: 'hors ligne', city: 'Paris' }, 'large'), ['Météo indisponible', 'hors ligne']);
+  assert.equal(weatherCompact({ weather, city: 'Paris' }, 'square').name, 'Paris — 13°, Pluie');
+  assert.equal(weatherCompact({ error: 'hors ligne', city: 'Paris' }, 'square').name, 'Météo indisponible — hors ligne');
 });

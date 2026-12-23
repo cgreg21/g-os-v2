@@ -8,6 +8,7 @@
   },
   "description": "Conditions actuelles et prévisions Open-Meteo pour la ville de la barre.",
   "category": "Météo",
+  "icon": "weather-few-clouds-symbolic",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-9x7.png",
   "css": "widget.css",
@@ -16,6 +17,7 @@
     "dock",
     "topbar"
   ],
+  "dockLength": 3,
   "size": {
     "columns": 9,
     "rows": 7

@@ -1,4 +1,5 @@
 /** Texts, colours and scale of the battery widget, kept apart from GJS so they can be tested with Node. */
+import type { CompactView } from '../../../g-os/types/compact-view.js';
 
 /** The UPower battery states, in the order of the `State` property. */
 export type BatteryState = 'unknown' | 'charging' | 'discharging' | 'empty' | 'fully-charged' | 'pending-charge' | 'pending-discharge';
@@ -55,4 +56,17 @@ export function levelColor(percentage: number, state: BatteryState, base: string
 
 export function textStyle(size: number, color: string, bold: boolean): string {
   return `font-size: ${Math.max(1, Math.round(size))}px; color: ${color}; font-weight: ${bold ? 'bold' : 'normal'};`;
+}
+
+/** The icon of the level, in steps of ten. */
+export function batteryIcon(percentage: number, charging: boolean): string {
+  const step = Math.max(0, Math.min(100, Math.round(percentage / 10) * 10));
+  return `battery-level-${step}${charging ? step === 100 ? '-charged' : '-charging' : ''}-symbolic`;
+}
+
+/** What g-os shows in the bar; `percentage` is null without a battery. */
+export function batteryCompact(level: string, percentage: number | null, state: BatteryState, remaining: string, color: string): CompactView {
+  const plugged = state === 'charging' || state === 'fully-charged' || state === 'pending-charge';
+  const icon = percentage === null ? 'battery-missing-symbolic' : batteryIcon(percentage, plugged);
+  return { pictures: [{ icon }], title: level, detail: remaining.replace(/^\D+/, ''), color };
 }

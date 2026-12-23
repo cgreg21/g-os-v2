@@ -8,6 +8,7 @@
   },
   "description": "Débits de réception et d’envoi, avec leur courbe de la dernière minute.",
   "category": "Système",
+  "icon": "network-transmit-receive-symbolic",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-8x5.png",
   "css": "widget.css",
@@ -17,6 +18,7 @@
     "topbar"
   ],
   "details": "network",
+  "dockLength": 3,
   "size": {
     "columns": 8,
     "rows": 5

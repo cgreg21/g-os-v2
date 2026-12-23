@@ -26,9 +26,3 @@
     font-weight: 500;
     color: rgba(245, 245, 247, 0.7);
 }
-
-/* Top bar: today's date on one line. */
-.g-os-calendar-topbar {
-    font-size: 13px;
-    font-weight: 600;
-}

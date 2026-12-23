@@ -1,5 +1,5 @@
 /* St CSS, loaded into the GNOME Shell theme. The time of the city reads like the macOS world clock: large and light,
- * the day quiet under it. Top bar: one line, medium weight. */
+ * the day quiet under it. g-os draws the bar and the Dock. */
 .world-clock-widget .g-os-utility-value {
     font-size: 30px;
     font-weight: 300;
@@ -14,8 +14,3 @@
 }
 
 .world-clock-widget .g-os-utility-body { spacing: 6px; }
-
-.g-os-world-clock-topbar {
-    font-size: 13px;
-    font-weight: 600;
-}

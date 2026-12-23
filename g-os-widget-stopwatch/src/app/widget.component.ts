@@ -1,8 +1,9 @@
 import {
   Component, effect, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  lapRows, stopwatchElapsed, stopwatchRingValue, withLap, type LapRow, type StopwatchState,
+  lapRows, ringSize, stopwatchCompact, stopwatchElapsed, stopwatchRingValue, withLap, type LapRow, type StopwatchState,
 } from './stopwatch-format.ts';
 
 /** The stopwatch has no configuration. */
@@ -10,7 +11,12 @@ export interface StopwatchConfig {
   readonly [key: string]: string | number | boolean;
 }
 
-const RING_SIZE = 96;
+/** A cell of the desktop grid, in pixels, and the size of the widget in cells: the one of widget.json, unless it was changed. */
+const CELL = 32;
+const DEFAULT_COLUMNS = 7;
+const DEFAULT_ROWS = 7;
+/** In a menu, in pixels. */
+const PANEL_RING = 96;
 
 /** The ring of progress of g-os. */
 interface Ring {
@@ -27,7 +33,7 @@ export default class StopwatchWidgetComponent extends GosUtilityWidget {
   private readonly ring = signal<Ring | null>(null);
   readonly refs = {
     ring: (host: {add_child(child: unknown): void}) => {
-      const ring = (this.context().api as unknown as {progressRing(size: number): Ring}).progressRing(RING_SIZE);
+      const ring = (this.context().api as unknown as {progressRing(size: number): Ring}).progressRing(this.ringSize());
       host.add_child(ring.actor);
       this.ring.set(ring);
     },
@@ -39,6 +45,15 @@ export default class StopwatchWidgetComponent extends GosUtilityWidget {
     effect(() => this.ring.get()?.setValue(stopwatchRingValue(this.time()), this.timeText()));
     api.watchState(() => this.tick());
     api.every(1000, () => this.tick());
+    const actions = {toggle: () => this.toggle(), lap: () => this.lap(), reset: () => this.reset()};
+    const {compact, compactFormat} = api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(stopwatchCompact(this.context().state.get(), this.time(), this.timeText(), compactFormat, actions)));
+  }
+
+  private ringSize(): number {
+    const {instance, raw} = this.context();
+    if ((raw as {panel?: boolean}).panel) return PANEL_RING;
+    return ringSize((Number(instance.columns) || DEFAULT_COLUMNS) * CELL, (Number(instance.rows) || DEFAULT_ROWS) * CELL);
   }
 
   time(): number {
@@ -54,7 +69,7 @@ export default class StopwatchWidgetComponent extends GosUtilityWidget {
   }
 
   playIcon(): string {
-    return this.running() ? 'media-playback-pause' : 'media-playback-start';
+    return this.running() ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
   }
 
   laps(): LapRow[] {

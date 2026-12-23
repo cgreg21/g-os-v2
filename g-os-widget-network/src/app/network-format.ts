@@ -1,4 +1,5 @@
 /** Rates and scale of the network widget, kept apart from GJS so they can be tested with Node. */
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
 import type { TrafficCounters } from './traffic-counters.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -29,6 +30,9 @@ export function ratesBetween(previous: TrafficCounters | null, current: TrafficC
     up: (current.tx - previous.tx) / seconds,
   };
 }
+
+/** Without a connection. */
+export const OFFLINE = 'Hors ligne';
 
 const UNITS = ['o/s', 'Kio/s', 'Mio/s', 'Gio/s'] as const;
 
@@ -85,4 +89,18 @@ export function networkSizes(width: number, height: number, columns: number, lar
 /** The size keeps its decimals: rounded to a pixel, a text fitted to the widget would not always fit. */
 export function textStyle(size: number, color: string, bold: boolean): string {
   return `font-size: ${Math.max(1, Math.floor(size * 100) / 100)}px; color: ${color}; font-weight: ${bold ? 'bold' : 'normal'};`;
+}
+
+/** « 2,8M » for « 2,8 Mio/s », where there is no room. */
+const shortRate = (bytes: number): string => formatRate(bytes).replace(/ (o)?(.)?.*$/, (_all, byte: string | undefined, unit: string) => byte ?? unit);
+
+/** What g-os shows in the bar and in the Dock. Without rates, `status` tells why. */
+export function networkCompact(rates: Rates | null, status: string, color: string, format: CompactFormat): CompactView {
+  if (!rates) {
+    const icon = status === OFFLINE ? 'network-offline-symbolic' : 'network-transmit-receive-symbolic';
+    return format === 'square' ? { pictures: [{ icon }], name: status, color } : { pictures: [{ icon }], title: status, color };
+  }
+  const [title, detail] = [`↓ ${formatRate(rates.down)}`, `↑ ${formatRate(rates.up)}`];
+  if (format === 'square') return { pictures: [{ text: `↓${shortRate(rates.down)}\n↑${shortRate(rates.up)}` }], name: `${title}  ${detail}`, color };
+  return { pictures: format === 'large' ? [{ icon: 'network-transmit-receive-symbolic' }] : [], title, detail, name: `${title}  ${detail}`, color, textWidth: 78 };
 }

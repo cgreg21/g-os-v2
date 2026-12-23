@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { curves, formatRate, networkSizes, ratesBetween, textStyle, withRates } from '../dist/app/network-format.js';
+import { curves, formatRate, networkCompact, networkSizes, OFFLINE, ratesBetween, textStyle, withRates } from '../dist/app/network-format.js';
 import { readTrafficCounters } from '../dist/app/traffic-counters.js';
 
 const counters = (rx, tx, interfaces = 'wlan0') => ({ rx, tx, interfaces });
@@ -76,4 +76,16 @@ test('textStyle keeps the decimals of a fitted size, never above it', () => {
 test('package.json and widget.json have the same version', () => {
   const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
   assert.equal(read('widget.json').version, read('package.json').version);
+});
+
+test('the bar and the Dock show both rates, or why there are none', () => {
+  const rates = { down: 3 * 1024 * 1024, up: 2048 };
+  const line = networkCompact(rates, '', '#fff', 'line');
+  assert.deepEqual([line.title, line.detail, line.pictures], [`↓ ${formatRate(rates.down)}`, `↑ ${formatRate(rates.up)}`, []]);
+  // The same width for every rate, so that the bar does not move.
+  assert.ok(line.textWidth > 0);
+  assert.match(networkCompact(rates, '', '#fff', 'square').pictures[0].text, /^↓[\d,]+M\n↑[\d,]+K$/);
+  assert.equal(networkCompact({ down: 0, up: 0 }, '', '#fff', 'square').pictures[0].text.includes('undefined'), false);
+  const offline = networkCompact(null, OFFLINE, '#fff', 'large');
+  assert.deepEqual([offline.title, offline.pictures[0].icon], [OFFLINE, 'network-offline-symbolic']);
 });

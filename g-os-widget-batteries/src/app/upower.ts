@@ -15,7 +15,14 @@ export interface DBusProxyLike {
   call_finish(result: unknown): DBusVariantLike;
 }
 
+/** The system bus, to be told about the accessories that come and go. */
+export interface DBusLike {
+  signal_subscribe(sender: string, iface: string, member: null, path: string, detail: null, flags: number, callback: () => void): number;
+  signal_unsubscribe(id: number): void;
+}
+
 export interface GioLike {
+  readonly DBus: { readonly system: DBusLike };
   readonly BusType: { readonly SYSTEM: unknown };
   readonly DBusProxyFlags: { readonly NONE: unknown };
   readonly DBusCallFlags: { readonly NONE: unknown };
@@ -45,6 +52,12 @@ function newProxy(Gio: GioLike, path: string, iface: string): Promise<DBusProxyL
 
 function cached(proxy: DBusProxyLike, name: string): unknown {
   return proxy.get_cached_property(name)?.deep_unpack();
+}
+
+/** Calls back when a device is added or removed, until the returned function is called. */
+export function watchDevices({ DBus: { system } }: GioLike, changed: () => void): () => void {
+  const id = system.signal_subscribe(SERVICE, SERVICE, null, MANAGER_PATH, null, 0, changed);
+  return () => system.signal_unsubscribe(id);
 }
 
 /** The paths of every UPower device. */

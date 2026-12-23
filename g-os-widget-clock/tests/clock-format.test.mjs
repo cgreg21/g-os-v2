@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DATE_PATTERN, clockShowsDate, clockTexts, timePattern } from '../dist/app/clock-format.js';
+import { DATE_PATTERN, clockCompact, clockTexts, timePattern } from '../dist/app/clock-format.js';
 
 test('time patterns follow the format setting', () => {
   assert.equal(timePattern('24 h'), '%H:%M');
@@ -27,9 +27,16 @@ test('clockTexts uses the format pattern, or the system clock text for the syste
   assert.deepEqual(clockTexts(now, 'Systeme', 'sys'), { time: 'sys', date: `[${DATE_PATTERN}]` });
 });
 
-test('the date is shown on the desktop only', () => {
-  assert.equal(clockShowsDate(true, 'desktop'), true);
-  assert.equal(clockShowsDate(true, 'dock'), false);
-  assert.equal(clockShowsDate(false, 'desktop'), false);
+test('the date is beside the time in the large format only, and always in the name', () => {
+  const compact = (format, showDate = true, time = '09:41') => clockCompact(time, 'jeudi 24 décembre', showDate, format);
+  assert.equal(compact('large').detail, 'jeudi 24 décembre');
+  assert.equal(compact('large', false).detail, '');
+  assert.equal(compact('line').detail, '');
+  assert.equal(compact('line').title, '09:41');
+  assert.equal(compact('line').name, '09:41 — jeudi 24 décembre');
 });
 
+test('the square format has the hours above the minutes', () => {
+  assert.equal(clockCompact('09:41', '', true, 'square').pictures[0].text, '09\n41');
+  assert.equal(clockCompact('09:41:27 PM', '', true, 'square').pictures[0].text, '09\n41');
+});

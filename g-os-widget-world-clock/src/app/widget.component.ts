@@ -1,6 +1,7 @@
-import {Component, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import {Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  INVALID_TIMEZONE, worldClockFormats, worldClockTitle, worldClockTopText, type WorldClockFormats,
+  INVALID_TIMEZONE, skyIcon, worldClockCompact, worldClockFormats, worldClockTitle, type WorldClockFormats,
 } from './world-clock-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -17,6 +18,7 @@ export default class WorldClockWidgetComponent extends GosUtilityWidget {
   readonly context = input.required<GosWidgetContext<WorldClockConfig>>();
   readonly time = signal('');
   readonly date = signal('');
+  private readonly hour = signal(12);
   private formats: WorldClockFormats | null = null;
 
   onInit(): void {
@@ -27,25 +29,25 @@ export default class WorldClockWidgetComponent extends GosUtilityWidget {
       const now = new Date(api.wallTime());
       this.time.set(this.formats.time.format(now));
       this.date.set(this.formats.date.format(now));
+      this.hour.set(Number(this.formats.hour.format(now)) % 24);
     };
     // Disconnected by g-os when the view is destroyed.
     api.watchClock(update);
     update();
+    const { compact, compactFormat } = api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(worldClockCompact(config.city, this.valueText(), this.hour.get(), compactFormat)));
   }
 
   title(): string {
     return worldClockTitle(this.context().config.city);
   }
 
-  topbarText(): string {
-    return this.formats ? worldClockTopText(this.context().config.city, this.time.get()) : INVALID_TIMEZONE;
+  skyIcon(): string {
+    return skyIcon(this.hour.get());
   }
 
   valueText(): string {
     return this.formats ? this.time.get() : INVALID_TIMEZONE;
   }
 
-  isSquare(): boolean {
-    return this.context().square;
-  }
 }

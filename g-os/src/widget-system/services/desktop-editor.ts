@@ -14,6 +14,8 @@ import { appear, disappear, settle } from '../../common/services/motion.ts';
 /** A desktop widget in layout editing mode. `commit` saves changes and returns false when they are refused. */
 export interface EditedWidget {
   readonly actor: St.Widget;
+  /** The icon in place of a widget without data: moved with it, and by it. */
+  readonly standIn: St.Widget;
   readonly instance: WidgetInstance;
   readonly area: Area;
   readonly grid: number;
@@ -76,7 +78,7 @@ function trackPointer(move: (point: Point) => void, end: (point: Point, cancelle
  * resize zones, the anchor point and the button that removes the widget; it fades in and out with the editing mode.
  */
 export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleScope): DesktopEditorHandle {
-  const { actor, foreground } = widget;
+  const { actor, standIn, foreground } = widget;
   const cell = cellSize(widget.grid);
   let area = widget.area;
   let size = { width: area.width, height: area.height };
@@ -102,8 +104,10 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
   });
   const layer = view.instance;
   const overlay = view.view.node as St.Widget;
-  if (foreground) Main.layoutManager.addChrome(overlay, { trackFullscreen: true });
-  else (actor.get_parent() as any)?.add_child(overlay);
+  for (const added of [standIn, overlay]) {
+    if (foreground) Main.layoutManager.addChrome(added, { trackFullscreen: true });
+    else actor.get_parent()?.add_child(added);
+  }
   appear(overlay);
 
   /** Positions the actor and its editing layer for a rectangle relative to the work area. */
@@ -112,8 +116,10 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
     const y = area.y + rect.y;
     // A widget that was gliding to its place stops there, so the layer and the actor agree.
     settle(actor);
-    actor.set_size(rect.width, rect.height);
-    actor.set_position(x, y);
+    for (const shape of [actor, standIn]) {
+      shape.set_size(rect.width, rect.height);
+      shape.set_position(x, y);
+    }
     layer.rect.set({ x, y, width: rect.width, height: rect.height });
     layer.anchor.set(anchorPoint({ x: 0, y: 0, width: rect.width, height: rect.height }, current.anchor ?? 'tl'));
   };
@@ -141,8 +147,7 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
   };
 
   /** Dragging the widget by any part of its surface: its anchor point follows the pointer, snapped. */
-  actor.reactive = true;
-  actor.connect('button-press-event', (_actor: unknown, event: any) => press(event, () => {
+  const startMove = (_actor: unknown, event: any): boolean => press(event, () => {
     const [px = 0, py = 0] = event.get_coords();
     const start = relative({ x: px, y: py });
     const origin = storedAnchorPoint({
@@ -159,7 +164,11 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
       changes = { ...storeAnchorPoint(point, cell) };
       preview(changes);
     }, (_point, cancelled) => finish(changes, cancelled));
-  }));
+  });
+  for (const shape of [actor, standIn]) {
+    shape.reactive = true;
+    shape.connect('button-press-event', startMove);
+  }
 
   const startResize = ([hx, hy]: Handle): void => {
     const minimum = widgetMinimumCells(widget.minimum, cell);
@@ -193,9 +202,11 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
     cancelTracking?.();
     // The layer fades out with its widget's place, then leaves the stage.
     const leave = (): void => {
-      if (foreground) Main.layoutManager.removeChrome(overlay);
-      else overlay.get_parent()?.remove_child(overlay);
-      overlay.destroy();
+      for (const added of [standIn, overlay]) {
+        if (foreground) Main.layoutManager.removeChrome(added);
+        else added.get_parent()?.remove_child(added);
+        added.destroy();
+      }
     };
     if (overlay.get_stage()) disappear(overlay, leave);
     else leave();

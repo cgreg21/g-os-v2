@@ -1,5 +1,7 @@
 /** Formats of the stopwatch, kept apart from GJS so they can be tested with Node. */
 
+import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
+
 /** The persistent state of the stopwatch. */
 export interface StopwatchState {
   readonly elapsed?: number;
@@ -49,4 +51,34 @@ export function withLap(state: StopwatchState, elapsed: number): Pick<StopwatchS
     laps: [...(state.laps ?? []), elapsed].slice(-KEPT_LAPS),
     lapCount: (state.lapCount ?? state.laps?.length ?? 0) + 1,
   };
+}
+
+export interface StopwatchActions {
+  readonly toggle: () => void;
+  readonly lap: () => void;
+  readonly reset: () => void;
+}
+
+/** What g-os shows in the bar and in the Dock. */
+export function stopwatchCompact(
+  state: StopwatchState, time: number, text: string, format: CompactFormat, { toggle, lap, reset }: StopwatchActions,
+): CompactView {
+  const running = Boolean(state.running);
+  const laps = state.lapCount ?? state.laps?.length ?? 0;
+  const ring = stopwatchRingValue(time);
+  return {
+    pictures: format === 'line' ? [] : [{ ring, ...(format === 'square' ? { text } : { icon: 'preferences-system-time-symbolic' }) }],
+    title: text,
+    detail: laps > 0 ? `Tour ${laps + 1}` : format === 'line' ? '' : time > 0 && !running ? 'En pause' : 'Chronomètre',
+    controls: [
+      { icon: running ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic', name: running ? 'Mettre en pause' : 'Démarrer', primary: true, run: toggle },
+      { icon: 'list-add-symbolic', name: 'Enregistrer un tour', enabled: running, run: lap },
+      { icon: 'view-refresh-symbolic', name: 'Réinitialiser', enabled: time > 0, run: reset },
+    ],
+  };
+}
+
+/** The size of the ring, in pixels, on a card of this size: between the title and the buttons, with room for the laps. */
+export function ringSize(width: number, height: number): number {
+  return Math.max(72, Math.min(200, width - 30, height - 140));
 }

@@ -17,6 +17,7 @@
     "topbar"
   ],
   "details": "system",
+  "dockLength": 3.25,
   "size": {
     "columns": 10,
     "rows": 7

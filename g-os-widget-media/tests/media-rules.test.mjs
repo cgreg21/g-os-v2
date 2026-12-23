@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { coverStyle } from '../dist/services/media-drawing.js';
-import { mediaDockSizes, mediaViewMetrics } from '../dist/services/media-metrics.js';
-import { EMPTY, mediaControls } from '../dist/services/media-view.js';
+import { mediaViewMetrics } from '../dist/services/media-metrics.js';
+import { EMPTY, mediaCompact, mediaControls } from '../dist/services/media-view.js';
 
 const desktop = { width: 400, height: 300, constrainedHeight: false };
 
@@ -35,21 +35,6 @@ test('a large card has a larger cover, and four controls always fit in the width
   }
 });
 
-test('in the Dock, the cover fills the square format and leaves a margin in the large one', () => {
-  assert.deepEqual([mediaDockSizes(48, true).cover, mediaDockSizes(48, false).cover], [48, 40]);
-  // g-os shrinks what is drawn for 40 px.
-  assert.equal(mediaDockSizes(24, false).cover, 32);
-  for (const size of [40, 48, 64, 96]) {
-    // Four controls with several players.
-    for (const controls of [3, 4]) {
-      const { cover, play, control } = mediaDockSizes(size, false, controls);
-      assert.ok(play < cover && control < cover);
-      // Beside the cover: 3.5 icons, without the paddings, and 2 px on both sides of a control.
-      assert.ok(controls * (control + 4) <= size * 3.5 - cover - 22, `${size}: ${control}`);
-    }
-  }
-});
-
 test('the style of the cover has its address, without what could end it', () => {
   assert.equal(coverStyle('', 40, 8), 'width: 40px; height: 40px; border-radius: 8px;');
   assert.match(coverStyle('file:///tmp/a.png', 40, 8), /background-image: url\("file:\/\/\/tmp\/a\.png"\); background-size: cover;$/);
@@ -72,4 +57,16 @@ test('the play button shows pause while playing, and the cycle button shows with
   assert.equal(play.style, 'button g-os-media-control g-os-media-control-primary');
   assert.equal(controls.find(control => control.action === 'next').enabled, false);
   assert.equal(controls.find(control => control.action === 'cycle').visible, true);
+});
+
+test('the bar and the Dock have the controls of the desktop, and none without a player', () => {
+  const done = [];
+  const state = { ...EMPTY, player: 'lecteur', title: 'Titre', artist: 'Artiste', cover: 'file:///a.png', canPrevious: true, canPlay: true, playing: true, playerCount: 1 };
+  const view = mediaCompact(state, 0.4, (action) => done.push(action));
+  assert.deepEqual([view.title, view.detail, view.progress, view.showControl], ['Titre', 'Artiste', 0.4, false]);
+  assert.deepEqual(view.controls.map(({ enabled, primary }) => [enabled, primary]), [[true, false], [true, true], [false, false]]);
+  view.controls[1].run();
+  assert.deepEqual(done, ['playPause']);
+  assert.equal(mediaCompact({ ...state, playerCount: 2 }, null, () => {}).controls.length, 4);
+  assert.deepEqual(mediaCompact(EMPTY, null, () => {}).controls, []);
 });

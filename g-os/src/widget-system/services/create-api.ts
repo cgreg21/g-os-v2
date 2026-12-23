@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { disconnect, formatBytes, formatDuration } from 'gnome-extension-framework/runtime';
 import type { ClockService } from '../../core/services/clock-service.ts';
@@ -15,6 +16,7 @@ import { createElements } from './elements.ts';
 import { progressRing, sparkline } from '../components/widget-charts.ts';
 import { createSystemApi } from './system.ts';
 import type { ViewScope } from '../models/view-scope.ts';
+import type { CompactApi, CompactView } from '../../../types/compact-view.js';
 
 export interface ApiDependencies {
   readonly fs: WidgetFileSystem;
@@ -32,6 +34,9 @@ export interface ViewTarget {
   readonly screen?: unknown;
   /** Called by `setDynamicLevel` with a 0..1 level. The card no longer animates with it. */
   readonly setDynamicLevel: (level: number) => void;
+  /** Draws the widget in the bar and in the Dock. */
+  readonly compact: Pick<CompactApi, 'compactFormat' | 'compact'>;
+  readonly setEmpty: (empty: boolean) => void;
 }
 
 function assetPath(path: string): string {
@@ -48,12 +53,25 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     if (extensions.has('tooltip')) extensions.get('tooltip')(target.screen, actor, title, { magnify: false, scroll: false });
   };
   const elements = createElements({ scope, widget: instance.widget, target: instance.target, tooltip: tooltip as any });
+  const watchClock = (callback: () => void) => {
+    // The panel clock (`time`) and the full clock (`full`) notify in no fixed order: listening to both makes the
+    // callback read the new minute from the time text even when it runs before the panel clock has changed.
+    const guarded = scope.guard(callback);
+    for (const wallClock of [clock.time, clock.full]) {
+      if (!wallClock) continue;
+      const id = wallClock.connect('notify::clock', guarded);
+      scope.add(() => wallClock.disconnect(id));
+    }
+  };
   return {
     version: 1,
     ...elements,
     sparkline,
     progressRing,
     ...createSystemApi(scope, extensions),
+    compactFormat: target.compact.compactFormat,
+    compact: (view: CompactView) => { if (!scope.disposed) target.compact.compact(view); },
+    setEmpty: (empty: boolean) => { if (!scope.disposed) target.setEmpty(Boolean(empty)); },
     get sharedTimer() {
       return extensions.has('sharedTimer') ? extensions.get('sharedTimer')() : undefined;
     },
@@ -67,16 +85,7 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     now: () => GLib.DateTime.new_now_local(),
     clockText: () => clock.full?.clock ?? '',
     clockTimeText: () => clock.time?.clock ?? '',
-    watchClock: (callback: () => void) => {
-      // The panel clock (`time`) and the full clock (`full`) notify in no fixed order: listening to both makes the
-      // callback read the new minute from the time text even when it runs before the panel clock has changed.
-      const guarded = scope.guard(callback);
-      for (const wallClock of [clock.time, clock.full]) {
-        if (!wallClock) continue;
-        const id = wallClock.connect('notify::clock', guarded);
-        scope.add(() => wallClock.disconnect(id));
-      }
-    },
+    watchClock,
     onCleanup: (callback: () => void) => scope.add(callback),
     connect: (object: any, signal: string, callback: (...args: unknown[]) => unknown) => {
       const id = object.connect(signal, scope.guard(callback));
@@ -145,8 +154,20 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
       subscribe();
     },
     createMonthCalendar: () => (scope.disposed ? null : extensions.get('monthCalendar')(scope)),
-    createDockBuiltin: (type: string, context: Record<string, unknown>) => (scope.disposed ? null
-      : { actor: extensions.get('dockBuiltin')(type, context, instance) }),
+    /** For the widgets of g-os 1: the time or the date in the Dock, as a compact view. */
+    createDockBuiltin: (type: string) => {
+      if (scope.disposed) return null;
+      const show = () => {
+        const text = (pattern: string) => GLib.DateTime.new_now_local().format(pattern) ?? '';
+        const time = clock.time?.clock ?? '';
+        const [title, detail, square] = type === 'clock' ? [time, text('%a %-d %b'), time.replace(':', '\n')]
+          : [text('%-d %b'), text('%A'), text('%-d\n%b')];
+        target.compact.compact(target.compact.compactFormat === 'square' ? { pictures: [{ text: square }], name: `${title} — ${detail}` } : { title, detail });
+      };
+      show();
+      watchClock(show);
+      return { actor: new St.Widget() };
+    },
     orientation: Clutter.Orientation,
   };
 }

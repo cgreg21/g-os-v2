@@ -3,7 +3,8 @@ import {
   Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext, type StActor,
 } from 'gnome-extension-framework/runtime';
 import { NoteEditor, type NoteEntry, type NoteScroll } from './note-editor.ts';
-import { edited, eraseOrRestore, noteFirstLine, noteHeight, topbarLine, type NotesState } from './notes-format.ts';
+import type { CompactApi } from '../../../g-os/types/compact-view.js';
+import { edited, eraseOrRestore, noteHeight, notesCompact, type NotesState } from './notes-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface NotesConfig {
@@ -41,6 +42,8 @@ export default class NotesWidgetComponent extends GosUtilityWidget {
     });
     // The state changes when g-os restores it, or from another view of this note: the field follows it.
     effect(() => this.editor.show(this.text()));
+    const { compact, compactFormat } = this.context().api as unknown as CompactApi;
+    if (compactFormat) effect(() => compact(notesCompact(this.text(), this.title(), compactFormat)));
   }
 
   /** The card header is the drag handle on the desktop. */
@@ -54,14 +57,6 @@ export default class NotesWidgetComponent extends GosUtilityWidget {
 
   text(): string {
     return this.context().state.get().text ?? '';
-  }
-
-  firstLine(): string {
-    return noteFirstLine(this.text());
-  }
-
-  topLine(): string {
-    return topbarLine(this.text());
   }
 
   height(): number {

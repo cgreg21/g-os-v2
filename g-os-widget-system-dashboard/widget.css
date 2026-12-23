@@ -1,13 +1,5 @@
 .system-dashboard-widget .g-os-utility-body { spacing: 6px; }
 
-/* macOS widget values: large and light, the digits steady. */
-.system-dashboard-widget .g-os-utility-value {
-    font-size: 30px;
-    font-weight: 300;
-    letter-spacing: -1px;
-    color: #f5f5f7;
-}
-
 /* The rings and the curve are drawn in this color. */
 .system-dashboard-widget .g-os-widget-ring-drawing, .system-dashboard-widget .g-os-widget-sparkline { color: #f5f5f7; }
 .system-dashboard-widget .g-os-widget-ring-label { font-size: 16px; font-weight: 500; color: #f5f5f7; }
@@ -17,5 +9,3 @@
 .system-dashboard-widget .system-dashboard-detail { font-size: 11px; color: rgba(245, 245, 247, 0.7); }
 .system-dashboard-widget .system-dashboard-heat { font-size: 12px; }
 .system-dashboard-widget .system-dashboard-hot { font-weight: bold; color: #ffb340; }
-/* « CPU 100 % » fits in the Dock, also when it has shrunk. */
-.g-os-utility-widget.g-os-utility-dock.system-dashboard-widget .g-os-utility-value { font-size: 16px; font-weight: 500; letter-spacing: 0; }

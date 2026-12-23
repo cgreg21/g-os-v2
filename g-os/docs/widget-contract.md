@@ -62,6 +62,19 @@ Un bouton du widget garde son action : seul un clic à côté ouvre le menu. Une
 
 Le format large mesure 2,5 icônes ; le champ facultatif `dockLength` (de 2 à 5) donne une autre longueur. Sur un Dock vertical, il est tourné d'un quart de tour, alors que le format carré reste droit. Le nom accessible de l'acteur (`accessible_name`), s'il est donné, sert d'infobulle à la place du nom du widget.
 
+## Vue compacte (barre et Dock)
+
+Un widget peut laisser g-os dessiner ses petits formats : il décrit ce qu'il montre, et tous les widgets ont alors le même aspect. Les types sont dans `g-os/types/compact-view.d.ts`, à importer avec `import type` seulement.
+
+- `api.compactFormat` vaut `line` dans la barre, `large` ou `square` dans le Dock, et `null` sur le bureau, où le widget se dessine lui-même.
+- `api.compact(vue)`, appelée dès `create` puis à chaque changement, donne les images (`pictures` : icône, anneau, pochette ou page), le titre, le détail, les boutons (`controls`) et la ligne de progression. Dans le Dock, les boutons prennent la place des textes sous le pointeur ; la barre et le format carré ne montrent que celui qui est `primary`.
+
+Les icônes sont symboliques. `colored` demande l'icône en couleurs du thème, avec repli sur la version symbolique.
+
+## Widget sans données
+
+`api.setEmpty(true)` retire le widget de la barre, du Dock ou du bureau tant qu'il n'a rien à montrer (aucun lecteur, aucun accessoire, pas de mesure) ; `api.setEmpty(false)` le ramène. En mode « Modifier la disposition », son icône (`icon` dans `widget.json`) prend sa place pour qu'il puisse être déplacé. Un widget que l'on remplit soi-même (notes, tâches) ne doit pas l'appeler.
+
 ## Compatibilité
 
 - g-os refuse un widget dont `apiVersion` n'est pas pris en charge ou dont `requires.g-os` exclut la version installée. Le widget apparaît dans Erreurs et ses instances sont conservées.
