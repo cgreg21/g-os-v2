@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { formatRate, ratesBetween, textStyle } from '../dist/app/network-format.js';
+import { curves, formatRate, networkSizes, ratesBetween, textStyle, withRates } from '../dist/app/network-format.js';
 import { readTrafficCounters } from '../dist/app/traffic-counters.js';
 
 const counters = (rx, tx, interfaces = 'wlan0') => ({ rx, tx, interfaces });
@@ -17,10 +17,29 @@ test('no rate without a baseline, or when the interfaces changed or a counter re
   assert.equal(ratesBetween(counters(1000, 500), counters(10, 900), 2), null);
 });
 
-test('rates are formatted in B/s, KB/s or MB/s', () => {
-  assert.equal(formatRate(512), '512 B/s');
-  assert.equal(formatRate(12 * 1024 + 300), '12.3 KB/s');
-  assert.equal(formatRate(4.5 * 1024 * 1024), '4.5 MB/s');
+test('rates have three digits at most', () => {
+  const rates = { 0: '0 o/s', 512: '512 o/s', 999.4: '999 o/s', 1000: '1,0 Kio/s', 10189: '10 Kio/s', [12.3 * 1024]: '12 Kio/s',
+    [999.6 * 1024]: '1,0 Mio/s', [4.5 * 1024 * 1024]: '4,5 Mio/s', [2 * 1024 ** 3]: '2,0 Gio/s' };
+  for (const [bytes, text] of Object.entries(rates)) assert.equal(formatRate(Number(bytes)), text);
+});
+
+test('the curves keep 32 rates on one scale, and an idle network stays low', () => {
+  let history = [];
+  for (let index = 0; index < 40; index += 1) history = withRates(history, { down: 200 * 1024, up: 50 * 1024 });
+  assert.equal(history.length, 32);
+  assert.deepEqual([curves(history).down[0], curves(history).up[0]], [100, 25]);
+  assert.ok(curves([{ down: 1024, up: 0 }]).down[0] <= 2);
+  assert.deepEqual(curves([]), { down: [], up: [] });
+});
+
+test('a card has curves when there is room for them', () => {
+  assert.equal(networkSizes(160, 96, 2, 26), null);
+  assert.equal(networkSizes(128, 96, 1, 26), null);
+  for (const [width, height, columns] of [[256, 160, 2], [320, 224, 2], [192, 128, 1], [288, 160, 2]]) {
+    const { column, text, curve } = networkSizes(width, height, columns, 26);
+    assert.ok(column * columns + 16 * (columns - 1) + 28 <= width);
+    assert.ok(text * 6.6 <= column && curve >= 24 && curve + text * 1.4 + 56 <= height);
+  }
 });
 
 test('the counters sum the active interfaces and skip the loopback', () => {

@@ -6,19 +6,20 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Débit de réception et d'émission des interfaces réseau actives, lu depuis /proc.",
+  "description": "Débits de réception et d’envoi, avec leur courbe de la dernière minute.",
   "category": "Système",
   "entry": "widget.js",
   "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
+    "dock",
     "topbar"
   ],
   "details": "network",
   "size": {
-    "columns": 5,
-    "rows": 3
+    "columns": 8,
+    "rows": 5
   },
   "minimum": {
     "width": 120,
@@ -36,8 +37,8 @@
     },
     {
       "key": "show-upload",
-      "title": "Débit d'émission",
-      "subtitle": "En plus du débit de réception.",
+      "title": "Débit d’envoi",
+      "subtitle": "Sur le bureau, en plus du débit de réception.",
       "type": "switch",
       "default": true
     },

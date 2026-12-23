@@ -1,4 +1,5 @@
-import { formatBytes, formatRate } from 'gnome-extension-framework/runtime';
+import { formatBytes } from 'gnome-extension-framework/runtime';
+import { rateText } from '../../core/models/rate.ts';
 import { heaviestApps, type AppUsage } from './app-usage.ts';
 import { accessoryKind, isAccessory } from '../../accessories/models/accessory-battery.ts';
 
@@ -177,7 +178,7 @@ export function networkRows(connections: readonly ConnectionFacts[], traffic: Tr
       [together(type, connection.interface), connection.address]);
   });
   if (!traffic) return rows.length > 0 ? rows : [row('none', 'network-offline-symbolic', 'Hors ligne')];
-  const rate = (value: number | null) => (value === null ? '…' : formatRate(value));
+  const rate = (value: number | null) => (value === null ? '…' : rateText(value));
   return [...rows,
     row('down', 'go-down-symbolic', 'Réception', rate(traffic.down), [`${size(traffic.received)} depuis le démarrage`]),
     row('up', 'go-up-symbolic', 'Envoi', rate(traffic.up), [`${size(traffic.sent)} depuis le démarrage`])];

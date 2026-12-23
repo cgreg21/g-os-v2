@@ -3,7 +3,8 @@ import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import GLib from 'gi://GLib';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
-import {ResourceScope, computed, signal, formatRate, readTrafficCounters} from 'gnome-extension-framework/runtime';
+import {ResourceScope, computed, signal, readTrafficCounters} from 'gnome-extension-framework/runtime';
+import {rateText} from '../../core/models/rate.ts';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {NativeMenuContent} from './native-menu-content.ts';
 import {drawTrafficGraph, type TrafficSample} from 'gnome-extension-framework/ui';
@@ -51,7 +52,7 @@ export class NetworkStatusMenu {
         this.shareRow.rowIcon.gicon = shareIcon;
         // The rates stay readable at a glance; the curve unfolds on demand.
         this.trafficRow = createMenuRow(this.toolkit, {
-            iconName: 'network-transmit-receive-symbolic', label: 'Débit', trailing: '↓ 0 B/s     ↑ 0 B/s',
+            iconName: 'network-transmit-receive-symbolic', label: 'Débit', trailing: '↓ 0 o/s     ↑ 0 o/s',
             accessibleName: 'Afficher ou masquer le graphique de débit',
             onActivate: () => this.trafficExpanded.set(!this.trafficExpanded.get()),
         });
@@ -186,7 +187,7 @@ export class NetworkStatusMenu {
             : {rx: 0, tx: 0};
         this.lastTraffic = counters;
         this.trafficSamples.set([...(same ? this.trafficSamples.get() : []), this.trafficRates].slice(-36));
-        this.trafficRow.rowTrailing.text = `↓ ${formatRate(this.trafficRates.rx)}     ↑ ${formatRate(this.trafficRates.tx)}`;
+        this.trafficRow.rowTrailing.text = `↓ ${rateText(this.trafficRates.rx)}     ↑ ${rateText(this.trafficRates.tx)}`;
     }
 
     _iconFor(title) {

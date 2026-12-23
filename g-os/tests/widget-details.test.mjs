@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { rateText } from '../dist/core/models/rate.js';
 import { groupApplication } from '../dist/widget-details/models/app-usage.js';
 import { applicationRows, batteryRows, diskRows, durationText, networkRows, processorName, systemRows } from '../dist/widget-details/models/detail-rows.js';
 
@@ -53,7 +54,7 @@ test('the network tells its connections and its traffic, not the ones of the vir
   const rows = networkRows([wifi, { ...wifi, key: 'b', type: 'bridge' }], { received: GIB, sent: 0, down: 2048, up: null });
   assert.deepEqual(rows.map(({ key }) => key), ['a', 'down', 'up']);
   assert.equal(rows[0].detail, 'Wi-Fi · wlan0\n192.168.1.2');
-  assert.deepEqual(rows.slice(1).map(({ value }) => value), ['2.0 KB/s', '…']);
+  assert.deepEqual(rows.slice(1).map(({ value }) => value), ['2,0 Kio/s', '…']);
   assert.equal(networkRows([], null)[0].label, 'Hors ligne');
 });
 
@@ -87,4 +88,9 @@ test('each disk that tells its capacity has its line', () => {
     ['Ordinateur', '75 %', 75, '100,0 Gio libres sur 400,0 Gio'], ['Clé', '100 %', 100, '0 o libres sur 400,0 Gio'],
   ]);
   assert.equal(diskRows([])[0].label, 'Aucun disque');
+});
+
+test('a rate has three digits at most and French units', () => {
+  assert.deepEqual([0, 805, 1000, 12 * 1024, 999.6 * 1024, 3 * 1024 ** 3].map(rateText),
+    ['0 o/s', '805 o/s', '1,0 Kio/s', '12 Kio/s', '1,0 Mio/s', '3,0 Gio/s']);
 });
