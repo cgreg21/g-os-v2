@@ -636,7 +636,7 @@
       },
       "panel-icon-padding": {
         "type": "i",
-        "default": 8,
+        "default": 3,
         "summary": "Padding intérieur uniforme des boutons de la barre supérieure en pixels",
         "range": {
           "min": 0,

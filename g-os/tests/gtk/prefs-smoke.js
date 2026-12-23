@@ -45,7 +45,7 @@ flush();
 check(changes.length === 0, `construire les pages n’écrit aucun réglage (${changes.join(', ')})`);
 
 const pages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(pages.length === 12, `12 sections (${pages.map(page => page.name).join(', ')})`);
+check(pages.length === 13, `13 sections (${pages.map(page => page.name).join(', ')})`);
 const [dock, , dockContent, panel, panelItems, panelIcons, , desktopWidgets, dockWidgets, barWidgets, folders] = pages;
 
 const iconSize = row(dock, 'Taille des icônes (px)');

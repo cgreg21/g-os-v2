@@ -5,6 +5,7 @@ import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.j
 import Clutter from 'gi://Clutter';
 import { createMenuSection } from '../models/menu-layout.ts';
 import { appendLayoutActions } from '../../core/services/layout-menu.ts';
+import { appendProfileMenu } from '../../core/services/profile-menu.ts';
 import { activateApp, lookupApp, SETTINGS_APP } from '../../core/services/apps.ts';
 import { addMenuButton } from './buttons.ts';
 import type { PanelBar } from './panel-bar.ts';
@@ -32,6 +33,7 @@ export function createLauncher(bar: PanelBar): void {
 
   menu.addMenuItem(createMenuSection(toolkit, 'Réglages'));
   menu.addAction('Préférences', () => deps.extension.openPreferences(), 'preferences-other-symbolic');
+  const refreshProfiles = appendProfileMenu(menu, deps.settings.settings);
   bar.scope.add(appendLayoutActions(menu, deps.layout));
   const extensions = menu.addAction('Gérer les extensions', () => activateApp(...EXTENSIONS_APPS), 'application-x-addon-symbolic');
   const settings = menu.addAction('Paramètres système', () => activateApp(SETTINGS_APP), 'preferences-system-symbolic');
@@ -52,7 +54,9 @@ export function createLauncher(bar: PanelBar): void {
   };
   refresh();
   menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
-    if (open) refresh();
+    if (!open) return;
+    refresh();
+    refreshProfiles();
   });
 }
 

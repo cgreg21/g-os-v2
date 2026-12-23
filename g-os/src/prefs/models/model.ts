@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {ResourceScope, bindGSettingsValue, effect, equalUnpackedVariants, signal, type Signal} from 'gnome-extension-framework/runtime';
 import {DEPENDENCIES, extraRule} from './sensitivity.ts';
+import type {ProfilesModel} from './profiles-model.ts';
 import type {Target, WidgetManagerModel} from './widget-manager-model.ts';
 import type {Mount} from '../services/views.ts';
 
@@ -16,8 +17,9 @@ export class PrefsModel {
     readonly s: Record<string, any> = {};
     /** Mounts a component (set by prefs.ts), for the dialogs. */
     mount!: Mount;
-    /** The widgets: their catalog and those placed (set by window.ts, as the two functions below). */
+    /** The widgets: their catalog and those placed (set by window.ts, as what follows). */
     widgets!: WidgetManagerModel;
+    profiles!: ProfilesModel;
     /** Shows a message at the bottom of the window, with an "Annuler" button when it can be undone. */
     notify!: (message: string, undo?: () => void) => void;
     /** Shows the widgets of a surface, on a screen, and the configuration of one of them. */

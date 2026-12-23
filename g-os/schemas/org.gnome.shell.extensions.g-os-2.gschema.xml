@@ -413,7 +413,7 @@
     </key>
     <key name="panel-icon-padding" type="i">
       <range min="0" max="24"/>
-      <default>8</default>
+      <default>3</default>
       <summary>Padding intérieur uniforme des boutons de la barre supérieure en pixels</summary>
     </key>
     <key name="panel-item-spacing" type="i">

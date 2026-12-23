@@ -1,13 +1,14 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import {SESSION_KEYS} from '../../core/models/profile.ts';
 import type {PrefsModel} from '../models/model.ts';
 
-/** Puts every key back to its default, except the saved window buttons layout. */
+/** Puts every key back to its default, except what g-os publishes about the session. */
 export function resetSettings(settings: Gio.Settings): void {
     const defaults = Gio.Settings.new_full(settings.settings_schema, null, null);
     defaults.delay();
     for (const key of settings.settings_schema.list_keys()) {
-        if (key !== 'window-button-layout-backup' && defaults.is_writable(key))
+        if (!SESSION_KEYS.has(key) && defaults.is_writable(key))
             defaults.reset(key);
     }
     defaults.apply();

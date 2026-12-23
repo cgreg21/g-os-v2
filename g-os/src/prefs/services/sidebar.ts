@@ -28,6 +28,7 @@ const SIDEBAR_CSS = `
 }
 .g-os-pref-tile-dock { background-color: #0a84ff; }
 .g-os-pref-tile-panel { background-color: #8e8e93; }
+.g-os-pref-tile-profiles { background-color: #34c759; }
 .g-os-pref-tile-desktop { background-color: #30b0c7; }
 .g-os-pref-tile-widgets { background-color: #ff9f0a; }
 .g-os-pref-tile-folders { background-color: #5e5ce6; }
@@ -125,8 +126,15 @@ export function installSidebar(m: PrefsModel, pages: readonly SectionedPage[]): 
     });
 
     const toasts = new Adw.ToastOverlay({child: sidebar.view.node});
+    let shown: Adw.Toast | null = null;
     m.notify = (title, undo) => {
-        const toast = new Adw.Toast({title, button_label: undo ? 'Annuler' : null});
+        const toast = new Adw.Toast({title, use_markup: false, button_label: undo ? 'Annuler' : null});
+        // A message replaces the previous one: its "Annuler" must not wait.
+        shown?.dismiss();
+        shown = toast;
+        toast.connect('dismissed', () => {
+            if (shown === toast) shown = null;
+        });
         if (undo) toast.connect('button-clicked', undo);
         toasts.add_toast(toast);
     };

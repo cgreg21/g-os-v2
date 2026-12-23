@@ -29,6 +29,17 @@ test('button metrics fit the panel height', () => {
   assert.ok(metrics.fontSize > 0);
 });
 
+test('the texts and the icons of the bar are readable with the default settings', () => {
+  const schema = readFileSync(new URL('../schemas/org.gnome.shell.extensions.g-os-2.gschema.xml', import.meta.url), 'utf8');
+  const value = (key) => Number(schema.match(new RegExp(`name="${key}"[^]*?<default>(\\d+)</default>`))[1]);
+  const metrics = calculatePanelButtonMetrics({
+    panelHeight: value('panel-height'), panelVerticalPadding: value('panel-padding-vertical'),
+    buttonPadding: value('panel-icon-padding'), textScale: value('panel-text-scale'),
+  });
+  assert.ok(metrics.fontSize >= 11, `font ${metrics.fontSize}`);
+  assert.ok(metrics.iconSize >= 16, `icon ${metrics.iconSize}`);
+});
+
 test('the shadows of the bar follow their settings, and a widget keeps its own text shadow', async () => {
   const { panelShadowStyle, withPanelTextShadow } = await import('../dist/panel/models/panel-shadow.js');
   assert.match(panelShadowStyle(true), /^box-shadow: 0 .*rgba/);

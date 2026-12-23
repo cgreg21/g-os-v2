@@ -2,6 +2,8 @@ import Adw from 'gi://Adw';
 import type Gio from 'gi://Gio';
 import {PrefsModel} from '../models/model.ts';
 import {WidgetManagerModel, type Target} from '../models/widget-manager-model.ts';
+import {ProfilesModel} from '../models/profiles-model.ts';
+import {ProfileStore} from '../../core/services/profile-store.ts';
 import {createMount} from './views.ts';
 import {installSidebar} from './sidebar.ts';
 import {DockLook} from '../components/dock-look.ts';
@@ -13,6 +15,7 @@ import {PanelIcons} from '../components/panel-icons.ts';
 import {DesktopPage} from '../components/desktop-page.ts';
 import {WidgetList} from '../components/widget-list.ts';
 import {FoldersPage} from '../components/folders-page.ts';
+import {ProfilesPage} from '../components/profiles-page.ts';
 import {SystemPage} from '../components/system-page.ts';
 
 const SURFACES: readonly Target[] = ['desktop', 'dock', 'topbar'];
@@ -24,15 +27,18 @@ const PAGES = [
     {name: 'desktop', title: 'Bureau', icon: 'preferences-desktop-wallpaper-symbolic', sections: [DesktopPage]},
     {name: 'widgets', title: 'Widgets', icon: 'view-grid-symbolic', sections: SURFACES.map(target => ({type: WidgetList, target}))},
     {name: 'folders', title: 'Dossiers', icon: 'folder-symbolic', needsDock: true, sections: [FoldersPage]},
+    {name: 'profiles', title: 'Profils', icon: 'user-bookmarks-symbolic', sections: [ProfilesPage]},
     {name: 'system', title: 'Système', icon: 'preferences-system-symbolic', sections: [SystemPage]},
 ];
 
 /** Fills the preferences window with the pages; returns the model (closed with the window). */
-export function fillPreferences(window: Adw.PreferencesWindow, settings: Gio.Settings, path: string): PrefsModel {
+export function fillPreferences(window: Adw.PreferencesWindow, settings: Gio.Settings, path: string, profiles = new ProfileStore()): PrefsModel {
     const model = new PrefsModel(window, settings, path);
     model.mount = createMount(model);
     model.widgets = new WidgetManagerModel(settings, path);
     model.connect('changed::widget-catalog-revision', () => model.widgets.reload());
+    model.profiles = new ProfilesModel(profiles, settings);
+    model.connect('changed', () => model.profiles.settingsChanged());
     const lists = new Map<Target, WidgetList>();
     const open = installSidebar(model, PAGES.map(({sections, ...page}) => ({...page, sections: sections.map(section => {
         const {type, ...inputs} = 'type' in section ? section : {type: section};

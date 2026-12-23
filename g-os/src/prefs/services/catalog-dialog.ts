@@ -8,7 +8,7 @@ import {importWidget} from './widget-import.ts';
 /** Opens the catalog (widget-catalog.gtpl) to add widgets to a screen or to the Dock, with an import button and notifications. */
 export function openCatalog(m: PrefsModel, target: Target, monitor: string): Adw.Dialog {
     const toasts = new Adw.ToastOverlay();
-    const notify = (title: string) => toasts.add_toast(new Adw.Toast({title}));
+    const notify = (title: string) => toasts.add_toast(new Adw.Toast({title, use_markup: false}));
     const catalog = m.mount(WidgetCatalog, {m, target, monitor, notify});
     toasts.child = catalog.view.node;
     return openDialog(m, toasts, {
