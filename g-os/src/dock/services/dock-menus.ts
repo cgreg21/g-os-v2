@@ -41,8 +41,10 @@ export function withDockMenus(Base) {
                 }
             });
             DockItem.for(button, screen).setContextMenu(menu).bindContextMenu(menu, Clutter);
+            // Not the manager of the panel, which would open this menu when the pointer passes over the icon while one of its own is open.
+            this._menuManager ??= new PopupMenu.PopupMenuManager(Main.uiGroup);
             ownPopupMenu({
-                source: button, menu, uiGroup: Main.uiGroup, menuManager: Main.panel.menuManager,
+                source: button, menu, uiGroup: Main.uiGroup, menuManager: this._menuManager,
                 onDestroy: () => {
                     disposed = true;
                     cleanup.dispose();

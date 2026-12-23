@@ -30,7 +30,8 @@ export function attachWidgetMenu(actor: St.Widget, handle: St.Widget | undefined
   const source = handle ?? actor;
   source.reactive = true;
   const unbind = bindContextMenu({ actor: source, menu, Clutter, keyboard: false });
-  ownPopupMenu({ source: actor, menu, uiGroup: Main.uiGroup, menuManager: Main.panel.menuManager, onDestroy: unbind });
+  // A manager of its own: the one of the panel would open this menu when the pointer passes over the widget while another is open.
+  ownPopupMenu({ source: actor, menu, uiGroup: Main.uiGroup, menuManager: new PopupMenu.PopupMenuManager(actor), onDestroy: unbind });
 }
 
 type BackgroundManager = { backgroundActor?: { _backgroundMenu?: PopupMenu.PopupMenu }; connect(signal: 'changed', callback: () => void): number; disconnect(id: number): void };
