@@ -7,6 +7,7 @@ import {chooseShortcut} from '../services/shortcut-dialog.ts';
 export class ShortcutRow {
     readonly m = input.required<PrefsModel>();
     readonly setting = input.required<string>();
+    readonly title = input('Raccourci');
     readonly subtitle = input('');
     readonly value = computed<readonly string[]>(() => this.m().s[this.setting()]);
     private readonly fallback = computed<readonly string[]>(() => this.m().settings.get_default_value(this.setting())!.deepUnpack() as string[]);

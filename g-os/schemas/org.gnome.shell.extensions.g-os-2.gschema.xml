@@ -50,6 +50,39 @@
       <default>true</default>
       <summary>Coller directement la copie choisie</summary>
     </key>
+    <key name="tiling-enabled" type="b">
+      <default>true</default>
+      <summary>Ranger les fenêtres par zones</summary>
+    </key>
+    <key name="tiling-assist" type="b">
+      <default>true</default>
+      <summary>Proposer une fenêtre pour l’espace libre</summary>
+    </key>
+    <key name="tiling-gap" type="i">
+      <range min="0" max="32"/>
+      <default>0</default>
+      <summary>Espace entre les fenêtres rangées, en pixels</summary>
+    </key>
+    <key name="tiling-edge-turned-off" type="b">
+      <default>false</default>
+      <summary>G-Os a désactivé les demi-écrans de GNOME</summary>
+    </key>
+    <key name="tiling-left" type="as">
+      <default>['&lt;Super&gt;Left']</default>
+      <summary>Raccourci qui range la fenêtre à gauche</summary>
+    </key>
+    <key name="tiling-right" type="as">
+      <default>['&lt;Super&gt;Right']</default>
+      <summary>Raccourci qui range la fenêtre à droite</summary>
+    </key>
+    <key name="tiling-up" type="as">
+      <default>['&lt;Super&gt;Up']</default>
+      <summary>Raccourci qui range la fenêtre en haut</summary>
+    </key>
+    <key name="tiling-down" type="as">
+      <default>['&lt;Super&gt;Down']</default>
+      <summary>Raccourci qui range la fenêtre en bas</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

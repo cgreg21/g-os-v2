@@ -27,6 +27,15 @@
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Fenêtres">
+    <GosFeatureRow key="tiling-enabled" title="Ranger les fenêtres par zones"
+      subtitle="Glissez une fenêtre vers un côté, un coin, le haut ou le bas de l’écran.">
+      <GosSwitchRow key="tiling-assist" title="Compléter l’espace libre" subtitle="Propose les autres fenêtres une fois la première rangée." />
+      <GosSpinRow key="tiling-gap" title="Espace entre les fenêtres (px)" range="0 32 1" />
+      <g-os-shortcut-row [m]="m()" setting="tiling-left" title="Vers la gauche" subtitle="Plusieurs fois : moitié, tiers, deux tiers." />
+      <g-os-shortcut-row [m]="m()" setting="tiling-right" title="Vers la droite" subtitle="Plusieurs fois : moitié, tiers, deux tiers." />
+      <g-os-shortcut-row [m]="m()" setting="tiling-up" title="Vers le haut" subtitle="Quart du haut, puis plein écran." />
+      <g-os-shortcut-row [m]="m()" setting="tiling-down" title="Vers le bas" subtitle="Quart du bas, puis taille d’origine." />
+    </GosFeatureRow>
     <GosSwitchRow key="window-buttons-left" title="Boutons de fenêtre à gauche"
       subtitle="Certaines applications dessinent leurs propres boutons et ignorent ce réglage." />
     <GosFeatureRow key="window-native-blur-customize" title="Régler le flou des fenêtres"

@@ -8,6 +8,10 @@ export const SHORTCUTS: Readonly<Record<string, string>> = {
     'drop-terminal': 'Terminal déroulant',
     'clipboard-history': 'Historique du presse-papiers',
     'spotlight-search': 'Recherche',
+    'tiling-left': 'Fenêtre à gauche',
+    'tiling-right': 'Fenêtre à droite',
+    'tiling-up': 'Fenêtre en haut',
+    'tiling-down': 'Fenêtre en bas',
 };
 const MEDIA_KEYS = 'org.gnome.settings-daemon.plugins.media-keys';
 /** Where GNOME keeps its own shortcuts. */

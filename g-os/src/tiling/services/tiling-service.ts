@@ -1,0 +1,68 @@
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
+import type { Service } from '../../app/service.ts';
+import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
+import type { SettingsService } from '../../core/services/settings-service.ts';
+import { nextPlace, type Direction } from '../models/tiles.ts';
+import { takeOverEdgeTiling } from './edge-tiling.ts';
+import { SnapAssist } from './snap-assist.ts';
+import { TilingDrag } from './tiling-drag.ts';
+import { canTile, WindowTiles } from './window-tiles.ts';
+
+const ENABLED = 'tiling-enabled';
+const ASSIST = 'tiling-assist';
+const GAP = 'tiling-gap';
+const DIRECTIONS: readonly Direction[] = ['left', 'right', 'up', 'down'];
+// The shortcuts work over the offer too: the last window can still be moved.
+const MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.POPUP;
+
+/** Puts windows in zones of the screen, dragged to its edges or sent by a shortcut, and helps to fill the rest. */
+export class TilingService implements Service {
+  private readonly scope = new ResourceScope();
+  /** What runs only while the option is on. */
+  private active = new ResourceScope();
+
+  constructor(private readonly settings: SettingsService) {}
+
+  start(): void {
+    this.settings.watch([ENABLED], () => this.sync(), this.scope);
+    this.sync();
+  }
+
+  stop(): void {
+    this.scope.dispose();
+    this.active.dispose();
+  }
+
+  private sync(): void {
+    this.active.dispose();
+    const active = this.active = new ResourceScope();
+    if (!this.settings.bool(ENABLED)) return;
+    const gap = () => this.settings.int(GAP);
+    const tiles = new WindowTiles(gap);
+    active.add(() => tiles.dispose(Main.sessionMode.currentMode !== 'unlock-dialog'));
+    this.settings.watch([GAP], () => tiles.layoutAll(), active);
+    const assist = new SnapAssist(tiles, gap, (panel) => syncGalleryBlur(panel, this.settings));
+    active.add(() => assist.dispose());
+    const offer = (monitor: number) => {
+      if (this.settings.bool(ASSIST)) assist.offer(monitor);
+    };
+    active.add(takeOverEdgeTiling(this.settings));
+    const drag = new TilingDrag(tiles, gap, offer);
+    active.add(() => drag.dispose());
+    for (const direction of DIRECTIONS) {
+      Main.wm.addKeybinding(`tiling-${direction}`, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => {
+        const window = global.display.focus_window;
+        if (!canTile(window)) return;
+        assist.cancel();
+        const place = nextPlace(tiles.placeOf(window), direction);
+        const monitor = window.get_monitor();
+        tiles.place(window, monitor, place);
+        if (typeof place !== 'string') offer(monitor);
+      });
+      active.add(() => Main.wm.removeKeybinding(`tiling-${direction}`));
+    }
+  }
+}

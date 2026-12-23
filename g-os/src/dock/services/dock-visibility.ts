@@ -1,6 +1,8 @@
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {rectanglesOverlap, ResourceScope} from 'gnome-extension-framework/runtime';
+import {touchesDock} from '../../tiling/models/tiles.ts';
+import {zoneOf} from '../../tiling/services/window-tiles.ts';
 import {windowPressesDockEdge} from '../models/dock-edge.ts';
 
 export function withDockVisibility(Base) {
@@ -114,13 +116,16 @@ export function withDockVisibility(Base) {
             }
         }
 
-        /** A maximized or edge-tiled window leaves no room for the dock edge margin. */
+        /** A maximized window, or one in a zone against the dock, leaves no room for the dock edge margin. */
         _windowPressesDock(screen, window) {
             if (!window || window.minimized || window.fullscreen ||
                 window.get_monitor?.() !== screen.monitor.index ||
                 (typeof window.showing_on_its_workspace === 'function' && !window.showing_on_its_workspace()))
                 return false;
             if (window.maximized_horizontally && window.maximized_vertically)
+                return true;
+            const zone = zoneOf(window);
+            if (zone && touchesDock(zone, screen.position))
                 return true;
             const frame = window.get_frame_rect?.();
             return Boolean(frame) && windowPressesDockEdge(frame,

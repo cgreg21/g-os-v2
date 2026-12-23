@@ -19,6 +19,7 @@ import { PipWindowService } from '../core/services/pip-window-service.ts';
 import { SearchShortcutService } from '../core/services/search-shortcut-service.ts';
 import { DropTerminalService } from '../terminal/services/drop-terminal-service.ts';
 import { ClipboardService } from '../clipboard/services/clipboard-service.ts';
+import { TilingService } from '../tiling/services/tiling-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
 import { PanelService } from '../panel/services/panel-service.ts';
@@ -55,6 +56,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService] },
   { name: 'drop-terminal', provide: DropTerminalService, deps: [EXTENSION, SettingsService] },
   { name: 'clipboard', provide: ClipboardService, deps: [SettingsService] },
+  { name: 'tiling', provide: TilingService, deps: [SettingsService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },

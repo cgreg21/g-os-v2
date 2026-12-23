@@ -1,4 +1,3 @@
-import type GLib from 'gi://GLib';
 import type St from 'gi://St';
 import {Component, input, output, viewChild} from 'gnome-extension-framework/runtime';
 import {previewText, thumbnailSize, type ClipboardEntry} from '../models/clipboard-history.ts';

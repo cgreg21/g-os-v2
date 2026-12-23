@@ -1,4 +1,3 @@
-import type GLib from 'gi://GLib';
 import {Component, computed, input, output, viewChildren} from 'gnome-extension-framework/runtime';
 import {registerShellComponent} from 'gnome-extension-framework/ui';
 import type {ClipboardEntry, ClipboardHistory} from '../models/clipboard-history.ts';

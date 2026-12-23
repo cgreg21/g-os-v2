@@ -83,6 +83,58 @@
         "default": true,
         "summary": "Coller directement la copie choisie"
       },
+      "tiling-enabled": {
+        "type": "b",
+        "default": true,
+        "summary": "Ranger les fenêtres par zones"
+      },
+      "tiling-assist": {
+        "type": "b",
+        "default": true,
+        "summary": "Proposer une fenêtre pour l’espace libre"
+      },
+      "tiling-gap": {
+        "type": "i",
+        "default": 0,
+        "summary": "Espace entre les fenêtres rangées, en pixels",
+        "range": {
+          "min": 0,
+          "max": 32
+        }
+      },
+      "tiling-edge-turned-off": {
+        "type": "b",
+        "default": false,
+        "summary": "G-Os a désactivé les demi-écrans de GNOME"
+      },
+      "tiling-left": {
+        "type": "as",
+        "default": [
+          "<Super>Left"
+        ],
+        "summary": "Raccourci qui range la fenêtre à gauche"
+      },
+      "tiling-right": {
+        "type": "as",
+        "default": [
+          "<Super>Right"
+        ],
+        "summary": "Raccourci qui range la fenêtre à droite"
+      },
+      "tiling-up": {
+        "type": "as",
+        "default": [
+          "<Super>Up"
+        ],
+        "summary": "Raccourci qui range la fenêtre en haut"
+      },
+      "tiling-down": {
+        "type": "as",
+        "default": [
+          "<Super>Down"
+        ],
+        "summary": "Raccourci qui range la fenêtre en bas"
+      },
       "show-dock": {
         "type": "b",
         "default": true,

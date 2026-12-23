@@ -362,6 +362,15 @@
 .g-os-clipboard-action:hover { color: #f5f5f7; background-color: rgba(255, 255, 255, 0.12); }
 .g-os-clipboard-pinned { color: -st-accent-color; }
 
+/* The windows offered for a free zone of the screen. */
+.g-os-snap-rows { spacing: 12px; }
+.g-os-snap-row { spacing: 12px; }
+.g-os-snap-card { padding: 8px; border: 1px solid transparent; border-radius: 12px; background-color: rgba(255, 255, 255, 0.05); }
+.g-os-snap-card:hover { background-color: rgba(255, 255, 255, 0.12); }
+.g-os-snap-card-selected { border-color: -st-accent-color; background-color: rgba(255, 255, 255, 0.10); }
+.g-os-snap-card-content { spacing: 8px; }
+.g-os-snap-card-title { spacing: 8px; font-size: 12px; font-weight: normal; color: #f5f5f7; }
+
 /* Desktop widgets: each card is a floating, rounded panel, as macOS widgets are. */
 .g-os-desktop-widget.g-os-utility-widget {
 	padding: 14px;
