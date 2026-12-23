@@ -3,7 +3,7 @@ import test from 'node:test';
 import { MAX_WORKSPACES, movedNumbers, newWorkspace, raised, readWorkspaces, withWorkspace, workspaceText, workspaceTitle } from '../src/common/models/workspace-names.ts';
 import { newRule, ruleText } from '../src/common/models/app-rules.ts';
 
-const one = (id, name) => ({ id, name, icon: 'x-symbolic', concentration: false, apps: null });
+const one = (id, name) => ({ id, name, icon: 'x-symbolic', concentration: false, apps: null, picture: '' });
 const named = [one(1, 'Travail'), one(2, 'Perso'), one(5, 'Jeux')];
 
 test('the names are read back, without the damaged ones and those beyond the last workspace', () => {

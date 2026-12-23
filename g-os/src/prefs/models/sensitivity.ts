@@ -22,6 +22,8 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['window-memory-workspace', ['window-memory']],
     ['window-memory-ignored', ['window-memory']],
     ['drop-terminal-theme', ['drop-terminal-enabled']],
+    ['shelf', ['shelf-enabled']],
+    ['shelf-side', ['shelf-enabled']],
     ['handy-window', ['handy-window-app']],
     ['handy-window-autohide', ['handy-window-app']],
     ['clipboard-snippets', ['clipboard-enabled']],

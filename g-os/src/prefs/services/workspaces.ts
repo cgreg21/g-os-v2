@@ -9,6 +9,7 @@ import {readLayouts, SAVED_LAYOUTS} from '../../tiling/models/window-layouts.ts'
 import {readPlaces, WINDOW_PLACES} from '../../window-memory/models/window-places.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {WorkspaceForm} from '../components/workspace-form.ts';
+import {choosePicture, picturesFolder} from './style-pictures.ts';
 import {FORM_WIDTH} from './page-width.ts';
 
 export const workspacesOf = (m: PrefsModel): NamedWorkspace[] => readWorkspaces(m.s[WORKSPACE_NAMES]);
@@ -32,6 +33,7 @@ export function editWorkspace(m: PrefsModel, id: number | null): void {
     const existing = workspacesOf(m).find(one => one.id === id);
     const form = m.mount(WorkspaceForm, {workspace: existing ?? newWorkspace(workspacesOf(m))});
     form.view.node.set_size_request(FORM_WIDTH, -1);
+    form.instance.choosePicture.subscribe(() => choosePicture(m, picturesFolder(form.instance.picture.get()), uri => form.instance.picture.set(uri)));
     const dialog = new Adw.AlertDialog({heading: existing ? 'Modifier l’espace' : 'Nommer un espace', extra_child: form.view.node, close_response: 'cancel'});
     dialog.add_response('cancel', 'Annuler');
     dialog.add_response('save', existing ? 'Enregistrer' : 'Ajouter');

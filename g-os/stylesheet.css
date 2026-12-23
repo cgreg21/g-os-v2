@@ -371,6 +371,11 @@
 .g-os-mini-window-close { width: 26px; height: 26px; border-radius: 13px; color: #f5f5f7; background-color: rgba(28, 28, 32, 0.72); }
 .g-os-mini-window-close:hover { background-color: rgba(70, 70, 78, 0.92); }
 
+/* The handle of the shelf, at the edge of the screen. */
+.g-os-shelf-tab { width: 22px; height: 64px; font-size: 12px; font-weight: 600; color: #f5f5f7; background-color: rgba(40, 40, 46, 0.82); border-radius: 11px 0 0 11px; }
+.g-os-shelf-tab-left { border-radius: 0 11px 11px 0; }
+.g-os-shelf-tab:hover, .g-os-shelf-tab:focus { background-color: -st-accent-color; color: -st-accent-fg-color; }
+
 /* The names of the workspaces, in the popup of GNOME. */
 .g-os-workspace-strip { spacing: 12px; min-height: 32px; }
 .g-os-workspace-active { spacing: 8px; font-weight: 600; }

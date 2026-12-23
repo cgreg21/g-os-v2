@@ -12,6 +12,7 @@ import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { WorkspaceStrip } from '../components/workspace-strip.ts';
 import { nameThumbnails } from './thumbnail-names.ts';
+import { WorkspacePictures } from './workspace-pictures.ts';
 import { pinPerWorkspace } from './workspace-pins.ts';
 
 type Places = ReadonlyMap<number, Meta.Workspace>;
@@ -41,6 +42,7 @@ export class WorkspacesService implements Service {
   private places: Places = new Map();
   private popup: WorkspaceSwitcherPopup | null = null;
   private followPins = () => {};
+  private pictures: WorkspacePictures | null = null;
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -66,10 +68,12 @@ export class WorkspacesService implements Service {
     nameThumbnails(this.injections, this.named);
     this.followPins = pinPerWorkspace(this.injections, () => this.inUse(), (id) => this.named.get().find((one) => one.id === id),
       (workspace, apps) => this.settings.setString(WORKSPACE_NAMES, JSON.stringify(withWorkspace(this.named.get(), { ...workspace, apps }))));
+    this.pictures = new WorkspacePictures(this.injections, (workspace) => this.named.get()[workspace.index()]?.picture ?? '');
     this.settings.watch([WORKSPACE_NAMES], () => this.sync(), this.scope);
     // GNOME only shows its popup for the keyboard. It comes after this signal, and is then left alone.
     this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => {
       this.followPins();
+      this.pictures?.sync(true);
       this.tasks.idle('popup', () => this.announce());
       this.tasks.timeout('concentration', SETTLE, () => this.followConcentration());
     });
@@ -83,8 +87,12 @@ export class WorkspacesService implements Service {
     this.scope.dispose();
     this.injections.clear();
     this.popup?.destroy();
+    this.pictures = null;
     if (Main.sessionMode.currentMode === 'unlock-dialog') kept = this.places;
-    else this.release([...this.places.values()]);
+    else {
+      this.release([...this.places.values()]);
+      WorkspacePictures.release();
+    }
     this.places = new Map();
     this.named.set([]);
     // Without the overrides, those of GNOME are back.
@@ -111,6 +119,8 @@ export class WorkspacesService implements Service {
     this.keep();
     this.followConcentration();
     this.followPins();
+    this.pictures?.prepare([...new Set(named.map(({ picture }) => picture).filter(Boolean))]);
+    this.pictures?.sync(false);
   }
 
   private inUse(): NamedWorkspace | undefined {

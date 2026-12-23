@@ -16,6 +16,8 @@ export interface NamedWorkspace {
   readonly concentration: boolean;
   /** The applications pinned in its Dock; null when it has the ordinary ones. */
   readonly apps: readonly string[] | null;
+  /** The address of its own wallpaper; empty when it has the ordinary one. */
+  readonly picture: string;
 }
 
 export const cleanWorkspaceName = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
@@ -31,14 +33,15 @@ export function readWorkspaces(text: string): NamedWorkspace[] {
     const value: unknown = JSON.parse(text);
     return Array.isArray(value) ? value.filter(isNamed).filter((one, index, all) => all.findIndex(({ id }) => id === one.id) === index)
       .slice(0, MAX_WORKSPACES)
-      .map(({ id, name, icon, concentration, apps }) => ({ id, name, icon, concentration: concentration === true, apps: readApps(apps) })) : [];
+      .map(({ id, name, icon, concentration, apps, picture }) =>
+        ({ id, name, icon, concentration: concentration === true, apps: readApps(apps), picture: typeof picture === 'string' ? picture : '' })) : [];
   } catch {
     return [];
   }
 }
 
 export const newWorkspace = (named: readonly NamedWorkspace[]): NamedWorkspace =>
-  ({ id: Math.max(0, ...named.map(({ id }) => id)) + 1, name: '', icon: WORKSPACE_ICON, concentration: false, apps: null });
+  ({ id: Math.max(0, ...named.map(({ id }) => id)) + 1, name: '', icon: WORKSPACE_ICON, concentration: false, apps: null, picture: '' });
 
 /** Adds a workspace after the others, or replaces the one it was. */
 export const withWorkspace = (named: readonly NamedWorkspace[], one: NamedWorkspace): NamedWorkspace[] =>

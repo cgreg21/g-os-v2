@@ -48,6 +48,14 @@
       subtitle="Au clic ailleurs, ou quand une autre fenêtre prend le clavier." />
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Étagère">
+    <GosFeatureRow key="shelf-enabled" [title]="titled('shelf')"
+      subtitle="Glissez un fichier, une image ou un texte contre le bord de l’écran, puis reprenez-le dans une autre fenêtre ou un autre espace.">
+      <g-os-shortcut-row [m]="m()" setting="shelf" subtitle="L’ouvre et la range sans rien glisser." />
+      <GosComboRow key="shelf-side" title="Bord de l’écran" choices="Droit|Gauche" />
+    </GosFeatureRow>
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Mini-fenêtre" description="Garde une fenêtre en petit et en direct dans un coin : une vidéo, un appel, une compilation.">
     <g-os-shortcut-row [m]="m()" setting="mini-window" title="Réduire en mini-fenêtre"
       subtitle="Un clic dessus y revient. Glissez-la vers un autre coin, changez sa taille avec la molette." />

@@ -48,7 +48,7 @@
     <GosButton slot="header-suffix" icon-name="list-add-symbolic" [tooltipText]="full() ? 'Six espaces au plus' : 'Nommer un espace'" [sensitive]="!full()"
       (clicked)="editWorkspace(null)" />
     @for (one of workspaces(); track one.id) {
-      <AdwActionRow [useMarkup]="false" [title]="one.name" [subtitle]="'Espace ' + ($index + 1) + (one.concentration ? ' · Mode concentration' : '') + (one.apps ? ' · Son propre Dock' : '')">
+      <AdwActionRow [useMarkup]="false" [title]="one.name" [subtitle]="'Espace ' + ($index + 1) + (one.concentration ? ' · Mode concentration' : '') + (one.apps ? ' · Son propre Dock' : '') + (one.picture ? ' · Son fond d’écran' : '')">
         <GtkImage slot="prefix" [iconName]="one.icon" />
         <GosButton icon-name="go-up-symbolic" tooltip-text="Placer avant ; ses fenêtres et ses règles suivent" [sensitive]="$index > 0" (clicked)="raiseWorkspace(one.id)" />
         <GosButton icon-name="document-edit-symbolic" tooltip-text="Modifier cet espace" (clicked)="editWorkspace(one.id)" />

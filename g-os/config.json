@@ -211,6 +211,27 @@
         "default": true,
         "summary": "Ranger la fenêtre sous la main au clic ailleurs"
       },
+      "shelf-enabled": {
+        "type": "b",
+        "default": true,
+        "summary": "Activer l’étagère"
+      },
+      "shelf": {
+        "type": "as",
+        "default": [
+          "<Super><Shift>e"
+        ],
+        "summary": "Raccourci de l’étagère"
+      },
+      "shelf-side": {
+        "type": "i",
+        "default": 0,
+        "range": {
+          "min": 0,
+          "max": 1
+        },
+        "summary": "Côté de l’étagère : 0 à droite, 1 à gauche"
+      },
       "mini-window": {
         "type": "as",
         "default": [

@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
+import { tuckAway } from '../../common/services/tuck-away.ts';
 import { onTurnedAway } from '../../common/services/turned-away.ts';
 import { terminalTheme } from '../../common/models/terminal-themes.ts';
 import { barInset, dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
@@ -196,13 +197,7 @@ export class DropTerminalService implements Service {
     current.shown = false;
     this.away.dispose();
     const actor = window.get_compositor_private() as Meta.WindowActor;
-    this.slide(actor, this.hiddenOffset(window), () => {
-      Main.wm.skipNextEffect(actor);
-      // Mutter only minimizes the windows of the window list.
-      window.show_in_window_list();
-      window.minimize();
-      window.hide_from_window_list();
-    });
+    this.slide(actor, this.hiddenOffset(window), () => tuckAway(window));
   }
 
   /** How far up the window is out of its screen, with its shadow. */

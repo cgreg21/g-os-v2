@@ -29,6 +29,7 @@ import { ScreenToolsService } from '../screen-tools/services/screen-tools-servic
 import { TilingService } from '../tiling/services/tiling-service.ts';
 import { AppRulesService } from '../app-rules/services/app-rules-service.ts';
 import { WindowMemoryService } from '../window-memory/services/window-memory-service.ts';
+import { ShelfService } from '../shelf/services/shelf-service.ts';
 import { WorkspacesService } from '../workspaces/services/workspaces-service.ts';
 import { HandyWindowService } from '../handy-window/services/handy-window-service.ts';
 import { MiniWindowService } from '../mini-window/services/mini-window-service.ts';
@@ -75,6 +76,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
   { name: 'reminders', provide: RemindersService, deps: [SettingsService, ClockService] },
   { name: 'clipboard', provide: ClipboardService, deps: [SettingsService, RemindersService] },
+  { name: 'shelf', provide: ShelfService, deps: [EXTENSION, SettingsService] },
   { name: 'mini-window', provide: MiniWindowService, deps: [SettingsService] },
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
   { name: 'workspaces', provide: WorkspacesService, deps: [SettingsService] },

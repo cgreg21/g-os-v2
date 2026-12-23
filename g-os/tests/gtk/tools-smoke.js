@@ -197,11 +197,17 @@ const loisirs = () => {
 };
 check(loisirs().apps === null && nameSpace('Loisirs', true) && Array.isArray(named()[1].apps) && row(system, 'Loisirs').subtitle === 'Espace 2 · Son propre Dock',
     `un espace peut avoir ses applications (${JSON.stringify(named()[1].apps)})`);
-settings.set_string('workspace-names', JSON.stringify(named().map(one => one.id === 3 ? {...one, apps: ['x.desktop']} : one)));
+settings.set_string('workspace-names', JSON.stringify(named().map(one => one.id === 3 ? {...one, apps: ['x.desktop'], picture: 'file:///absent.png'} : one)));
 loisirs();
-check(nameSpace('Loisirs') && named()[1].apps.join() === 'x.desktop', 'le modifier garde ses applications');
+check(nameSpace('Loisirs') && named()[1].apps.join() === 'x.desktop' && named()[1].picture === 'file:///absent.png' &&
+    row(system, 'Loisirs').subtitle === 'Espace 2 · Son propre Dock · Son fond d’écran', `le modifier garde ses applications et son fond (${row(system, 'Loisirs').subtitle})`);
 loisirs();
-check(nameSpace('Loisirs', false) && named()[1].apps === null && row(system, 'Loisirs').subtitle === 'Espace 2', 'il peut revenir au Dock ordinaire');
+flush();
+check(row(alert(), 'Fond d’écran').subtitle === 'absent.png', 'le formulaire nomme son fond');
+button(alert(), 'Remettre le fond d’écran ordinaire').emit('clicked');
+flush();
+check(row(alert(), 'Fond d’écran').subtitle === 'Celui des autres espaces', 'il peut reprendre le fond ordinaire');
+check(nameSpace('Loisirs', false) && named()[1].apps === null && named()[1].picture === '' && row(system, 'Loisirs').subtitle === 'Espace 2', 'il peut revenir au Dock ordinaire');
 button(row(system, 'Travail'), 'Retirer ce nom ; ses fenêtres restent ouvertes').emit('clicked');
 flush();
 check(named().length === 2 && row(system, 'Loisirs').subtitle === 'Espace 1', 'le retirer avance les suivants');
