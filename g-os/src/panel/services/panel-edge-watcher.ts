@@ -1,13 +1,15 @@
 import type Meta from 'gi://Meta';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
+import { zoneOf } from '../../tiling/services/window-tiles.ts';
 
 /** Window changes that can make a window press the top bar: its maximized state, its place, its visibility. */
-const WINDOW_SIGNALS = ['notify::maximized-vertically', 'notify::minimized', 'notify::fullscreen', 'workspace-changed'] as const;
+const WINDOW_SIGNALS = ['notify::maximized-vertically', 'notify::minimized', 'notify::fullscreen', 'workspace-changed',
+  'position-changed', 'size-changed'] as const;
 
 /**
- * Reports the monitors where a window is maximized (or tiled) on the active workspace. A floating top bar lies
- * flush with the edge of those monitors, so that the maximized window does not float under it.
+ * Reports the monitors where a window is maximized, or in a zone at the top, on the active workspace. A floating top
+ * bar lies flush with the edge of those monitors, so that the window does not float under it.
  */
 export class PanelEdgeWatcher implements Service {
   private readonly scope = new ResourceScope();
@@ -50,9 +52,10 @@ export class PanelEdgeWatcher implements Service {
 
   private pressed(): Set<number> {
     const monitors = new Set<number>();
+    const workspace = global.workspace_manager.get_active_workspace();
     for (const window of this.tracked.keys()) {
-      if (!window.maximized_vertically || window.minimized || window.fullscreen) continue;
-      if (!window.showing_on_its_workspace()) continue;
+      if (window.minimized || window.fullscreen || (!window.maximized_vertically && zoneOf(window)?.y !== 0)) continue;
+      if (!window.showing_on_its_workspace() || !window.located_on_workspace(workspace)) continue;
       monitors.add(window.get_monitor());
     }
     return monitors;
