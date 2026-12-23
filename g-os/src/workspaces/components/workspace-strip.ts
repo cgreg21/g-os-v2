@@ -11,6 +11,7 @@ export class WorkspaceStrip {
     readonly items = computed(() => Array.from({length: this.count()}, (_, index) => ({
         active: index === this.current(),
         icon: this.named()[index]?.icon ?? '',
+        concentration: this.named()[index]?.concentration ?? false,
         title: workspaceTitle(this.named(), index + 1),
     })));
 }

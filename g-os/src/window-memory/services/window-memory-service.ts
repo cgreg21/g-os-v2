@@ -12,12 +12,11 @@ import { connectedScreens } from '../../tiling/services/connected-screens.ts';
 import { appOf } from '../../tiling/services/layout-windows.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import { canTile, frameOf, zoneOf } from '../../tiling/services/window-tiles.ts';
-import { readPlaces, withoutPlaces, withPlace } from '../models/window-places.ts';
+import { readPlaces, WINDOW_PLACES, withoutPlaces, withPlace } from '../models/window-places.ts';
 
 const ENABLED = 'window-memory';
 const WORKSPACE = 'window-memory-workspace';
 const IGNORED = 'window-memory-ignored';
-const PLACES = 'window-memory-places';
 /** A window is still being moved or resized until this time without a change. */
 const SETTLE = 2000;
 
@@ -43,10 +42,10 @@ export class WindowMemoryService implements Service {
     this.active.dispose();
     const active = this.active = new ResourceScope();
     if (!this.settings.bool(ENABLED)) {
-      this.settings.setString(PLACES, '{}');
+      this.settings.setString(WINDOW_PLACES, '{}');
       return;
     }
-    const forget = () => this.settings.setString(PLACES, JSON.stringify(withoutPlaces(readPlaces(this.settings.string(PLACES)), this.settings.strv(IGNORED))));
+    const forget = () => this.settings.setString(WINDOW_PLACES, JSON.stringify(withoutPlaces(readPlaces(this.settings.string(WINDOW_PLACES)), this.settings.strv(IGNORED))));
     this.settings.watch([IGNORED], forget, active);
     const tasks = createGLibTaskScheduler();
     const followed = new Map<Meta.Window, ResourceScope>();
@@ -96,7 +95,7 @@ export class WindowMemoryService implements Service {
     const app = this.appOf(window);
     const monitor = window.get_monitor();
     if (!app || monitor < 0) return;
-    this.settings.setString(PLACES, JSON.stringify(withPlace(readPlaces(this.settings.string(PLACES)), app, {
+    this.settings.setString(WINDOW_PLACES, JSON.stringify(withPlace(readPlaces(this.settings.string(WINDOW_PLACES)), app, {
       screen: connectedScreens().find(({ index }) => index === monitor)?.id ?? '',
       workspace: window.is_on_all_workspaces() ? 0 : window.get_workspace().index() + 1,
       maximized: window.is_maximized(),
@@ -108,7 +107,7 @@ export class WindowMemoryService implements Service {
   /** Gives its place to a window; returns the workspace it still has to go to, or 0. */
   private putBack(window: Meta.Window): number {
     const app = this.appOf(window);
-    const place = app ? readPlaces(this.settings.string(PLACES))[app] : undefined;
+    const place = app ? readPlaces(this.settings.string(WINDOW_PLACES))[app] : undefined;
     // A layout has its own place for the window, and a second one would hide the first.
     if (!app || !place || this.tiling.awaits(app) || this.hasOther(window)) return 0;
     const monitor = connectedScreens().find(({ id }) => id === place.screen)?.index ?? window.get_monitor();

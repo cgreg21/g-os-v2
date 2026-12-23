@@ -11,10 +11,14 @@ import { WORKSPACE_NAMES, readWorkspaces, type NamedWorkspace } from '../../comm
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { WorkspaceStrip } from '../components/workspace-strip.ts';
+import { nameThumbnails } from './thumbnail-names.ts';
 
 type Places = ReadonlyMap<number, Meta.Workspace>;
 /** GNOME can be asked to keep an empty workspace for a time only: the longest one, in ms. It is asked again when it ends. */
 const LONG = 0x7fffffff;
+
+/** A workspace that is only crossed does not turn the concentration mode on or off, in ms. */
+const SETTLE = 400;
 
 /** Outside the service: locking the screen stops the extension, and the workspaces have to be the same after it. */
 let kept: Places | null = null;
@@ -27,6 +31,8 @@ const workspaces = (): Meta.Workspace[] => {
 /** Gives a name to the first workspaces: they stay when they are empty, and the name shows when one is entered. */
 export class WorkspacesService implements Service {
   readonly named = signal<readonly NamedWorkspace[]>([]);
+  /** Whether the workspace in use asks for the concentration mode. */
+  readonly concentration = signal(false);
   private readonly scope = new ResourceScope();
   private readonly tasks = createGLibTaskScheduler();
   private readonly injections = new InjectionManager();
@@ -55,9 +61,13 @@ export class WorkspacesService implements Service {
       this._list.destroy_all_children();
       this._list.add_child(mountShellView(WorkspaceStrip, { named, count: global.workspace_manager.n_workspaces, current }).view.node);
     });
+    nameThumbnails(this.injections, this.named);
     this.settings.watch([WORKSPACE_NAMES], () => this.sync(), this.scope);
     // GNOME only shows its popup for the keyboard. It comes after this signal, and is then left alone.
-    this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => this.tasks.idle('popup', () => this.announce()));
+    this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => {
+      this.tasks.idle('popup', () => this.announce());
+      this.tasks.timeout('concentration', SETTLE, () => this.followConcentration());
+    });
     this.places = kept ?? this.places;
     kept = null;
     this.sync();
@@ -92,6 +102,11 @@ export class WorkspacesService implements Service {
     const current = new Set(this.places.values());
     this.release([...before.values()].filter((workspace) => !current.has(workspace)));
     this.keep();
+    this.followConcentration();
+  }
+
+  private followConcentration(): void {
+    this.concentration.set(this.named.get()[global.workspace_manager.get_active_workspace_index()]?.concentration ?? false);
   }
 
   /** Asks GNOME for as many workspaces as there are names, and not to remove them when they are empty. */

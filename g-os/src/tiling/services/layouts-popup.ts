@@ -9,11 +9,10 @@ import { ModalLayer } from '../../common/services/modal-layer.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { LayoutsView } from '../components/layouts-view.ts';
 import { LayoutsState } from '../models/layouts-state.ts';
-import { readLayouts, withLayout, type WindowLayout } from '../models/window-layouts.ts';
+import { readLayouts, SAVED_LAYOUTS, withLayout, type WindowLayout } from '../models/window-layouts.ts';
 import { connectedScreens } from './connected-screens.ts';
 import { appIcon, currentLayout } from './layout-windows.ts';
 
-export const SAVED = 'tiling-saved-layouts';
 const WIDTH = 840;
 const COLUMNS = 3;
 /** The padding and the border of the panel. */
@@ -43,7 +42,7 @@ export class LayoutsPopup {
   }
 
   private open(): void {
-    const layouts = readLayouts(this.settings.string(SAVED));
+    const layouts = readLayouts(this.settings.string(SAVED_LAYOUTS));
     const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
     const width = Math.min(WIDTH, area.width);
     const state = this.state = new LayoutsState(layouts, width - 2 * PADDING, COLUMNS, connectedScreens(), (changed) => this.write(changed));
@@ -66,14 +65,14 @@ export class LayoutsPopup {
   }
 
   private write(layouts: readonly WindowLayout[]): void {
-    this.settings.setString(SAVED, JSON.stringify(layouts));
+    this.settings.setString(SAVED_LAYOUTS, JSON.stringify(layouts));
   }
 
   private save(): void {
     const layout = currentLayout(this.name!.text);
     if (!layout) return;
     this.close();
-    this.write(withLayout(readLayouts(this.settings.string(SAVED)), layout));
+    this.write(withLayout(readLayouts(this.settings.string(SAVED_LAYOUTS)), layout));
     Main.notify('Disposition enregistrée', layout.name);
   }
 

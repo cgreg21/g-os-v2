@@ -19,6 +19,7 @@ export interface WindowPlace {
 /** By desktop file, from the oldest to the latest. */
 export type WindowPlaces = Readonly<Record<string, WindowPlace>>;
 
+export const WINDOW_PLACES = 'window-memory-places';
 /** The applications kept. */
 const MAX = 100;
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);

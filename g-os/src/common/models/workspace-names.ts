@@ -12,6 +12,8 @@ export interface NamedWorkspace {
   readonly name: string;
   /** A symbolic icon of the theme. */
   readonly icon: string;
+  /** Whether the concentration mode is on while it is in use. */
+  readonly concentration: boolean;
 }
 
 export const cleanWorkspaceName = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
@@ -24,14 +26,14 @@ export function readWorkspaces(text: string): NamedWorkspace[] {
   try {
     const value: unknown = JSON.parse(text);
     return Array.isArray(value) ? value.filter(isNamed).filter((one, index, all) => all.findIndex(({ id }) => id === one.id) === index)
-      .slice(0, MAX_WORKSPACES) : [];
+      .slice(0, MAX_WORKSPACES).map(({ id, name, icon, concentration }) => ({ id, name, icon, concentration: concentration === true })) : [];
   } catch {
     return [];
   }
 }
 
 export const newWorkspace = (named: readonly NamedWorkspace[]): NamedWorkspace =>
-  ({ id: Math.max(0, ...named.map(({ id }) => id)) + 1, name: '', icon: WORKSPACE_ICON });
+  ({ id: Math.max(0, ...named.map(({ id }) => id)) + 1, name: '', icon: WORKSPACE_ICON, concentration: false });
 
 /** Adds a workspace after the others, or replaces the one it was. */
 export const withWorkspace = (named: readonly NamedWorkspace[], one: NamedWorkspace): NamedWorkspace[] =>
@@ -42,6 +44,17 @@ export function raised(named: readonly NamedWorkspace[], id: number): NamedWorks
   const index = named.findIndex((one) => one.id === id);
   if (index < 1) return [...named];
   return [...named.slice(0, index - 1), named[index]!, named[index - 1]!, ...named.slice(index + 1)];
+}
+
+/**
+ * Where the workspaces go when the names change, by number from 1. Each one follows its name; a new name takes the first
+ * workspace without one, and those that lose theirs come after the others. Going back gives every number back.
+ */
+export function movedNumbers(before: readonly NamedWorkspace[], after: readonly NamedWorkspace[]): (number: number) => number {
+  const followed = after.map(({ id }) => before.findIndex((one) => one.id === id));
+  const free = Array.from({ length: Math.max(before.length, after.length) }, (_, index) => index).filter((index) => !followed.includes(index));
+  const order = [...followed.map((index) => index < 0 ? free.shift()! : index), ...free];
+  return (number) => number >= 1 && number <= order.length ? order.indexOf(number - 1) + 1 : number;
 }
 
 /** What a workspace is called, by its number from 1: its name, or "Espace 3". */

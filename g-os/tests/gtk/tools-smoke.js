@@ -161,15 +161,26 @@ for (const [index, text] of ['Travail', '  Perso  ', 'Jeux'].entries()) {
     check(!allowed && named().length === index + 1, 'un espace sans nom ne peut pas être ajouté');
 }
 check(named().map(({name}) => name).join() === 'Travail,Perso,Jeux' && row(system, 'Perso')?.subtitle === 'Espace 2', 'les espaces sont nommés dans l’ordre');
-button(row(system, 'Jeux'), 'Placer avant ; ses fenêtres suivent').emit('clicked');
+const layout = (name, workspace) => ({name, workspace, auto: [], startup: false, screens: ['a'],
+    windows: [{app: 'x.desktop', title: '', screen: 0, maximized: false, zone: null, frame: {x: 0, y: 0, width: 1, height: 1}}]});
+const numbers = () => [JSON.parse(settings.get_string('app-rules')), JSON.parse(settings.get_string('tiling-saved-layouts')),
+    Object.values(JSON.parse(settings.get_string('window-memory-places')))].map(list => list.map(({workspace}) => workspace).join('')).join();
+settings.set_string('app-rules', JSON.stringify([1, 2, 3, 4].map(workspace => ({app: `${workspace}.desktop`, moment: 0, concentration: false, awake: false, workspace, volume: -1}))));
+settings.set_string('tiling-saved-layouts', JSON.stringify([layout('a', 0), layout('b', 2)]));
+settings.set_string('window-memory-places', JSON.stringify({x: {screen: '', workspace: 3, maximized: false, zone: null, frame: null}}));
+button(row(system, 'Jeux'), 'Placer avant ; ses fenêtres et ses règles suivent').emit('clicked');
 flush();
+check(numbers() === '1324,03,2', `les règles, les dispositions et les places suivent leur espace (${numbers()})`);
 check(named().map(({id}) => id).join() === '1,3,2' && row(system, 'Jeux').subtitle === 'Espace 2', 'un espace peut passer avant');
-check(!button(row(system, 'Travail'), 'Placer avant ; ses fenêtres suivent').sensitive, 'le premier ne peut pas');
+check(!button(row(system, 'Travail'), 'Placer avant ; ses fenêtres et ses règles suivent').sensitive, 'le premier ne peut pas');
 button(row(system, 'Jeux'), 'Modifier cet espace').emit('clicked');
 check(nameSpace('Loisirs') && named()[1].name === 'Loisirs' && named()[1].id === 3, 'le renommer garde sa place');
 button(row(system, 'Travail'), 'Retirer ce nom ; ses fenêtres restent ouvertes').emit('clicked');
 flush();
 check(named().length === 2 && row(system, 'Loisirs').subtitle === 'Espace 1', 'le retirer avance les suivants');
+check(numbers() === '3214,02,1', `et celles d’un nom retiré gardent leur espace (${numbers()})`);
+settings.reset('tiling-saved-layouts');
+settings.reset('window-memory-places');
 settings.set_string('app-rules', JSON.stringify([{app: 'x.desktop', moment: 0, concentration: false, awake: false, workspace: 2, volume: -1}]));
 flush();
 check(row(tools, 'x')?.subtitle === 'Espace 2 : Perso', `une règle montre le nom de l’espace (${row(tools, 'x')?.subtitle})`);

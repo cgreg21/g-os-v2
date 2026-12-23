@@ -374,6 +374,7 @@
 /* The names of the workspaces, in the popup of GNOME. */
 .g-os-workspace-strip { spacing: 12px; min-height: 32px; }
 .g-os-workspace-active { spacing: 8px; font-weight: 600; }
+.g-os-workspace-caption { font-size: 11px; text-align: center; margin-top: 5px; color: rgba(245, 245, 247, 0.85); }
 .g-os-workspace-other { color: rgba(255, 255, 255, 0.5); }
 
 /* The moment found in the sentence of a reminder. */

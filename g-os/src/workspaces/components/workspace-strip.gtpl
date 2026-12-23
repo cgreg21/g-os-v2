@@ -4,6 +4,7 @@
       <StBoxLayout class="g-os-workspace-active">
         <StIcon [iconName]="one.icon" [iconSize]="20" [yAlign]="2" [visible]="one.icon !== ''" />
         <StLabel [text]="one.title" [yAlign]="2" />
+        <StIcon class="g-os-workspace-other" icon-name="notifications-disabled-symbolic" [iconSize]="16" [yAlign]="2" [visible]="one.concentration" />
       </StBoxLayout>
     } @else if (one.icon) {
       <StIcon class="g-os-workspace-other" [iconName]="one.icon" [iconSize]="20" [yAlign]="2" />

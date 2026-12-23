@@ -1,17 +1,27 @@
 import Adw from 'gi://Adw';
 import {effect} from 'gnome-extension-framework/runtime';
+import {APP_RULES, readRules} from '../../common/models/app-rules.ts';
 import {
-    newWorkspace, raised, readWorkspaces, withWorkspace, WORKSPACE_NAMES, type NamedWorkspace,
+    MAX_WORKSPACES, movedNumbers, newWorkspace, raised, readWorkspaces, withWorkspace, WORKSPACE_NAMES, type NamedWorkspace,
 } from '../../common/models/workspace-names.ts';
+import {readLayouts, SAVED_LAYOUTS} from '../../tiling/models/window-layouts.ts';
+import {readPlaces, WINDOW_PLACES} from '../../window-memory/models/window-places.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {WorkspaceForm} from '../components/workspace-form.ts';
 import {FORM_WIDTH} from './page-width.ts';
 
 export const workspacesOf = (m: PrefsModel): NamedWorkspace[] => readWorkspaces(m.s[WORKSPACE_NAMES]);
 
-const write = (m: PrefsModel, named: readonly NamedWorkspace[]): void => {
+/** Writes the names. What was set for a workspace by its number follows it to its new place. */
+function write(m: PrefsModel, named: readonly NamedWorkspace[]): void {
+    const place = movedNumbers(workspacesOf(m), named);
+    const moved = <Item extends {readonly workspace: number}>(item: Item): Item => ({...item, workspace: place(item.workspace)});
     m.s[WORKSPACE_NAMES] = JSON.stringify(named);
-};
+    if (Array.from({length: MAX_WORKSPACES}, (_, index) => index + 1).every(number => place(number) === number)) return;
+    m.s[APP_RULES] = JSON.stringify(readRules(m.s[APP_RULES]).map(moved));
+    m.s[SAVED_LAYOUTS] = JSON.stringify(readLayouts(m.s[SAVED_LAYOUTS]).map(moved));
+    m.s[WINDOW_PLACES] = JSON.stringify(Object.fromEntries(Object.entries(readPlaces(m.s[WINDOW_PLACES])).map(([app, one]) => [app, moved(one)])));
+}
 
 /** Names the next workspace (no `id`), or changes the name and the icon of one. */
 export function editWorkspace(m: PrefsModel, id: number | null): void {

@@ -8,6 +8,7 @@ import { inPeriod } from '../../common/models/day-time.ts';
 import { CONCENTRATION } from '../models/concentration.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import type { AppRulesService } from '../../app-rules/services/app-rules-service.ts';
+import type { WorkspacesService } from '../../workspaces/services/workspaces-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { PanelDataService } from '../../panel/services/panel-data-service.ts';
 
@@ -17,7 +18,7 @@ const FROM = 'concentration-from';
 const TO = 'concentration-to';
 const WEEKDAYS = 'concentration-weekdays';
 const POMODORO = 'concentration-pomodoro';
-/** What the hours, the Pomodoro and the rules of the applications asked for last: the mode only follows them when they change, so a choice made by hand stays. */
+/** What the hours, the Pomodoro, the rules of the applications and the workspace asked for last: the mode only follows them when they change, so a choice made by hand stays. */
 const AUTOMATIC = 'concentration-automatic';
 /** What the mode turned off itself, to be given back at its end. */
 const UNDO = 'concentration-undo';
@@ -27,15 +28,19 @@ const BANNERS = 'show-banners';
 /** The concentration mode: no notifications, no badges on the Dock, and a folded bar. */
 export class ConcentrationService implements Service {
   private readonly scope = new ResourceScope();
+  /** While the workspace turns the mode on or off. */
+  private entering = false;
   private readonly notifications = new Gio.Settings({ schema_id: 'org.gnome.desktop.notifications' });
 
   constructor(private readonly settings: SettingsService, private readonly clock: ClockService, private readonly data: PanelDataService,
-    private readonly rules: AppRulesService) {}
+    private readonly rules: AppRulesService, private readonly workspaces: WorkspacesService) {}
 
   start(): void {
     const { settings, scope } = this;
     settings.watch([CONCENTRATION], () => {
       this.sync();
+      // The popup of the workspaces says it, at the same place.
+      if (this.entering) return;
       const active = settings.bool(CONCENTRATION);
       (Main.osdWindowManager as any).showAll(Gio.ThemedIcon.new(active ? 'notifications-disabled-symbolic' : 'preferences-system-notifications-symbolic'),
         active ? 'Mode concentration' : 'Fin du mode concentration');
@@ -44,6 +49,11 @@ export class ConcentrationService implements Service {
     scope.connect(this.clock.time!, 'notify::clock', () => this.follow());
     scope.add(this.data.utility.subscribe(() => this.follow()));
     scope.add(this.rules.concentration.subscribe(() => this.follow()));
+    scope.add(this.workspaces.concentration.subscribe(() => {
+      this.entering = true;
+      this.follow();
+      this.entering = false;
+    }));
     Main.wm.addKeybinding(BINDING, settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
       () => settings.setBool(CONCENTRATION, !settings.bool(CONCENTRATION)));
     scope.add(() => Main.wm.removeKeybinding(BINDING));
@@ -61,7 +71,7 @@ export class ConcentrationService implements Service {
     const { settings } = this;
     const { phase, running } = this.data.utility.timer;
     const wanted = (settings.bool(SCHEDULED) && inPeriod(new Date(), settings.int(FROM), settings.int(TO), settings.bool(WEEKDAYS)))
-      || (settings.bool(POMODORO) && phase === 'work' && running) || this.rules.concentration.get();
+      || (settings.bool(POMODORO) && phase === 'work' && running) || this.rules.concentration.get() || this.workspaces.concentration.get();
     if (wanted === settings.bool(AUTOMATIC)) return;
     settings.setBool(AUTOMATIC, wanted);
     settings.setBool(CONCENTRATION, wanted);

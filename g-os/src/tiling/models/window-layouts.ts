@@ -36,6 +36,7 @@ export interface WindowLayout {
   readonly windows: readonly LayoutWindow[];
 }
 
+export const SAVED_LAYOUTS = 'tiling-saved-layouts';
 const MAX_NAME = 60;
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
