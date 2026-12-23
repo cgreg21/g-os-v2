@@ -35,6 +35,19 @@
     }
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Fenêtre sous la main" description="Une application à portée d’un raccourci, où que vous soyez : messagerie, musique, notes.">
+    <AdwActionRow title="Application" [useMarkup]="false" [subtitle]="handy()?.name ?? 'Aucune'" [sensitive]="m().enabled('handy-window-app')">
+      @if (handy(); as app) {
+        <GosImage slot="prefix" [gicon]="app.icon" />
+      }
+      <GosButton label="Choisir…" (clicked)="chooseHandy()" />
+      <GosButton icon-name="edit-clear-symbolic" tooltip-text="Ne plus utiliser" [sensitive]="handy() !== null" (clicked)="clearHandy()" />
+    </AdwActionRow>
+    <g-os-shortcut-row [m]="m()" setting="handy-window" subtitle="L’affiche au-dessus des autres fenêtres, ou lance l’application. Le même raccourci la range." />
+    <GosSwitchRow key="handy-window-autohide" title="Ranger la fenêtre quand elle perd le focus"
+      subtitle="Au clic ailleurs, ou quand une autre fenêtre prend le clavier." />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Mini-fenêtre" description="Garde une fenêtre en petit et en direct dans un coin : une vidéo, un appel, une compilation.">
     <g-os-shortcut-row [m]="m()" setting="mini-window" title="Réduire en mini-fenêtre"
       subtitle="Un clic dessus y revient. Glissez-la vers un autre coin, changez sa taille avec la molette." />

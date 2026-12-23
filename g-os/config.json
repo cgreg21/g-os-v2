@@ -194,6 +194,23 @@
         "default": "[]",
         "summary": "Règles par application (JSON)"
       },
+      "handy-window": {
+        "type": "as",
+        "default": [
+          "<Super>j"
+        ],
+        "summary": "Raccourci de la fenêtre sous la main"
+      },
+      "handy-window-app": {
+        "type": "s",
+        "default": "",
+        "summary": "Application de la fenêtre sous la main"
+      },
+      "handy-window-autohide": {
+        "type": "b",
+        "default": true,
+        "summary": "Ranger la fenêtre sous la main au clic ailleurs"
+      },
       "mini-window": {
         "type": "as",
         "default": [

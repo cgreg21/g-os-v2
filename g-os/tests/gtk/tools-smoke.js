@@ -140,6 +140,21 @@ button(tools, 'Supprimer cette règle').emit('clicked');
 flush();
 check(rules().length === 0 && row(tools, 'Aucune règle') !== undefined, 'la supprimer vide la liste');
 
+const handy = row(tools, 'Application');
+const keep = row(tools, 'Ranger la fenêtre quand elle perd le focus');
+check(handy.subtitle === 'Aucune' && !keep.sensitive && !button(handy, 'Ne plus utiliser').sensitive, 'sans application sous la main, le reste est grisé');
+descendants(handy).find(child => child instanceof Gtk.Button && child.label === 'Choisir…').emit('clicked');
+flush();
+const apps = alert();
+const choice = descendants(apps).find(child => child instanceof Gtk.Button && child.has_css_class('flat') && child.get_ancestor(Gtk.ScrolledWindow));
+const chosen = choice.tooltip_text;
+choice.emit('clicked');
+closed(apps);
+check(settings.get_string('handy-window-app').endsWith('.desktop') && handy.subtitle === chosen && keep.sensitive, `l’application choisie est retenue (${handy.subtitle})`);
+button(handy, 'Ne plus utiliser').emit('clicked');
+flush();
+check(settings.get_string('handy-window-app') === '' && handy.subtitle === 'Aucune', 'elle peut être retirée');
+
 const system = page('system-page');
 const named = () => JSON.parse(settings.get_string('workspace-names'));
 /** Fills the form of a workspace, and adds or saves it. */

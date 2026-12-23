@@ -30,6 +30,7 @@ import { TilingService } from '../tiling/services/tiling-service.ts';
 import { AppRulesService } from '../app-rules/services/app-rules-service.ts';
 import { WindowMemoryService } from '../window-memory/services/window-memory-service.ts';
 import { WorkspacesService } from '../workspaces/services/workspaces-service.ts';
+import { HandyWindowService } from '../handy-window/services/handy-window-service.ts';
 import { MiniWindowService } from '../mini-window/services/mini-window-service.ts';
 import { RemindersService } from '../reminders/services/reminders-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
@@ -78,8 +79,9 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
   { name: 'workspaces', provide: WorkspacesService, deps: [SettingsService] },
   { name: 'tiling', provide: TilingService, deps: [SettingsService] },
-  { name: 'app-rules', provide: AppRulesService, deps: [SettingsService, TilingService] },
-  { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService, AppRulesService] },
+  { name: 'handy-window', provide: HandyWindowService, deps: [SettingsService] },
+  { name: 'app-rules', provide: AppRulesService, deps: [SettingsService, TilingService, HandyWindowService] },
+  { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService, AppRulesService, HandyWindowService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },

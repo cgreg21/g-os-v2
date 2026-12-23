@@ -8,6 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
+import { onTurnedAway } from '../../common/services/turned-away.ts';
 import { terminalTheme } from '../../common/models/terminal-themes.ts';
 import { barInset, dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
 
@@ -180,30 +181,11 @@ export class DropTerminalService implements Service {
     this.watchAway();
   }
 
-  /**
-   * With the option on, puts the terminal away when the user turns to something else. A click on another window moves
-   * the focus; a click on the desktop, the bar or the Dock does not, but reaches the stage.
-   */
+  /** With the option on, puts the terminal away when the user turns to something else. */
   private watchAway(): void {
     this.away.dispose();
     this.away = new ResourceScope();
-    if (!terminal?.shown || !this.settings.bool(AUTOHIDE)) return;
-    this.away.connect(global.display, 'notify::focus-window', () => {
-      const focus = global.display.focus_window;
-      if (focus && focus !== terminal?.window) this.putAway();
-    });
-    // A filter comes before every actor: the desktop icons keep the presses they use for their selection.
-    const filter = Clutter.Event.add_filter(global.stage, (event, target) => {
-      const type = event.type();
-      if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
-        // The bar is over the terminal: what matters is what was pressed, not where.
-        const actor = terminal?.window?.get_compositor_private() as Meta.WindowActor | null | undefined;
-        // A press in a dialog or in the clipboard history is not a turn to something else.
-        if (!actor?.contains(target) && Main.modalCount === 0) this.putAway();
-      }
-      return Clutter.EVENT_PROPAGATE;
-    });
-    this.away.add(() => Clutter.Event.remove_filter(filter));
+    if (terminal?.window && terminal.shown && this.settings.bool(AUTOHIDE)) onTurnedAway(this.away, terminal.window, () => this.putAway());
   }
 
   private putAway(): void {

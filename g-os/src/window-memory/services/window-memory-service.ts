@@ -9,7 +9,8 @@ import { showOnWorkspace } from '../../core/services/window-workspace.ts';
 import type { AppRulesService } from '../../app-rules/services/app-rules-service.ts';
 import { fromFraction, toFraction } from '../../tiling/models/window-layouts.ts';
 import { connectedScreens } from '../../tiling/services/connected-screens.ts';
-import { appOf } from '../../tiling/services/layout-windows.ts';
+import { appOf } from '../../core/services/window-app.ts';
+import type { HandyWindowService } from '../../handy-window/services/handy-window-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import { canTile, frameOf, zoneOf } from '../../tiling/services/window-tiles.ts';
 import { readPlaces, WINDOW_PLACES, withoutPlaces, withPlace } from '../models/window-places.ts';
@@ -26,7 +27,8 @@ export class WindowMemoryService implements Service {
   /** What runs only while the option is on. */
   private active = new ResourceScope();
 
-  constructor(private readonly settings: SettingsService, private readonly tiling: TilingService, private readonly rules: AppRulesService) {}
+  constructor(private readonly settings: SettingsService, private readonly tiling: TilingService, private readonly rules: AppRulesService,
+    private readonly handy: HandyWindowService) {}
 
   start(): void {
     this.settings.watch([ENABLED], () => this.sync(), this.scope);
@@ -118,7 +120,7 @@ export class WindowMemoryService implements Service {
     } else if (window.get_monitor() !== monitor) window.move_to_monitor(monitor);
     if (place.zone) this.tiling.tiles?.place(window, monitor, place.zone, frame);
     if (place.maximized) window.maximize();
-    return this.settings.bool(WORKSPACE) && this.rules.workspaceOf(app) === 0 ? place.workspace : 0;
+    return this.settings.bool(WORKSPACE) && this.rules.workspaceOf(app) === 0 && !this.handy.awaits(app) ? place.workspace : 0;
   }
 
   private hasOther(window: Meta.Window): boolean {

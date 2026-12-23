@@ -2,11 +2,13 @@ import type Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import {ruleText} from '../../common/models/app-rules.ts';
+import {HANDY_APP} from '../../common/models/handy-window.ts';
 import type {Snippet} from '../../common/models/snippets.ts';
 import {SHORTCUTS} from '../../core/models/shortcuts.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {addRule, editRule, removeRule, rulesOf} from '../services/app-rules.ts';
-import {installedApp} from '../services/installed-apps.ts';
+import {chooseApp} from '../services/choose-app.ts';
+import {installedApp, type InstalledApp} from '../services/installed-apps.ts';
 import {titleWithShortcut} from '../services/shortcuts.ts';
 import {editSnippet, removeSnippet, snippetsOf} from '../services/snippets.ts';
 import {workspacesOf} from '../services/workspaces.ts';
@@ -18,7 +20,7 @@ interface RuleRow {
     readonly text: string;
 }
 
-/** The tools page: the terminal, the clipboard, what can be taken from the screen, the rules of the applications, and the concentration mode. */
+/** The tools page: the terminal, the clipboard, the window kept at hand, what can be taken from the screen, the rules of the applications, and the concentration mode. */
 @Component({selector: 'g-os-tools-page', templateUrl: './tools-page.gtpl'})
 export class ToolsPage {
     readonly m = input.required<PrefsModel>();
@@ -45,6 +47,21 @@ export class ToolsPage {
 
     remove(index: number): void {
         removeSnippet(this.m(), index);
+    }
+
+    handy(): InstalledApp | null {
+        const app: string = this.m().s[HANDY_APP];
+        return app ? installedApp(app) : null;
+    }
+
+    chooseHandy(): void {
+        chooseApp(this.m(), 'Quelle application garder sous la main ?', app => {
+            this.m().s[HANDY_APP] = app;
+        });
+    }
+
+    clearHandy(): void {
+        this.m().s[HANDY_APP] = '';
     }
 
     rules(): RuleRow[] {

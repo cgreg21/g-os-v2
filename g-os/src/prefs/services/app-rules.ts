@@ -2,8 +2,8 @@ import Adw from 'gi://Adw';
 import {effect} from 'gnome-extension-framework/runtime';
 import {APP_RULES, isUseful, newRule, readRules, withRule, type AppRule} from '../../common/models/app-rules.ts';
 import type {PrefsModel} from '../models/model.ts';
-import {AppChooser} from '../components/app-chooser.ts';
 import {AppRuleForm} from '../components/app-rule-form.ts';
+import {chooseApp} from './choose-app.ts';
 import {installedApp} from './installed-apps.ts';
 import {FORM_WIDTH} from './page-width.ts';
 import {workspacesOf} from './workspaces.ts';
@@ -16,20 +16,7 @@ const write = (m: PrefsModel, rules: readonly AppRule[]): void => {
 
 /** Picks an application, then opens its rule: a new one, or the one it has. */
 export function addRule(m: PrefsModel): void {
-    const list = m.mount(AppChooser, {});
-    list.view.node.set_size_request(FORM_WIDTH, -1);
-    const dialog = new Adw.AlertDialog({heading: 'Pour quelle application ?', extra_child: list.view.node, close_response: 'cancel'});
-    dialog.add_response('cancel', 'Annuler');
-    let picked = '';
-    list.instance.pick.subscribe(app => {
-        picked = app;
-        dialog.close();
-    });
-    dialog.connect('closed', () => {
-        list.destroy();
-        if (picked) editRule(m, picked);
-    });
-    dialog.present(m.window);
+    chooseApp(m, 'Pour quelle application ?', app => editRule(m, app));
 }
 
 export function editRule(m: PrefsModel, app: string): void {

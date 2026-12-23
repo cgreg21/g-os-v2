@@ -1,6 +1,6 @@
 const withDock = (keys: string[], ...more: string[]): [string, string[]][] => keys.map(key => [key, ['show-dock', ...more]]);
 
-/** Each key's control is enabled only while every listed boolean key is on. */
+/** Each key's control is enabled only while every listed key is on, or not empty. */
 export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-blur-radius', ['panel-blur']],
     ['menu-blur-radius', ['menu-blur']],
@@ -22,6 +22,8 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['window-memory-workspace', ['window-memory']],
     ['window-memory-ignored', ['window-memory']],
     ['drop-terminal-theme', ['drop-terminal-enabled']],
+    ['handy-window', ['handy-window-app']],
+    ['handy-window-autohide', ['handy-window-app']],
     ['clipboard-snippets', ['clipboard-enabled']],
     ['clipboard-size', ['clipboard-enabled']],
     ['clipboard-paste', ['clipboard-enabled']],

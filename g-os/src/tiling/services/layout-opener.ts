@@ -3,9 +3,9 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import { appOf } from '../../core/services/window-app.ts';
 import { fromFraction, matchWindows, type LayoutWindow, type WindowLayout } from '../models/window-layouts.ts';
 import { connectedScreens } from './connected-screens.ts';
-import { appOf } from './layout-windows.ts';
 import { canTile, type WindowTiles } from './window-tiles.ts';
 
 /** How long an application may take to show its window. */

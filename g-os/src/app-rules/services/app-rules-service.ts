@@ -10,7 +10,8 @@ import { SleepInhibitor } from '../../core/services/sleep-inhibitor.ts';
 import { showOnWorkspace } from '../../core/services/window-workspace.ts';
 import { isAppStream } from '../../panel/models/app-volumes.ts';
 import { originOf } from '../../panel/services/app-volumes.ts';
-import { appOf } from '../../tiling/services/layout-windows.ts';
+import { appOf } from '../../core/services/window-app.ts';
+import type { HandyWindowService } from '../../handy-window/services/handy-window-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 
 /** A rule stays on for this time after its moment, so that a glance at another window does not stop it. */
@@ -33,7 +34,8 @@ export class AppRulesService implements Service {
   /** The applications whose volume was set, or that were already open: it is only set once, and can then be changed. */
   private started = new Set<string>();
 
-  constructor(private readonly settings: SettingsService, private readonly tiling: TilingService) {}
+  constructor(private readonly settings: SettingsService, private readonly tiling: TilingService,
+    private readonly handy: HandyWindowService) {}
 
   start(): void {
     this.settings.watch([APP_RULES], () => this.sync(), this.scope);
@@ -81,7 +83,7 @@ export class AppRulesService implements Service {
     active.connect(global.window_manager, 'map', (_manager: unknown, actor: unknown) => {
       const window = (actor as Meta.WindowActor).meta_window;
       const app = window && window.window_type === Meta.WindowType.NORMAL && !window.skip_taskbar && !window.get_transient_for() ? appOf(window) : null;
-      const workspace = app && !this.tiling.awaits(app) ? this.workspaceOf(app) : 0;
+      const workspace = app && !this.tiling.awaits(app) && !this.handy.awaits(app) ? this.workspaceOf(app) : 0;
       // The window is only given the keyboard after this signal.
       if (window && workspace > 0) tasks.idleOnce(`move-${window.get_id()}`, () => window.get_compositor_private() && showOnWorkspace(window, workspace));
     });

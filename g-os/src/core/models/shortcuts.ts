@@ -15,6 +15,7 @@ export const SHORTCUTS: Readonly<Record<string, OwnShortcut>> = {
   'tiling-up': { name: 'Fenêtre en haut', feature: 'tiling-enabled' },
   'tiling-down': { name: 'Fenêtre en bas', feature: 'tiling-enabled' },
   'tiling-layouts': { name: 'Dispositions de fenêtres', feature: 'tiling-enabled' },
+  'handy-window': { name: 'Fenêtre sous la main' },
   'mini-window': { name: 'Mini-fenêtre' },
   'concentration-toggle': { name: 'Mode concentration' },
   'reminders-new': { name: 'Rappels' },
