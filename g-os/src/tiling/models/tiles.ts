@@ -5,7 +5,10 @@ export interface Rect {
   readonly height: number;
 }
 
-/** The zones are made of the cells of a grid: halves, thirds and two thirds of the width, on one or two rows. */
+/**
+ * The zones are made of the cells of a grid: halves, thirds and two thirds of the width, on one or two rows. One resized
+ * by hand may end between two cells.
+ */
 export const COLUMNS = 6;
 export const ROWS = 2;
 /** A zone, in cells. */
@@ -58,18 +61,18 @@ export function nextPlace(current: Place, direction: Direction): Place {
     case 'left':
       if (!zone) return cells(0, 0, HALF, ROWS);
       return zone.x === 0 ? { ...zone, width: NEXT_WIDTH[zone.width] ?? HALF }
-        : { ...zone, x: zone.width === THIRD ? zone.x - THIRD : 0 };
+        : { ...zone, x: zone.width === THIRD ? Math.max(0, zone.x - THIRD) : 0 };
     case 'right': {
       if (!zone) return cells(HALF, 0, HALF, ROWS);
       const end = zone.x + zone.width;
       const width = end === COLUMNS ? NEXT_WIDTH[zone.width] ?? HALF : zone.width;
-      return { ...zone, width, x: end < COLUMNS && width === THIRD ? zone.x + THIRD : COLUMNS - width };
+      return { ...zone, width, x: Math.min(COLUMNS - width, end < COLUMNS && width === THIRD ? zone.x + THIRD : COLUMNS) };
     }
     case 'up':
-      if (!zone || (zone.height === 1 && zone.y === 0)) return 'maximized';
+      if (!zone || (zone.height < ROWS && zone.y === 0)) return 'maximized';
       return zone.height === ROWS ? { ...zone, height: 1 } : { ...zone, y: 0, height: ROWS };
     case 'down':
-      if (!zone || (zone.height === 1 && zone.y === 1)) return 'floating';
+      if (!zone || zone.y > 0) return 'floating';
       return zone.height === ROWS ? { ...zone, y: 1, height: 1 } : { ...zone, height: ROWS };
   }
 }
@@ -82,18 +85,16 @@ export function touchesDock(zone: Cells, dockPosition: number): boolean {
 
 /** The largest zone left free by others, the tallest one first; null when nothing useful is left. */
 export function freeCells(taken: readonly Cells[]): Cells | null {
-  let best: Cells | null = null;
-  for (const height of [ROWS, 1]) {
-    for (let y = 0; y + height <= ROWS; y++) {
-      for (let width = COLUMNS; width >= THIRD; width--) {
-        for (let x = 0; x + width <= COLUMNS; x++) {
-          const zone = cells(x, y, width, height);
-          if (!taken.some((other) => overlaps(zone, other)) && (!best || width * height > best.width * best.height)) best = zone;
-        }
-      }
-    }
-  }
-  return best;
+  // The largest free zone always lies between edges of the others, or of the screen.
+  const edges = (all: number[]) => [...new Set(all)].sort((a, b) => a - b);
+  const xs = edges([0, COLUMNS, ...taken.flatMap((zone) => [zone.x, zone.x + zone.width])]);
+  const ys = edges([0, ROWS, ...taken.flatMap((zone) => [zone.y, zone.y + zone.height])]);
+  const pairs = (all: number[], shortest: number) => all.flatMap((start) => all.filter((end) => end - start >= shortest)
+    .map((end) => [start, end - start] as const));
+  const size = (zone: Cells) => zone.width * zone.height;
+  return pairs(ys, ROWS / 4).flatMap(([y, height]) => pairs(xs, COLUMNS / 4).map(([x, width]) => cells(x, y, width, height)))
+    .filter((zone) => !taken.some((other) => overlaps(zone, other)))
+    .sort((a, b) => size(b) - size(a) || b.height - a.height)[0] ?? null;
 }
 
 /** The frame of a zone in the free area of a screen, with the same gap between the windows and around them. */

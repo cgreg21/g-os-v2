@@ -5,6 +5,9 @@ import { isFirefoxPipWindow } from '../../core/models/pip-window.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import { cellsFrame, overlaps, type Cells, type Place, type Rect } from '../models/tiles.ts';
 
+/** The grabs that move a window; the others resize it. */
+export const MOVES: ReadonlySet<Meta.GrabOp> = new Set([Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING]);
+
 interface Tile {
   readonly cells: Cells;
   /** The size and place the window had before; null when it was maximized, and GNOME alone knew them. */
@@ -17,7 +20,7 @@ const tiles = new Map<Meta.Window, Tile>();
 /** The zone of a window, whatever became of it since: it may be maximized or minimized. */
 export const zoneOf = (window: Meta.Window): Cells | null => tiles.get(window)?.cells ?? null;
 
-const frameOf = (window: Meta.Window): Rect => {
+export const frameOf = (window: Meta.Window): Rect => {
   const { x, y, width, height } = window.get_frame_rect();
   return { x, y, width, height };
 };
@@ -70,7 +73,17 @@ export class WindowTiles {
     }
   }
 
-  /** Forgets the zone of a window that is moved or resized by hand; returns the size it had before, if known. */
+  /** Gives their new zones to windows, but leaves alone the one held by the pointer. */
+  update(zones: ReadonlyMap<Meta.Window, Cells>, held: Meta.Window | null): void {
+    for (const [window, cells] of zones) {
+      const tile = tiles.get(window);
+      if (!tile || tile.cells === cells) continue;
+      tiles.set(window, { ...tile, cells });
+      if (window !== held) this.layout(window, cells, window.get_monitor());
+    }
+  }
+
+  /** Forgets the zone of a window that is moved by hand; returns the size it had before, if known. */
   forget(window: Meta.Window): Rect | null {
     const restore = tiles.get(window)?.restore ?? null;
     tiles.delete(window);

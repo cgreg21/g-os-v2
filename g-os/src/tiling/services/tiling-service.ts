@@ -9,6 +9,7 @@ import { nextPlace, type Direction } from '../models/tiles.ts';
 import { takeOverEdgeTiling } from './edge-tiling.ts';
 import { SnapAssist } from './snap-assist.ts';
 import { TilingDrag } from './tiling-drag.ts';
+import { TilingResize } from './tiling-resize.ts';
 import { canTile, WindowTiles } from './window-tiles.ts';
 
 const ENABLED = 'tiling-enabled';
@@ -52,6 +53,8 @@ export class TilingService implements Service {
     active.add(takeOverEdgeTiling(this.settings));
     const drag = new TilingDrag(tiles, gap, offer);
     active.add(() => drag.dispose());
+    const resize = new TilingResize(tiles, gap);
+    active.add(() => resize.dispose());
     for (const direction of DIRECTIONS) {
       Main.wm.addKeybinding(`tiling-${direction}`, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => {
         const window = global.display.focus_window;

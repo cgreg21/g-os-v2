@@ -1,13 +1,12 @@
 import GLib from 'gi://GLib';
-import Meta from 'gi://Meta';
+import type Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { TilePreview } from 'resource:///org/gnome/shell/ui/windowManager.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { cellsFrame, placeAt, type Place, type Rect } from '../models/tiles.ts';
-import { canTile, type WindowTiles } from './window-tiles.ts';
+import { canTile, MOVES, type WindowTiles } from './window-tiles.ts';
 
-const MOVES = new Set([Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED, Meta.GrabOp.KEYBOARD_MOVING]);
 /** A window held against an edge does not move with the pointer, which has no signal of its own: it is read this often. */
 const PERIOD = 40;
 /** Below this distance, in pixels, a press on the title bar is not a move. */
@@ -48,11 +47,7 @@ export class TilingDrag {
 
   private begin(window: Meta.Window | null, op: Meta.GrabOp): void {
     this.stop();
-    if (!canTile(window)) return;
-    if (!MOVES.has(op)) {
-      this.tiles.forget(window);
-      return;
-    }
+    if (!MOVES.has(op) || !canTile(window)) return;
     const [x, y] = global.get_pointer();
     const timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, PERIOD, () => {
       this.follow();
