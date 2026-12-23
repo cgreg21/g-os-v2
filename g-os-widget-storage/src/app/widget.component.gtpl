@@ -6,22 +6,20 @@
       <GefIcon [iconName]="'drive-harddisk'" [size]="16" cssStyle="-st-icon-style: regular;" />
       <GefLabel styleClass="g-os-utility-title" [text]="'Stockage'" />
     </Flex>
-    <Flex class="g-os-utility-body" [direction]="'column'" [xExpand]="true">
+    <Flex class="g-os-utility-body" [direction]="'column'" [xExpand]="true" [yExpand]="true">
       @if (isDesktop()) {
-        <Flex class="storage-widget-summary">
-          <GefProgressRing [size]="84" [value]="view.get().ring" [label]="view.get().ringLabel" />
-          <Flex class="storage-widget-details" [direction]="'column'">
+        <Flex class="storage-widget-summary" [xExpand]="true" [yExpand]="true" [yAlign]="2">
+          <Flex [direction]="'column'" [ref]="refs.ring" />
+          <Flex class="storage-widget-details" [direction]="'column'" [yAlign]="2">
             <GefLabel styleClass="g-os-utility-value" [text]="view.get().valueText" />
-            <GefLabel [text]="view.get().freeText" />
-            <GefLabel styleClass="storage-widget-path" [text]="view.get().pathText" />
+            <GefLabel [text]="view.get().totalText" />
+            <GefLabel [styleClass]="view.get().full ? 'storage-widget-path storage-widget-full' : 'storage-widget-path'" [text]="view.get().pathText" />
           </Flex>
         </Flex>
-        <GefButton styleClass="icon-button flat g-os-widget-button" accessibleName="Actualiser le stockage"
-          iconName="view-refresh" (clicked)="update()" />
       } @else if (isSquareDock()) {
         <GefIcon [iconName]="'drive-harddisk'" [size]="iconSize()" cssStyle="-st-icon-style: regular;" />
       } @else {
-        <GefLabel styleClass="g-os-utility-value" [text]="view.get().valueText" />
+        <GefLabel styleClass="g-os-utility-value" [text]="view.get().ringLabel" />
       }
     </Flex>
   }

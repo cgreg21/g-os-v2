@@ -1,5 +1,5 @@
 import {
-  Component, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext,
+  Component, effect, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
 import {
   STORAGE_LOADING, STORAGE_UNAVAILABLE, storageView, type DiskStats, type StorageView,
@@ -12,13 +12,29 @@ export interface StorageConfig {
   readonly [key: string]: string | number | boolean;
 }
 
+const RING_SIZE = 84;
+
+/** The ring of progress of g-os. */
+interface Ring {
+  readonly actor: unknown;
+  setValue(value: number, text: string): void;
+}
+
 @Component({selector: 'g-os-storage-widget', templateUrl: './widget.component.gtpl'})
 export default class StorageWidgetComponent extends GosUtilityWidget {
   protected readonly cardClass = 'storage-widget';
   readonly context = input.required<GosWidgetContext<StorageConfig>>();
   readonly view = signal<StorageView>({
-    topText: STORAGE_LOADING, valueText: STORAGE_LOADING, ring: 0, ringLabel: '0%', freeText: '', pathText: '',
+    topText: STORAGE_LOADING, valueText: STORAGE_LOADING, ring: 0, ringLabel: '…', totalText: '', pathText: '', full: false,
   });
+  private readonly ring = signal<Ring | null>(null);
+  readonly refs = {
+    ring: (host: {add_child(child: unknown): void}) => {
+      const ring = (this.context().api as unknown as {progressRing(size: number): Ring}).progressRing(RING_SIZE);
+      host.add_child(ring.actor);
+      this.ring.set(ring);
+    },
+  };
   private pending = false;
   private closed = false;
 
@@ -26,11 +42,12 @@ export default class StorageWidgetComponent extends GosUtilityWidget {
     const {api, config} = this.context();
     api.onCleanup(() => { this.closed = true; });
     api.every(config.interval * 1000, () => this.update());
+    effect(() => this.ring.get()?.setValue(this.view.get().ring, this.view.get().ringLabel));
     this.update();
   }
 
   /** Reads the disk again; a reading still in progress is not repeated. */
-  update(): void {
+  private update(): void {
     if (this.pending || this.closed) return;
     this.pending = true;
     const {api, config} = this.context();
@@ -40,7 +57,7 @@ export default class StorageWidgetComponent extends GosUtilityWidget {
       this.view.set(storageView(disk, config.path, formatBytes));
     }).catch(() => {
       if (this.closed) return;
-      this.view.set({...this.view.get(), topText: STORAGE_UNAVAILABLE, valueText: STORAGE_UNAVAILABLE});
+      this.view.set({...this.view.get(), topText: STORAGE_UNAVAILABLE, valueText: STORAGE_UNAVAILABLE, ringLabel: '—'});
     }).finally(() => { this.pending = false; });
   }
 }

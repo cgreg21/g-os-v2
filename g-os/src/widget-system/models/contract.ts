@@ -41,7 +41,7 @@ export interface WidgetManifest {
   readonly minimum?: { readonly width: number; readonly height: number };
   readonly configuration?: readonly ConfigurationField[];
   /** What a click shows in the top bar, made by g-os; by default, the view of the widget on the desktop. */
-  readonly details?: 'system' | 'batteries' | 'network' | 'calendar';
+  readonly details?: 'system' | 'batteries' | 'network' | 'disks' | 'calendar';
   readonly [key: string]: unknown;
 }
 

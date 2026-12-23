@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addTask, clampStart, clearDone, MAX_TASKS, readTasks, removeTask, taskRows, taskSummary, toggleTask,
+  addTask, clampStart, clearDone, MAX_TASKS, pageText, readTasks, removeTask, taskRows, taskSummary, toggleTask, visibleCount,
 } from '../dist/app/tasks-format.js';
 
 const task = (text, done = false) => ({ text, done });
@@ -32,5 +32,18 @@ test('toggle, remove and clear keep the other tasks in place', () => {
   assert.deepEqual(toggleTask(items, 0)[0], task('a', true));
   assert.deepEqual(removeTask(items, 1), [task('a'), task('c')]);
   assert.deepEqual(clearDone(items), [task('a'), task('c')]);
-  assert.equal(taskSummary(items), '1/3 terminées');
+});
+
+test('the summary tells what is left', () => {
+  assert.equal(taskSummary([task('a'), task('b', true), task('c')]), '2 à faire');
+  assert.equal(taskSummary([task('a', true)]), 'Tout est fait');
+  assert.equal(taskSummary([]), 'Aucune tâche');
+});
+
+test('the pages are told only when there are several', () => {
+  assert.equal(pageText(4, 0), '');
+  assert.equal(pageText(5, 0), '1/2');
+  assert.equal(pageText(5, 40), '2/2');
+  assert.equal(visibleCount([task('a'), task('b', true)], false), 1);
+  assert.equal(visibleCount([task('a'), task('b', true)], true), 2);
 });

@@ -16,8 +16,10 @@ test('the ring turns once a minute', () => {
 });
 
 test('the widget shows the last three laps, numbered from the count of all laps', () => {
-  const rows = lapRows([1000, 2000, 3000, 4000], 4, format);
-  assert.deepEqual(rows.map((row) => row.text), ['Tour 2 : 2 s', 'Tour 3 : 3 s', 'Tour 4 : 4 s']);
+  const rows = lapRows([1000, 3000, 6000, 10000], 4, format);
+  assert.deepEqual(rows.map(({ name, time, total }) => [name, time, total]),
+    [['Tour 4', '4 s', '10 s'], ['Tour 3', '3 s', '6 s'], ['Tour 2', '2 s', '3 s']]);
+  assert.deepEqual(lapRows([1000], 1, format)[0], { key: 1, name: 'Tour 1', time: '1 s', total: '1 s' });
   assert.equal(lapRows([], undefined, format).length, 0);
 });
 

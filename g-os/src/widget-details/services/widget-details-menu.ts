@@ -14,6 +14,7 @@ import type { WidgetInstance } from '../../widget-system/models/instances.ts';
 import { createDetailList } from '../components/detail-list.ts';
 import type { DetailRow } from '../models/detail-rows.ts';
 import { batteryDetails, networkDetails, systemDetails, type DetailSource } from './detail-sources.ts';
+import { diskDetails } from './disk-details.ts';
 
 const TOOLKIT = { St, Clutter, PopupMenu };
 /** The icons the themes do not have. */
@@ -25,6 +26,10 @@ const VIEW_WIDTH = 288;
 interface Details {
   readonly actor: (scope: ResourceScope) => Clutter.Actor | null;
   readonly footer: readonly [label: string, activate: () => void];
+}
+
+function openApp(name: string, ...ids: string[]): void {
+  if (!activateApp(...ids)) Main.notify(name, 'Cette application n’est pas installée.');
 }
 
 /** What a widget shows: the details its manifest asks for, else its view of the desktop. */
@@ -40,9 +45,10 @@ function detailsOf(bar: PanelBar, instance: WidgetInstance): Details | null {
   };
   const configure = ['Configurer ce widget', () => manager.open('topbar', bar.screen.id, instance.id)] as const;
   switch (manifest?.details) {
-    case 'system': return { actor: list(systemDetails(data.data)), footer: ['Ouvrir le Moniteur système', () => {
-      if (!activateApp('org.gnome.SystemMonitor.desktop', 'gnome-system-monitor.desktop')) Main.notify('Moniteur système', 'Cette application n’est pas installée.');
-    }] };
+    case 'system': return { actor: list(systemDetails(data.data)), footer: ['Ouvrir le Moniteur système',
+      () => openApp('Moniteur système', 'org.gnome.SystemMonitor.desktop', 'gnome-system-monitor.desktop')] };
+    case 'disks': return { actor: list(diskDetails), footer: ['Voir ce qui prend de la place',
+      () => openApp('Analyseur d’utilisation des disques', 'org.gnome.baobab.desktop')] };
     case 'batteries': return { actor: list(batteryDetails), footer: ['Paramètres d’alimentation', () => openSettingsPanel('power')] };
     case 'network': return { actor: list(networkDetails), footer: ['Paramètres réseau', () => openSettingsPanel('network')] };
     case 'calendar': return { footer: configure, actor: (scope) => {

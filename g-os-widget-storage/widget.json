@@ -8,6 +8,7 @@
   },
   "description": "Espace libre et utilisé du disque contenant un dossier.",
   "category": "Système",
+  "details": "disks",
   "entry": "widget.js",
   "preview": "preview.png",
   "css": "widget.css",

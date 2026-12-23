@@ -4,6 +4,13 @@
     min-width: 120px;
 }
 
+.tasks-widget .g-os-utility-value { font-size: 1.25em; }
+
+/* One line of the Dock. */
+.g-os-utility-widget.g-os-utility-dock.tasks-widget .g-os-utility-value { font-size: 12px; }
+
+.tasks-widget .g-os-task-pages { font-size: 12px; color: rgba(245, 245, 247, 0.7); }
+
 .tasks-widget .g-os-task-text {
     font-size: 13px;
     color: #f5f5f7;

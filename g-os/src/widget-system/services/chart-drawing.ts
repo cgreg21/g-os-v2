@@ -5,13 +5,15 @@ import {CHART_COLOR} from './chart-colors.ts';
 /** Opacity of the desktop grid lines, relative to the theme's foreground color. */
 const GRID_OPACITY = 0.5;
 
-/** A ring filled from the top, clockwise, up to a value from 0 to 100. */
+/** A ring filled from the top, clockwise, up to a value from 0 to 100, in the color of the text: a card may have the accent color. */
 export function drawRing(value: number): DrawFunction {
-    return (context, width, height) => {
-        const [red, green, blue, alpha] = CHART_COLOR;
-        const radius = Math.max(1, Math.min(width, height) * 0.38);
+    return (context, width, height, area) => {
+        const color = (area as St.DrawingArea).get_theme_node().get_foreground_color();
+        const [red, green, blue, alpha] = [color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255];
+        const line = Math.max(4, Math.min(width, height) * 0.065);
+        const radius = Math.max(1, (Math.min(width, height) - line) / 2);
         const start = -Math.PI / 2;
-        context.setLineWidth(Math.max(5, Math.min(width, height) * 0.1));
+        context.setLineWidth(line);
         context.setSourceRGBA(red, green, blue, 0.20 * alpha);
         context.arc(width / 2, height / 2, radius, 0, Math.PI * 2);
         context.stroke();

@@ -5,13 +5,13 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { readTrafficCounters, type ResourceScope, type TrafficCounters } from 'gnome-extension-framework/runtime';
 import { every } from '../../common/services/every.ts';
-import { call } from '../../common/services/gio-call.ts';
 import { createPowerDeviceClient } from '../../common/services/power-devices.ts';
 import type { DataIndicatorService } from '../../panel/services/data-indicators.ts';
 import {
   applicationRows, batteryRows, networkRows, processorName, systemRows, type ConnectionFacts, type DetailRow, type SystemFacts,
 } from '../models/detail-rows.ts';
 import { createAppUsageReader } from './app-usage-reader.ts';
+import { diskCapacity } from './disk-capacity.ts';
 import { readText } from './read-text.ts';
 
 /** Gives lines, again each time they change, until the scope is disposed. */
@@ -61,10 +61,8 @@ export const systemDetails = (data: DataIndicatorService): DetailSource => (show
   }, scope);
   const cancellable = new Gio.Cancellable();
   scope.add(() => cancellable.cancel());
-  call<Gio.FileInfo>((done) => Gio.File.new_for_path(GLib.get_home_dir())
-    .query_filesystem_info_async('filesystem::size,filesystem::free', GLib.PRIORITY_DEFAULT, cancellable, done),
-  (source, result) => source.query_filesystem_info_finish(result)).then((info) => {
-    disk = { free: info.get_attribute_uint64('filesystem::free'), total: info.get_attribute_uint64('filesystem::size') };
+  diskCapacity(Gio.File.new_for_path(GLib.get_home_dir()), cancellable).then((capacity) => {
+    disk = capacity;
     refresh();
   }).catch(() => { /* Closed, or a disk that does not tell: its line is left out. */ });
 };

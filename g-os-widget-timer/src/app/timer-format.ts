@@ -1,12 +1,10 @@
 /** Formats of the timer, kept apart from GJS so they can be tested with Node. */
 
 export interface TimerView {
-  /** The time shown, or Termine when finished. */
+  /** The time shown, or Terminé when finished. */
   readonly text: string;
   /** The ring, from 0 to 100. */
   readonly ring: number;
-  /** The label of the ring. */
-  readonly ringLabel: string;
   readonly running: boolean;
   readonly finished: boolean;
 }
@@ -17,6 +15,8 @@ export interface OwnTimerState {
   readonly remaining?: number;
   readonly deadline?: number;
   readonly finished?: boolean;
+  /** Chosen with a button, in milliseconds; 0 for the configured one. */
+  readonly duration?: number;
 }
 
 /** The state of the shared timer, as g-os gives it. */
@@ -43,14 +43,22 @@ export function sharedTotal(state: SharedTimerState, duration: number): number {
   return state.durationSeconds > 0 ? state.durationSeconds * 1000 : duration;
 }
 
+/** The durations offered as buttons, in minutes. */
+export const PRESETS: readonly number[] = [5, 10, 25];
+
+/** The title of the card, with the time of the end while it runs. */
+export function timerTitle(running: boolean, end: Date): string {
+  const two = (value: number) => String(value).padStart(2, '0');
+  return running ? `Minuteur · fin à ${two(end.getHours())}:${two(end.getMinutes())}` : 'Minuteur';
+}
+
 /** What the widget shows for a time left and a total, in milliseconds. */
 export function timerView(
   left: number, total: number, running: boolean, finished: boolean, format: (milliseconds: number) => string,
 ): TimerView {
   return {
-    text: finished ? 'Termine' : format(left),
+    text: finished ? 'Terminé' : format(left),
     ring: total > 0 ? left / total * 100 : 0,
-    ringLabel: finished ? 'Fin' : format(left),
     running,
     finished,
   };

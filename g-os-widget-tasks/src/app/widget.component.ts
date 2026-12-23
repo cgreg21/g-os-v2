@@ -1,6 +1,6 @@
 import {Component, GosUtilityWidget, input, signal, type GosWidgetContext} from 'gnome-extension-framework/runtime';
 import {
-  addTask, clearDone, PAGE_SIZE, readTasks, removeTask, taskRows, taskSummary, taskTopText, toggleTask,
+  addTask, clampStart, clearDone, doneCount, PAGE_SIZE, pageText, readTasks, removeTask, taskRows, taskSummary, toggleTask, visibleCount,
   type Task, type TaskRow,
 } from './tasks-format.ts';
 
@@ -25,6 +25,12 @@ export default class TasksWidgetComponent extends GosUtilityWidget {
   /** The task typed in the entry, not yet added. */
   readonly draft = signal('');
 
+  readonly refs = {
+    entry: (entry: {clutter_text: {connect(name: string, callback: () => void): unknown}}) => {
+      entry.clutter_text.connect('activate', () => this.add());
+    },
+  };
+
   title(): string {
     return 'Tâches';
   }
@@ -37,8 +43,12 @@ export default class TasksWidgetComponent extends GosUtilityWidget {
     return taskSummary(this.items());
   }
 
-  topText(): string {
-    return taskTopText(this.items());
+  pages(): string {
+    return pageText(this.visible(), this.start.get());
+  }
+
+  hasDone(): boolean {
+    return doneCount(this.items()) > 0;
   }
 
   rows(): TaskRow[] {
@@ -64,12 +74,14 @@ export default class TasksWidgetComponent extends GosUtilityWidget {
     this.save(clearDone(this.items()));
   }
 
-  previousPage(): void {
-    this.start.set(Math.max(0, this.start.get() - PAGE_SIZE));
+  /** From the page that is shown: tasks may have been removed since. */
+  turnPage(by: number): void {
+    const visible = this.visible();
+    this.start.set(clampStart(Math.max(0, clampStart(this.start.get(), visible) + by * PAGE_SIZE), visible));
   }
 
-  nextPage(): void {
-    this.start.set(this.start.get() + PAGE_SIZE);
+  private visible(): number {
+    return visibleCount(this.items(), this.context().config['show-done']);
   }
 
   private save(items: Task[]): void {

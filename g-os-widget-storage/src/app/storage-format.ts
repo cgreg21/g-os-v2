@@ -15,8 +15,10 @@ export interface StorageView {
   /** The ring, from 0 to 100. */
   readonly ring: number;
   readonly ringLabel: string;
-  readonly freeText: string;
+  readonly totalText: string;
   readonly pathText: string;
+  /** Little room is left: to be noticed. */
+  readonly full: boolean;
 }
 
 /** The text shown before the first reading. */
@@ -24,6 +26,9 @@ export const STORAGE_LOADING = 'Disque…';
 
 /** The text shown when the disk cannot be read. */
 export const STORAGE_UNAVAILABLE = 'Disque indisponible';
+
+/** From this share in use, the disk is nearly full. */
+const NEARLY_FULL = 90;
 
 /** The share of the disk in use, from 0 to 100. */
 export function usedPercent(stats: DiskStats): number {
@@ -33,12 +38,14 @@ export function usedPercent(stats: DiskStats): number {
 /** The texts and the ring for one reading. */
 export function storageView(stats: DiskStats, path: string, formatBytes: (bytes: number) => string): StorageView {
   const percent = usedPercent(stats);
+  const size = (bytes: number) => formatBytes(bytes).replace('.', ',');
   return {
     topText: `Disque ${percent} %`,
-    valueText: `${percent} % utilisé`,
+    valueText: size(stats.free),
     ring: percent,
-    ringLabel: `${percent}%`,
-    freeText: `${formatBytes(stats.free)} libres`,
-    pathText: `${path}  |  ${formatBytes(stats.total)} total`,
+    ringLabel: `${percent} %`,
+    totalText: `libres sur ${size(stats.total)}`,
+    pathText: percent >= NEARLY_FULL ? 'Presque plein' : path === '~' ? 'Dossier personnel' : path,
+    full: percent >= NEARLY_FULL,
   };
 }

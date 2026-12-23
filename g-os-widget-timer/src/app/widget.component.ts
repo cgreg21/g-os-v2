@@ -1,8 +1,8 @@
 import {
-  Component, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext,
+  Component, effect, formatDuration, GosUtilityWidget, input, signal, type GosWidgetContext,
 } from 'gnome-extension-framework/runtime';
 import {
-  ownRemaining, sharedLeft, sharedTotal, timerView, type OwnTimerState, type SharedTimerState, type TimerView,
+  ownRemaining, PRESETS, sharedLeft, sharedTotal, timerTitle, timerView, type OwnTimerState, type SharedTimerState, type TimerView,
 } from './timer-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -28,19 +28,38 @@ interface SharedTimer {
   reset(): void;
 }
 
-const EMPTY_VIEW: TimerView = {text: '', ring: 0, ringLabel: '', running: false, finished: false};
+const RING_SIZE = 96;
+
+/** The ring of progress of g-os. */
+interface Ring {
+  readonly actor: unknown;
+  setValue(value: number, text: string): void;
+}
+
+const EMPTY_VIEW: TimerView = {text: '', ring: 0, running: false, finished: false};
 
 @Component({selector: 'g-os-timer-widget', templateUrl: './widget.component.gtpl'})
 export default class TimerWidgetComponent extends GosUtilityWidget {
   protected readonly cardClass = 'timer-widget';
   readonly context = input.required<GosWidgetContext<TimerConfig, TimerState>>();
   readonly view = signal<TimerView>(EMPTY_VIEW);
+  readonly title = signal('Minuteur');
+  readonly presets = PRESETS;
+  private readonly ring = signal<Ring | null>(null);
+  readonly refs = {
+    ring: (host: {add_child(child: unknown): void}) => {
+      const ring = (this.context().api as unknown as {progressRing(size: number): Ring}).progressRing(RING_SIZE);
+      host.add_child(ring.actor);
+      this.ring.set(ring);
+    },
+  };
   private shared: SharedTimer | null = null;
   private duration = 0;
 
   onInit(): void {
     const {api, config} = this.context();
     this.duration = config.minutes * 60000;
+    effect(() => this.ring.get()?.setValue(this.view.get().ring, this.view.get().text));
     if (config.source !== 'independent') {
       this.shared = (api.sharedTimer ?? null) as unknown as SharedTimer | null;
       if (!this.shared) throw new Error('Le minuteur partagé est indisponible');
@@ -76,13 +95,27 @@ export default class TimerWidgetComponent extends GosUtilityWidget {
     }
     const state = this.context().state.get();
     const now = api.wallTime();
-    const rest = ownRemaining(state, now, this.duration);
+    const duration = this.total(state);
+    const rest = ownRemaining(state, now, duration);
     if (state.running) {
       this.context().state.set({...state, running: false, remaining: rest});
     } else {
-      const time = rest > 0 ? rest : this.duration;
+      const time = rest > 0 ? rest : duration;
       this.context().state.set({...state, running: true, remaining: time, deadline: now + time, finished: false});
     }
+    this.refresh();
+  }
+
+  /** Starts again with another duration. */
+  start(minutes: number): void {
+    if (this.shared) {
+      this.shared.start(minutes);
+      return;
+    }
+    const duration = minutes * 60000;
+    this.context().state.set({
+      ...this.context().state.get(), running: true, remaining: duration, duration, deadline: this.context().api.wallTime() + duration, finished: false,
+    });
     this.refresh();
   }
 
@@ -91,28 +124,34 @@ export default class TimerWidgetComponent extends GosUtilityWidget {
       this.shared.reset();
       return;
     }
-    this.context().state.set({...this.context().state.get(), running: false, remaining: this.duration, finished: false});
+    this.context().state.set({...this.context().state.get(), running: false, remaining: this.duration, duration: 0, finished: false});
     this.refresh();
+  }
+
+  /** The duration of the widget's own timer, in milliseconds. */
+  private total(state: OwnTimerState): number {
+    return state.duration || this.duration;
+  }
+
+  private show(left: number, total: number, running: boolean, finished: boolean): void {
+    this.view.set(timerView(left, total, running, finished, formatDuration));
+    this.title.set(timerTitle(running, new Date(this.context().api.wallTime() + left)));
   }
 
   private refresh(): void {
     const {api, config} = this.context();
     if (this.shared) {
       const state = this.shared.getState();
-      this.view.set(timerView(
-        sharedLeft(state, this.duration), sharedTotal(state, this.duration), state.running, state.finished, formatDuration,
-      ));
+      this.show(sharedLeft(state, this.duration), sharedTotal(state, this.duration), state.running, state.finished);
       return;
     }
     let state = this.context().state.get();
     const now = api.wallTime();
-    if (state.running && ownRemaining(state, now, this.duration) === 0) {
+    if (state.running && ownRemaining(state, now, this.total(state)) === 0) {
       this.context().state.set({...state, running: false, remaining: 0, finished: true});
       if (config.notify) api.notify('Minuteur terminé');
       state = this.context().state.get();
     }
-    this.view.set(timerView(
-      ownRemaining(state, now, this.duration), this.duration, Boolean(state.running), Boolean(state.finished), formatDuration,
-    ));
+    this.show(ownRemaining(state, now, this.total(state)), this.total(state), Boolean(state.running), Boolean(state.finished));
   }
 }

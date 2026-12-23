@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ownRemaining, sharedLeft, sharedTotal, timerView } from '../dist/app/timer-format.js';
+import { ownRemaining, timerTitle, sharedLeft, sharedTotal, timerView } from '../dist/app/timer-format.js';
 
 const format = (milliseconds) => `${Math.floor(milliseconds / 1000)} s`;
 
@@ -22,10 +22,9 @@ test('the shared timer shows the full duration until it starts', () => {
   assert.equal(sharedTotal({ ...idle, durationSeconds: 0 }, 60_000), 60_000);
 });
 
-test('a finished timer reads Termine and its ring reads Fin', () => {
+test('a finished timer reads Terminé', () => {
   const view = timerView(0, 60_000, false, true, format);
-  assert.equal(view.text, 'Termine');
-  assert.equal(view.ringLabel, 'Fin');
+  assert.equal(view.text, 'Terminé');
 });
 
 test('the ring is the share of the duration left', () => {
@@ -33,4 +32,9 @@ test('the ring is the share of the duration left', () => {
   assert.equal(view.ring, 50);
   assert.equal(view.text, '30 s');
   assert.equal(timerView(10, 0, false, false, format).ring, 0);
+});
+
+test('the title tells when a running timer ends', () => {
+  assert.equal(timerTitle(true, new Date(2026, 11, 23, 9, 5)), 'Minuteur · fin à 09:05');
+  assert.equal(timerTitle(false, new Date()), 'Minuteur');
 });

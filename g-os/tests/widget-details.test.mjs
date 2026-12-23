@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { groupApplication } from '../dist/widget-details/models/app-usage.js';
-import { applicationRows, batteryRows, durationText, networkRows, processorName, systemRows } from '../dist/widget-details/models/detail-rows.js';
+import { applicationRows, batteryRows, diskRows, durationText, networkRows, processorName, systemRows } from '../dist/widget-details/models/detail-rows.js';
 
 const GIB = 1024 ** 3;
 
@@ -78,4 +78,13 @@ test('the applications that use the most come first, on the processor or in the 
   ]);
   assert.equal(applicationRows([app('a', null, GIB)], 8 * GIB)[0].value, '…');
   assert.deepEqual(applicationRows([], 0), []);
+});
+
+test('each disk that tells its capacity has its line', () => {
+  const disk = { key: 'home', icon: 'drive-harddisk-symbolic', name: 'Ordinateur', free: 100 * GIB, total: 400 * GIB };
+  const rows = diskRows([disk, { ...disk, key: 'usb', name: 'Clé', free: 0 }, { ...disk, key: 'share', total: 0 }]);
+  assert.deepEqual(rows.map(({ label, value, level, detail }) => [label, value, level, detail]), [
+    ['Ordinateur', '75 %', 75, '100,0 Gio libres sur 400,0 Gio'], ['Clé', '100 %', 100, '0 o libres sur 400,0 Gio'],
+  ]);
+  assert.equal(diskRows([])[0].label, 'Aucun disque');
 });

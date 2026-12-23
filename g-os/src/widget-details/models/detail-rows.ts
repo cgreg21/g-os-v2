@@ -31,6 +31,25 @@ export function durationText(seconds: number): string {
   return hours > 0 ? `${hours} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
 }
 
+export interface DiskFacts {
+  readonly key: string;
+  readonly icon: string;
+  readonly name: string;
+  readonly free: number;
+  readonly total: number;
+}
+
+function diskRow({ key, icon, name, free, total }: DiskFacts): DetailRow {
+  const used = percent(total - free, total);
+  return row(key, icon, name, `${used} %`, [`${size(free)} libres sur ${size(total)}`], used);
+}
+
+/** The disks that have a capacity: some shares do not tell theirs. */
+export function diskRows(disks: readonly DiskFacts[]): DetailRow[] {
+  const rows = disks.filter(({ total }) => total > 0).map(diskRow);
+  return rows.length > 0 ? rows : [row('none', 'drive-harddisk-symbolic', 'Aucun disque')];
+}
+
 export interface SystemFacts {
   /** What the computer is: these do not change while the details are open. */
   readonly processor: string;
@@ -64,10 +83,7 @@ export function systemRows(facts: SystemFacts): DetailRow[] {
     row('memory', 'ram-symbolic', 'Mémoire', `${memory} %`,
       [`${size(memoryUsed)} sur ${size(memoryTotal)}`, swapUsed > 0 ? `${size(swapUsed)} d’échange sur le disque` : ''], memory),
   ];
-  if (disk) {
-    const used = percent(disk.total - disk.free, disk.total);
-    rows.push(row('disk', 'drive-harddisk-symbolic', 'Disque', `${used} %`, [`${size(disk.free)} libres sur ${size(disk.total)}`], used));
-  }
+  if (disk) rows.push(diskRow({ key: 'disk', icon: 'drive-harddisk-symbolic', name: 'Disque', ...disk }));
   rows.push(row('system', 'computer-symbolic', facts.system, '', [facts.versions, `Allumé depuis ${durationText(facts.uptime)}`]));
   return rows;
 }

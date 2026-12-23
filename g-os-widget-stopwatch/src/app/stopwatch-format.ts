@@ -13,10 +13,14 @@ export interface StopwatchState {
 /** A lap shown in the widget. */
 export interface LapRow {
   readonly key: number;
-  readonly text: string;
+  readonly name: string;
+  /** The time of this lap alone. */
+  readonly time: string;
+  /** The time of the stopwatch at its end. */
+  readonly total: string;
 }
 
-/** The laps kept in the state, and the ones shown. */
+/** The laps kept in the state, and the ones shown: the time of a lap needs the one before it. */
 export const KEPT_LAPS = 5;
 export const SHOWN_LAPS = 3;
 
@@ -30,11 +34,13 @@ export function stopwatchRingValue(milliseconds: number): number {
   return (milliseconds % 60000) / 600;
 }
 
-/** The last laps, numbered from the count of all laps. */
+/** The last laps, the newest first, numbered from the count of all laps. */
 export function lapRows(laps: readonly number[], lapCount: number | undefined, format: (milliseconds: number) => string): LapRow[] {
   const visible = laps.slice(-SHOWN_LAPS);
   const first = (lapCount ?? laps.length) - visible.length + 1;
-  return visible.map((time, index) => ({key: first + index, text: `Tour ${first + index} : ${format(time)}`}));
+  return visible.map((end, index) => ({
+    key: first + index, name: `Tour ${first + index}`, time: format(end - (laps[laps.length - visible.length + index - 1] ?? 0)), total: format(end),
+  })).reverse();
 }
 
 /** The laps after a new one is recorded. */

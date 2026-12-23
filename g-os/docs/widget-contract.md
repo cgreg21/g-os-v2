@@ -47,6 +47,7 @@ Un clic sur un widget de la barre ouvre un menu. Par défaut, il montre la vue d
 | `system` | Processeur, mémoire, disque, versions, durée d'allumage et applications qui consomment le plus. |
 | `batteries` | Chaque batterie de l'ordinateur et des accessoires. |
 | `network` | Connexions, adresses, débits et volumes échangés. |
+| `disks` | Place libre sur le disque du système, les disques branchés et les partages. |
 | `calendar` | Le calendrier du mois. |
 
 `api.createMediaProgress()` donne la barre de lecture du morceau en cours (un acteur à placer dans la vue, ou `null`) : elle interroge le lecteur chaque seconde et se cache s'il ne dit pas sa position.

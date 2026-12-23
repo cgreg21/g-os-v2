@@ -14,9 +14,18 @@ test('the share in use is rounded and never above 100', () => {
 test('a reading gives the texts and the ring', () => {
   const view = storageView({ total: 200, free: 50 }, '~', bytes);
   assert.equal(view.topText, 'Disque 75 %');
-  assert.equal(view.valueText, '75 % utilisé');
+  assert.equal(view.valueText, '50 o');
+  assert.equal(view.totalText, 'libres sur 200 o');
   assert.equal(view.ring, 75);
-  assert.equal(view.ringLabel, '75%');
-  assert.equal(view.freeText, '50 o libres');
-  assert.equal(view.pathText, '~  |  200 o total');
+  assert.equal(view.ringLabel, '75 %');
+  assert.equal(view.pathText, 'Dossier personnel');
+  assert.equal(view.full, false);
+});
+
+test('a disk that is nearly full is told, and the sizes have a comma', () => {
+  const view = storageView({ total: 100, free: 10 }, '/mnt', () => '1.5 Gio');
+  assert.equal(view.pathText, 'Presque plein');
+  assert.equal(view.full, true);
+  assert.equal(view.valueText, '1,5 Gio');
+  assert.equal(storageView({ total: 100, free: 11 }, '/mnt', bytes).pathText, '/mnt');
 });

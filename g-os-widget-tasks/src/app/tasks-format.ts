@@ -28,19 +28,27 @@ export function doneCount(items: readonly Task[]): number {
   return items.filter((item) => item.done).length;
 }
 
-/** The top bar: the number of tasks done. */
-export function taskTopText(items: readonly Task[]): string {
-  return `Tâches ${doneCount(items)}/${items.length}`;
+/** What is left to do, for the top bar and the card. */
+export function taskSummary(items: readonly Task[]): string {
+  const left = items.length - doneCount(items);
+  if (left > 0) return `${left} à faire`;
+  return items.length > 0 ? 'Tout est fait' : 'Aucune tâche';
 }
 
-/** The summary of the card. */
-export function taskSummary(items: readonly Task[]): string {
-  return `${doneCount(items)}/${items.length} terminées`;
+/** « 1/3 » for the page of `start`; empty when they all fit on one. */
+export function pageText(visibleCount: number, start: number): string {
+  const pages = Math.ceil(visibleCount / PAGE_SIZE);
+  return pages > 1 ? `${clampStart(start, visibleCount) / PAGE_SIZE + 1}/${pages}` : '';
 }
 
 /** The first page is the start; the page is kept on a whole number of pages, within the visible rows. */
 export function clampStart(start: number, visibleCount: number): number {
   return Math.min(start, Math.max(0, Math.floor((visibleCount - 1) / PAGE_SIZE) * PAGE_SIZE));
+}
+
+/** How many tasks the pages hold. */
+export function visibleCount(items: readonly Task[], showDone: boolean): number {
+  return showDone ? items.length : items.length - doneCount(items);
 }
 
 /** The rows of the current page. Done tasks are left out unless showDone is set. */
@@ -51,7 +59,7 @@ export function taskRows(items: readonly Task[], showDone: boolean, start: numbe
     index,
     text: item.text,
     textClass: item.done ? 'g-os-task-text g-os-task-done' : 'g-os-task-text',
-    toggleIcon: item.done ? 'emblem-default' : 'checkbox',
+    toggleIcon: item.done ? 'checkbox-checked-symbolic' : 'checkbox-symbolic',
     toggleName: item.done ? 'Marquer à faire' : 'Terminer la tâche',
   }));
 }

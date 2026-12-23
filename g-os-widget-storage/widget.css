@@ -1,5 +1,5 @@
-.storage-widget .storage-widget-summary { spacing: 10px; }
-.storage-widget .storage-widget-details { spacing: 8px; }
+.storage-widget .storage-widget-summary { spacing: 14px; }
+.storage-widget .storage-widget-details { spacing: 4px; }
 
 /* macOS widget values: large and light, the digits steady. */
 .storage-widget .g-os-utility-value {
@@ -9,5 +9,7 @@
     color: #f5f5f7;
 }
 
-.storage-widget .g-os-widget-ring-label { font-size: 12px; font-weight: 500; color: rgba(245, 245, 247, 0.7); }
+.storage-widget .g-os-widget-ring-drawing { color: #f5f5f7; }
+.storage-widget .g-os-widget-ring-label { font-size: 16px; font-weight: 500; color: #f5f5f7; }
 .storage-widget .storage-widget-path { font-size: 0.85em; color: rgba(245, 245, 247, 0.55); }
+.storage-widget .storage-widget-full { font-weight: bold; color: #ffb340; }
