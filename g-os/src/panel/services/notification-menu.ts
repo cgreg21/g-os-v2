@@ -1,7 +1,7 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSwitchRow, type MenuToolkit} from '../models/menu-layout.ts';
+import {addMenuFooter, createMenuHeader, createMenuItem, createMenuRow, createMenuSwitchRow, type MenuToolkit} from '../models/menu-layout.ts';
 import {ResourceScope, signal} from 'gnome-extension-framework/runtime';
 import {createTextButton} from 'gnome-extension-framework/ui';
 import {createNotificationList, type NotificationEntry} from '../components/notification-list.ts';
@@ -65,9 +65,7 @@ export class NotificationMenu {
         menu.addMenuItem(this.doNotDisturb);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        this.listItem = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
-        this.listItem.remove_style_class_name?.('popup-inactive-menu-item');
-        this.listItem.setOrnament?.(PopupMenu.Ornament?.HIDDEN);
+        this.listItem = createMenuItem(this.toolkit);
         this.listItem.add_child(createNotificationList(this));
         menu.addMenuItem(this.listItem);
         this.emptyRow = createMenuRow(this.toolkit, {label: 'Aucune notification'});

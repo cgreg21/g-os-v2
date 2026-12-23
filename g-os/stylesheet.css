@@ -62,6 +62,7 @@
 .notification-banner { width: 360px; }
 .g-os-menu-session .user-icon { icon-size: 32px; }
 .g-os-menu-session .user-icon StIcon { padding: 6px; }
+.g-os-app-volume { spacing: 8px; padding: 4px 0; }
 .g-os-menu-segments { spacing: 4px; }
 .g-os-menu-segments .g-os-menu-segment { padding-left: 4px; padding-right: 4px; }
 .g-os-network-traffic-graph { height: 56px; }

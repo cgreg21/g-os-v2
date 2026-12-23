@@ -116,11 +116,17 @@ export function createMenuRow(toolkit: MenuToolkit, options: MenuRowOptions) {
     return item;
 }
 
-/** Row holding a control such as a slider between its icon and its value; `item.controlIcon`, `item.controlValue`. */
-export function createMenuControlRow(toolkit: MenuToolkit, {iconName, control, value = ''}: {iconName: string; control: any; value?: string}) {
+/** Bare row, for a component that draws its content. */
+export function createMenuItem(toolkit: MenuToolkit) {
     const item = new toolkit.PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
     keepReadable(item);
     hideOrnament(item, toolkit);
+    return item;
+}
+
+/** Row holding a control such as a slider between its icon and its value; `item.controlIcon`, `item.controlValue`. */
+export function createMenuControlRow(toolkit: MenuToolkit, {iconName, control, value = ''}: {iconName: string; control: any; value?: string}) {
+    const item = createMenuItem(toolkit);
     const parts = fillMenuControlRow(item, {iconName, control, value});
     item.controlIcon = parts.icon;
     item.controlValue = parts.value;

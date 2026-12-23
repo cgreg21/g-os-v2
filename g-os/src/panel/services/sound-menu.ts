@@ -3,9 +3,11 @@ import St from 'gi://St';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
-import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuItem, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
+import { effect, ResourceScope } from 'gnome-extension-framework/runtime';
+import {createAppVolumeList} from '../components/app-volume-list.ts';
 import {expandHorizontally} from '../models/menu-rows.ts';
+import {AppVolumes} from './app-volumes.ts';
 
 export class SoundStatusMenu {
     [key: string]: any;
@@ -35,6 +37,8 @@ export class SoundStatusMenu {
         this.percentage = this.volumeRow.controlValue;
         menu.addMenuItem(this.volumeRow);
 
+        this.addApplications(menu);
+
         menu.addMenuItem(createMenuSection(this.toolkit, 'Sortie'));
         this.devices = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.devices);
@@ -49,13 +53,31 @@ export class SoundStatusMenu {
         this.cleanup.connect(menu, 'open-state-changed', (actor, open) => {
             if (this.destroyed)
                 return;
-            if (open)
+            if (open) {
                 this.syncOutput();
+                this.apps.start();
+            } else {
+                this.apps.stop();
+            }
         });
         for (const signal of ['state-changed', 'default-sink-changed', 'default-source-changed', 'stream-added', 'stream-removed', 'output-added', 'output-removed', 'input-added', 'input-removed'])
             this.cleanup.connect(control, signal, () => this.syncOutput());
         this.cleanup.connect(this.soundSettings, 'changed::allow-volume-above-100-percent', () => this._syncAmplification());
         this.syncOutput();
+    }
+
+    /** The volume of each application, hidden while none plays sound. */
+    addApplications(menu) {
+        this.apps = new AppVolumes(this.control, () => this._maximumVolume());
+        this.cleanup.add(() => this.apps.stop());
+        const title = createMenuSection(this.toolkit, 'Applications');
+        const list = createMenuItem(this.toolkit);
+        list.add_child(createAppVolumeList(this.apps));
+        menu.addMenuItem(title);
+        menu.addMenuItem(list);
+        this.cleanup.add(effect(() => {
+            title.visible = list.visible = this.apps.entries.get().length > 0;
+        }));
     }
 
     syncOutput() {
