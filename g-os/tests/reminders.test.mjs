@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { atLastTime, lateText, momentText, readReminders, snoozes, withoutReminder, withReminder } from '../src/reminders/models/reminder-list.ts';
-import { readReminder, untilText, whenText } from '../src/reminders/models/reminder-text.ts';
+import { copiedSentence, readReminder, untilText, whenText } from '../src/reminders/models/reminder-text.ts';
 
 /** A Wednesday. */
 const now = new Date(2026, 11, 23, 10, 30, 20);
@@ -10,6 +10,12 @@ const read = (text, at = now) => {
   const found = readReminder(text, at);
   return found && [show(found.at), found.text];
 };
+
+test('a copied text becomes a sentence on one line, not too long', () => {
+  assert.equal(copiedSentence('  Réunion\r\n\n\tjeudi à 14 h\n'), 'Réunion jeudi à 14 h');
+  assert.deepEqual(read(copiedSentence('Réunion\n jeudi à 14 h')), ['2026-12-24 14:00', 'Réunion']);
+  assert.equal(copiedSentence('a'.repeat(5000)).length, 200);
+});
 
 test('a length of time counts from now', () => {
   assert.deepEqual(read('sortir le plat dans 20 min'), ['2026-12-23 10:50', 'Sortir le plat']);

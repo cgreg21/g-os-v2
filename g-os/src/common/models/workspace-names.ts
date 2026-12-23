@@ -14,6 +14,8 @@ export interface NamedWorkspace {
   readonly icon: string;
   /** Whether the concentration mode is on while it is in use. */
   readonly concentration: boolean;
+  /** The applications pinned in its Dock; null when it has the ordinary ones. */
+  readonly apps: readonly string[] | null;
 }
 
 export const cleanWorkspaceName = (name: string): string => name.replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
@@ -21,19 +23,22 @@ export const cleanWorkspaceName = (name: string): string => name.replace(/\s+/g,
 const isNamed = (value: any): value is NamedWorkspace => Number.isInteger(value?.id)
   && typeof value.name === 'string' && cleanWorkspaceName(value.name) !== '' && typeof value.icon === 'string' && value.icon !== '';
 
+const readApps = (apps: unknown): string[] | null => Array.isArray(apps) ? apps.filter((app) => typeof app === 'string') : null;
+
 /** The named workspaces of the settings; those that cannot be read are left out. */
 export function readWorkspaces(text: string): NamedWorkspace[] {
   try {
     const value: unknown = JSON.parse(text);
     return Array.isArray(value) ? value.filter(isNamed).filter((one, index, all) => all.findIndex(({ id }) => id === one.id) === index)
-      .slice(0, MAX_WORKSPACES).map(({ id, name, icon, concentration }) => ({ id, name, icon, concentration: concentration === true })) : [];
+      .slice(0, MAX_WORKSPACES)
+      .map(({ id, name, icon, concentration, apps }) => ({ id, name, icon, concentration: concentration === true, apps: readApps(apps) })) : [];
   } catch {
     return [];
   }
 }
 
 export const newWorkspace = (named: readonly NamedWorkspace[]): NamedWorkspace =>
-  ({ id: Math.max(0, ...named.map(({ id }) => id)) + 1, name: '', icon: WORKSPACE_ICON, concentration: false });
+  ({ id: Math.max(0, ...named.map(({ id }) => id)) + 1, name: '', icon: WORKSPACE_ICON, concentration: false, apps: null });
 
 /** Adds a workspace after the others, or replaces the one it was. */
 export const withWorkspace = (named: readonly NamedWorkspace[], one: NamedWorkspace): NamedWorkspace[] =>

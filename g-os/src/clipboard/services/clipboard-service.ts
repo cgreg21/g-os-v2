@@ -5,6 +5,7 @@ import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { readSnippets } from '../../common/models/snippets.ts';
 import { PICKED_COLORS } from '../../common/models/colors.ts';
+import type { RemindersService } from '../../reminders/services/reminders-service.ts';
 import { ClipboardHistory } from '../models/clipboard-history.ts';
 import { copyEntry, pasteSoon } from './clipboard-paste.ts';
 import { ClipboardPopup } from './clipboard-popup.ts';
@@ -26,7 +27,7 @@ export class ClipboardService implements Service {
   /** What runs only while the option is on. */
   private active = new ResourceScope();
 
-  constructor(private readonly settings: SettingsService) {}
+  constructor(private readonly settings: SettingsService, private readonly reminders: RemindersService) {}
 
   start(): void {
     this.settings.watch([ENABLED, BINDING], () => this.sync(), this.scope);
@@ -69,7 +70,7 @@ export class ClipboardService implements Service {
       copyEntry(entry);
       cancelPaste();
       if (this.settings.bool(PASTE)) cancelPaste = pasteSoon();
-    }, (panel) => syncGalleryBlur(panel, this.settings));
+    }, (entry) => this.reminders.writeFrom(entry.text), (panel) => syncGalleryBlur(panel, this.settings));
     this.active.add(() => popup.close());
     this.active.add(bindClipboardShortcut(BINDING, this.settings.settings, () => popup.toggle()));
   }

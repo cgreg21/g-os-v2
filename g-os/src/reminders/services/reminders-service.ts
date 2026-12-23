@@ -12,6 +12,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import {
   atLastTime, lateText, momentText, readReminders, ReminderList, snoozes, withoutReminder, withReminder, type Reminder,
 } from '../models/reminder-list.ts';
+import { copiedSentence } from '../models/reminder-text.ts';
 import { RemindersPopup } from './reminders-popup.ts';
 
 const BINDING = 'reminders-new';
@@ -62,6 +63,11 @@ export class RemindersService implements Service {
   /** Shows the window that writes a reminder, or hides it. */
   toggle(): void {
     this.popup.toggle();
+  }
+
+  /** Shows the window on a copied text, to check the moment found in it or to add one. */
+  writeFrom(copied: string): void {
+    this.popup.open(copiedSentence(copied));
   }
 
   private read(): void {

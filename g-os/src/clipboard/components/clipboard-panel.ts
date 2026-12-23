@@ -14,11 +14,19 @@ const EMPTY: Readonly<Record<ClipboardTab, string>> = {
     colors: 'La pipette à couleurs les ajoutera ici.',
 };
 
+/** What the keys do in one tab only. */
+const TAB_KEYS: Readonly<Record<ClipboardTab, string>> = {
+    copies: '\nCtrl+P : épingler  ·  Ctrl+G : garder parmi les textes  ·  Ctrl+R : rappel',
+    texts: '\nCtrl+R : rappel',
+    colors: '',
+};
+
 /** The list of the copies, the texts and the colours: the tabs, the search, the entries and what the keys do. */
 @Component({selector: 'g-os-clipboard-panel', templateUrl: './clipboard-panel.gtpl'})
 export class ClipboardPanel {
     readonly history = input.required<ClipboardHistory>();
     readonly picked = output<ClipboardEntry>();
+    readonly reminded = output<ClipboardEntry>();
     readonly width = CLIPBOARD_WIDTH;
     readonly height = CLIPBOARD_HEIGHT;
     readonly tabs = TABS;
@@ -30,7 +38,6 @@ export class ClipboardPanel {
     }
 
     keysHint(): string {
-        const copies = this.history().tab() === 'copies' ? '\nCtrl+P : épingler  ·  Ctrl+G : garder parmi les textes' : '';
-        return `Entrée : choisir  ·  Tab : onglet suivant  ·  Suppr : retirer${copies}`;
+        return `Entrée : choisir  ·  Tab : onglet suivant  ·  Suppr : retirer${TAB_KEYS[this.history().tab()]}`;
     }
 }

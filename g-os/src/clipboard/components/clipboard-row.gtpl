@@ -17,6 +17,10 @@
       </StBoxLayout>
     }
   </StButton>
+  <StButton class="g-os-clipboard-action" [visible]="dated()" [reactive]="true" [trackHover]="true" [yAlign]="2"
+    accessible-name="Créer un rappel" (clicked)="reminded.emit()">
+    <StIcon icon-name="alarm-symbolic" [iconSize]="16" />
+  </StButton>
   <StButton class="g-os-clipboard-action" [visible]="copied() && !entry().image" [reactive]="true" [trackHover]="true" [yAlign]="2"
     accessible-name="Garder parmi les textes" (clicked)="kept.emit()">
     <StIcon icon-name="list-add-symbolic" [iconSize]="16" />

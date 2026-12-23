@@ -2,6 +2,7 @@ import type Clutter from 'gi://Clutter';
 import type GLib from 'gi://GLib';
 import { computed, signal } from 'gnome-extension-framework/runtime';
 import { withSnippet, type Snippet } from '../../common/models/snippets.ts';
+import { copiedSentence, readReminder } from '../../reminders/models/reminder-text.ts';
 
 export interface CopiedImage {
   /** The PNG. */
@@ -111,6 +112,16 @@ export class ClipboardHistory {
     const current = this.current.get()?.id;
     this.entries.set(this.entries.get().map((entry) => entry.id === id ? { ...entry, pinned: !entry.pinned } : entry));
     this.selected.set(Math.max(0, this.shown.get().findIndex((entry) => entry.id === current)));
+  }
+
+  /** Whether a line can become a reminder: a text, not a colour or an image. */
+  isSentence(entry: ClipboardEntry): boolean {
+    return this.tab.get() !== 'colors' && !entry.image;
+  }
+
+  /** Whether a line says when, such as "réunion jeudi à 14 h". */
+  hasMoment(entry: ClipboardEntry): boolean {
+    return this.isSentence(entry) && readReminder(copiedSentence(entry.text), new Date()) !== null;
   }
 
   remove(id: number): void {

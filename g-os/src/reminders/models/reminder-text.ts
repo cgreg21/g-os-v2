@@ -105,6 +105,12 @@ function takeTime(take: Take, part: string | undefined): number | null | undefin
   return (hour < 12 && (half === 'soir' || half === 'après-midi') ? hour + 12 : hour) * HOUR + minute;
 }
 
+/** The most of a copied text a reminder takes. */
+const COPIED = 200;
+
+/** A copied text as a sentence for a reminder: on one line, and not too long. */
+export const copiedSentence = (text: string): string => text.slice(0, COPIED * 10).replace(/\s+/g, ' ').trim().slice(0, COPIED).trim();
+
 /** The moment of a sentence and its text; null without a moment, or when it is already over. */
 export function readReminder(typed: string, now: Date): ReadReminder | null {
   const original = typed.normalize('NFC').replace(/\s+/g, ' ');

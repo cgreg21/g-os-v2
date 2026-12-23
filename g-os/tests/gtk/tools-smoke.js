@@ -158,12 +158,13 @@ check(settings.get_string('handy-window-app') === '' && handy.subtitle === 'Aucu
 const system = page('system-page');
 const named = () => JSON.parse(settings.get_string('workspace-names'));
 /** Fills the form of a workspace, and adds or saves it. */
-const nameSpace = text => {
+const nameSpace = (text, ownApps) => {
     flush();
     const dialog = alert();
     check(text !== '' && dialog !== undefined, `le formulaire s’ouvre (${text})`);
     const before = dialog.get_response_enabled('save');
     row(dialog, 'Nom').text = text;
+    if (ownApps !== undefined) row(dialog, 'Applications du Dock propres à cet espace').active = ownApps;
     flush();
     dialog.emit('response', 'save');
     dialog.force_close();
@@ -190,6 +191,17 @@ check(named().map(({id}) => id).join() === '1,3,2' && row(system, 'Jeux').subtit
 check(!button(row(system, 'Travail'), 'Placer avant ; ses fenêtres et ses règles suivent').sensitive, 'le premier ne peut pas');
 button(row(system, 'Jeux'), 'Modifier cet espace').emit('clicked');
 check(nameSpace('Loisirs') && named()[1].name === 'Loisirs' && named()[1].id === 3, 'le renommer garde sa place');
+const loisirs = () => {
+    button(row(system, 'Loisirs'), 'Modifier cet espace').emit('clicked');
+    return named()[1];
+};
+check(loisirs().apps === null && nameSpace('Loisirs', true) && Array.isArray(named()[1].apps) && row(system, 'Loisirs').subtitle === 'Espace 2 · Son propre Dock',
+    `un espace peut avoir ses applications (${JSON.stringify(named()[1].apps)})`);
+settings.set_string('workspace-names', JSON.stringify(named().map(one => one.id === 3 ? {...one, apps: ['x.desktop']} : one)));
+loisirs();
+check(nameSpace('Loisirs') && named()[1].apps.join() === 'x.desktop', 'le modifier garde ses applications');
+loisirs();
+check(nameSpace('Loisirs', false) && named()[1].apps === null && row(system, 'Loisirs').subtitle === 'Espace 2', 'il peut revenir au Dock ordinaire');
 button(row(system, 'Travail'), 'Retirer ce nom ; ses fenêtres restent ouvertes').emit('clicked');
 flush();
 check(named().length === 2 && row(system, 'Loisirs').subtitle === 'Espace 1', 'le retirer avance les suivants');

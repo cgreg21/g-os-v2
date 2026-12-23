@@ -31,7 +31,8 @@ export class RemindersPopup {
     this.layer.close();
   }
 
-  private open(): void {
+  /** Opens the window, on a sentence already begun if there is one. */
+  open(sentence = ''): void {
     this.list.open();
     const view = mountShellView(RemindersPanel, { list: this.list });
     view.instance.removed.subscribe((id) => this.removed(id));
@@ -41,7 +42,10 @@ export class RemindersPopup {
     panel.height = Math.min(panel.get_preferred_height(REMINDERS_WIDTH)[1]!, Math.round(area.height * HEIGHT));
     panel.set_position(Math.round(area.x + (area.width - REMINDERS_WIDTH) / 2), Math.round(area.y + area.height * TOP));
     this.decorate(panel);
-    view.refs<{ entry: St.Entry }>().entry.grab_key_focus();
+    const { entry } = view.refs<{ entry: St.Entry }>();
+    entry.text = sentence;
+    entry.grab_key_focus();
+    entry.clutter_text.set_selection(-1, -1);
   }
 
   private key(event: Clutter.Event): boolean {

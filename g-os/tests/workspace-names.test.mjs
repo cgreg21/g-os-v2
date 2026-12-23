@@ -3,7 +3,7 @@ import test from 'node:test';
 import { MAX_WORKSPACES, movedNumbers, newWorkspace, raised, readWorkspaces, withWorkspace, workspaceText, workspaceTitle } from '../src/common/models/workspace-names.ts';
 import { newRule, ruleText } from '../src/common/models/app-rules.ts';
 
-const one = (id, name) => ({ id, name, icon: 'x-symbolic', concentration: false });
+const one = (id, name) => ({ id, name, icon: 'x-symbolic', concentration: false, apps: null });
 const named = [one(1, 'Travail'), one(2, 'Perso'), one(5, 'Jeux')];
 
 test('the names are read back, without the damaged ones and those beyond the last workspace', () => {
@@ -38,6 +38,11 @@ test('a number follows its workspace when the names change, and comes back', () 
   assert.deepEqual(both(named, [work, one(2, 'Maison'), games]), numbers);
   assert.deepEqual(both([], named), numbers);
   for (const after of [[home, games], [games], [games, home, work], []]) assert.deepEqual(both(named, after).map(movedNumbers(after, named)), numbers);
+});
+
+test('a workspace keeps its own pinned applications, even when there are none', () => {
+  const apps = (value) => readWorkspaces(JSON.stringify([{ ...one(1, 'Travail'), apps: value }]))[0].apps;
+  assert.deepEqual([['a', 'b'], [], ['a', 3, null], null, 'a', undefined].map(apps), [['a', 'b'], [], ['a'], null, null, null]);
 });
 
 test('the names saved before the concentration mode are kept', () => {

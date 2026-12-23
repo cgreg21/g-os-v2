@@ -7,11 +7,12 @@ import { MonitorWorkspaceSwitcherPopup, WorkspaceSwitcherPopup } from 'resource:
 import { ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import { mountShellView } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
-import { WORKSPACE_NAMES, readWorkspaces, type NamedWorkspace } from '../../common/models/workspace-names.ts';
+import { WORKSPACE_NAMES, readWorkspaces, withWorkspace, type NamedWorkspace } from '../../common/models/workspace-names.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { WorkspaceStrip } from '../components/workspace-strip.ts';
 import { nameThumbnails } from './thumbnail-names.ts';
+import { pinPerWorkspace } from './workspace-pins.ts';
 
 type Places = ReadonlyMap<number, Meta.Workspace>;
 /** GNOME can be asked to keep an empty workspace for a time only: the longest one, in ms. It is asked again when it ends. */
@@ -39,6 +40,7 @@ export class WorkspacesService implements Service {
   /** The workspace of each name, by identifier. */
   private places: Places = new Map();
   private popup: WorkspaceSwitcherPopup | null = null;
+  private followPins = () => {};
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -62,9 +64,12 @@ export class WorkspacesService implements Service {
       this._list.add_child(mountShellView(WorkspaceStrip, { named, count: global.workspace_manager.n_workspaces, current }).view.node);
     });
     nameThumbnails(this.injections, this.named);
+    this.followPins = pinPerWorkspace(this.injections, () => this.inUse(), (id) => this.named.get().find((one) => one.id === id),
+      (workspace, apps) => this.settings.setString(WORKSPACE_NAMES, JSON.stringify(withWorkspace(this.named.get(), { ...workspace, apps }))));
     this.settings.watch([WORKSPACE_NAMES], () => this.sync(), this.scope);
     // GNOME only shows its popup for the keyboard. It comes after this signal, and is then left alone.
     this.scope.connect(global.workspace_manager, 'active-workspace-changed', () => {
+      this.followPins();
       this.tasks.idle('popup', () => this.announce());
       this.tasks.timeout('concentration', SETTLE, () => this.followConcentration());
     });
@@ -82,6 +87,8 @@ export class WorkspacesService implements Service {
     else this.release([...this.places.values()]);
     this.places = new Map();
     this.named.set([]);
+    // Without the overrides, those of GNOME are back.
+    this.followPins();
   }
 
   /** Reads the names, and moves the workspaces to the place of theirs. */
@@ -103,10 +110,15 @@ export class WorkspacesService implements Service {
     this.release([...before.values()].filter((workspace) => !current.has(workspace)));
     this.keep();
     this.followConcentration();
+    this.followPins();
+  }
+
+  private inUse(): NamedWorkspace | undefined {
+    return this.named.get()[global.workspace_manager.get_active_workspace_index()];
   }
 
   private followConcentration(): void {
-    this.concentration.set(this.named.get()[global.workspace_manager.get_active_workspace_index()]?.concentration ?? false);
+    this.concentration.set(this.inUse()?.concentration ?? false);
   }
 
   /** Asks GNOME for as many workspaces as there are names, and not to remove them when they are empty. */

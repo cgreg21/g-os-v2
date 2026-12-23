@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
 import {effect} from 'gnome-extension-framework/runtime';
 import {APP_RULES, readRules} from '../../common/models/app-rules.ts';
 import {
@@ -11,6 +12,9 @@ import {WorkspaceForm} from '../components/workspace-form.ts';
 import {FORM_WIDTH} from './page-width.ts';
 
 export const workspacesOf = (m: PrefsModel): NamedWorkspace[] => readWorkspaces(m.s[WORKSPACE_NAMES]);
+
+/** The applications pinned in the Dock of the workspaces that have no own ones: the favourites of GNOME. */
+const ordinaryApps = (): string[] => new Gio.Settings({schema_id: 'org.gnome.shell'}).get_strv('favorite-apps');
 
 /** Writes the names. What was set for a workspace by its number follows it to its new place. */
 function write(m: PrefsModel, named: readonly NamedWorkspace[]): void {
@@ -34,7 +38,13 @@ export function editWorkspace(m: PrefsModel, id: number | null): void {
     dialog.set_response_appearance('save', Adw.ResponseAppearance.SUGGESTED);
     const stop = effect(() => dialog.set_response_enabled('save', form.instance.result().name !== ''));
     dialog.connect('response', (_dialog, response) => {
-        if (response === 'save') write(m, withWorkspace(workspacesOf(m), form.instance.result()));
+        if (response !== 'save') return;
+        const before = workspacesOf(m);
+        const result = form.instance.result();
+        // Read again: applications may have been pinned while the dialog was open.
+        const apps = before.find(one => one.id === result.id)?.apps ?? null;
+        write(m, withWorkspace(before, {...result, apps: form.instance.ownApps.get() ? apps ?? ordinaryApps() : null}));
+        if (apps && !form.instance.ownApps.get()) m.notify(`Dock ordinaire dans « ${result.name} »`, () => write(m, before));
     });
     dialog.connect('closed', () => {
         stop();

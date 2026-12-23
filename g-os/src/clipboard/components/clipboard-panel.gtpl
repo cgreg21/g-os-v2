@@ -15,7 +15,8 @@
     <StBoxLayout class="g-os-clipboard-list" [orientation]="1" [xExpand]="true">
       @for (item of history().shown(); track item.id) {
         <g-os-clipboard-row #row [entry]="item" [selected]="item.id === history().current()?.id"
-          [copied]="history().tab() === 'copies'" (picked)="picked.emit(item)" (pinned)="history().togglePin(item.id)"
+          [copied]="history().tab() === 'copies'" [dated]="history().hasMoment(item)" (reminded)="reminded.emit(item)"
+          (picked)="picked.emit(item)" (pinned)="history().togglePin(item.id)"
           (kept)="history().keep(item)" (removed)="history().remove(item.id)" />
       } @empty {
         <StBoxLayout class="g-os-gallery-empty" [orientation]="1" [xExpand]="true">

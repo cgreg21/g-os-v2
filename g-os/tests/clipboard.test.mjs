@@ -27,6 +27,16 @@ test('a copy made again goes back to the top, and blank ones are ignored', () =>
   assert.deepEqual(texts(history), ['x', 'c', 'a', 'b']);
 });
 
+test('a line that says when can become a reminder, but not a colour', () => {
+  const history = filled('#112233', 'réunion\n  jeudi à 14 h', 'bonjour', `${'mot '.repeat(400)} demain`);
+  history.add(image('x'), 10);
+  assert.deepEqual(history.shown().map((entry) => history.hasMoment(entry)), [false, false, false, true, false]);
+  assert.deepEqual(history.shown().map((entry) => history.isSentence(entry)), [false, true, true, true, true]);
+  history.colors.set(['#112233']);
+  history.show('colors');
+  assert.equal(history.isSentence(history.current()), false);
+});
+
 test('the oldest copies leave beyond the limit, except the pinned ones, which come first', () => {
   const history = filled('a', 'b', 'c');
   history.move(-1);

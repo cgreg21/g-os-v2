@@ -15,6 +15,7 @@ export class ClipboardPopup {
   constructor(
     private readonly history: ClipboardHistory,
     private readonly picked: (entry: ClipboardEntry) => void,
+    private readonly reminded: (entry: ClipboardEntry) => void,
     private readonly decorate: (actor: St.Widget) => void,
   ) {}
 
@@ -31,6 +32,7 @@ export class ClipboardPopup {
     this.history.open();
     const view = mountShellView(ClipboardPanel, { history: this.history });
     view.instance.picked.subscribe((entry) => this.pick(entry));
+    view.instance.reminded.subscribe((entry) => this.remind(entry));
     const panel = view.view.node as St.BoxLayout;
     const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
     panel.set_position(Math.round(area.x + (area.width - CLIPBOARD_WIDTH) / 2), Math.round(area.y + (area.height - CLIPBOARD_HEIGHT) / 2));
@@ -49,6 +51,11 @@ export class ClipboardPopup {
     this.picked(entry);
   }
 
+  private remind(entry: ClipboardEntry): void {
+    this.close();
+    this.reminded(entry);
+  }
+
   /** The keys of the list come before the search field. */
   private key(event: Clutter.Event): boolean {
     const { history } = this;
@@ -62,6 +69,10 @@ export class ClipboardPopup {
         return true;
       case Clutter.KEY_Tab: history.turn(1); return true;
       case Clutter.KEY_ISO_Left_Tab: history.turn(-1); return true;
+      case Clutter.KEY_r:
+        if (!(event.get_state() & Clutter.ModifierType.CONTROL_MASK)) return false;
+        if (entry && history.isSentence(entry)) this.remind(entry);
+        return true;
       case Clutter.KEY_p:
       case Clutter.KEY_g:
         if (!(event.get_state() & Clutter.ModifierType.CONTROL_MASK)) return false;
