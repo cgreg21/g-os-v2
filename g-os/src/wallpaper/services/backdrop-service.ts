@@ -1,0 +1,147 @@
+import Cogl from 'gi://Cogl';
+import GdkPixbuf from 'gi://GdkPixbuf';
+import Gio from 'gi://Gio';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
+import type { Service } from '../../app/service.ts';
+import type { Pixels } from '../../common/models/accents.ts';
+import { call } from '../../common/services/gio-call.ts';
+import { readPicture } from '../../common/services/read-picture.ts';
+import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
+import { colorUnder, STYLE, type Rect, type Rgb } from '../models/backdrop.ts';
+
+/** The size a picture is read at: a few points of the screen for each of its pixels. */
+const SIZE = 480;
+/** The pictures of a few workspaces are kept, so that going from one to another is immediate. */
+const KEPT = 6;
+
+interface Picture {
+  readonly pixels: Pixels;
+  readonly size: { readonly width: number; readonly height: number };
+}
+
+/** The managers of GNOME, one for each monitor: they know which picture is drawn, whatever chose it. */
+const managers = (): any[] => (Main.layoutManager as any)._bgManagers ?? [];
+
+/** Tells the widgets that ask for it the colour of the wallpaper under them, and when it changes. */
+export class BackdropService implements Service {
+  private readonly scope = new ResourceScope();
+  private readonly pictures = new Map<string, Promise<Picture | null>>();
+  private readonly listeners = new Set<() => void>();
+  private readonly followed = new Map<any, number>();
+  private readonly tasks = createGLibTaskScheduler();
+  private readonly cancellable = new Gio.Cancellable();
+
+  constructor(private readonly extensions: WidgetApiExtensions) {}
+
+  start(): void {
+    this.extensions.provide('backdrop', {
+      colorsUnder: (areas) => this.colorsUnder(areas),
+      watch: (callback) => this.watch(callback),
+    }, this.scope);
+    // GNOME makes its managers again for the new monitors.
+    this.scope.connect(Main.layoutManager, 'monitors-changed', () => this.tasks.idle('monitors', () => {
+      if (this.listeners.size > 0) this.follow();
+      this.notify();
+    }));
+  }
+
+  stop(): void {
+    this.scope.dispose();
+    this.tasks.destroy();
+    this.cancellable.cancel();
+    this.listeners.clear();
+    this.release();
+    this.pictures.clear();
+  }
+
+  private watch(callback: () => void): () => void {
+    this.listeners.add(callback);
+    this.follow();
+    return () => {
+      this.listeners.delete(callback);
+      if (this.listeners.size > 0) return;
+      this.release();
+      this.pictures.clear();
+    };
+  }
+
+  private follow(): void {
+    this.release();
+    for (const manager of managers()) this.followed.set(manager, manager.connect('changed', () => this.notify()));
+  }
+
+  private release(): void {
+    for (const [manager, id] of this.followed) {
+      try {
+        manager.disconnect(id);
+      } catch {
+        // The manager may already be gone with its monitor.
+      }
+    }
+    this.followed.clear();
+  }
+
+  private notify(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  /** The colour under each area of the stage; null where the wallpaper cannot be read. */
+  private colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]> {
+    return Promise.all(areas.map((area) => this.colorUnder(area)));
+  }
+
+  private async colorUnder(area: Rect): Promise<Rgb | null> {
+    const [x, y] = [area.x + area.width / 2, area.y + area.height / 2];
+    const { monitors } = Main.layoutManager as any;
+    const index = monitors.findIndex((one: Rect) => x >= one.x && x < one.x + one.width && y >= one.y && y < one.y + one.height);
+    const background = managers().find((manager) => manager._monitorIndex === index)?.backgroundActor?.content?.background;
+    if (!background) return null;
+    const { x: left, y: top, width, height, geometry_scale: scale } = monitors[index];
+    const [known, color] = Cogl.Color.from_string(background._settings.get_string('primary-color'));
+    const style: number = background._file ? background._style : STYLE.NONE;
+    // A slide show has its pictures apart.
+    const file: Gio.File | undefined = background._animation?.keyFrameFiles?.[0] ?? background._file;
+    const picture = style === STYLE.NONE || !file ? null : await this.picture(file);
+    if (style !== STYLE.NONE && !picture) return null;
+    return colorUnder(area, {
+      pixels: picture?.pixels ?? null, size: picture?.size ?? { width: 1, height: 1 }, style, scale: scale ?? 1,
+      monitor: { x: left, y: top, width, height }, screen: { x: 0, y: 0, width: global.screen_width, height: global.screen_height },
+      color: known ? [color.red, color.green, color.blue] : [0, 0, 0],
+    });
+  }
+
+  /** Read once, until the file changes: GNOME Settings writes every wallpaper in the same one. */
+  private async picture(file: Gio.File): Promise<Picture | null> {
+    try {
+      const info = await call<Gio.FileInfo>((done) => file.query_info_async('time::changed', Gio.FileQueryInfoFlags.NONE, 0, this.cancellable, done),
+        (source, result) => source.query_info_finish(result));
+      const key = `${file.get_uri()} ${info.get_attribute_uint64('time::changed')}`;
+      const reading = this.pictures.get(key) ?? this.read(file);
+      // The last one used is the last one dropped.
+      this.pictures.delete(key);
+      this.pictures.set(key, reading);
+      for (const old of [...this.pictures.keys()].slice(0, -KEPT)) this.pictures.delete(old);
+      return await reading;
+    } catch {
+      return null;
+    }
+  }
+
+  private async read(file: Gio.File): Promise<Picture | null> {
+    try {
+      const pixbuf = await readPicture(file, SIZE, SIZE, this.cancellable);
+      const [, width, height] = await call<[unknown, number, number]>(
+        (done) => GdkPixbuf.Pixbuf.get_file_info_async(file.get_path()!, this.cancellable, done),
+        (_source, result) => GdkPixbuf.Pixbuf.get_file_info_finish(result) as [unknown, number, number]);
+      return {
+        pixels: { bytes: pixbuf.read_pixel_bytes().toArray(), width: pixbuf.width, height: pixbuf.height, channels: pixbuf.n_channels, rowstride: pixbuf.rowstride },
+        size: width > 0 && height > 0 ? { width, height } : { width: pixbuf.width, height: pixbuf.height },
+      };
+    } catch (error) {
+      if (!this.cancellable.is_cancelled()) console.warn('g-os: wallpaper under the widgets:', error);
+      return null;
+    }
+  }
+}

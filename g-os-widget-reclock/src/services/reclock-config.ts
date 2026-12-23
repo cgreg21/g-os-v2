@@ -59,6 +59,7 @@ const BASE_DEFAULTS: Readonly<Record<string, string | number | boolean>> = {
   gap: 4,
   padding: 8,
   fit: true,
+  'adaptive-colors': 'Choisies',
 };
 
 const SHADOW_COLOR_DEFAULT = '#00000080';

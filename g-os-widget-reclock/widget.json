@@ -230,6 +230,25 @@
       "group": "Disposition"
     },
     {
+      "key": "adaptive-colors",
+      "title": "Couleurs",
+      "subtitle": "Sur le bureau, elles peuvent suivre la partie du fond d'écran située sous chaque texte.",
+      "type": "select",
+      "choices": [
+        "Choisies",
+        "Contraste",
+        "Teintes"
+      ],
+      "labels": [
+        "Choisies pour chaque texte",
+        "Claires ou sombres selon le fond d'écran",
+        "Teintes du fond d'écran"
+      ],
+      "default": "Choisies",
+      "section": "appearance",
+      "group": "Textes"
+    },
+    {
       "key": "day-size",
       "title": "Taille (px)",
       "type": "number",
@@ -253,7 +272,8 @@
       "group": "Textes",
       "block": "Jour",
       "when": {
-        "show-day": true
+        "show-day": true,
+        "adaptive-colors": "Choisies"
       }
     },
     {
@@ -424,7 +444,8 @@
       "group": "Textes",
       "block": "Date",
       "when": {
-        "show-date": true
+        "show-date": true,
+        "adaptive-colors": "Choisies"
       }
     },
     {
@@ -595,7 +616,8 @@
       "group": "Textes",
       "block": "Heure",
       "when": {
-        "show-time": true
+        "show-time": true,
+        "adaptive-colors": "Choisies"
       }
     },
     {
@@ -766,7 +788,8 @@
       "group": "Textes",
       "block": "Fuseau secondaire",
       "when": {
-        "show-timezone": true
+        "show-timezone": true,
+        "adaptive-colors": "Choisies"
       }
     },
     {

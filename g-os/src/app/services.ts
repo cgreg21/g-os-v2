@@ -20,6 +20,7 @@ import { SearchShortcutService } from '../core/services/search-shortcut-service.
 import { DropTerminalService } from '../terminal/services/drop-terminal-service.ts';
 import { ClipboardService } from '../clipboard/services/clipboard-service.ts';
 import { ShortcutsHelpService } from '../shortcuts-help/services/shortcuts-help-service.ts';
+import { BackdropService } from '../wallpaper/services/backdrop-service.ts';
 import { WallpaperService } from '../wallpaper/services/wallpaper-service.ts';
 import { AccessoryBatteryService } from '../accessories/services/accessory-battery-service.ts';
 import { ConcentrationService } from '../concentration/services/concentration-service.ts';
@@ -86,6 +87,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService, AppRulesService, HandyWindowService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
+  { name: 'backdrop', provide: BackdropService, deps: [WidgetApiExtensions] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },
   { name: 'widget-factory', provide: WidgetFactory, deps: [SettingsService, ClockService, WidgetCatalogService, WidgetInstancesService, WidgetApiExtensions] },
   { name: 'widget-manager', provide: WidgetManagerBridge, deps: [EXTENSION, SettingsService, WidgetApiExtensions] },

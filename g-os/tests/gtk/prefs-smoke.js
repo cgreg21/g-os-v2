@@ -296,8 +296,7 @@ if (lockRow) {
     check(written?.locked === true && written.config['background-style'] === 'custom' && written.config['show-date'] === true, 'enregistrer le widget écrit l’instance');
 }
 // reClock has fields of each kind.
-const reclock = catalog.find(child => child.title === 'Horloge reClock');
-descendants(reclock).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Ajouter Horloge reClock').emit('clicked');
+descendants(catalog.find(child => child.title === 'Horloge reClock')).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Ajouter Horloge reClock').emit('clicked');
 flush();
 const reclockRow = rows(desktopWidgets).find(child => child.title === 'Horloge reClock' && isPlaced(child));
 descendants(reclockRow).find(child => child instanceof Gtk.Button && child.tooltip_text === 'Configurer ce widget').emit('clicked');
@@ -306,6 +305,8 @@ const reclockEditor = descendants(window).find(child => child instanceof Adw.Dia
 const blocks = () => rows(reclockEditor).filter(child => child instanceof Adw.ExpanderRow && child.get_ancestor(Adw.PreferencesGroup).title === 'Textes');
 const day = blocks()[0];
 check(blocks().map(child => child.title).join() === 'Jour,Date,Heure' && !day.show_enable_switch, 'les textes affichés ont chacun leur bloc');
+const colorShown = choice => (row(reclockEditor, 'Couleurs').selected = choice, flush(), row(day, 'Couleur') !== undefined);
+check(!colorShown(2) && colorShown(0), 'une couleur ne se choisit que si elle ne suit pas le fond d’écran');
 const [dayColor, dayFont] = [row(day, 'Couleur'), row(day, 'Police')];
 const zone = rows(reclockEditor).find(child => child instanceof Adw.ExpanderRow && child.title === 'Fuseau secondaire');
 check(zone.show_enable_switch && !zone.enable_expansion && !zone.expanded, 'le fuseau secondaire est éteint et replié');
@@ -315,8 +316,7 @@ check(zone.expanded && blocks().length === 4, 'l’activer déplie ses options e
 check(row(day, 'Couleur de l\'ombre') === undefined, 'sans ombre, ses réglages sont cachés');
 row(day, 'Ombre').active = true;
 flush();
-const dayTitles = rows(day).map(child => child.title);
-check(dayTitles.indexOf('Couleur de l\'ombre') > dayTitles.indexOf('Ombre'), 'l’ombre montre ses réglages');
+check(/Ombre,.*Couleur de l'ombre/.test(rows(day).map(child => child.title).join()), 'l’ombre montre ses réglages');
 const saved = () => JSON.parse(settings.get_string('widget-instances')).find(instance => instance.widget === 'reclock').config;
 pickColor(dayColor, (_dialog, editor) => editor.set_rgba(red));
 pickIndex(dayFont, 1);

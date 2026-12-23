@@ -39,7 +39,7 @@ export interface ConfigurationField {
   /** The folded block that holds the field. */
   readonly block?: string;
   readonly subtitle?: string;
-  /** The field has an effect only when another one has this value, as `{"show-date": true}`. */
+  /** The field has an effect only when the others have these values, as `{"show-date": true}`. */
   readonly when?: Readonly<Record<string, GosWidgetConfigValue>>;
 }
 

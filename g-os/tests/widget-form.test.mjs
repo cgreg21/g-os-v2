@@ -34,6 +34,14 @@ test('a field has an effect when the ones it depends on have the right value; a 
   assert.equal(formGroups(fields, 'content').flatMap(({ items }) => items).some(({ key }) => key === 'lost'), true);
 });
 
+test('a field with several conditions waits for all of them', () => {
+  const both = field('tint', 'color', { when: { on: true, mode: 'own' } });
+  const fields = [field('on', 'switch'), field('mode', 'select'), both];
+  assert.equal(hasEffect(fields, { on: true, mode: 'own' }, both), true);
+  assert.equal(hasEffect(fields, { on: true, mode: 'auto' }, both), false);
+  assert.equal(hasEffect(fields, { on: false, mode: 'own' }, both), false);
+});
+
 test('every field of every bundled widget has exactly one place, and its condition names a value that exists', () => {
   const local = JSON.parse(readFileSync(resolve(root, 'widgets.lock.json'), 'utf8')).widgets;
   for (const id of Object.keys(local)) {

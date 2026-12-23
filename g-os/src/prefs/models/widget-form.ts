@@ -19,18 +19,24 @@ const sectionOf = (field: ConfigurationField): FieldSection =>
     field.section === 'appearance' || field.section === 'content' ? field.section
         : field.type === 'color' || field.type === 'font' ? 'appearance' : 'content';
 
-/** The field a field depends on, with the value it waits for. An unknown field is no condition. */
-function conditionOf(fields: readonly ConfigurationField[], field: ConfigurationField): {field: ConfigurationField; value: unknown} | null {
-    const [key, value] = Object.entries(field.when ?? {})[0] ?? [];
-    const required = key !== field.key && fields.find(other => other.key === key);
-    return required ? {field: required, value} : null;
+interface Condition {
+    readonly field: ConfigurationField;
+    readonly value: unknown;
+}
+
+/** The fields a field depends on, with the values it waits for. An unknown field is no condition. */
+function conditionsOf(fields: readonly ConfigurationField[], field: ConfigurationField): Condition[] {
+    return Object.entries(field.when ?? {}).flatMap(([key, value]) => {
+        const required = key !== field.key && fields.find(other => other.key === key);
+        return required ? [{field: required, value}] : [];
+    });
 }
 
 /** The switch that holds a field as one of its options: the one it waits for, when they are side by side. */
 function switchOf(fields: readonly ConfigurationField[], field: ConfigurationField): ConfigurationField | null {
-    const condition = conditionOf(fields, field);
+    const condition = conditionsOf(fields, field)[0];
     return !field.block && condition?.field.type === 'switch' && condition.value === true && !condition.field.block
-        && !conditionOf(fields, condition.field) && sectionOf(condition.field) === sectionOf(field) ? condition.field : null;
+        && conditionsOf(fields, condition.field).length === 0 && sectionOf(condition.field) === sectionOf(field) ? condition.field : null;
 }
 
 /** The groups of a section, in the order the widget declares its fields. */
@@ -52,8 +58,8 @@ export function formGroups(fields: readonly ConfigurationField[], section: Field
     return [...groups].map(([title, items]) => ({title, items}));
 }
 
-/** Whether a field has an effect with these values: the field it depends on has the right value, and has an effect itself. */
+/** Whether a field has an effect with these values: the fields it depends on have the right values, and an effect themselves. */
 export function hasEffect(fields: readonly ConfigurationField[], values: Readonly<Record<string, unknown>>, field: ConfigurationField, depth = 0): boolean {
-    const condition = conditionOf(fields, field);
-    return !condition || (values[condition.field.key] === condition.value && (depth > 8 || hasEffect(fields, values, condition.field, depth + 1)));
+    return conditionsOf(fields, field).every(condition => values[condition.field.key] === condition.value
+        && (depth > 8 || hasEffect(fields, values, condition.field, depth + 1)));
 }

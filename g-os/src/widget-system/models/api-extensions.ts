@@ -1,5 +1,6 @@
 import type { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
+import type { Rect, Rgb } from '../../wallpaper/models/backdrop.ts';
 
 /**
  * Parts of the widget `api` that belong to other features. Each feature service provides its part when it
@@ -20,6 +21,8 @@ export interface WidgetApiExtensionMap {
     progress(scope: { add(cleanup: () => void): void }): unknown;
   };
   weather: (location: string, callback: () => void) => { unsubscribe(): void; read(): { weather: unknown; error?: string } };
+  /** The colour of the wallpaper under parts of the stage; null where it cannot be read. */
+  backdrop: { colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]>; watch(callback: () => void): () => void };
   monthCalendar: (scope: { add(cleanup: () => void): void }) => unknown;
   dockBuiltin: (type: string, context: Record<string, unknown>, instance: unknown) => unknown;
   openManager: (target: string, monitor: string, instance: string) => void;

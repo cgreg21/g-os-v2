@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULTS, elementStyle, fontFamily, layoutSettings, visibleElements } from '../dist/services/reclock-config.js';
+import { adaptedColor, contrast } from '../dist/services/reclock-colors.js';
 import { applyCase, reclockTexts, separated, timePattern } from '../dist/services/reclock-texts.js';
 import { cssColor, fitScale, fixedSize, parseColor, rootStyle, SCALE_MAX, SCALE_MIN, textStyle } from '../dist/services/reclock-style.js';
 
@@ -150,4 +151,30 @@ test('the fit is independent of the current scale', () => {
   // At scale 2 the content is 400 x 200; the same room gives the same answer as at scale 1.
   const fixed = { width: 16, height: 16 };
   assert.equal(fitScale({ width: 416, height: 216 }, { width: 216, height: 116 }, 2, fixed), 1);
+});
+
+test('a text that follows the wallpaper can be read on any colour', () => {
+  for (const mode of ['Contraste', 'Teintes']) {
+    for (const behind of ['#000000', '#ffffff', '#777777', '#808080', '#c88800', '#ff0000', '#00ff00', '#0000ff', '#3a944a', '#1a1012', '#f0e6d8']) {
+      const color = adaptedColor(mode, behind);
+      assert.ok(parseColor(color), color);
+      assert.ok(contrast(color, behind) >= 4, `${mode} ${behind} ${color} ${contrast(color, behind)}`);
+    }
+  }
+});
+
+test('the contrast mode is light on dark and dark on light; a tint keeps the hue, and a grey has none', () => {
+  assert.equal(adaptedColor('Contraste', '#201010'), '#f5f5f7');
+  assert.equal(adaptedColor('Contraste', '#e8d8d8'), '#1c1c1e');
+  const { red, green, blue } = parseColor(adaptedColor('Teintes', '#401010'));
+  assert.ok(red > green && green === blue);
+  const dark = parseColor(adaptedColor('Teintes', '#a0c8f0'));
+  assert.ok(dark.blue > dark.red);
+  assert.equal(adaptedColor('Teintes', '#202020'), '#f5f5f7');
+});
+
+test('the chosen colours only show in the preferences while they are used', () => {
+  for (const id of ['day', 'date', 'time', 'secondary']) {
+    assert.equal(manifest.configuration.find((field) => field.key === `${id}-color`).when['adaptive-colors'], 'Choisies');
+  }
 });

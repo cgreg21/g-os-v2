@@ -7,6 +7,7 @@ import type { WidgetApiExtensions } from '../models/api-extensions.ts';
 import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import { widgetConfiguration, type WidgetInstance } from '../models/instances.ts';
+import { cardColor, cardStyle } from '../models/card-color.ts';
 import { createWidgetApi } from './create-api.ts';
 import { ViewScope } from '../models/view-scope.ts';
 import { createTopbarSurface } from '../components/topbar-surface.ts';
@@ -33,20 +34,9 @@ export interface ViewOptions {
   readonly barHeight?: number;
 }
 
-export function widgetColor(value: unknown, strength = 1): string {
-  const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})([\da-f]{2})?$/i.exec(typeof value === 'string' ? value : '');
-  const channels = match ? match.slice(1, 4).map((channel) => Number.parseInt(channel, 16)) : [57, 120, 200];
-  const alpha = (match?.[4] ? Number.parseInt(match[4], 16) / 255 : 1) * Math.max(0, Math.min(1, strength));
-  return `rgba(${channels.join(', ')}, ${alpha.toFixed(3)})`;
-}
-
-const background = (color: string) => `background-color: ${color}; background-image: none; background-gradient-direction: none;`;
-
-/** The theme card: the GNOME accent colour, slightly transparent so that the wallpaper shows through and blurs. */
-const ACCENT_ALPHA = 0.8;
-const accentCard = () => {
+const card = (config: Readonly<Record<string, unknown>>) => {
   const { red, green, blue } = accentColor();
-  return background(`rgba(${red}, ${green}, ${blue}, ${ACCENT_ALPHA})`);
+  return cardStyle(cardColor(config, [red, green, blue]));
 };
 
 /**
@@ -92,16 +82,9 @@ export class WidgetFactory implements Service {
       for (const key of ['text-shadow', 'icon-shadow']) {
         if (config[key]) result.actor.add_style_class_name(`g-os-widget-${key}`);
       }
-      if (style === 'custom') {
-        result.actor.set_style(background(widgetColor(config['background-color'])));
-      } else if (style === 'transparent') {
-        result.actor.set_style(background('transparent'));
-      } else {
-        // Theme: the card takes the GNOME accent colour, and changes with it.
-        result.actor.set_style(accentCard());
-        const stop = onAccentColor(() => actor?.set_style(accentCard()));
-        result.actor.connect('destroy', stop);
-      }
+      result.actor.set_style(card(config));
+      // The theme card takes the GNOME accent colour, and changes with it.
+      if (style === 'theme') result.actor.connect('destroy', onAccentColor(() => actor?.set_style(card(config))));
       this.instances.clearError(instance.id);
     } catch (error) {
       this.instances.report(instance.id, error);
