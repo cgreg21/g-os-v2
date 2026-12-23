@@ -1,4 +1,5 @@
 import { Component, computed, input, type DrawFunction } from 'gnome-extension-framework/runtime';
+import { sizeStyle } from './meter-layout.ts';
 import { parseColor, type Rgba } from './ring-colors.ts';
 
 /** A circle of charge from 0 to 100 %, drawn on a St drawing area. */
@@ -8,6 +9,10 @@ export class BatteryRingComponent {
   readonly size = input(56);
   readonly tint = input('#30d158');
   readonly track = input('#ffffff');
+
+  sizeStyle(): string {
+    return sizeStyle(this.size(), this.size());
+  }
 
   readonly draw = computed(() => drawRing(Number(this.value()) || 0, parseColor(this.tint()), parseColor(this.track())));
 }

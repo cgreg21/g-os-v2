@@ -8,6 +8,7 @@ import {expandHorizontally} from '../models/menu-rows.ts';
 import {NativeMenuContent} from './native-menu-content.ts';
 import {drawTrafficGraph, type TrafficSample} from 'gnome-extension-framework/ui';
 import {createNetworkMenuView} from '../components/network-menu-view.ts';
+import {sharedNetwork, WifiShare} from './wifi-share.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 const isWifi = (title: string) => /wi-?fi|wifi/i.test(title);
@@ -19,13 +20,15 @@ const isWifi = (title: string) => /wi-?fi|wifi/i.test(title);
 export class NetworkStatusMenu {
     [key: string]: any;
     readonly lines = signal<any[]>([]);
+    /** Whether the Wi-Fi network in use can be shared. */
+    readonly shareable = signal(false);
     readonly trafficAvailable = signal(false);
     readonly trafficExpanded = signal(false);
     readonly trafficSamples = signal<readonly TrafficSample[]>([]);
     readonly trafficDrawing = computed(() => drawTrafficGraph(this.trafficSamples.get()));
 
-    constructor(menu, icon, {toggles, openSettings}) {
-        Object.assign(this, {menu, icon, openSettings});
+    constructor(menu, icon, {toggles, openSettings, getClient, shareIcon, decorate}) {
+        Object.assign(this, {menu, icon, openSettings, getClient});
         this.lastTraffic = null;
         this.trafficRates = {rx: 0, tx: 0};
         this.toggles = toggles.filter((entry, index, all) =>
@@ -37,6 +40,15 @@ export class NetworkStatusMenu {
 
         menu.addMenuItem(createMenuHeader(this.toolkit, {iconName: 'network-workgroup-symbolic', title: 'Réseau'}).item);
         this.connectionCard = createMenuRow(this.toolkit, {iconName: 'network-offline-symbolic', label: 'Aucune connexion active', detail: ''});
+        const share = new WifiShare(decorate);
+        this.cleanup.add(() => share.dispose());
+        this.shareRow = createMenuRow(this.toolkit, {iconName: 'network-wireless-symbolic', label: 'Partager le Wi-Fi par QR code',
+            onActivate: () => {
+                const network = sharedNetwork(this.getClient());
+                this.menu.close();
+                if (network) share.open(network);
+            }});
+        this.shareRow.rowIcon.gicon = shareIcon;
         // The rates stay readable at a glance; the curve unfolds on demand.
         this.trafficRow = createMenuRow(this.toolkit, {
             iconName: 'network-transmit-receive-symbolic', label: 'Débit', trailing: '↓ 0 B/s     ↑ 0 B/s',
@@ -139,6 +151,7 @@ export class NetworkStatusMenu {
     }
 
     _refreshConnectionCard() {
+        this.shareable.set(sharedNetwork(this.getClient()) !== null);
         const card = this.connectionCard;
         const active = this.toggles.find(({toggle}) => toggle.checked && toggle.visible !== false);
         if (!active) {

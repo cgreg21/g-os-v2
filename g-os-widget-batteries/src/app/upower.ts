@@ -73,7 +73,7 @@ export async function readDevice(Gio: GioLike, path: string): Promise<RawDevice>
     percentage: Number(cached(proxy, 'Percentage') ?? 0),
     state: Number(cached(proxy, 'State') ?? 0),
     model: String(cached(proxy, 'Model') ?? ''),
-    nativePath: String(cached(proxy, 'NativePath') ?? ''),
+    powerSupply: Boolean(cached(proxy, 'PowerSupply')),
   };
 }
 

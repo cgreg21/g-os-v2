@@ -20,6 +20,21 @@
       subtitle="Les cases suivent la grille des widgets, sans les recouvrir." />
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Fond d’écran">
+    <GosFeatureRow key="wallpaper-enabled" title="Changer de fond d’écran régulièrement"
+      subtitle="Prend les images d’un dossier. Votre fond actuel revient quand l’option est coupée.">
+      <AdwActionRow title="Dossier des images" [subtitle]="folderName()" [activatable]="true" [sensitive]="m().enabled('wallpaper-folder')" (activated)="chooseFolder()">
+        <GtkImage icon-name="folder-open-symbolic" />
+      </AdwActionRow>
+      <GosComboRow key="wallpaper-interval" title="Changer" choices="Tous les quarts d’heure|Toutes les heures|Chaque jour|Chaque semaine" />
+      <GosSwitchRow key="wallpaper-shuffled" title="Dans le désordre" subtitle="Sinon, dans l’ordre des noms de fichier." />
+      <AdwActionRow title="Passer à l’image suivante" [activatable]="true" [sensitive]="m().enabled('wallpaper-period') && m().s['wallpaper-folder'] !== ''"
+        (activated)="nextWallpaper()">
+        <GtkImage icon-name="media-skip-forward-symbolic" />
+      </AdwActionRow>
+    </GosFeatureRow>
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Widgets">
     <AdwActionRow title="Widgets du bureau" subtitle="Les ajouter, les configurer ou les supprimer." [activatable]="true" (activated)="m().showWidgets('desktop')">
       <GtkImage icon-name="go-next-symbolic" />

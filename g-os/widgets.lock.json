@@ -88,7 +88,7 @@
     },
     "batteries": {
       "repository": "cgreg21/g-os-widget-batteries",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "sha256": null
     },
     "topbar-battery": {

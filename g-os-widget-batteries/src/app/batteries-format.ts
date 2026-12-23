@@ -1,7 +1,8 @@
 /** Devices, texts and colours of the batteries widget, kept apart from GJS so they can be tested with Node. */
 
 /** Kinds of device shown with an icon and a name. */
-export type DeviceKind = 'laptop' | 'phone' | 'headset' | 'mouse' | 'keyboard' | 'tablet' | 'other';
+export type DeviceKind =
+  | 'laptop' | 'headset' | 'headphones' | 'speakers' | 'phone' | 'tablet' | 'mouse' | 'touchpad' | 'keyboard' | 'gamepad' | 'pen' | 'other';
 
 /** One battery as shown by the widget. */
 export interface BatteryDevice {
@@ -23,12 +24,15 @@ export interface RawDevice {
   readonly percentage: number;
   readonly state: number;
   readonly model: string;
-  readonly nativePath: string;
+  /** Whether the battery powers the computer itself. */
+  readonly powerSupply: boolean;
 }
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface BatteriesConfig {
-  readonly style: 'Anneaux' | 'Liste';
+  readonly style: 'Barres' | 'Anneaux' | 'Liste';
+  readonly computer: boolean;
+  readonly percent: boolean;
   readonly 'ring-size': number;
   readonly 'text-size': number;
   readonly color: string;
@@ -40,45 +44,68 @@ export interface BatteriesConfig {
 export const LOW_LEVEL = 20;
 
 const KIND_OF_TYPE: Record<number, DeviceKind> = {
-  5: 'mouse', 14: 'mouse',
-  6: 'keyboard', 12: 'keyboard',
+  5: 'mouse',
+  6: 'keyboard',
   8: 'phone',
   10: 'tablet',
-  17: 'headset', 18: 'headset', 19: 'headset',
+  12: 'gamepad',
+  13: 'pen',
+  14: 'touchpad',
+  17: 'headset',
+  18: 'speakers',
+  19: 'headphones',
 };
 
 const ICON_OF_KIND: Record<DeviceKind, string> = {
   laptop: 'computer-symbolic',
+  headset: 'audio-headset-symbolic',
+  headphones: 'audio-headphones-symbolic',
+  speakers: 'audio-speakers-symbolic',
   phone: 'phone-symbolic',
-  headset: 'audio-headphones-symbolic',
+  tablet: 'tablet-symbolic',
   mouse: 'input-mouse-symbolic',
+  touchpad: 'input-touchpad-symbolic',
   keyboard: 'input-keyboard-symbolic',
-  tablet: 'computer-symbolic',
+  gamepad: 'input-gaming-symbolic',
+  pen: 'input-tablet-symbolic',
   other: 'battery-symbolic',
 };
 
 const LABEL_OF_KIND: Record<DeviceKind, string> = {
   laptop: 'Ordinateur',
-  phone: 'Téléphone',
   headset: 'Casque',
-  mouse: 'Souris',
-  keyboard: 'Clavier',
+  headphones: 'Casque',
+  speakers: 'Enceinte',
+  phone: 'Téléphone',
   tablet: 'Tablette',
+  mouse: 'Souris',
+  touchpad: 'Pavé tactile',
+  keyboard: 'Clavier',
+  gamepad: 'Manette',
+  pen: 'Stylet',
   other: 'Batterie',
 };
+
+const ORDER = Object.keys(ICON_OF_KIND) as DeviceKind[];
 
 /** UPower device states: 1 charging, 4 fully charged. */
 const STATE_CHARGING = 1;
 const STATE_FULLY_CHARGED = 4;
 
-/** Whether a UPower device is a battery to show: present, rechargeable, and not the line power (type 1) or the display device. */
+/** The line power, an uninterruptible power supply and a screen. */
+const NOT_SHOWN = [1, 3, 4];
+
+/**
+ * Whether a UPower device is a battery to show: present, and not the display device, which sums up the others.
+ * An accessory may have batteries to replace rather than to charge.
+ */
 export function isBatteryDevice(device: RawDevice): boolean {
-  return device.isPresent && device.isRechargeable && device.type !== 1 && !device.path.endsWith('/DisplayDevice');
+  return device.isPresent && (device.isRechargeable || !device.powerSupply) && !NOT_SHOWN.includes(device.type)
+    && !device.path.endsWith('/DisplayDevice');
 }
 
 export function kindOf(device: RawDevice): DeviceKind {
-  // A battery of the machine itself: a laptop battery is type 2 and has a native path such as BAT0.
-  if (device.type === 2 && /^BAT/i.test(device.nativePath)) return 'laptop';
+  if (device.powerSupply) return 'laptop';
   return KIND_OF_TYPE[device.type] ?? 'other';
 }
 
@@ -88,9 +115,8 @@ export function nameOf(device: RawDevice, kind: DeviceKind): string {
   return model || LABEL_OF_KIND[kind];
 }
 
-/** Converts the raw devices into the shown batteries: the laptop first, then the others by name. */
-export function batteriesOf(devices: readonly RawDevice[]): BatteryDevice[] {
-  const order: Record<DeviceKind, number> = { laptop: 0, headset: 1, phone: 2, tablet: 3, mouse: 4, keyboard: 5, other: 6 };
+/** Converts the raw devices into the shown batteries: the laptop first when it is wanted, then the others by kind and name. */
+export function batteriesOf(devices: readonly RawDevice[], computer = true): BatteryDevice[] {
   return devices
     .filter(isBatteryDevice)
     .map((device) => {
@@ -105,12 +131,17 @@ export function batteriesOf(devices: readonly RawDevice[]): BatteryDevice[] {
         fullyCharged: device.state === STATE_FULLY_CHARGED,
       };
     })
-    .sort((a, b) => order[a.kind] - order[b.kind] || a.name.localeCompare(b.name));
+    .filter(({ kind }) => computer || kind !== 'laptop')
+    .sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.name.localeCompare(b.name));
+}
+
+export function isLow(battery: BatteryDevice): boolean {
+  return !battery.charging && battery.percentage <= LOW_LEVEL;
 }
 
 /** The colour of the charge: the low colour when the battery is low and not charging. */
 export function chargeColor(battery: BatteryDevice, accent: string, low: string): string {
-  return !battery.charging && battery.percentage <= LOW_LEVEL ? low : accent;
+  return isLow(battery) ? low : accent;
 }
 
 /** The text under a battery: the level, with a sign when it charges. */

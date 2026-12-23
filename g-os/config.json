@@ -35,6 +35,23 @@
         ],
         "summary": "Raccourci de recherche"
       },
+      "shortcuts-help-enabled": {
+        "type": "b",
+        "default": true,
+        "summary": "Afficher l’aide-mémoire des raccourcis"
+      },
+      "shortcuts-help": {
+        "type": "as",
+        "default": [
+          "<Super>k"
+        ],
+        "summary": "Raccourci de l’aide-mémoire"
+      },
+      "shortcuts-help-hold": {
+        "type": "b",
+        "default": true,
+        "summary": "Afficher l’aide-mémoire tant que Super est maintenue"
+      },
       "drop-terminal-enabled": {
         "type": "b",
         "default": true,
@@ -1169,6 +1186,54 @@
         },
         "default": 50,
         "summary": "Intensité de l’ombre des fenêtres Picture-in-Picture (%)"
+      },
+      "wallpaper-enabled": {
+        "type": "b",
+        "default": false,
+        "summary": "Changer de fond d’écran régulièrement"
+      },
+      "wallpaper-folder": {
+        "type": "s",
+        "default": "",
+        "summary": "Dossier des fonds d’écran (URI)"
+      },
+      "wallpaper-interval": {
+        "type": "i",
+        "default": 2,
+        "summary": "Changement du fond d’écran : 0 quart d’heure, 1 heure, 2 jour, 3 semaine",
+        "range": {
+          "min": 0,
+          "max": 3
+        }
+      },
+      "wallpaper-shuffled": {
+        "type": "b",
+        "default": true,
+        "summary": "Fonds d’écran dans le désordre"
+      },
+      "wallpaper-period": {
+        "type": "s",
+        "default": "",
+        "summary": "Période du dernier changement de fond d’écran"
+      },
+      "wallpaper-backup": {
+        "type": "as",
+        "default": [],
+        "summary": "Fond d’écran d’origine"
+      },
+      "accessory-battery-alert": {
+        "type": "b",
+        "default": true,
+        "summary": "Prévenir quand la batterie d’un accessoire baisse"
+      },
+      "accessory-battery-level": {
+        "type": "i",
+        "default": 30,
+        "summary": "Niveau de batterie d’un accessoire qui déclenche l’alerte, en pour cent",
+        "range": {
+          "min": 25,
+          "max": 60
+        }
       }
     }
   }

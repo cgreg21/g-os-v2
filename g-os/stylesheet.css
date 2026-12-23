@@ -364,6 +364,15 @@
 .g-os-clipboard-pinned { color: -st-accent-color; }
 
 /* The windows offered for a free zone of the screen. */
+.g-os-shortcuts-columns { spacing: 28px; }
+.g-os-shortcuts-column { spacing: 16px; }
+.g-os-shortcuts-group { spacing: 6px; }
+.g-os-shortcuts-title { font-size: 12px; font-weight: 600; color: rgba(245, 245, 247, 0.6); }
+.g-os-shortcuts-row { spacing: 4px; font-size: 13px; }
+.g-os-shortcuts-key { padding: 2px 7px; border-radius: 6px; font-size: 12px; background-color: rgba(255, 255, 255, 0.14); }
+/* A phone reads dark squares on a light ground, with a margin around them. */
+.g-os-wifi-code { padding: 20px; border-radius: 14px; background-color: #ffffff; }
+.g-os-wifi-code .qr-code { color: #000000; background-color: transparent; padding: 0; border: none; }
 .g-os-snap-rows { spacing: 12px; }
 .g-os-snap-row { spacing: 12px; }
 .g-os-snap-card { padding: 8px; border: 1px solid transparent; border-radius: 12px; background-color: rgba(255, 255, 255, 0.05); }

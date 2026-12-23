@@ -1,12 +1,16 @@
-/* St CSS, loaded into the GNOME Shell theme: every selector stays under .g-os-batteries. */
+/* St CSS, loaded into the GNOME Shell theme: every selector starts with .g-os-batteries. */
 .g-os-batteries {
   padding: 8px;
 }
 
 /* Top bar: one line of text, sized by the bar. */
-.g-os-batteries .g-os-batteries-topbar {
+.g-os-batteries-topbar {
   padding: 0 8px;
 }
+
+/* A repeated block does not space its items: each one has its own margins. */
+.g-os-batteries .g-os-batteries-item { padding: 0 6px; }
+.g-os-batteries .g-os-batteries-row { padding: 3px 0; }
 
 /* macOS battery list: names in full colour, percentages light, the status quiet. */
 .g-os-batteries .g-os-batteries-name {
@@ -23,3 +27,17 @@
   font-size: 11px;
   color: rgba(245, 245, 247, 0.55);
 }
+
+/* The bars: the accent colour of the system, followed by the Shell itself. */
+.g-os-batteries-level {
+  background-color: -st-accent-color;
+  border-radius: 999px;
+}
+.g-os-batteries-track {
+  background-color: rgba(127, 127, 127, 0.35);
+  border-radius: 999px;
+}
+/* The theme card has the accent colour too: a dark track keeps the level readable. */
+.g-os-widget-background-theme .g-os-batteries-track { background-color: rgba(0, 0, 0, 0.55); }
+.g-os-utility-widget.g-os-utility-dock.g-os-batteries { padding: 4px; }
+.g-os-batteries-empty { color: rgba(245, 245, 247, 0.55); }

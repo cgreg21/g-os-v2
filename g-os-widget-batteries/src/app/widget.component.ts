@@ -1,20 +1,27 @@
 import Gio from 'gi://Gio';
-import { Component, fitOnResize, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
+import { Component, fitOnResize, GosUtilityWidget, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
 import {
-  batteriesOf, chargeColor, percentText, textStyle, type BatteriesConfig, type BatteryDevice,
+  batteriesOf, chargeColor, isLow, percentText, textStyle, type BatteriesConfig, type BatteryDevice,
 } from './batteries-format.ts';
+import { BatteryMeterComponent } from './battery-meter.component.ts';
 import { BatteryRingComponent } from './battery-ring.component.ts';
+import { dockScale, lowestOf, meterSizes, type MeterSizes } from './meter-layout.ts';
 import { readAllDevices, type GioLike } from './upower.ts';
 
 /** How often the levels are read again: UPower signals changes, but polling keeps the list simple. */
 const REFRESH_SECONDS = 30;
+/** How many bars a Dock widget has room for. */
+const DOCK_DEVICES = 4;
+const TILE_DEVICES = 2;
 
+/** The batteries of the accessories, and of the computer when wanted. The Dock only shows them as bars. */
 @Component({
   selector: 'g-os-batteries-widget',
   templateUrl: './widget.component.gtpl',
-  imports: [BatteryRingComponent],
+  imports: [BatteryMeterComponent, BatteryRingComponent],
 })
-export default class BatteriesWidgetComponent {
+export default class BatteriesWidgetComponent extends GosUtilityWidget {
+  protected readonly cardClass = 'g-os-batteries';
   readonly context = input.required<GosWidgetContext<BatteriesConfig>>();
   readonly devices = signal<readonly BatteryDevice[]>([]);
   readonly status = signal('Chargement…');
@@ -35,10 +42,12 @@ export default class BatteriesWidgetComponent {
     if (this.reading || this.destroyed) return;
     this.reading = true;
     try {
-      const batteries = batteriesOf(await readAllDevices(Gio as unknown as GioLike));
+      const batteries = batteriesOf(await readAllDevices(Gio as unknown as GioLike), this.context().config.computer);
       if (this.destroyed) return;
+      // The fit only shrinks: it starts again when there is more room for each device.
+      if (batteries.length !== this.devices.get().length) this.scale.set(1);
       this.devices.set(batteries);
-      this.status.set(batteries.length ? '' : 'Aucune batterie détectée');
+      this.status.set(batteries.length ? '' : this.context().config.computer ? 'Aucune batterie' : 'Aucun accessoire');
     }
     catch (error) {
       if (this.destroyed) return;
@@ -51,13 +60,34 @@ export default class BatteriesWidgetComponent {
     }
   }
 
-  /** Called by widget.ts with the root actor: the sizes follow the widget. */
+  /** Called by widget.ts with the root actor: on the desktop, the sizes follow the widget. */
   bindSize(root: object): void {
-    this.shrinkToFit = fitOnResize(this.context().api, root, this.scale);
+    if (this.isDesktop()) this.shrinkToFit = fitOnResize(this.context().api, root, this.scale);
+  }
+
+  isBars(): boolean {
+    return this.isDock() || this.context().config.style === 'Barres';
   }
 
   isRings(): boolean {
-    return this.context().config.style !== 'Liste';
+    return this.context().config.style === 'Anneaux';
+  }
+
+  sizes(): MeterSizes {
+    return meterSizes(this.context().target, this.isDock() ? dockScale(this.iconSize()) : this.scale.get());
+  }
+
+  shown(): readonly BatteryDevice[] {
+    if (!this.isDock()) return this.devices.get();
+    return lowestOf(this.devices.get(), this.isSquareDock() ? TILE_DEVICES : DOCK_DEVICES);
+  }
+
+  levelStyle(battery: BatteryDevice): string {
+    return isLow(battery) ? `background-color: ${this.context().config['low-color']};` : '';
+  }
+
+  barText(battery: BatteryDevice): string {
+    return this.context().config.percent && !this.isDock() ? `${battery.percentage} %` : '';
   }
 
   ringSize(): number {
@@ -75,16 +105,12 @@ export default class BatteriesWidgetComponent {
 
   textStyle(): string {
     const config = this.context().config;
-    if (this.context().target === 'topbar') return textStyle(13, config.color, false);
+    if (this.isTopbar()) return textStyle(13, config.color, false);
     return textStyle(config['text-size'] * this.scale.get(), config.color, false);
   }
 
   /** Top bar: every device on one line, as "Nom 78 %". */
   summary(): string {
     return this.devices.get().map((battery) => `${battery.name} ${this.percentOf(battery)}`).join('   ');
-  }
-
-  isTopbar(): boolean {
-    return this.context().target === 'topbar';
   }
 }

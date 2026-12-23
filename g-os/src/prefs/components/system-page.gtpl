@@ -1,5 +1,10 @@
 <AdwPreferencesPage name="system-page" title="Système">
   <AdwPreferencesGroup title="Raccourcis clavier">
+    <GosFeatureRow key="shortcuts-help-enabled" [title]="titled('shortcuts-help')" subtitle="Tous les raccourcis de g-os et de GNOME, sur un seul écran.">
+      <g-os-shortcut-row [m]="m()" setting="shortcuts-help" />
+      <GosSwitchRow key="shortcuts-help-hold" title="Afficher aussi en maintenant Super"
+        subtitle="L’aide-mémoire disparaît dès que la touche est relâchée." />
+    </GosFeatureRow>
     <GosFeatureRow key="coverflow-enabled" title="Sélecteur de fenêtres — Alt+Tab" subtitle="Présente les fenêtres ouvertes en Cover Flow.">
       <GosSwitchRow key="coverflow-current-workspace-only" title="Limiter à l’espace de travail courant" />
       <GosSpinRow key="coverflow-animation-duration" title="Durée de la transition (ms)" range="0 500 20" />
@@ -49,6 +54,10 @@
       choices="Haut centre|Haut gauche|Haut droite|Milieu gauche|Centre|Milieu droite|Bas gauche|Bas centre|Bas droite" />
     <GosFeatureRow key="notification-blur" title="Flou des notifications" subtitle="Peut solliciter le processeur graphique.">
       <GosSpinRow key="notification-blur-radius" title="Intensité du flou des notifications" range="4 24 1" />
+    </GosFeatureRow>
+    <GosFeatureRow key="accessory-battery-alert" title="Batterie faible des accessoires"
+      subtitle="Souris, clavier, casque… Prévient une fois, avant l’alerte de GNOME à 20 %.">
+      <GosSpinRow key="accessory-battery-level" title="Prévenir à partir de (%)" range="25 60 5" />
     </GosFeatureRow>
   </AdwPreferencesGroup>
 

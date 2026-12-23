@@ -3,7 +3,8 @@ import Gdk from 'gi://Gdk?version=4.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import {ShortcutCapture} from '../components/shortcut-capture.ts';
 import type {PrefsModel} from '../models/model.ts';
-import {acceleratorOf, shortcutLabel, shortcutOwner, SHORTCUTS} from './shortcuts.ts';
+import {SHORTCUTS} from '../../core/models/shortcuts.ts';
+import {acceleratorOf, shortcutLabel, shortcutOwner} from './shortcuts.ts';
 
 /** The key as written on the keyboard, without Shift: Shift+1 is not "!", which no shortcut could match. */
 function plainKey(controller: Gtk.EventControllerKey, keyval: number, keycode: number): number {
@@ -15,7 +16,7 @@ function plainKey(controller: Gtk.EventControllerKey, keyval: number, keycode: n
 
 /** Asks for the new shortcut of a setting: the first free one that is pressed is kept. */
 export function chooseShortcut(m: PrefsModel, setting: string): void {
-    const view = m.mount(ShortcutCapture, {name: SHORTCUTS[setting]});
+    const view = m.mount(ShortcutCapture, {name: SHORTCUTS[setting]!.name});
     const dialog = new Adw.Dialog({title: 'Raccourci clavier', content_width: 420, child: view.view.node});
     const save = (accelerators: string[]) => {
         m.s[setting] = accelerators;

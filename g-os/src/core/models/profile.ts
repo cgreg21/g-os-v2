@@ -23,7 +23,7 @@ export const STATE_KEY = 'widget-state';
 export const SESSION_KEYS: ReadonlySet<string> = new Set([
   'widget-monitors', 'widget-errors', 'widget-catalog-revision', 'widget-manager-request',
   'window-button-layout-backup', 'background-apps-detected', 'panel-collapse-detected',
-  'tiling-edge-turned-off',
+  'tiling-edge-turned-off', 'wallpaper-period', 'wallpaper-backup',
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);

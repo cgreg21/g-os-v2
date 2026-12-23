@@ -2,17 +2,18 @@
   "apiVersion": 1,
   "id": "batteries",
   "name": "Batteries",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Niveau de la batterie de l'ordinateur et des appareils Bluetooth, en anneaux ou en liste, lu depuis UPower.",
+  "description": "Batteries des accessoires (souris, clavier, casque…) et de l'ordinateur, en barres, en anneaux ou en liste.",
   "category": "Système",
   "entry": "widget.js",
   "preview": "preview.png",
   "css": "widget.css",
   "targets": [
     "desktop",
+    "dock",
     "topbar"
   ],
   "size": {
@@ -20,7 +21,7 @@
     "rows": 4
   },
   "minimum": {
-    "width": 160,
+    "width": 96,
     "height": 96
   },
   "configuration": [
@@ -29,10 +30,26 @@
       "title": "Affichage",
       "type": "select",
       "choices": [
+        "Barres",
         "Anneaux",
         "Liste"
       ],
-      "default": "Anneaux"
+      "default": "Barres"
+    },
+    {
+      "key": "computer",
+      "title": "Afficher la batterie de l'ordinateur",
+      "type": "switch",
+      "default": false
+    },
+    {
+      "key": "percent",
+      "title": "Afficher le pourcentage",
+      "type": "switch",
+      "default": false,
+      "when": {
+        "style": "Barres"
+      }
     },
     {
       "key": "ring-size",
@@ -67,7 +84,10 @@
       "key": "accent-color",
       "title": "Couleur de la charge",
       "type": "color",
-      "default": "#30d158"
+      "default": "#30d158",
+      "when": {
+        "style": "Anneaux"
+      }
     },
     {
       "key": "low-color",

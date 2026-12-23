@@ -1,6 +1,9 @@
 <StScrollView [hscrollbarPolicy]="2" [vscrollbarPolicy]="1" [overlayScrollbars]="true" [xExpand]="true">
   <StBoxLayout [orientation]="1" [xExpand]="true">
     <GosActor [actor]="network().connectionCard" />
+    <StBoxLayout [xExpand]="true" [visible]="network().shareable.get()">
+      <GosActor [actor]="network().shareRow" />
+    </StBoxLayout>
     <StBoxLayout [orientation]="1" [xExpand]="true">
       @for (line of network().lines.get(); track line.key) {
         <StBoxLayout [xExpand]="true" [visible]="line.visible.get()">

@@ -17,6 +17,18 @@
       <default>['&lt;Super&gt;space']</default>
       <summary>Raccourci de recherche</summary>
     </key>
+    <key name="shortcuts-help-enabled" type="b">
+      <default>true</default>
+      <summary>Afficher l’aide-mémoire des raccourcis</summary>
+    </key>
+    <key name="shortcuts-help" type="as">
+      <default>['&lt;Super&gt;k']</default>
+      <summary>Raccourci de l’aide-mémoire</summary>
+    </key>
+    <key name="shortcuts-help-hold" type="b">
+      <default>true</default>
+      <summary>Afficher l’aide-mémoire tant que Super est maintenue</summary>
+    </key>
     <key name="drop-terminal-enabled" type="b">
       <default>true</default>
       <summary>Activer le terminal déroulant</summary>
@@ -787,6 +799,40 @@
       <range min="0" max="100"/>
       <default>50</default>
       <summary>Intensité de l’ombre des fenêtres Picture-in-Picture (%)</summary>
+    </key>
+    <key name="wallpaper-enabled" type="b">
+      <default>false</default>
+      <summary>Changer de fond d’écran régulièrement</summary>
+    </key>
+    <key name="wallpaper-folder" type="s">
+      <default>''</default>
+      <summary>Dossier des fonds d’écran (URI)</summary>
+    </key>
+    <key name="wallpaper-interval" type="i">
+      <range min="0" max="3"/>
+      <default>2</default>
+      <summary>Changement du fond d’écran : 0 quart d’heure, 1 heure, 2 jour, 3 semaine</summary>
+    </key>
+    <key name="wallpaper-shuffled" type="b">
+      <default>true</default>
+      <summary>Fonds d’écran dans le désordre</summary>
+    </key>
+    <key name="wallpaper-period" type="s">
+      <default>''</default>
+      <summary>Période du dernier changement de fond d’écran</summary>
+    </key>
+    <key name="wallpaper-backup" type="as">
+      <default>[]</default>
+      <summary>Fond d’écran d’origine</summary>
+    </key>
+    <key name="accessory-battery-alert" type="b">
+      <default>true</default>
+      <summary>Prévenir quand la batterie d’un accessoire baisse</summary>
+    </key>
+    <key name="accessory-battery-level" type="i">
+      <range min="25" max="60"/>
+      <default>30</default>
+      <summary>Niveau de batterie d’un accessoire qui déclenche l’alerte, en pour cent</summary>
     </key>
   </schema>
 </schemalist>

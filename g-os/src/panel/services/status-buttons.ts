@@ -1,14 +1,17 @@
 import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
+import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
+import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { openSettingsPanel } from '../../core/services/apps.ts';
 import { SoundStatusMenu } from './sound-menu.ts';
 import { NetworkStatusMenu } from './network-menu.ts';
 import { RadioStatusMenu } from './radio-menu.ts';
 import { DisplayStatusMenu } from './display-menu.ts';
-import { BatteryStatusMenu, createPowerDeviceClient } from './battery-menu.ts';
+import { createPowerDeviceClient } from '../../common/services/power-devices.ts';
+import { BatteryStatusMenu } from './battery-menu.ts';
 import { DisplayScaleMenu } from './display-scale-menu.ts';
 import { DisplayScaleService } from './display-scale-service.ts';
 import { addButton, addPopupMenu } from './buttons.ts';
@@ -77,6 +80,8 @@ function createController(bar: PanelBar, button: any, menu: PopupMenu.PopupMenu)
     ].filter(([, toggle]) => Boolean(toggle));
     return new NetworkStatusMenu(menu, button.statusIcon, {
       toggles: toggles.map(([title, toggle]) => ({ title, toggle })), openSettings: settingsPanel('network'),
+      getClient: () => network?._client, shareIcon: new Gio.FileIcon({ file: bar.deps.extension.dir.get_child('icons').get_child('qr-code-symbolic.svg') }),
+      decorate: (panel: St.Widget) => syncGalleryBlur(panel, bar.deps.settings),
     } as any);
   }
   case 'bluetooth':

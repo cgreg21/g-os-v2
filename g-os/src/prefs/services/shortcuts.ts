@@ -2,17 +2,8 @@ import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
+import {SHORTCUTS} from '../../core/models/shortcuts.ts';
 
-/** The shortcuts of g-os, by the setting that holds them. */
-export const SHORTCUTS: Readonly<Record<string, string>> = {
-    'drop-terminal': 'Terminal déroulant',
-    'clipboard-history': 'Historique du presse-papiers',
-    'spotlight-search': 'Recherche',
-    'tiling-left': 'Fenêtre à gauche',
-    'tiling-right': 'Fenêtre à droite',
-    'tiling-up': 'Fenêtre en haut',
-    'tiling-down': 'Fenêtre en bas',
-};
 const MEDIA_KEYS = 'org.gnome.settings-daemon.plugins.media-keys';
 /** Where GNOME keeps its own shortcuts. */
 const GNOME_SCHEMAS = ['org.gnome.desktop.wm.keybindings', 'org.gnome.shell.keybindings', 'org.gnome.mutter.keybindings',
@@ -51,7 +42,7 @@ export function acceleratorOf(keyval: number, state: Gdk.ModifierType): string |
 export function shortcutOwner(settings: Gio.Settings, setting: string, accelerator: string): string | null {
     const wanted = normal(accelerator);
     const uses = (source: Gio.Settings, key: string) => source.get_strv(key).some(other => normal(other) === wanted);
-    for (const [key, name] of Object.entries(SHORTCUTS)) {
+    for (const [key, {name}] of Object.entries(SHORTCUTS)) {
         if (key !== setting && uses(settings, key)) return `« ${name} »`;
     }
     const schemas = Gio.SettingsSchemaSource.get_default()!;
