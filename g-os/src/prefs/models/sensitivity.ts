@@ -17,7 +17,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['shortcuts-help-hold', ['shortcuts-help-enabled']],
     ['clipboard-history', ['clipboard-enabled']],
     ['spotlight-search', ['enable-spotlight']],
-    ...['assist', 'gap', 'left', 'right', 'up', 'down'].map((name): [string, string[]] => [`tiling-${name}`, ['tiling-enabled']]),
+    ...['assist', 'gap', 'left', 'right', 'up', 'down', 'layouts'].map((name): [string, string[]] => [`tiling-${name}`, ['tiling-enabled']]),
     ['drop-terminal-theme', ['drop-terminal-enabled']],
     ['clipboard-size', ['clipboard-enabled']],
     ['clipboard-paste', ['clipboard-enabled']],

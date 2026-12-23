@@ -8,6 +8,8 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import { changesWidth } from '../models/fit-zone.ts';
 import { nextPlace, type Direction } from '../models/tiles.ts';
 import { takeOverEdgeTiling } from './edge-tiling.ts';
+import { LayoutOpener } from './layout-opener.ts';
+import { LayoutsPopup } from './layouts-popup.ts';
 import { SnapAssist } from './snap-assist.ts';
 import { TilingDrag } from './tiling-drag.ts';
 import { TilingResize } from './tiling-resize.ts';
@@ -16,6 +18,7 @@ import { canTile, WindowTiles } from './window-tiles.ts';
 const ENABLED = 'tiling-enabled';
 const ASSIST = 'tiling-assist';
 const GAP = 'tiling-gap';
+const LAYOUTS = 'tiling-layouts';
 const DIRECTIONS: readonly Direction[] = ['left', 'right', 'up', 'down'];
 // The shortcuts work over the offer too: the last window can still be moved.
 const MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.POPUP;
@@ -25,6 +28,7 @@ export class TilingService implements Service {
   private readonly scope = new ResourceScope();
   /** What runs only while the option is on. */
   private active = new ResourceScope();
+  private layouts: LayoutsPopup | null = null;
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -38,10 +42,19 @@ export class TilingService implements Service {
     this.active.dispose();
   }
 
+  get enabled(): boolean {
+    return this.settings.bool(ENABLED);
+  }
+
+  /** Shows the saved layouts of windows, or hides them. */
+  toggleLayouts(): void {
+    this.layouts?.toggle();
+  }
+
   private sync(): void {
     this.active.dispose();
     const active = this.active = new ResourceScope();
-    if (!this.settings.bool(ENABLED)) return;
+    if (!this.enabled) return;
     const gap = () => this.settings.int(GAP);
     const tiles = new WindowTiles(gap);
     active.add(() => tiles.dispose(Main.sessionMode.currentMode !== 'unlock-dialog'));
@@ -56,6 +69,18 @@ export class TilingService implements Service {
     active.add(() => drag.dispose());
     const resize = new TilingResize(tiles, gap);
     active.add(() => resize.dispose());
+    const opener = new LayoutOpener(tiles);
+    active.add(() => opener.dispose());
+    const layouts = this.layouts = new LayoutsPopup(this.settings, (layout) => {
+      assist.cancel();
+      opener.open(layout);
+    }, (panel) => syncGalleryBlur(panel, this.settings));
+    active.add(() => {
+      layouts.close();
+      this.layouts = null;
+    });
+    Main.wm.addKeybinding(LAYOUTS, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => layouts.toggle());
+    active.add(() => Main.wm.removeKeybinding(LAYOUTS));
     for (const direction of DIRECTIONS) {
       Main.wm.addKeybinding(`tiling-${direction}`, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => {
         const window = global.display.focus_window;

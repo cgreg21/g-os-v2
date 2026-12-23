@@ -30,6 +30,7 @@ export function createLauncher(bar: PanelBar): void {
   menu.addAction('Applications', () => Main.overview.showApps(), 'view-app-grid-symbolic');
   menu.addAction('Rechercher', () => Main.overview.focusSearch(), 'system-search-symbolic');
   const desktop = menu.addAction(deps.desktop.actionName(), () => deps.desktop.toggle(), 'user-desktop-symbolic');
+  const layouts = menu.addAction('Dispositions de fenêtres', () => deps.tiling.toggleLayouts(), 'view-grid-symbolic');
 
   menu.addMenuItem(createMenuSection(toolkit, 'Réglages'));
   menu.addAction('Préférences', () => deps.extension.openPreferences(), 'preferences-other-symbolic');
@@ -48,6 +49,7 @@ export function createLauncher(bar: PanelBar): void {
 
   const refresh = () => {
     desktop.label.text = deps.desktop.actionName();
+    layouts.visible = deps.tiling.enabled;
     extensions.setSensitive(Boolean(lookupApp(...EXTENSIONS_APPS)));
     settings.setSensitive(Boolean(lookupApp(SETTINGS_APP)));
     lock.setSensitive(actions.canLockScreen);

@@ -95,6 +95,14 @@
       <default>['&lt;Super&gt;Down']</default>
       <summary>Raccourci qui range la fenêtre en bas</summary>
     </key>
+    <key name="tiling-layouts" type="as">
+      <default>['&lt;Super&gt;g']</default>
+      <summary>Raccourci des dispositions de fenêtres</summary>
+    </key>
+    <key name="tiling-saved-layouts" type="s">
+      <default>'[]'</default>
+      <summary>Dispositions de fenêtres enregistrées (JSON)</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

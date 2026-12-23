@@ -14,4 +14,5 @@ export const SHORTCUTS: Readonly<Record<string, OwnShortcut>> = {
   'tiling-right': { name: 'Fenêtre à droite', feature: 'tiling-enabled' },
   'tiling-up': { name: 'Fenêtre en haut', feature: 'tiling-enabled' },
   'tiling-down': { name: 'Fenêtre en bas', feature: 'tiling-enabled' },
+  'tiling-layouts': { name: 'Dispositions de fenêtres', feature: 'tiling-enabled' },
 };

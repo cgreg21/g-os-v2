@@ -18,6 +18,7 @@ import type { WidgetInstancesService } from '../../widget-system/services/instan
 import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.js';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.js';
 import { gnomeLogo, launcherIcon } from '../../core/services/apps.js';
+import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import type { PanelDataService } from './panel-data-service.js';
 import type { TrayService } from './tray-service.js';
 import type { PanelDependencies } from './context.js';
@@ -94,6 +95,7 @@ export class PanelService implements Service {
     private readonly instances: WidgetInstancesService,
     private readonly manager: WidgetManagerBridge,
     private readonly catalog: WidgetCatalogService,
+    private readonly tiling: TilingService,
   ) {}
 
   start(): void {
@@ -111,7 +113,7 @@ export class PanelService implements Service {
     const dependencies: PanelDependencies = {
       extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
       desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions,
-      factory: this.factory, instances: this.instances, manager: this.manager, cache,
+      factory: this.factory, instances: this.instances, manager: this.manager, tiling: this.tiling, cache,
       launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
       gnomeLogo: () => gnomeLogo(this.extension.dir),
     };

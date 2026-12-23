@@ -1,0 +1,30 @@
+<StBoxLayout class="g-os-snap-card" [class.g-os-snap-card-selected]="selected()" [orientation]="1" [width]="width()" #actor>
+  <StButton class="g-os-layout-open" [reactive]="true" [trackHover]="true" [accessibleName]="'Ouvrir ' + layout().name" (clicked)="picked.emit()">
+    <StWidget [width]="pictureWidth()" [height]="pictureHeight()">
+      <!-- A repeated block puts its items side by side: each one is in a holder without any size, and can go where it wants. -->
+      @for (screen of picture().screens; track $index) {
+        <StWidget [width]="0" [height]="0" [yAlign]="1">
+          <StWidget class="g-os-layout-screen" [x]="screen.x" [y]="screen.y" [width]="screen.width" [height]="screen.height" />
+        </StWidget>
+      }
+      @for (window of picture().windows; track $index) {
+        <StWidget [width]="0" [height]="0" [yAlign]="1">
+          <StBin class="g-os-layout-window" [x]="window.x" [y]="window.y" [width]="window.width" [height]="window.height">
+            <StIcon [gicon]="iconOf()(layout().windows[$index].app)" [iconSize]="iconSize(window)" [xAlign]="2" [yAlign]="2" />
+          </StBin>
+        </StWidget>
+      }
+    </StWidget>
+  </StButton>
+  <StBoxLayout class="g-os-snap-card-title">
+    <StLabel class="g-os-shortcuts-key" [visible]="number() <= 9" [text]="String(number())" [yAlign]="2" />
+    <StLabel [text]="layout().name" [xExpand]="true" [yAlign]="2" ellipsize="end" />
+    <StButton class="g-os-clipboard-action" [class.g-os-layout-remove]="removing()" [reactive]="true" [trackHover]="true" [yAlign]="2"
+      [accessibleName]="'Supprimer ' + layout().name" (clicked)="removed.emit()">
+      <StBoxLayout>
+        <StIcon icon-name="user-trash-symbolic" [iconSize]="14" [visible]="!removing()" />
+        <StLabel text="Supprimer ?" [visible]="removing()" />
+      </StBoxLayout>
+    </StButton>
+  </StBoxLayout>
+</StBoxLayout>

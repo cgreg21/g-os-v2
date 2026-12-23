@@ -363,7 +363,7 @@
 .g-os-clipboard-action:hover { color: #f5f5f7; background-color: rgba(255, 255, 255, 0.12); }
 .g-os-clipboard-pinned { color: -st-accent-color; }
 
-/* The windows offered for a free zone of the screen. */
+/* The sheet of the shortcuts. */
 .g-os-shortcuts-columns { spacing: 28px; }
 .g-os-shortcuts-column { spacing: 16px; }
 .g-os-shortcuts-group { spacing: 6px; }
@@ -373,12 +373,18 @@
 /* A phone reads dark squares on a light ground, with a margin around them. */
 .g-os-wifi-code { padding: 20px; border-radius: 14px; background-color: #ffffff; }
 .g-os-wifi-code .qr-code { color: #000000; background-color: transparent; padding: 0; border: none; }
+
+/* The windows offered for a free zone of the screen, and the saved layouts. */
 .g-os-snap-rows { spacing: 12px; }
 .g-os-snap-row { spacing: 12px; }
 .g-os-snap-card { padding: 8px; border: 1px solid transparent; border-radius: 12px; background-color: rgba(255, 255, 255, 0.05); }
 .g-os-snap-card:hover { background-color: rgba(255, 255, 255, 0.12); }
 .g-os-snap-card-selected { border-color: -st-accent-color; background-color: rgba(255, 255, 255, 0.10); }
 .g-os-snap-card-content { spacing: 8px; }
+.g-os-layout-open { padding: 0 0 8px 0; border: none; background-color: transparent; }
+.g-os-layout-screen { border-radius: 6px; background-color: rgba(255, 255, 255, 0.06); }
+.g-os-layout-window { border-radius: 4px; background-color: rgba(92, 92, 102, 0.92); border: 1px solid rgba(255, 255, 255, 0.22); }
+.g-os-clipboard-action.g-os-layout-remove, .g-os-clipboard-action.g-os-layout-remove:hover { padding: 4px 8px; font-size: 11px; color: #ffffff; background-color: #c01c28; }
 .g-os-snap-card-title { spacing: 8px; font-size: 12px; font-weight: normal; color: #f5f5f7; }
 
 /* Desktop widgets: each card is a floating, rounded panel, as macOS widgets are. */

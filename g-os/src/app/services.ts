@@ -74,7 +74,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
       NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
-      WidgetCatalogService] },
+      WidgetCatalogService, TilingService] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,

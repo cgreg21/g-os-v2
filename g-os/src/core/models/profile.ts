@@ -19,11 +19,11 @@ const MAX_NAME = 60;
 /** The state of the widgets: the text of the notes, the tasks… */
 export const STATE_KEY = 'widget-state';
 
-/** What g-os publishes about this computer and this session: never saved, restored or reset. */
+/** What belongs to this computer, this session or the work of the user, and not to the look of g-os: never saved, restored or reset. */
 export const SESSION_KEYS: ReadonlySet<string> = new Set([
   'widget-monitors', 'widget-errors', 'widget-catalog-revision', 'widget-manager-request',
   'window-button-layout-backup', 'background-apps-detected', 'panel-collapse-detected',
-  'tiling-edge-turned-off', 'wallpaper-period', 'wallpaper-backup',
+  'tiling-edge-turned-off', 'wallpaper-period', 'wallpaper-backup', 'tiling-saved-layouts',
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);

@@ -152,6 +152,18 @@
         ],
         "summary": "Raccourci qui range la fenêtre en bas"
       },
+      "tiling-layouts": {
+        "type": "as",
+        "default": [
+          "<Super>g"
+        ],
+        "summary": "Raccourci des dispositions de fenêtres"
+      },
+      "tiling-saved-layouts": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Dispositions de fenêtres enregistrées (JSON)"
+      },
       "show-dock": {
         "type": "b",
         "default": true,
