@@ -16,6 +16,7 @@ export class LayoutCard {
     readonly picked = output<void>();
     readonly removed = output<void>();
     readonly autoToggled = output<void>();
+    readonly startupToggled = output<void>();
     readonly actor = viewChild.required<St.BoxLayout>('actor');
     /** Inside the padding and the border of the card. */
     readonly pictureWidth = computed(() => this.width() - 18);

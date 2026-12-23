@@ -109,6 +109,8 @@ export class LayoutsPopup {
       case Clutter.KEY_Up: state.move(-state.columns); return true;
       case Clutter.KEY_Down: state.move(state.columns); return true;
       case Clutter.KEY_Delete: if (selected) state.remove(selected); return true;
+      case Clutter.KEY_d:
+      case Clutter.KEY_D: if (selected) state.toggleStartup(selected); return true;
       case Clutter.KEY_a:
       case Clutter.KEY_A: if (selected) state.toggleAuto(selected); return true;
       default: return false;

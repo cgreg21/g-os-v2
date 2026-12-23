@@ -7,7 +7,7 @@ import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { changesWidth } from '../models/fit-zone.ts';
 import { nextPlace, type Direction } from '../models/tiles.ts';
-import { autoText, layoutFor, readLayouts } from '../models/window-layouts.ts';
+import { autoText, layoutFor, readLayouts, startupLayout } from '../models/window-layouts.ts';
 import { takeOverEdgeTiling } from './edge-tiling.ts';
 import { LayoutOpener } from './layout-opener.ts';
 import { LayoutScreens } from './layout-screens.ts';
@@ -82,13 +82,15 @@ export class TilingService implements Service {
       layouts.close();
       this.layouts = null;
     });
-    const screens = new LayoutScreens((connected) => {
-      const layout = layoutFor(readLayouts(this.settings.string(SAVED)), connected);
+    const screens = new LayoutScreens((connected, starting) => {
+      const layout = (starting ? startupLayout : layoutFor)(readLayouts(this.settings.string(SAVED)), connected);
       if (!layout) return;
+      // GNOME starts on the overview.
+      if (starting) Main.overview.hide();
       layouts.close();
       assist.cancel();
       opener.open(layout);
-      Main.notify(`Disposition « ${layout.name} »`, autoText(layout));
+      if (!starting) Main.notify(`Disposition « ${layout.name} »`, autoText(layout));
     });
     active.add(() => screens.dispose(stopping()));
     Main.wm.addKeybinding(LAYOUTS, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => layouts.toggle());

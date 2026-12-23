@@ -25,6 +25,8 @@ export interface WindowLayout {
   readonly name: string;
   /** The screens that open the layout when they are the ones in use; empty when it is only opened by hand. */
   readonly auto: readonly LayoutScreen[];
+  /** Whether it opens with the session. */
+  readonly startup: boolean;
   /** The screens the windows are on, from left to right. */
   readonly screens: readonly string[];
   /** From the lowest to the highest. */
@@ -47,14 +49,14 @@ const isScreen = (value: unknown): value is LayoutScreen => isRecord(value) && t
 function isLayout(value: unknown): value is WindowLayout {
   return isRecord(value) && typeof value.name === 'string' && Array.isArray(value.screens) && value.screens.every((id) => typeof id === 'string')
     && Array.isArray(value.windows) && value.windows.length > 0 && value.windows.every((window) => isWindow(window, (value.screens as string[]).length))
-    && Array.isArray(value.auto) && value.auto.every(isScreen);
+    && Array.isArray(value.auto) && value.auto.every(isScreen) && typeof value.startup === 'boolean';
 }
 
 /** The layouts of the settings; those that cannot be read are left out. The first ones were only opened by hand. */
 export function readLayouts(text: string): WindowLayout[] {
   try {
     const value: unknown = JSON.parse(text);
-    return Array.isArray(value) ? value.map((layout) => isRecord(layout) ? { auto: [], ...layout } : layout).filter(isLayout) : [];
+    return Array.isArray(value) ? value.map((layout) => isRecord(layout) ? { auto: [], startup: false, ...layout } : layout).filter(isLayout) : [];
   } catch {
     return [];
   }
@@ -62,10 +64,10 @@ export function readLayouts(text: string): WindowLayout[] {
 
 const key = (name: string): string => name.toLocaleLowerCase();
 
-/** Adds a layout at the end, or in the place of the one that has its name, which still opens with the same screens. */
+/** Adds a layout at the end, or in the place of the one that has its name, which still opens at the same times. */
 export function withLayout(layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] {
   const same = ({ name }: WindowLayout) => key(name) === key(layout.name);
-  return layouts.some(same) ? layouts.map((other) => same(other) ? { ...layout, auto: other.auto } : other) : [...layouts, layout];
+  return layouts.some(same) ? layouts.map((other) => same(other) ? { ...layout, auto: other.auto, startup: other.startup } : other) : [...layouts, layout];
 }
 
 /** Stands for a set of screens, whatever their order. */
@@ -85,9 +87,26 @@ export function toggleAuto(layouts: readonly WindowLayout[], layout: WindowLayou
   });
 }
 
+/** The layout to open with the session: the one made for the screens in use, or else one made for none in particular. */
+export function startupLayout(layouts: readonly WindowLayout[], screens: readonly LayoutScreen[]): WindowLayout | null {
+  const wanted = layouts.filter(({ startup }) => startup);
+  return layoutFor(wanted, screens) ?? wanted.find(({ auto }) => auto.length === 0) ?? null;
+}
+
+/** Makes a layout open with the session, instead of the other one for the same screens; or no longer if it already did. */
+export function toggleStartup(layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] {
+  return layouts.map((other) => {
+    if (other === layout) return { ...other, startup: !other.startup };
+    return other.startup && screensKey(other.auto) === screensKey(layout.auto) ? { ...other, startup: false } : other;
+  });
+}
+
 /** When a layout opens, in words. */
-export const autoText = ({ auto }: WindowLayout): string =>
-  auto.length > 0 ? `Automatique : ${auto.map(({ name }) => name).join(' + ')}` : 'Ouverte à la demande';
+export function autoText({ auto, startup }: WindowLayout): string {
+  const screens = auto.map(({ name }) => name).join(' + ');
+  if (startup) return screens ? `Au démarrage et avec : ${screens}` : 'Au démarrage';
+  return screens ? `Automatique : ${screens}` : 'Ouverte à la demande';
+}
 
 /** The name typed by the user, or one made of the applications: "Firefox, Terminal et 2 autres". */
 export function layoutName(typed: string, apps: readonly string[]): string {
