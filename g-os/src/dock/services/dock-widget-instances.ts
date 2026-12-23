@@ -3,6 +3,7 @@ import {DockItem} from '../models/dock-item.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
 import {appendLayoutActions} from '../../core/services/layout-menu.ts';
 import {WIDGET_PANEL_WIDTH, widgetConfiguration} from '../../widget-system/models/instances.ts';
+import {dockLength} from '../../widget-system/models/contract.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** Widgets of the catalog placed in the Dock: one button per enabled dock instance, kept while its layout holds. */
@@ -82,12 +83,15 @@ export function withDockWidgetInstances(Base) {
         /** A Dock button around the body of a catalog widget, with its detail view and actions in a menu. */
         _wrapDockWidget(screen, instance, body, iconSize, iconPadding) {
             const thickness = iconSize + iconPadding * 2;
-            const length = instance.dockSize === 1 ? thickness : Math.round(thickness * 2.5);
+            const entry = this._catalog.entry(instance.widget);
+            const square = instance.dockSize === 1;
+            const length = Math.round(thickness * dockLength(entry?.manifest, square));
             const horizontal = screen.position === 0;
             body.set_size(length - iconPadding * 2, iconSize);
             body.clip_to_allocation = true;
             body.set_pivot_point(0.5, 0.5);
-            body.rotation_angle_z = horizontal ? 0 : screen.position === 1 ? 90 : -90;
+            // A square is as long as wide: it stays upright.
+            body.rotation_angle_z = horizontal || square ? 0 : screen.position === 1 ? 90 : -90;
             const {button: actor} = createDockWidgetFrame(body, {accessibleName: instance.widget,
                 width: horizontal ? length : thickness, height: horizontal ? thickness : length});
             body.set_position(horizontal ? iconPadding : (thickness - length + iconPadding * 2) / 2,
@@ -96,8 +100,8 @@ export function withDockWidgetInstances(Base) {
                 horizontal ? iconPadding : (thickness - length + iconPadding * 2) / 2,
                 horizontal ? iconPadding : (length - iconSize) / 2);
             screen.dock.add_child(actor);
-            const entry = this._catalog.entry(instance.widget);
-            this._attachTooltip(screen, actor, () => entry?.manifest.name ?? instance.widget, {magnify: false});
+            // A widget can name what it shows, like the track of the player.
+            this._attachTooltip(screen, actor, () => body.accessible_name || (entry?.manifest.name ?? instance.widget), {magnify: false});
             const menu = this._createShortcutMenu(screen, actor, {onOpen: () => {}});
             menu.removeAll();
             if (entry?.manifest.targets.includes('desktop')) {

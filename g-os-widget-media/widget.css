@@ -3,39 +3,40 @@
 }
 
 .g-os-media-view {
-	padding: 8px;
+	padding: 12px;
 }
-.g-os-media-header { spacing: 8px; }
+.g-os-media-header { spacing: 12px; }
 .g-os-media-info { spacing: 2px; }
 .g-os-media-title { font-weight: bold; }
 .g-os-media-artist, .g-os-media-identity { font-size: 0.9em; }
 /* The buttons are repeated, and a repeated block does not space its items. */
 .g-os-media-controls { margin-top: 10px; }
 .g-os-media-controls .g-os-media-control { margin: 0 4px; }
-.g-os-media-cover, .g-os-media-control {
+.g-os-media-control {
 	padding: 0;
 	min-width: 0;
 	min-height: 0;
 }
-.g-os-media-compact, .g-os-media-square {
-	padding: 0;
-	spacing: 4px;
-}
-.g-os-media-compact .g-os-media-header { spacing: 4px; }
-.g-os-media-compact .g-os-media-info { spacing: 0; }
-/* The horizontal Dock item stacks the title over the artist: both must fit beside the cover. */
-.g-os-media-compact .g-os-media-title { font-size: 0.8em; }
-.g-os-media-compact .g-os-media-artist { font-size: 0.7em; }
-.g-os-media-compact .g-os-media-controls { margin-top: 0; }
-.g-os-media-compact .g-os-media-controls .g-os-media-control { margin: 0; }
 
+/* The Dock: the cover, and beside it two lines of text or the controls, over a thin line for the position. */
+.g-os-media-dock { spacing: 8px; padding: 0 10px 0 4px; }
+.g-os-media-dock-square .g-os-media-dock { spacing: 0; padding: 0; }
+.g-os-media-dock-side { padding: 3px 0; }
+.g-os-media-dock .g-os-media-title { font-size: 13px; }
+.g-os-media-dock .g-os-media-artist { font-size: 11px; color: rgba(245, 245, 247, 0.75); }
+.g-os-media-dock .g-os-media-controls { margin-top: 0; }
+.g-os-media-dock .g-os-media-controls .g-os-media-control { margin: 0 2px; }
+.g-os-media-line { color: #f5f5f7; }
+.g-os-media-dock-line { margin-top: 3px; }
 /* Top bar: play/pause and the title on one line. */
 .g-os-media-topbar { spacing: 6px; padding: 0 8px; }
 .g-os-media-topbar .g-os-media-title { font-size: 13px; }
 
 /* Artwork and controls, as the macOS media widgets: a rounded cover, round controls with a soft highlight. */
 .g-os-media-cover {
-	border-radius: 8px;
+	padding: 0;
+	color: #f5f5f7;
+	background-color: rgba(255, 255, 255, 0.14);
 }
 .g-os-media-control {
 	border-radius: 999px;
@@ -51,3 +52,6 @@
 .g-os-media-control-primary {
 	background-color: rgba(255, 255, 255, 0.12);
 }
+/* A button on the cover, whatever its colours. */
+.g-os-media-over, .g-os-media-over:hover { background-color: rgba(20, 20, 24, 0.6); }
+.g-os-media-over:active { background-color: rgba(20, 20, 24, 0.8); }

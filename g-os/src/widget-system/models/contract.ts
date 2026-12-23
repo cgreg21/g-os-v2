@@ -42,8 +42,14 @@ export interface WidgetManifest {
   readonly configuration?: readonly ConfigurationField[];
   /** What a click shows in the top bar, made by g-os; by default, the view of the widget on the desktop. */
   readonly details?: 'system' | 'batteries' | 'network' | 'disks' | 'calendar';
+  /** Length of the large format in the Dock, in icons (2.5 by default, 2 to 5). */
+  readonly dockLength?: number;
   readonly [key: string]: unknown;
 }
+
+/** Length of a widget in the Dock, in icons. */
+export const dockLength = (manifest: Pick<WidgetManifest, 'dockLength'> | undefined, square: boolean): number =>
+  square ? 1 : Math.min(5, Math.max(2, Number(manifest?.dockLength) || 2.5));
 
 const ID = /^[a-z][a-z0-9-]{0,63}$/;
 const ICON = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;

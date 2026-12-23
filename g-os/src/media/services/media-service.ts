@@ -5,6 +5,7 @@ import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {call} from '../../common/services/gio-call.ts';
 import {trackLength} from '../models/track-time.ts';
 import {createMediaProgress} from './media-progress.ts';
+import {WebCover} from './web-cover.ts';
 import type {Service} from '../../app/service.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {WidgetInstancesService} from '../../widget-system/services/instances-service.ts';
@@ -40,6 +41,7 @@ export class MediaService implements Service {
     private selected: any = null;
     private users = 0;
     private readonly listeners = new Set<() => void>();
+    private readonly webCover = new WebCover(() => this.refresh());
 
     constructor(private readonly settings: SettingsService, private readonly instances: WidgetInstancesService,
         private readonly extensions: WidgetApiExtensions) {}
@@ -64,6 +66,7 @@ export class MediaService implements Service {
                 };
             },
             subscribe: (callback) => this.subscribe(callback),
+            position: () => this.position(),
             progress: (scope) => createMediaProgress(this, scope),
         }, this.scope);
         this.sync();
@@ -73,6 +76,7 @@ export class MediaService implements Service {
         this.scope.dispose();
         this.stopTracking();
         this.listeners.clear();
+        this.webCover.stop();
     }
 
     private stopTracking(): void {
@@ -135,7 +139,7 @@ export class MediaService implements Service {
             title: player?.trackTitle || 'Aucune lecture',
             artist: player?.trackArtists?.join(', ') || (player ? 'Artiste inconnu' : 'Aucun lecteur actif'),
             identity: player?.app?.get_name() || player?.source?.title || 'Lecteur média',
-            cover: player?.trackCoverUrl || '',
+            cover: this.webCover.local(player?.trackCoverUrl || ''),
             playing: player?.status === 'Playing',
             canPlay: Boolean(player?.canPlay),
             canPrevious: Boolean(player?.canGoPrevious),

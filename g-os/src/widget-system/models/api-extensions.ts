@@ -17,6 +17,8 @@ export interface WidgetApiExtensionMap {
     cycle(): void;
     retain(): () => void;
     subscribe(callback: () => void): () => void;
+    /** Where the track is, in seconds; null when the player does not tell. */
+    position(): Promise<number | null>;
     /** The bar of the position in the track, as an actor. */
     progress(scope: { add(cleanup: () => void): void }): unknown;
   };

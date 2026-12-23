@@ -29,7 +29,7 @@ export function withDockBuiltinWidgets(Base) {
             const {content, primary, secondary} = createDockWidgetContent({width: contentLength, height: iconSize,
                 styleClass: `g-os-dock-widget-content g-os-dock-widget-${type}${iconSize < 32 ? ' g-os-dock-widget-compact' : ''}${square ? ' g-os-dock-widget-square' : ''}`});
             content.set_pivot_point(0.5, 0.5);
-            content.rotation_angle_z = horizontal ? 0 : screen.position === 1 ? 90 : -90;
+            content.rotation_angle_z = horizontal || square ? 0 : screen.position === 1 ? 90 : -90;
             const {button, viewport} = createDockWidgetFrame(content, {
                 accessibleName: type === 'clock' ? 'Horloge' : 'Date',
                 width: horizontal ? length : thickness, height: horizontal ? thickness : length});

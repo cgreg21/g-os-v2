@@ -54,7 +54,13 @@ Un clic sur un widget de la barre ouvre un menu. Par défaut, il montre la vue d
 
 `api.createMediaProgress()` donne la barre de lecture du morceau en cours (un acteur à placer dans la vue, ou `null`) : elle interroge le lecteur chaque seconde et se cache s'il ne dit pas sa position.
 
+`api.mediaPosition()` donne la position en secondes (ou `null`), pour un widget qui la dessine lui-même.
+
 Un bouton du widget garde son action : seul un clic à côté ouvre le menu. Une valeur inconnue est ignorée.
+
+## Dans le Dock
+
+Le format large mesure 2,5 icônes ; le champ facultatif `dockLength` (de 2 à 5) donne une autre longueur. Sur un Dock vertical, il est tourné d'un quart de tour, alors que le format carré reste droit. Le nom accessible de l'acteur (`accessible_name`), s'il est donné, sert d'infobulle à la place du nom du widget.
 
 ## Compatibilité
 
