@@ -9,8 +9,9 @@ import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
-import { lateText, readReminders, ReminderList, SNOOZES, withReminder, type Reminder } from '../models/reminder-list.ts';
-import { whenText } from '../models/reminder-text.ts';
+import {
+  atLastTime, lateText, momentText, readReminders, ReminderList, snoozes, withoutReminder, withReminder, type Reminder,
+} from '../models/reminder-list.ts';
 import { RemindersPopup } from './reminders-popup.ts';
 
 const BINDING = 'reminders-new';
@@ -20,17 +21,23 @@ const MODES = Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW | Shell.Action
 /** The clock tells every minute, and when the computer wakes up; closer than this, the exact moment is waited for. */
 const NEAR = 60_000;
 
+interface Shown {
+  readonly at: number;
+  /** Null once it is closed. */
+  notification: MessageTray.Notification | null;
+}
+
 /** Reminders written in a sentence. One is kept until its notification is closed, whatever happens to the session. */
 export class RemindersService implements Service {
   private readonly scope = new ResourceScope();
   private readonly tasks = createGLibTaskScheduler();
   private readonly list = new ReminderList();
-  /** The reminders already shown. */
-  private readonly shown = new Set<number>();
+  /** The reminders already shown, and for which of their times. */
+  private readonly shown = new Map<number, Shown>();
   private source: MessageTray.Source | null = null;
-  private readonly popup = new RemindersPopup(this.list, ({ text, at }) => {
-    this.write(withReminder(this.list.reminders(), text, at));
-    this.tell(whenText(at, new Date()));
+  private readonly popup = new RemindersPopup(this.list, (found) => {
+    this.write(withReminder(this.list.reminders(), found));
+    this.tell(momentText(found, new Date()));
   }, (id) => this.remove(id), (panel) => syncGalleryBlur(panel, this.settings));
 
   constructor(private readonly settings: SettingsService, private readonly clock: ClockService) {}
@@ -60,8 +67,8 @@ export class RemindersService implements Service {
   private read(): void {
     const reminders = readReminders(this.settings.string(REMINDERS));
     this.list.reminders.set(reminders);
-    // The number of a reminder that is gone can be given again.
-    for (const id of this.shown) if (!reminders.some((reminder) => reminder.id === id)) this.shown.delete(id);
+    // A reminder that is gone takes its notification away, and its number can be given again.
+    for (const id of this.shown.keys()) if (!reminders.some((reminder) => reminder.id === id)) this.hide(id);
     this.check();
   }
 
@@ -76,7 +83,10 @@ export class RemindersService implements Service {
 
   private check(): void {
     const now = Date.now();
-    const waiting = this.list.reminders().filter(({ id }) => !this.shown.has(id));
+    const reminders = this.list.reminders();
+    const last = atLastTime(reminders, new Date(now));
+    if (last !== reminders) return this.write(last);
+    const waiting = reminders.filter(({ id, at }) => this.shown.get(id)?.at !== at);
     for (const reminder of waiting.filter(({ at }) => at <= now)) this.show(reminder);
     const next = waiting.find(({ at }) => at > now);
     if (next && next.at - now <= NEAR) this.tasks.timeout('next', next.at - now, () => this.check());
@@ -84,21 +94,29 @@ export class RemindersService implements Service {
   }
 
   private show(reminder: Reminder): void {
-    const { id, text } = reminder;
-    this.shown.add(id);
+    const { id, text, at } = reminder;
+    this.hide(id);
     const source = this.tray();
     // Asked for by the user: it stays on the screen, even in the concentration mode.
     const notification = new MessageTray.Notification({
       source, title: text, body: lateText(reminder, new Date()), iconName: ICON, urgency: MessageTray.Urgency.CRITICAL,
       sound: new MessageTray.Sound(null, 'alarm-clock-elapsed'),
     });
-    for (const { label, minutes } of SNOOZES) {
-      notification.addAction(label, () => this.write(withReminder(this.list.reminders(), text, new Date(Date.now() + minutes * 60_000))));
+    for (const { label, minutes } of snoozes(reminder, new Date())) {
+      notification.addAction(label, () => this.write(withReminder(this.list.reminders(), { text, at: new Date(Date.now() + minutes * 60_000) })));
     }
+    const shown: Shown = { at, notification };
+    this.shown.set(id, shown);
     notification.connect('destroy', (_notification, reason) => {
-      if (reason === MessageTray.NotificationDestroyedReason.DISMISSED) this.remove(id);
+      shown.notification = null;
+      if (reason === MessageTray.NotificationDestroyedReason.DISMISSED) this.write(withoutReminder(this.list.reminders(), id, new Date()));
     });
     source.addNotification(notification);
+  }
+
+  private hide(id: number): void {
+    this.shown.get(id)?.notification?.destroy(MessageTray.NotificationDestroyedReason.EXPIRED);
+    this.shown.delete(id);
   }
 
   private tray(): MessageTray.Source {

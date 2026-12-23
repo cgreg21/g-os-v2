@@ -37,7 +37,7 @@
 
   <AdwPreferencesGroup title="Rappels">
     <g-os-shortcut-row [m]="m()" setting="reminders-new" title="Écrire un rappel"
-      subtitle="Une phrase suffit : « appeler le garage demain à 15 h ». Aussi dans le menu du lanceur de la barre supérieure." />
+      subtitle="Une phrase suffit : « garage demain à 15 h », « poubelles tous les mardis à 20 h ». Aussi dans le menu du lanceur." />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Prendre à l’écran">

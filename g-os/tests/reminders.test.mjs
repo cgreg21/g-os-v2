@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lateText, readReminders, withReminder } from '../src/reminders/models/reminder-list.ts';
+import { atLastTime, lateText, momentText, readReminders, snoozes, withoutReminder, withReminder } from '../src/reminders/models/reminder-list.ts';
 import { readReminder, untilText, whenText } from '../src/reminders/models/reminder-text.ts';
 
 /** A Wednesday. */
@@ -51,7 +51,7 @@ test('a day is found with its time, or in the morning', () => {
 });
 
 test('a sentence without a moment, or with one that is over, is not a reminder', () => {
-  for (const text of ['', 'acheter du pain', 'réunion de 2 h', 'thé du matin', 'acheter 3 heaumes', 'aujourd’hui à 9h', 'le 31 février', 'à 25h', 'le 3 mars 2020']) {
+  for (const text of ['', 'acheter du pain', 'réunion de 2 h', 'thé du matin', 'acheter 3 heaumes', 'aujourd’hui à 9h', 'le 31 février', 'à 25h', 'le 3 mars 2020', 'le 5/13']) {
     assert.equal(read(text), null, text);
   }
   assert.deepEqual(read('réunion de 2 h demain'), ['2026-12-24 9:00', 'Réunion de 2 h']);
@@ -67,10 +67,89 @@ test('the moment is written in words', () => {
 
 test('the reminders are kept in order, and a missed one says when it was for', () => {
   const at = (hours) => new Date(2026, 11, 23, hours).getTime();
-  const two = withReminder(withReminder([], 'B', new Date(at(15))), 'A', new Date(at(9)));
+  const two = withReminder(withReminder([], { text: 'B', at: new Date(at(15)) }), { text: 'A', at: new Date(at(9)) });
   assert.deepEqual(two, [{ id: 2, text: 'A', at: at(9) }, { id: 1, text: 'B', at: at(15) }]);
   assert.deepEqual(readReminders(JSON.stringify([...two].reverse().concat(null, { id: 1 }, { id: 'x', text: 'c', at: 1 }))), two);
   assert.deepEqual(readReminders('oups'), []);
   assert.equal(lateText(two[0], now), 'C’était prévu : aujourd’hui à 09:00');
   assert.equal(lateText({ at: now.getTime() - 30_000 }, now), '');
+});
+
+const readRepeat = (text, at = now) => {
+  const found = readReminder(text, at);
+  return found && [momentText(found, at), show(found.at), found.text];
+};
+
+test('a reminder that comes back says how, and starts at its next time', () => {
+  const cases = {
+    'sortir les poubelles tous les mardis à 20 h': ['Tous les mardis à 20:00', '2026-12-29 20:00', 'Sortir les poubelles'],
+    'pause tous les jours à 16h': ['Tous les jours à 16:00', '2026-12-23 16:00', 'Pause'],
+    'pause chaque jour à 9 h': ['Tous les jours à 09:00', '2026-12-24 9:00', 'Pause'],
+    'tous les soirs fermer les volets': ['Tous les jours à 19:00', '2026-12-23 19:00', 'Fermer les volets'],
+    'cachet chaque soir à 8h': ['Tous les jours à 20:00', '2026-12-23 20:00', 'Cachet'],
+    'réveil en semaine à 7h': ['Du lundi au vendredi à 07:00', '2026-12-24 7:00', 'Réveil'],
+    'réveil tous les matins de la semaine à 7h': ['Du lundi au vendredi à 07:00', '2026-12-24 7:00', 'Réveil'],
+    'tous les jours du lundi au vendredi à 18h bilan': ['Du lundi au vendredi à 18:00', '2026-12-23 18:00', 'Bilan'],
+    'courir tous les week-ends à 10h': ['Tous les week-ends à 10:00', '2026-12-26 10:00', 'Courir'],
+    'piscine tous les lundis, mercredis et vendredis à 18h30': ['Tous les lundis, mercredis et vendredis à 18:30', '2026-12-23 18:30', 'Piscine'],
+    'piscine tous les mardis et tous les jeudis soir': ['Tous les mardis et jeudis à 19:00', '2026-12-24 19:00', 'Piscine'],
+    'réunion chaque mercredi à 9h': ['Tous les mercredis à 09:00', '2026-12-30 9:00', 'Réunion'],
+    'ménage un samedi sur deux': ['Un samedi sur deux à 09:00', '2026-12-26 9:00', 'Ménage'],
+    'ménage une semaine sur deux le vendredi à 17h': ['Un vendredi sur deux à 17:00', '2026-12-25 17:00', 'Ménage'],
+    'bilan tous les quinze jours': ['Un mercredi sur deux à 09:00', '2026-12-30 9:00', 'Bilan'],
+    'arroser tous les 3 jours à 18 h': ['Tous les 3 jours à 18:00', '2026-12-23 18:00', 'Arroser'],
+    'arroser un jour sur deux': ['Un jour sur deux à 09:00', '2026-12-24 9:00', 'Arroser'],
+    'plantes toutes les semaines': ['Tous les mercredis à 09:00', '2026-12-30 9:00', 'Plantes'],
+    'loyer le 5 de chaque mois': ['Le 5 de chaque mois à 09:00', '2027-1-5 9:00', 'Loyer'],
+    'loyer tous les 5 du mois à 10h': ['Le 5 de chaque mois à 10:00', '2027-1-5 10:00', 'Loyer'],
+    'loyer tous les mois le 1er': ['Le 1er de chaque mois à 09:00', '2027-1-1 9:00', 'Loyer'],
+    'TVA tous les trois mois le 31': ['Tous les 3 mois, le 31 à 09:00', '2026-12-31 9:00', 'TVA'],
+    'anniversaire de Tom tous les ans le 3 janvier': ['Tous les ans, le 3 janvier à 09:00', '2027-1-3 9:00', 'Anniversaire de Tom'],
+    'anniversaire de Léa tous les 29 février': ['Tous les ans, le 29 février à 09:00', '2027-2-28 9:00', 'Anniversaire de Léa'],
+    'boire toutes les 2 heures': ['Toutes les 2 h', '2026-12-23 12:30', 'Boire'],
+    'boire toutes les heures à partir de 14h': ['Toutes les heures', '2026-12-23 14:00', 'Boire'],
+    'boire toutes les 1h30': ['Toutes les 1 h 30', '2026-12-23 12:00', 'Boire'],
+    'bouger toutes les demi-heures': ['Toutes les 30 min', '2026-12-23 11:00', 'Bouger'],
+    'stage tous les jours à 8h à partir de lundi': ['Tous les jours à 08:00', '2026-12-28 8:00', 'Stage'],
+    'stage tous les jeudis à partir du 5': ['Tous les jeudis à 09:00', '2027-1-7 9:00', 'Stage'],
+  };
+  for (const [text, expected] of Object.entries(cases)) assert.deepEqual(readRepeat(text), expected, text);
+  for (const text of ['tous les 45 du mois', 'pour tous les enfants', 'chaque fois', 'tous les 0 jours', 'toutes les heures à 25h']) assert.equal(readRepeat(text), null, text);
+  assert.equal(readReminder('gâteau pour tous les enfants demain', now).repeat, undefined);
+});
+
+test('the next times follow the calendar', () => {
+  const times = (text, count, at = now) => {
+    let [reminder] = withReminder([], readReminder(text, at));
+    return Array.from({ length: count }, () => {
+      const shown = show(new Date(reminder.at));
+      [reminder] = withoutReminder([reminder], reminder.id, new Date(reminder.at));
+      return shown;
+    });
+  };
+  assert.deepEqual(times('tva le 31 de chaque mois', 4), ['2026-12-31 9:00', '2027-1-31 9:00', '2027-2-28 9:00', '2027-3-31 9:00']);
+  assert.deepEqual(times('en semaine à 7h', 4), ['2026-12-24 7:00', '2026-12-25 7:00', '2026-12-28 7:00', '2026-12-29 7:00']);
+  assert.deepEqual(times('un samedi sur deux', 3), ['2026-12-26 9:00', '2027-1-9 9:00', '2027-1-23 9:00']);
+  assert.deepEqual(times('toutes les 2 semaines le dimanche', 2), ['2026-12-27 9:00', '2027-1-10 9:00']);
+  assert.deepEqual(times('tous les 29 février', 3), ['2027-2-28 9:00', '2028-2-29 9:00', '2029-2-28 9:00']);
+  assert.deepEqual(times('tous les jours à 9h', 3, new Date(2027, 2, 26, 12)), ['2027-3-27 9:00', '2027-3-28 9:00', '2027-3-29 9:00'], 'the clocks change');
+});
+
+test('a reminder that comes back is answered one time at a time', () => {
+  const at = (day, hours = 9) => new Date(2026, 11, day, hours).getTime();
+  const daily = { id: 1, text: 'A', at: at(20), repeat: { unit: 'day', every: 1 } };
+  const hourly = { id: 2, text: 'B', at: at(20), repeat: { unit: 'minute', every: 60 } };
+  const once = { id: 3, text: 'C', at: at(20) };
+  const last = atLastTime([daily, hourly, once], now);
+  assert.deepEqual(last.map((reminder) => reminder.at), [at(23), at(20), at(20)], 'only the last of the missed times');
+  assert.equal(atLastTime(last, now), last, 'nothing more to change');
+  assert.deepEqual(withoutReminder(last, 1, now)[0].at, at(24));
+  assert.deepEqual(withoutReminder(last, 2, now)[1].at, at(23, 11));
+  assert.deepEqual(withoutReminder(last, 3, now), [last[0], last[1]]);
+  const labels = (reminder, date) => snoozes(reminder, date).map(({ label }) => label);
+  assert.deepEqual(labels(once, now), ['Dans 10 min', 'Dans 1 h', 'Demain']);
+  assert.deepEqual(labels(last[0], now), ['Dans 10 min', 'Dans 1 h'], 'tomorrow it comes back by itself');
+  assert.deepEqual(labels(last[1], now), ['Dans 10 min']);
+  const broken = [{ unit: 'week', every: 1 }, { unit: 'day', every: 0 }, { unit: 'month', every: 1, date: 40 }, 'x'].map((repeat) => ({ ...daily, repeat }));
+  assert.deepEqual(readReminders(JSON.stringify([...broken, daily])), [daily]);
 });
