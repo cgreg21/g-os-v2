@@ -489,7 +489,10 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 	font-weight: 600;
 	color: #f5f5f7;
 }
+/* The theme gives them the background of its menus, which shows on a widget. */
+.g-os-month-calendar .calendar .calendar-month-header .calendar-month-label { background-color: transparent; }
 .g-os-month-calendar .calendar-day-heading {
+	background-color: transparent;
 	font-size: 11px;
 	font-weight: 600;
 	color: rgba(245, 245, 247, 0.5);
@@ -520,6 +523,13 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 	color: #ffffff;
 	font-weight: 700;
 	background-color: #0a84ff;
+}
+/* The theme card has the accent colour too. */
+.g-os-widget-background-theme .g-os-month-calendar .datemenu-today-button { color: rgba(245, 245, 247, 0.85); }
+.g-os-widget-background-theme .g-os-month-calendar .calendar-today,
+.g-os-widget-background-theme .g-os-month-calendar .calendar-today:hover {
+	color: -st-accent-color;
+	background-color: #ffffff;
 }
 .g-os-month-calendar .calendar-week-number {
 	font-size: 10px;

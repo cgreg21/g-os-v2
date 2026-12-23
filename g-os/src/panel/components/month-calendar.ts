@@ -4,6 +4,7 @@ import Shell from 'gi://Shell';
 import type St from 'gi://St';
 import {buildCalendarMonth, dayOnly, sameDay, shiftMonth, weekdaysFrom, afterNextRender, Component, computed, input, signal, viewChildren, type ReadonlySignal} from 'gnome-extension-framework/runtime';
 import {mountShellView} from 'gnome-extension-framework/ui';
+import {monthLayout, monthStyles, THEME_STYLES, type MonthLayout, type MonthStyles} from '../models/month-layout.ts';
 import {calendarDayStyle, calendarMonthTitle} from '../services/calendar-text.ts';
 
 interface Cell {
@@ -34,10 +35,14 @@ export class MonthCalendar {
     readonly selectedDay = signal(dayOnly(new Date()));
     readonly todayDay = signal(dayOnly(new Date()));
     private readonly layoutVersion = signal(0);
+    /** The room given by `fit`; none in a menu, which follows the size of the calendar. */
+    private readonly room = signal<readonly [width: number, height: number] | null>(null);
     private readonly days = viewChildren<St.Button>('day');
     headingCells!: ReadonlySignal<Cell[]>;
     weekRows!: ReadonlySignal<{key: string; cells: Cell[]}[]>;
     shownMonth!: ReadonlySignal<string>;
+    private layout!: ReadonlySignal<MonthLayout | null>;
+    private partStyles!: ReadonlySignal<MonthStyles>;
 
 
     onInit(): void {
@@ -58,6 +63,29 @@ export class MonthCalendar {
             return this.getShowWeekNumbers()() ? [this.cell('h-week', '', ''), ...cells] : cells;
         });
         this.weekRows = computed(() => this.buildWeeks(this.shownMonth.get(), this.todayDay.get(), this.layoutVersion.get()));
+        this.layout = computed(() => {
+            const room = this.room.get();
+            return room && monthLayout(room[0], room[1], this.headingCells.get().length);
+        });
+        this.partStyles = computed(() => {
+            const layout = this.layout.get();
+            return layout ? monthStyles(layout) : THEME_STYLES;
+        });
+    }
+
+    /** Makes the calendar fit in a widget; without a call it has the sizes of the theme. */
+    fit(width: number, height: number): void {
+        const room = this.room.get();
+        if (room?.[0] !== width || room[1] !== height)
+            this.room.set([width, height]);
+    }
+
+    styles(): MonthStyles {
+        return this.partStyles.get();
+    }
+
+    dateShown(): boolean {
+        return this.layout.get()?.showDate ?? true;
     }
 
     selected(): Date {

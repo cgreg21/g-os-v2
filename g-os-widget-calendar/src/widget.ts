@@ -12,6 +12,8 @@ export const create = defineGosWidget({
   components: createStUiRegistry,
   // The 1x1 and detail Dock formats keep the built-in calendar view.
   dock: (raw) => raw.api.createDockBuiltin('calendar', raw),
-  // The month view is dragged by its heading; the compact view by its whole card.
-  dragHandle: (root, instance) => instance.dragHandle() ?? root,
+  dragHandle: (root, instance) => {
+    instance.bindSize(root);
+    return root;
+  },
 });

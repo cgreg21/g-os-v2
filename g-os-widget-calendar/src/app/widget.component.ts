@@ -1,5 +1,5 @@
 import {
-  Component, input, signal, type GosWidgetContext, type StActor,
+  Component, input, refitOnResize, signal, type GosWidgetContext, type StActor,
 } from 'gnome-extension-framework/runtime';
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -14,6 +14,16 @@ interface MonthCalendar {
   readonly actor: StActor;
   readonly selectedDate: unknown;
   setDate(date: unknown): void;
+  /** Gives the calendar its room. Missing from the first versions of g-os. */
+  fit?(width: number, height: number): void;
+}
+
+/** The parts of the root St actor used to measure the room of the month. */
+interface Card {
+  get_stage(): unknown;
+  get_width(): number;
+  get_height(): number;
+  get_theme_node(): { get_horizontal_padding(): number; get_vertical_padding(): number; get_length(property: string): number };
 }
 
 @Component({selector: 'g-os-calendar-widget', templateUrl: './widget.component.gtpl'})
@@ -22,10 +32,8 @@ export default class CalendarWidgetComponent {
   /** Changes each time the clock does, so the texts are read again. */
   readonly tick = signal(0);
   private calendar: MonthCalendar | null = null;
-  private handle: StActor | null = null;
 
   readonly refs = {
-    handle: (handle: StActor) => { this.handle = handle; },
     calendar: (host: {add_child(child: StActor): void}) => {
       const calendar = this.context().api.createMonthCalendar() as MonthCalendar | null;
       if (!calendar) return;
@@ -40,13 +48,18 @@ export default class CalendarWidgetComponent {
     this.update();
   }
 
-  /** The month view is dragged by its heading. */
-  dragHandle(): StActor | undefined {
-    return this.isMonth() ? this.handle ?? undefined : undefined;
+  /** Called by widget.ts with the root actor: the month follows the size of its card. */
+  bindSize(root: object): void {
+    if (this.calendar) refitOnResize(this.context().api, root, () => this.fit(root as Card));
   }
 
-  title(): string {
-    return 'Calendrier';
+  private fit(card: Card): void {
+    // Outside the stage an actor has no theme.
+    if (!card.get_stage()) return;
+    const node = card.get_theme_node();
+    // The content is centred between two stretched blocks, each with the spacing of the card.
+    this.calendar?.fit?.(card.get_width() - node.get_horizontal_padding(),
+      card.get_height() - node.get_vertical_padding() - 2 * node.get_length('spacing'));
   }
 
   monthText(): string {

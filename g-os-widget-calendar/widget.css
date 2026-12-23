@@ -27,13 +27,6 @@
     color: rgba(245, 245, 247, 0.7);
 }
 
-.g-os-calendar-drag-handle {
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(245, 245, 247, 0.6);
-    text-align: center;
-}
-
 /* Top bar: today's date on one line. */
 .g-os-calendar-topbar {
     font-size: 13px;
