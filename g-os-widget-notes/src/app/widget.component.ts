@@ -1,8 +1,9 @@
-import Pango from 'gi://Pango';
+import St from 'gi://St';
 import {
-  Component, effect, GosUtilityWidget, input, type GosWidgetContext, type StActor,
+  Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext, type StActor,
 } from 'gnome-extension-framework/runtime';
-import {clampNote, noteFirstLine, NOTE_MAX_LENGTH} from './notes-format.ts';
+import { NoteEditor, type NoteEntry, type NoteScroll } from './note-editor.ts';
+import { edited, eraseOrRestore, noteFirstLine, noteHeight, topbarLine, type NotesState } from './notes-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
 export interface NotesConfig {
@@ -10,42 +11,36 @@ export interface NotesConfig {
   readonly [key: string]: string | number | boolean;
 }
 
-/** The persistent state of the note. */
-export interface NotesState {
-  readonly text?: string;
-  readonly [key: string]: unknown;
-}
+/** Rows of the grid: the ones of widget.json unless the widget was resized, and those of a menu. */
+const DEFAULT_ROWS = 8;
+/** Milliseconds during which the copy is confirmed. */
+const COPIED_DELAY = 1500;
 
-/** The parts of the multi-line St entry used here. */
-interface NoteEntry {
-  get_text(): string;
-  set_text(text: string): void;
-  clutter_text: {
-    max_length: number;
-    line_wrap: boolean;
-    line_wrap_mode: number;
-    set_single_line_mode(single: boolean): void;
-  };
-}
-
-@Component({selector: 'g-os-notes-widget', templateUrl: './widget.component.gtpl'})
+@Component({ selector: 'g-os-notes-widget', templateUrl: './widget.component.gtpl' })
 export default class NotesWidgetComponent extends GosUtilityWidget {
   protected readonly cardClass = 'notes-widget';
   readonly context = input.required<GosWidgetContext<NotesConfig, NotesState>>();
-  private entry: NoteEntry | null = null;
+  readonly copied = signal(false);
   private header: StActor | null = null;
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly editor = new NoteEditor(
+    (object, name, callback) => this.context().api.connect(object as never, name, callback),
+    (text) => this.context().state.set(edited(this.context().state.get(), text)),
+  );
 
   readonly refs = {
     header: (header: StActor) => { this.header = header; },
-    entry: (entry: NoteEntry) => this.attachEntry(entry),
+    entry: (entry: NoteEntry) => this.editor.attachEntry(entry, this.text()),
+    scroll: (scroll: NoteScroll) => this.editor.attachScroll(scroll),
   };
 
   onInit(): void {
-    // The state changes when g-os restores it: the entry follows it.
-    effect(() => {
-      const text = this.text();
-      if (this.entry && this.entry.get_text() !== text) this.entry.set_text(text);
+    this.context().api.onCleanup(() => {
+      clearTimeout(this.copiedTimer);
+      this.editor.dispose();
     });
+    // The state changes when g-os restores it, or from another view of this note: the field follows it.
+    effect(() => this.editor.show(this.text()));
   }
 
   /** The card header is the drag handle on the desktop. */
@@ -61,31 +56,31 @@ export default class NotesWidgetComponent extends GosUtilityWidget {
     return this.context().state.get().text ?? '';
   }
 
-  topLine(): string {
+  firstLine(): string {
     return noteFirstLine(this.text());
   }
 
-  isSquare(): boolean {
-    return this.context().square;
+  topLine(): string {
+    return topbarLine(this.text());
   }
 
-  clear(): void {
-    this.entry?.set_text('');
+  height(): number {
+    const { instance, raw } = this.context();
+    return noteHeight((raw as { panel?: boolean }).panel ? DEFAULT_ROWS : Number(instance.rows) || DEFAULT_ROWS);
   }
 
-  private attachEntry(entry: NoteEntry): void {
-    this.entry = entry;
-    // A multi-line entry that wraps its text, as the desktop note.
-    entry.clutter_text.set_single_line_mode(false);
-    entry.clutter_text.line_wrap = true;
-    entry.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
-    entry.clutter_text.max_length = NOTE_MAX_LENGTH;
-    entry.set_text(this.text());
-    // The widget api disconnects the signal when g-os destroys the widget.
-    this.context().api.connect(entry.clutter_text, 'text-changed', () => this.edit(entry.get_text()));
+  canRestore(): boolean {
+    return !this.text() && Boolean(this.context().state.get().erased);
   }
 
-  private edit(text: string): void {
-    this.context().state.set({...this.context().state.get(), text: clampNote(text)});
+  eraseOrRestore(): void {
+    this.context().state.set(eraseOrRestore(this.context().state.get()));
+  }
+
+  copy(): void {
+    St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this.text());
+    this.copied.set(true);
+    clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => this.copied.set(false), COPIED_DELAY);
   }
 }

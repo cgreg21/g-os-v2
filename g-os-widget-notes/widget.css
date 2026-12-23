@@ -1,22 +1,14 @@
 /* St CSS, loaded into the GNOME Shell theme. The note reads like a page of the macOS Notes widget: the field has no
- * box, the text is comfortable to read, and only the focus shows where you type. */
-.notes-widget .g-os-widget-entry {
-    min-height: 96px;
-    padding: 6px 4px;
+ * box, the text is comfortable to read, and it scrolls under the title. */
+.notes-widget .g-os-utility-header { min-height: 26px; }
+.notes-widget .g-os-widget-entry,
+.notes-widget .g-os-widget-entry:focus {
+    min-height: 20px;
+    padding: 4px 2px;
     font-size: 14px;
     line-height: 1.4;
     color: #f5f5f7;
     background-color: transparent;
-    border: 1px solid transparent;
-}
-
-.notes-widget .g-os-widget-entry:focus {
-    background-color: rgba(255, 255, 255, 0.05);
-    border-color: transparent;
-}
-
-/* Top bar: the first line of the note. */
-.g-os-notes-topbar {
-    font-size: 13px;
-    font-weight: 600;
+    border: none;
+    box-shadow: none;
 }

@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Bloc-notes personnel persistant.",
+  "description": "Une note gardée d’une session à l’autre, à copier ou à effacer d’un clic.",
   "category": "Productivité",
   "entry": "widget.js",
   "preview": "preview.png",
@@ -22,7 +22,7 @@
   },
   "minimum": {
     "width": 224,
-    "height": 240
+    "height": 160
   },
   "configuration": [
     {
