@@ -103,6 +103,22 @@
       <default>'[]'</default>
       <summary>Dispositions de fenêtres enregistrées (JSON)</summary>
     </key>
+    <key name="window-memory" type="b">
+      <default>true</default>
+      <summary>Rouvrir les applications à leur place</summary>
+    </key>
+    <key name="window-memory-workspace" type="b">
+      <default>true</default>
+      <summary>Rouvrir aussi les applications sur leur espace de travail</summary>
+    </key>
+    <key name="window-memory-ignored" type="as">
+      <default>[]</default>
+      <summary>Applications dont la place n’est pas retenue</summary>
+    </key>
+    <key name="window-memory-places" type="s">
+      <default>'{}'</default>
+      <summary>Dernière place des applications (JSON)</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

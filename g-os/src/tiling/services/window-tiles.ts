@@ -65,13 +65,14 @@ export class WindowTiles {
     return typeof place === 'string' ? place : fitZone(place, [...this.visible(monitor, window).values()]);
   }
 
-  place(window: Meta.Window, monitor: number, place: Place): void {
+  /** `before` is the size and place to give back later, when they are not the current ones. */
+  place(window: Meta.Window, monitor: number, place: Place, before: Rect | null = null): void {
     if (place === 'floating') this.float(window);
     else if (place === 'maximized') {
       if (window.get_monitor() !== monitor) window.move_to_monitor(monitor);
       window.maximize();
     } else {
-      const restore = tiles.has(window) ? tiles.get(window)!.restore : window.is_maximized() ? null : frameOf(window);
+      const restore = tiles.has(window) ? tiles.get(window)!.restore : before ?? (window.is_maximized() ? null : frameOf(window));
       if (window.is_maximized()) window.unmaximize();
       tiles.set(window, { cells: place, restore });
       this.watch(window);

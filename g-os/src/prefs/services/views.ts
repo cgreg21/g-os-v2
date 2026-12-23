@@ -2,6 +2,7 @@ import type Gtk from 'gi://Gtk';
 import {ComponentRegistry, Injector, mountDecoratedComponent, type ComponentRef} from 'gnome-extension-framework/runtime';
 import {createPrefsHost} from './host.ts';
 import type {PrefsModel} from '../models/model.ts';
+import {AppChecklist} from '../components/app-checklist.ts';
 import {BackgroundApps} from '../components/background-apps.ts';
 import {ClockFormat} from '../components/clock-format.ts';
 import {LauncherIcon} from '../components/launcher-icon.ts';
@@ -30,7 +31,7 @@ export type Mount = <Instance>(type: new (...args: any[]) => Instance, inputs: R
 
 /** The components that templates use by selector (`<g-os-launcher-icon>`…). */
 const COMPONENTS: (new (...args: any[]) => object)[] = [
-    BackgroundApps, ClockFormat, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, FormGroupView, WidgetPicture, ColorRow, FontRow, IconRow,
+    AppChecklist, BackgroundApps, ClockFormat, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, FormGroupView, WidgetPicture, ColorRow, FontRow, IconRow,
     ColorPicker, FontPicker, IconPicker, SearchList, ShortcutRow, Swatch, TerminalThemePicker, TimeRow,
 ];
 

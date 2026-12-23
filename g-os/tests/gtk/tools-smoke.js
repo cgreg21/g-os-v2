@@ -97,6 +97,32 @@ button(tools, 'Supprimer ce texte').emit('clicked');
 flush();
 check(snippets().length === 0 && row(tools, 'Aucun texte') !== undefined, 'le supprimer vide la liste');
 
+const system = page('system-page');
+const ignored = row(system, 'Applications à ignorer');
+settings.set_strv('window-memory-ignored', ['org.essai.Absente.desktop']);
+flush();
+check(ignored.subtitle === 'org.essai.Absente', 'une application désinstallée reste nommée');
+const choose = tick => {
+    descendants(ignored).find(child => child instanceof Gtk.Button && child.label === 'Choisir…').emit('clicked');
+    flush();
+    const box = descendants(alert()).find(child => child instanceof Gtk.CheckButton);
+    box.active = tick;
+    alert().emit('response', 'save');
+    alert().force_close();
+    for (let tries = 0; tries < 100 && alert(); tries++) {
+        GLib.usleep(20000);
+        flush();
+    }
+    return box.label;
+};
+const name = choose(true);
+check(settings.get_strv('window-memory-ignored').length === 2 && ignored.subtitle.includes(name), `l’application cochée est ignorée (${ignored.subtitle})`);
+choose(false);
+check(settings.get_strv('window-memory-ignored').length === 1, 'la décocher la rend');
+settings.set_boolean('window-memory', false);
+flush();
+check(!ignored.sensitive, 'sans la mémoire des fenêtres, la liste est grisée');
+
 for (let tries = 0; tries < 100 && window.visible; tries++) {
     window.close();
     GLib.usleep(20000);

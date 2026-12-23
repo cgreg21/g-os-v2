@@ -35,6 +35,8 @@ const PAGES = [
 
 /** Fills the preferences window with the pages; returns the model (closed with the window). */
 export function fillPreferences(window: Adw.PreferencesWindow, settings: Gio.Settings, path: string, profiles = new ProfileStore()): PrefsModel {
+    // libadwaita makes it a dialog, which GTK shows without its minimize and maximize buttons.
+    window.modal = false;
     const model = new PrefsModel(window, settings, path);
     model.mount = createMount(model);
     model.widgets = new WidgetManagerModel(settings, path);

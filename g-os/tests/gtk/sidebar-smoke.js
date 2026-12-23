@@ -45,6 +45,14 @@ fillPreferences(window, settings, extension);
 window.present();
 flush();
 
+for (const layout of [':minimize,maximize,close', 'close,minimize,maximize:']) {
+    Gtk.Settings.get_default().gtk_decoration_layout = layout;
+    flush();
+    const buttons = descendants(window).filter(child => child instanceof Gtk.Button && child.get_ancestor(Gtk.WindowControls) && child.get_mapped());
+    check(['minimize', 'maximize', 'close'].every(name => buttons.filter(child => child.has_css_class(name)).length === 1),
+        `la fenêtre se réduit, s’agrandit et se ferme (${layout})`);
+}
+
 const entry = descendants(window).find(child => child instanceof Gtk.SearchEntry);
 check(entry !== undefined, 'la barre latérale a un champ de recherche');
 const sidebarPages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);

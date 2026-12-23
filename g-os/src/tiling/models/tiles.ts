@@ -5,6 +5,11 @@ export interface Rect {
   readonly height: number;
 }
 
+/** Whether a value read from the settings is a rectangle. */
+export function isRect(value: any): value is Rect {
+  return [value?.x, value?.y, value?.width, value?.height].every(Number.isFinite) && value.width > 0 && value.height > 0;
+}
+
 /**
  * The zones are made of the cells of a grid: halves, thirds and two thirds of the width, on one or two rows. One resized
  * by hand may end between two cells.

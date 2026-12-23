@@ -27,6 +27,14 @@
       <g-os-shortcut-row [m]="m()" setting="tiling-layouts" title="Dispositions enregistrées"
         subtitle="Enregistre les fenêtres, puis les rouvre et les replace, à la demande, au démarrage ou quand vous branchez un écran, chacune sur son espace de travail." />
     </GosFeatureRow>
+    <GosFeatureRow key="window-memory" title="Rouvrir les applications à leur place"
+      subtitle="Même taille, même endroit et même écran que la dernière fois.">
+      <GosSwitchRow key="window-memory-workspace" title="Retrouver aussi l’espace de travail"
+        subtitle="GNOME affiche l’espace où l’application s’ouvre." />
+      <AdwActionRow title="Applications à ignorer" [subtitle]="ignored() || 'Aucune'" [subtitleLines]="2" [useMarkup]="false" [sensitive]="m().enabled('window-memory-ignored')">
+        <GosButton label="Choisir…" (clicked)="chooseIgnored()" />
+      </AdwActionRow>
+    </GosFeatureRow>
     <GosSwitchRow key="window-buttons-left" title="Boutons de fenêtre à gauche"
       subtitle="Certaines applications dessinent leurs propres boutons et ignorent ce réglage." />
     <GosFeatureRow key="window-native-blur-customize" title="Régler le flou des fenêtres"

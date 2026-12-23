@@ -72,7 +72,7 @@ export class LayoutOpener {
   }
 
   /** The places of an application still without a window. */
-  private awaited(app: string): Place[] {
+  awaited(app: string): Place[] {
     return this.places.filter(({ wanted, window }) => wanted.app === app && !window);
   }
 

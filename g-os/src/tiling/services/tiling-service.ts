@@ -31,6 +31,9 @@ export class TilingService implements Service {
   /** What runs only while the option is on. */
   private active = new ResourceScope();
   private layouts: LayoutsPopup | null = null;
+  private opener: LayoutOpener | null = null;
+  /** The windows in zones; null while the option is off. */
+  tiles: WindowTiles | null = null;
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -53,14 +56,22 @@ export class TilingService implements Service {
     this.layouts?.toggle();
   }
 
+  /** Whether a layout being opened waits for a window of an application. */
+  awaits(app: string): boolean {
+    return (this.opener?.awaited(app).length ?? 0) > 0;
+  }
+
   private sync(): void {
     this.active.dispose();
     const active = this.active = new ResourceScope();
     if (!this.enabled) return;
     const gap = () => this.settings.int(GAP);
-    const tiles = new WindowTiles(gap);
+    const tiles = this.tiles = new WindowTiles(gap);
     const stopping = () => Main.sessionMode.currentMode !== 'unlock-dialog';
-    active.add(() => tiles.dispose(stopping()));
+    active.add(() => {
+      tiles.dispose(stopping());
+      this.tiles = null;
+    });
     this.settings.watch([GAP], () => tiles.layoutAll(), active);
     const assist = new SnapAssist(tiles, gap, (panel) => syncGalleryBlur(panel, this.settings));
     active.add(() => assist.dispose());
@@ -72,8 +83,11 @@ export class TilingService implements Service {
     active.add(() => drag.dispose());
     const resize = new TilingResize(tiles, gap);
     active.add(() => resize.dispose());
-    const opener = new LayoutOpener(tiles);
-    active.add(() => opener.dispose());
+    const opener = this.opener = new LayoutOpener(tiles);
+    active.add(() => {
+      opener.dispose();
+      this.opener = null;
+    });
     const layouts = this.layouts = new LayoutsPopup(this.settings, (layout) => {
       assist.cancel();
       opener.open([layout]);

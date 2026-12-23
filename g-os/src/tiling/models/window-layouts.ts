@@ -1,4 +1,4 @@
-import type { Rect } from './tiles.ts';
+import { isRect, type Rect } from './tiles.ts';
 
 /** The saved layouts of windows. Plain data, so it can be tested with Node. */
 
@@ -39,8 +39,6 @@ const MAX_NAME = 60;
 /** The workspaces a layout can have. */
 const WORKSPACES = 6;
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-const isRect = (value: unknown): value is Rect => isRecord(value) && [value.x, value.y, value.width, value.height].every(Number.isFinite)
-  && (value.width as number) > 0 && (value.height as number) > 0;
 
 function isWindow(value: unknown, screens: number): value is LayoutWindow {
   return isRecord(value) && typeof value.app === 'string' && value.app !== '' && typeof value.title === 'string' && typeof value.maximized === 'boolean'

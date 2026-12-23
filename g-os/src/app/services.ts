@@ -26,6 +26,7 @@ import { ConcentrationService } from '../concentration/services/concentration-se
 import { ThemeScheduleService } from '../appearance/services/theme-schedule-service.ts';
 import { ScreenToolsService } from '../screen-tools/services/screen-tools-service.ts';
 import { TilingService } from '../tiling/services/tiling-service.ts';
+import { WindowMemoryService } from '../window-memory/services/window-memory-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
 import { PanelService } from '../panel/services/panel-service.ts';
@@ -68,6 +69,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
   { name: 'tiling', provide: TilingService, deps: [SettingsService] },
+  { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },

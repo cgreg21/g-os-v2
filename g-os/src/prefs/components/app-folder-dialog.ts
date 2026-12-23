@@ -1,4 +1,3 @@
-import Gio from 'gi://Gio';
 import {Component, computed, input, signal} from 'gnome-extension-framework/runtime';
 import {DEFAULT_FOLDER_PRESENTATION, type AppFolder, type FolderPresentation} from '../../common/models/app-folders.ts';
 import type {PrefsModel} from '../models/model.ts';
@@ -21,12 +20,7 @@ export class AppFolderForm {
     private readonly theme = new ThemeIcons();
     readonly iconNames = computed(() => colorIconNames(this.theme.names(), this.icon.get().startsWith('file:') ? '' : this.icon.get()));
     readonly presentation = signal<FolderPresentation>({...DEFAULT_FOLDER_PRESENTATION});
-    readonly query = signal('');
     readonly selected = new Set<string>();
-    readonly apps = Gio.AppInfo.get_all().filter(info => info.get_id()?.endsWith('.desktop') && info.should_show())
-        .sort((first, second) => first.get_display_name().localeCompare(second.get_display_name()))
-        .map(info => ({id: info.get_id()!, name: info.get_display_name(), search: info.get_display_name().toLocaleLowerCase(),
-            icon: info.get_icon()}));
 
     onInit(): void {
         this.name.set(this.folder().name);
@@ -58,13 +52,6 @@ export class AppFolderForm {
 
     setFlag(key: 'shadow' | 'badge', value: boolean): void {
         this.presentation.set({...this.presentation.get(), [key]: value});
-    }
-
-    toggle(id: string, active: boolean): void {
-        if (active)
-            this.selected.add(id);
-        else
-            this.selected.delete(id);
     }
 
     chooseIcon(): void {

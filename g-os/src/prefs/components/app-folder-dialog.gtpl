@@ -15,15 +15,5 @@
     <GosChoiceRow title="Points d’activité" choices="Aucun|Un point si une application tourne|Un point par application ouverte" [selected]="presentation.get().activity" (selectedChange)="setChoice('activity', $event)" />
     <GosChoiceRow title="Animation au survol" choices="Aucune|Agrandir|Écarter les icônes" [selected]="presentation.get().hover" (selectedChange)="setChoice('hover', $event)" />
   </AdwPreferencesGroup>
-  <GtkSearchEntry placeholder-text="Rechercher une application" (textChange)="query.set($event.toLocaleLowerCase())" />
-  <GosScrolledList>
-    <Flex direction="column" gap="6">
-      @for (app of apps; track app.id) {
-        <Flex gap="10" [visible]="app.search.includes(query.get())">
-          <GosImage [gicon]="app.icon" />
-          <GtkCheckButton [valign]="3" [label]="app.name" [active]="selected.has(app.id)" (activeChange)="toggle(app.id, $event)" />
-        </Flex>
-      }
-    </Flex>
-  </GosScrolledList>
+  <g-os-app-checklist [selected]="selected" />
 </Flex>

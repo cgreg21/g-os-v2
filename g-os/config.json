@@ -164,6 +164,26 @@
         "default": "[]",
         "summary": "Dispositions de fenêtres enregistrées (JSON)"
       },
+      "window-memory": {
+        "type": "b",
+        "default": true,
+        "summary": "Rouvrir les applications à leur place"
+      },
+      "window-memory-workspace": {
+        "type": "b",
+        "default": true,
+        "summary": "Rouvrir aussi les applications sur leur espace de travail"
+      },
+      "window-memory-ignored": {
+        "type": "as",
+        "default": [],
+        "summary": "Applications dont la place n’est pas retenue"
+      },
+      "window-memory-places": {
+        "type": "s",
+        "default": "{}",
+        "summary": "Dernière place des applications (JSON)"
+      },
       "show-dock": {
         "type": "b",
         "default": true,
