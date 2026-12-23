@@ -43,6 +43,7 @@ export function createPrefsHost(model: PrefsModel) {
             GtkColorChooserWidget: Gtk.ColorChooserWidget,
             AdwButtonRow: Adw.ButtonRow,
             AdwInlineViewSwitcher: Adw.InlineViewSwitcher,
+            AdwShortcutLabel: Adw.ShortcutLabel,
             GosSwitchRow: keyed(props => new Adw.SwitchRow(props), 'active'),
             GosFeatureRow: function (props: Props) {
                 const row = keyed(rest => new Adw.ExpanderRow({...rest, show_enable_switch: true}), 'enable_expansion')(props);

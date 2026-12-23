@@ -1,11 +1,17 @@
 import {Component, input} from 'gnome-extension-framework/runtime';
 import type {PrefsModel} from '../models/model.ts';
 import {confirmSettingsReset} from '../services/settings-reset.ts';
+import {SHORTCUTS, titleWithShortcut} from '../services/shortcuts.ts';
 
 /** The system page: keyboard shortcuts, windows, notifications and reset. */
 @Component({selector: 'g-os-system-page', templateUrl: './system-page.gtpl'})
 export class SystemPage {
     readonly m = input.required<PrefsModel>();
+
+    /** The name of a feature, with its shortcut. */
+    titled(setting: string): string {
+        return titleWithShortcut(SHORTCUTS[setting]!, this.m().s[setting]);
+    }
 
     confirmReset(): void {
         confirmSettingsReset(this.m());
