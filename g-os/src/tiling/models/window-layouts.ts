@@ -27,6 +27,8 @@ export interface WindowLayout {
   readonly auto: readonly LayoutScreen[];
   /** Whether it opens with the session. */
   readonly startup: boolean;
+  /** The workspace it opens on, from 1; 0 for the one in use. */
+  readonly workspace: number;
   /** The screens the windows are on, from left to right. */
   readonly screens: readonly string[];
   /** From the lowest to the highest. */
@@ -34,6 +36,8 @@ export interface WindowLayout {
 }
 
 const MAX_NAME = 60;
+/** The workspaces a layout can have. */
+const WORKSPACES = 6;
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const isRect = (value: unknown): value is Rect => isRecord(value) && [value.x, value.y, value.width, value.height].every(Number.isFinite)
   && (value.width as number) > 0 && (value.height as number) > 0;
@@ -49,14 +53,16 @@ const isScreen = (value: unknown): value is LayoutScreen => isRecord(value) && t
 function isLayout(value: unknown): value is WindowLayout {
   return isRecord(value) && typeof value.name === 'string' && Array.isArray(value.screens) && value.screens.every((id) => typeof id === 'string')
     && Array.isArray(value.windows) && value.windows.length > 0 && value.windows.every((window) => isWindow(window, (value.screens as string[]).length))
-    && Array.isArray(value.auto) && value.auto.every(isScreen) && typeof value.startup === 'boolean';
+    && Array.isArray(value.auto) && value.auto.every(isScreen) && typeof value.startup === 'boolean'
+    && Number.isInteger(value.workspace) && (value.workspace as number) >= 0 && (value.workspace as number) <= WORKSPACES;
 }
 
 /** The layouts of the settings; those that cannot be read are left out. The first ones were only opened by hand. */
 export function readLayouts(text: string): WindowLayout[] {
   try {
     const value: unknown = JSON.parse(text);
-    return Array.isArray(value) ? value.map((layout) => isRecord(layout) ? { auto: [], startup: false, ...layout } : layout).filter(isLayout) : [];
+    return Array.isArray(value)
+      ? value.map((layout) => isRecord(layout) ? { auto: [], startup: false, workspace: 0, ...layout } : layout).filter(isLayout) : [];
   } catch {
     return [];
   }
@@ -64,48 +70,65 @@ export function readLayouts(text: string): WindowLayout[] {
 
 const key = (name: string): string => name.toLocaleLowerCase();
 
-/** Adds a layout at the end, or in the place of the one that has its name, which still opens at the same times. */
+/** Adds a layout at the end, or in the place of the one that has its name, which still opens at the same times and place. */
 export function withLayout(layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] {
   const same = ({ name }: WindowLayout) => key(name) === key(layout.name);
-  return layouts.some(same) ? layouts.map((other) => same(other) ? { ...layout, auto: other.auto, startup: other.startup } : other) : [...layouts, layout];
+  return layouts.some(same) ? layouts.map((other) => same(other) ? { ...layout, auto: other.auto, startup: other.startup, workspace: other.workspace } : other) : [...layouts, layout];
 }
 
 /** Stands for a set of screens, whatever their order. */
 export const screensKey = (screens: readonly LayoutScreen[]): string => screens.map(({ id }) => id).sort().join('|');
 
-/** The layout to open when these screens are the ones in use. */
-export function layoutFor(layouts: readonly WindowLayout[], screens: readonly LayoutScreen[]): WindowLayout | null {
-  return layouts.find(({ auto }) => auto.length > 0 && screensKey(auto) === screensKey(screens)) ?? null;
-}
+const sameScreens = (a: readonly LayoutScreen[], b: readonly LayoutScreen[]): boolean => screensKey(a) === screensKey(b);
+const byWorkspace = (a: WindowLayout, b: WindowLayout): number => a.workspace - b.workspace;
 
-/** Makes a layout open with these screens, instead of any other one; or only by hand if it already did. */
-export function toggleAuto(layouts: readonly WindowLayout[], layout: WindowLayout, screens: readonly LayoutScreen[]): WindowLayout[] {
-  const before = layoutFor(layouts, screens);
-  return layouts.map((other) => {
-    if (other === before) return { ...other, auto: [] };
-    return other === layout ? { ...other, auto: screens.map(({ id, name }) => ({ id, name })) } : other;
-  });
-}
+/** The layouts to open when these screens are the ones in use, by workspace. */
+export const layoutsFor = (layouts: readonly WindowLayout[], screens: readonly LayoutScreen[]): WindowLayout[] =>
+  layouts.filter(({ auto }) => auto.length > 0 && sameScreens(auto, screens)).sort(byWorkspace);
 
-/** The layout to open with the session: the one made for the screens in use, or else one made for none in particular. */
-export function startupLayout(layouts: readonly WindowLayout[], screens: readonly LayoutScreen[]): WindowLayout | null {
+/** The layouts to open with the session: for each workspace, the one made for the screens in use, or else one made for none in particular. */
+export function startupLayouts(layouts: readonly WindowLayout[], screens: readonly LayoutScreen[]): WindowLayout[] {
   const wanted = layouts.filter(({ startup }) => startup);
-  return layoutFor(wanted, screens) ?? wanted.find(({ auto }) => auto.length === 0) ?? null;
+  const made = layoutsFor(wanted, screens);
+  const others = wanted.filter((layout, index) => layout.auto.length === 0 && !made.some(({ workspace }) => workspace === layout.workspace)
+    && !wanted.slice(0, index).some((other) => collide(other, layout)));
+  return [...made, ...others].sort(byWorkspace);
 }
 
-/** Makes a layout open with the session, instead of the other one for the same screens; or no longer if it already did. */
-export function toggleStartup(layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] {
+/** Whether two layouts would open at the same time on the same workspace. */
+const collide = (a: WindowLayout, b: WindowLayout): boolean =>
+  a.workspace === b.workspace && sameScreens(a.auto, b.auto) && (a.auto.length > 0 || (a.startup && b.startup));
+
+/** Changes when a layout opens: it takes the place of the one that did then. */
+function changed(layouts: readonly WindowLayout[], layout: WindowLayout, change: Partial<WindowLayout>): WindowLayout[] {
+  const next = { ...layout, ...change };
   return layouts.map((other) => {
-    if (other === layout) return { ...other, startup: !other.startup };
-    return other.startup && screensKey(other.auto) === screensKey(layout.auto) ? { ...other, startup: false } : other;
+    if (other === layout) return next;
+    return collide(other, next) ? { ...other, startup: other.startup && !next.startup, auto: [] } : other;
   });
 }
 
-/** When a layout opens, in words. */
-export function autoText({ auto, startup }: WindowLayout): string {
+/** Makes a layout open with these screens, or only by hand if it already did. */
+export const toggleAuto = (layouts: readonly WindowLayout[], layout: WindowLayout, screens: readonly LayoutScreen[]): WindowLayout[] =>
+  changed(layouts, layout, { auto: layout.auto.length > 0 && sameScreens(layout.auto, screens) ? [] : screens.map(({ id, name }) => ({ id, name })) });
+
+/** Makes a layout open with the session, or no longer. */
+export const toggleStartup = (layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] =>
+  changed(layouts, layout, { startup: !layout.startup });
+
+/** Gives a layout the next workspace: the one in use, then the first, the second… Those of the layouts it opens with are skipped. */
+export function turnWorkspace(layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] {
+  const turned = Array.from({ length: WORKSPACES }, (_, step) => ({ ...layout, workspace: (layout.workspace + step + 1) % (WORKSPACES + 1) }));
+  const next = turned.find((moved) => !layouts.some((other) => other !== layout && collide(other, moved))) ?? layout;
+  return layouts.map((other) => other === layout ? next : other);
+}
+
+/** Where and when a layout opens, in words. */
+export function autoText({ auto, startup, workspace }: WindowLayout): string {
   const screens = auto.map(({ name }) => name).join(' + ');
-  if (startup) return screens ? `Au démarrage et avec : ${screens}` : 'Au démarrage';
-  return screens ? `Automatique : ${screens}` : 'Ouverte à la demande';
+  const when = startup ? `Au démarrage${screens && ` et avec : ${screens}`}` : screens && `Automatique : ${screens}`;
+  const text = [workspace > 0 && `Espace ${workspace}`, when].filter(Boolean).join(' · ');
+  return text || 'Ouverte à la demande';
 }
 
 /** The name typed by the user, or one made of the applications: "Firefox, Terminal et 2 autres". */

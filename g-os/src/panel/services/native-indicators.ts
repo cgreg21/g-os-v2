@@ -1,6 +1,7 @@
 import type Clutter from 'gi://Clutter';
 import type {IndicatorContext, NativeIndicatorToggle} from '../models/indicator-types.ts';
 import {addMenuFooter, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
+import {CONCENTRATION} from '../../concentration/models/concentration.ts';
 import { disconnect } from 'gnome-extension-framework/runtime';
 
 interface NativeMenu {
@@ -188,6 +189,11 @@ function doNotDisturb(context: IndicatorContext): void {
     indicator.menu.addMenuItem(createMenuHeader(context, {
         title: 'Ne pas déranger', iconName: 'notifications-disabled-symbolic',
     }).item);
+    const concentration = createMenuRow(context, {
+        label: 'Quitter le mode concentration',
+        onActivate: () => context.settings.set_boolean(CONCENTRATION, false),
+    });
+    indicator.menu.addMenuItem(concentration);
     indicator.menu.addMenuItem(createMenuRow(context, {
         label: 'Réactiver les notifications',
         onActivate: () => {
@@ -199,8 +205,10 @@ function doNotDisturb(context: IndicatorContext): void {
         () => context.openSettings('notifications'));
     const sync = () => {
         indicator.setVisible(!settings.get_boolean('show-banners'));
-        indicator.setAccessibleName('Ne pas déranger activé');
+        concentration.visible = context.settings.get_boolean(CONCENTRATION);
+        indicator.setAccessibleName(concentration.visible ? 'Mode concentration activé' : 'Ne pas déranger activé');
     };
+    context.cleanup.connect(context.settings, `changed::${CONCENTRATION}`, sync);
     context.cleanup.connect(settings, 'changed::show-banners', sync);
     sync();
 }

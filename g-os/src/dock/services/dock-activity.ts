@@ -1,3 +1,4 @@
+import {CONCENTRATION} from '../../concentration/models/concentration.ts';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -107,6 +108,8 @@ export function withDockActivity(Base) {
         /** The unread notifications of each application, by desktop id. */
         _notificationCountsByApp(): Map<string, number> {
             const counts = new Map<string, number>();
+            if (this._settings.get_boolean(CONCENTRATION))
+                return counts;
             for (const source of this._notificationService.list()) {
                 const count = source.count;
                 const appId = source.app?.get_id() ?? source.policy?.id;

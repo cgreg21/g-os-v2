@@ -13,7 +13,7 @@ import { connectedScreens } from './connected-screens.ts';
 import { appIcon, currentLayout } from './layout-windows.ts';
 
 export const SAVED = 'tiling-saved-layouts';
-const WIDTH = 760;
+const WIDTH = 840;
 const COLUMNS = 3;
 /** The padding and the border of the panel. */
 const PADDING = 19;
@@ -109,6 +109,8 @@ export class LayoutsPopup {
       case Clutter.KEY_Up: state.move(-state.columns); return true;
       case Clutter.KEY_Down: state.move(state.columns); return true;
       case Clutter.KEY_Delete: if (selected) state.remove(selected); return true;
+      case Clutter.KEY_e:
+      case Clutter.KEY_E: if (selected) state.turnWorkspace(selected); return true;
       case Clutter.KEY_d:
       case Clutter.KEY_D: if (selected) state.toggleStartup(selected); return true;
       case Clutter.KEY_a:

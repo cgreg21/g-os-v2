@@ -7,6 +7,7 @@ import { createMenuSection } from '../models/menu-layout.ts';
 import { appendLayoutActions } from '../../core/services/layout-menu.ts';
 import { appendProfileMenu } from '../../core/services/profile-menu.ts';
 import { activateApp, lookupApp, SETTINGS_APP } from '../../core/services/apps.ts';
+import { CONCENTRATION } from '../../concentration/models/concentration.ts';
 import { addMenuButton } from './buttons.ts';
 import type { PanelBar } from './panel-bar.ts';
 
@@ -30,6 +31,8 @@ export function createLauncher(bar: PanelBar): void {
   menu.addAction('Applications', () => Main.overview.showApps(), 'view-app-grid-symbolic');
   menu.addAction('Rechercher', () => Main.overview.focusSearch(), 'system-search-symbolic');
   const desktop = menu.addAction(deps.desktop.actionName(), () => deps.desktop.toggle(), 'user-desktop-symbolic');
+  const concentration = menu.addAction('Mode concentration', () => deps.settings.setBool(CONCENTRATION, !deps.settings.bool(CONCENTRATION)),
+    'notifications-disabled-symbolic');
   const layouts = menu.addAction('Dispositions de fenêtres', () => deps.tiling.toggleLayouts(), 'view-grid-symbolic');
 
   menu.addMenuItem(createMenuSection(toolkit, 'Réglages'));
@@ -49,6 +52,7 @@ export function createLauncher(bar: PanelBar): void {
 
   const refresh = () => {
     desktop.label.text = deps.desktop.actionName();
+    concentration.label.text = deps.settings.bool(CONCENTRATION) ? 'Quitter le mode concentration' : 'Mode concentration';
     layouts.visible = deps.tiling.enabled;
     extensions.setSensitive(Boolean(lookupApp(...EXTENSIONS_APPS)));
     settings.setSensitive(Boolean(lookupApp(SETTINGS_APP)));

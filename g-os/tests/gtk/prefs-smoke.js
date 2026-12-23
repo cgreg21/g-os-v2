@@ -45,7 +45,7 @@ flush();
 check(changes.length === 0, `construire les pages n’écrit aucun réglage (${changes.join(', ')})`);
 
 const pages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(pages.length === 13, `13 sections (${pages.map(page => page.name).join(', ')})`);
+check(pages.length === 14, `14 sections (${pages.map(page => page.name).join(', ')})`);
 const [dock, , dockContent, panel, panelItems, panelIcons, , desktopWidgets, dockWidgets, barWidgets, folders] = pages;
 
 const iconSize = row(dock, 'Taille des icônes (px)');
@@ -175,7 +175,7 @@ settings.set_boolean('panel-show-border', false);
 flush();
 check(!borderColor.sensitive, 'la couleur de la bordure est grisée sans bordure');
 
-const terminalTheme = row(pages.at(-1), 'Thème du terminal');
+const terminalTheme = row(pages.find(page => page.name === 'tools-page'), 'Thème du terminal');
 const themeList = openList(terminalTheme);
 check(themeList.model.get_n_items() > 10 && themeList.model.selected === 0, `les thèmes du terminal sont listés (${themeList.model.get_n_items()})`);
 pickIndex(terminalTheme, 2);

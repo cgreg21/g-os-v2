@@ -1,6 +1,6 @@
 import { computed, signal } from 'gnome-extension-framework/runtime';
 import { cardGrid } from './tiles.ts';
-import { toggleAuto, toggleStartup, type LayoutScreen, type WindowLayout } from './window-layouts.ts';
+import { toggleAuto, toggleStartup, turnWorkspace, type LayoutScreen, type WindowLayout } from './window-layouts.ts';
 
 export interface LayoutRow {
   readonly key: number;
@@ -58,6 +58,11 @@ export class LayoutsState {
   /** Opens a layout with the session, or no longer. */
   toggleStartup(layout: WindowLayout): void {
     this.change(toggleStartup(this.layouts.get(), layout));
+  }
+
+  /** Opens a layout on the next workspace. */
+  turnWorkspace(layout: WindowLayout): void {
+    this.change(turnWorkspace(this.layouts.get(), layout));
   }
 
   private change(layouts: readonly WindowLayout[]): void {

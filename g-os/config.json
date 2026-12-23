@@ -1246,6 +1246,132 @@
           "min": 25,
           "max": 60
         }
+      },
+      "concentration-active": {
+        "type": "b",
+        "default": false,
+        "summary": "Mode concentration en cours"
+      },
+      "concentration-toggle": {
+        "type": "as",
+        "default": [
+          "<Super><Shift>f"
+        ],
+        "summary": "Raccourci du mode concentration"
+      },
+      "concentration-scheduled": {
+        "type": "b",
+        "default": false,
+        "summary": "Activer le mode concentration à heures fixes"
+      },
+      "concentration-from": {
+        "type": "i",
+        "default": 540,
+        "summary": "Début du mode concentration, en minutes depuis minuit",
+        "range": {
+          "min": 0,
+          "max": 1439
+        }
+      },
+      "concentration-to": {
+        "type": "i",
+        "default": 720,
+        "summary": "Fin du mode concentration, en minutes depuis minuit",
+        "range": {
+          "min": 0,
+          "max": 1439
+        }
+      },
+      "concentration-weekdays": {
+        "type": "b",
+        "default": true,
+        "summary": "Mode concentration du lundi au vendredi seulement"
+      },
+      "concentration-pomodoro": {
+        "type": "b",
+        "default": false,
+        "summary": "Mode concentration pendant le travail du Pomodoro"
+      },
+      "concentration-automatic": {
+        "type": "b",
+        "default": false,
+        "summary": "Ce que les horaires et le Pomodoro demandaient en dernier"
+      },
+      "concentration-undo": {
+        "type": "as",
+        "default": [],
+        "summary": "Ce que le mode concentration a changé et doit rétablir"
+      },
+      "theme-auto": {
+        "type": "b",
+        "default": false,
+        "summary": "Passer du style clair au style sombre selon l’heure"
+      },
+      "theme-auto-mode": {
+        "type": "i",
+        "default": 0,
+        "summary": "Moment du changement de style : 0 soleil, 1 heures fixes",
+        "range": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "theme-dark-from": {
+        "type": "i",
+        "default": 1200,
+        "summary": "Début du style sombre, en minutes depuis minuit",
+        "range": {
+          "min": 0,
+          "max": 1439
+        }
+      },
+      "theme-dark-to": {
+        "type": "i",
+        "default": 420,
+        "summary": "Fin du style sombre, en minutes depuis minuit",
+        "range": {
+          "min": 0,
+          "max": 1439
+        }
+      },
+      "theme-auto-themes": {
+        "type": "b",
+        "default": true,
+        "summary": "Changer aussi la version claire ou sombre des thèmes"
+      },
+      "theme-auto-last": {
+        "type": "s",
+        "default": "",
+        "summary": "Dernier style demandé par l’heure"
+      },
+      "theme-place": {
+        "type": "s",
+        "default": "",
+        "summary": "Coordonnées de la ville, pour l’heure du soleil (JSON)"
+      },
+      "color-picker": {
+        "type": "as",
+        "default": [
+          "<Super><Shift>c"
+        ],
+        "summary": "Raccourci de la pipette à couleurs"
+      },
+      "screen-text": {
+        "type": "as",
+        "default": [
+          "<Super><Shift>t"
+        ],
+        "summary": "Raccourci qui copie le texte affiché à l’écran"
+      },
+      "picked-colors": {
+        "type": "as",
+        "default": [],
+        "summary": "Dernières couleurs prises à l’écran"
+      },
+      "clipboard-snippets": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Textes prêts à coller (JSON)"
       }
     }
   }

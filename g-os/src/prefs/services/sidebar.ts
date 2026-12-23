@@ -32,6 +32,7 @@ const SIDEBAR_CSS = `
 .g-os-pref-tile-desktop { background-color: #30b0c7; }
 .g-os-pref-tile-widgets { background-color: #ff9f0a; }
 .g-os-pref-tile-folders { background-color: #5e5ce6; }
+.g-os-pref-tile-tools { background-color: #ff375f; }
 .g-os-pref-tile-system { background-color: #636366; }
 .g-os-pref-swatch {
     padding: 2px;

@@ -20,7 +20,30 @@
       subtitle="Les cases suivent la grille des widgets, sans les recouvrir." />
   </AdwPreferencesGroup>
 
-  <AdwPreferencesGroup title="Fond d’écran">
+  <AdwPreferencesGroup title="Clair et sombre">
+    <GosFeatureRow key="theme-auto" title="Changer de style selon l’heure"
+      subtitle="Clair le jour, sombre la nuit. Un style choisi à la main reste jusqu’au prochain changement.">
+      <GosComboRow key="theme-auto-mode" title="Passer au sombre" choices="Avec le soleil|À heures fixes" />
+      @if (m().s['theme-auto-mode'] === 0) {
+        <g-os-weather-location [m]="m()" use="La ville, celle de la météo, est envoyée une seule fois pour trouver où elle est. Le soleil est ensuite calculé ici." />
+      } @else {
+        <g-os-time-row [m]="m()" setting="theme-dark-from" title="Sombre à partir de" />
+        <g-os-time-row [m]="m()" setting="theme-dark-to" title="Clair à partir de" />
+      }
+      <GosSwitchRow key="theme-auto-themes" title="Changer aussi les thèmes" subtitle="Prend la version claire ou sombre de vos thèmes GTK et GNOME Shell, si elle est installée." />
+    </GosFeatureRow>
+    @for (picture of pictures; track picture.key) {
+      <AdwActionRow [title]="picture.title" [subtitle]="pictureName(picture.key)" [activatable]="true" [sensitive]="!m().s['wallpaper-enabled']"
+        (activated)="choosePicture(picture.key)">
+        @if (preview(picture.key); as texture) {
+          <GosPreviewPicture slot="prefix" [paintable]="texture" />
+        }
+        <GtkImage icon-name="folder-open-symbolic" />
+      </AdwActionRow>
+    }
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Fonds d’écran tournants">
     <GosFeatureRow key="wallpaper-enabled" title="Changer de fond d’écran régulièrement"
       subtitle="Prend les images d’un dossier. Votre fond actuel revient quand l’option est coupée.">
       <AdwActionRow title="Dossier des images" [subtitle]="folderName()" [activatable]="true" [sensitive]="m().enabled('wallpaper-folder')" (activated)="chooseFolder()">

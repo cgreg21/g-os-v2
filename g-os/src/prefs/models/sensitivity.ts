@@ -2,7 +2,6 @@ const withDock = (keys: string[], ...more: string[]): [string, string[]][] => ke
 
 /** Each key's control is enabled only while every listed boolean key is on. */
 export const DEPENDENCIES = new Map<string, string[]>([
-    ['panel-weather-location', ['panel-show-weather']],
     ['panel-blur-radius', ['panel-blur']],
     ['menu-blur-radius', ['menu-blur']],
     ['panel-border-width', ['panel-show-border']],
@@ -12,6 +11,8 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['drop-terminal-autohide', ['drop-terminal-enabled']],
     ['drop-terminal', ['drop-terminal-enabled']],
     ...['folder', 'interval', 'shuffled', 'period'].map((name): [string, string[]] => [`wallpaper-${name}`, ['wallpaper-enabled']]),
+    ...['from', 'to', 'weekdays'].map((name): [string, string[]] => [`concentration-${name}`, ['concentration-scheduled']]),
+    ...['auto-mode', 'dark-from', 'dark-to', 'auto-themes'].map((name): [string, string[]] => [`theme-${name}`, ['theme-auto']]),
     ['accessory-battery-level', ['accessory-battery-alert']],
     ['shortcuts-help', ['shortcuts-help-enabled']],
     ['shortcuts-help-hold', ['shortcuts-help-enabled']],
@@ -19,6 +20,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['spotlight-search', ['enable-spotlight']],
     ...['assist', 'gap', 'left', 'right', 'up', 'down', 'layouts'].map((name): [string, string[]] => [`tiling-${name}`, ['tiling-enabled']]),
     ['drop-terminal-theme', ['drop-terminal-enabled']],
+    ['clipboard-snippets', ['clipboard-enabled']],
     ['clipboard-size', ['clipboard-enabled']],
     ['clipboard-paste', ['clipboard-enabled']],
     ['dock-blur-radius', ['show-dock', 'dock-blur']],

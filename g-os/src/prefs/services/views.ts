@@ -20,6 +20,7 @@ import {IconPicker} from '../components/icon-picker.ts';
 import {SearchList} from '../components/search-list.ts';
 import {ShortcutRow} from '../components/shortcut-row.ts';
 import {Swatch} from '../components/swatch.ts';
+import {TimeRow} from '../components/time-row.ts';
 import {TerminalThemePicker} from '../components/terminal-theme-picker.ts';
 import {PREFS_MODEL} from './prefs-token.ts';
 
@@ -30,7 +31,7 @@ export type Mount = <Instance>(type: new (...args: any[]) => Instance, inputs: R
 /** The components that templates use by selector (`<g-os-launcher-icon>`…). */
 const COMPONENTS: (new (...args: any[]) => object)[] = [
     BackgroundApps, ClockFormat, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, FormGroupView, WidgetPicture, ColorRow, FontRow, IconRow,
-    ColorPicker, FontPicker, IconPicker, SearchList, ShortcutRow, Swatch, TerminalThemePicker,
+    ColorPicker, FontPicker, IconPicker, SearchList, ShortcutRow, Swatch, TerminalThemePicker, TimeRow,
 ];
 
 /** Mounts preferences components (pages and dialog contents) with the GTK host of the model. */

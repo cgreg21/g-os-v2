@@ -4,20 +4,27 @@
     <StButton class="g-os-gallery-chip" label="Tout effacer" [visible]="history().clearable()" [reactive]="true" [trackHover]="true"
       (clicked)="history().clear()" />
   </StBoxLayout>
-  <StEntry class="g-os-gallery-search" hint-text="Rechercher dans les copies" [canFocus]="true" #search (textChange)="history().search($event)" />
+  <StBoxLayout class="g-os-gallery-chips">
+    @for (tab of tabs; track tab.id) {
+      <StButton class="g-os-gallery-chip" [class.g-os-gallery-chip-selected]="history().tab() === tab.id" [label]="tab.title"
+        [reactive]="true" [trackHover]="true" (clicked)="history().show(tab.id)" />
+    }
+  </StBoxLayout>
+  <StEntry class="g-os-gallery-search" hint-text="Rechercher" [canFocus]="true" #search (textChange)="history().search($event)" />
   <StScrollView [hscrollbarPolicy]="2" [vscrollbarPolicy]="1" [overlayScrollbars]="true" [xExpand]="true" [yExpand]="true" #scroll>
     <StBoxLayout class="g-os-clipboard-list" [orientation]="1" [xExpand]="true">
       @for (item of history().shown(); track item.id) {
         <g-os-clipboard-row #row [entry]="item" [selected]="item.id === history().current()?.id"
-          (picked)="picked.emit(item)" (pinned)="history().togglePin(item.id)" (removed)="history().remove(item.id)" />
+          [copied]="history().tab() === 'copies'" (picked)="picked.emit(item)" (pinned)="history().togglePin(item.id)"
+          (kept)="history().keep(item)" (removed)="history().remove(item.id)" />
       } @empty {
         <StBoxLayout class="g-os-gallery-empty" [orientation]="1" [xExpand]="true">
           <StLabel class="g-os-gallery-empty-title" [xAlign]="2" [text]="history().query() ? 'Aucun résultat' : 'Rien pour l’instant'" />
           <StLabel class="g-os-gallery-empty-hint" [xAlign]="2"
-            [text]="history().query() ? 'Essayez un autre terme de recherche.' : 'Vos prochaines copies apparaîtront ici.'" />
+            [text]="history().query() ? 'Essayez un autre terme de recherche.' : emptyHint()" />
         </StBoxLayout>
       }
     </StBoxLayout>
   </StScrollView>
-  <StLabel class="g-os-gallery-empty-hint" [xAlign]="2" text="Entrée : choisir  ·  Ctrl+P : épingler  ·  Suppr : retirer" />
+  <StLabel class="g-os-gallery-empty-hint g-os-clipboard-hint" [xAlign]="2" [text]="keysHint()" />
 </StBoxLayout>

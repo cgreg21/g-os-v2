@@ -8,3 +8,19 @@ declare module 'resource:///org/gnome/shell/ui/qrCode.js' {
     text: string;
   }
 }
+
+declare module 'resource:///org/gnome/shell/ui/screenshot.js' {
+  import type Shell from 'gi://Shell';
+  import type St from 'gi://St';
+
+  /** Lets the user press a pixel; the promise fails, or gives null, when they give up. */
+  export class PickPixel extends St.Widget {
+    constructor(screenshot: Shell.Screenshot);
+    pickAsync(): Promise<{ red: number; green: number; blue: number } | null>;
+  }
+
+  /** Lets the user draw a rectangle, in the same way. */
+  export class SelectArea extends St.Widget {
+    selectAsync(): Promise<{ x: number; y: number; width: number; height: number } | null>;
+  }
+}

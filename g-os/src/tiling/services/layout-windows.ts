@@ -34,7 +34,7 @@ export function currentLayout(typed: string): WindowLayout | null {
   const names = windows.map(({ app }) => Shell.AppSystem.get_default().lookup_app(app)?.get_name() ?? app);
   return {
     name: layoutName(typed, names),
-    auto: [], startup: false,
+    auto: [], startup: false, workspace: 0,
     screens: screens.map((screen) => connected.find(({ index }) => index === screen.index)?.id ?? ''),
     windows: windows.map(({ window, frame, app }): LayoutWindow => ({
       app,

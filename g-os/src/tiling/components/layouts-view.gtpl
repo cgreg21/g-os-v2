@@ -8,7 +8,7 @@
             <g-os-layout-card #card [layout]="card.layout" [number]="card.index + 1" [width]="state().cardWidth" [iconOf]="iconOf()"
               [selected]="card.index === state().index.get()" [removing]="card.layout === state().removing.get()"
               (picked)="picked.emit(card.layout)" (removed)="state().remove(card.layout)" (autoToggled)="state().toggleAuto(card.layout)"
-              (startupToggled)="state().toggleStartup(card.layout)" />
+              (startupToggled)="state().toggleStartup(card.layout)" (workspaceTurned)="state().turnWorkspace(card.layout)" />
           }
         </StBoxLayout>
       } @empty {

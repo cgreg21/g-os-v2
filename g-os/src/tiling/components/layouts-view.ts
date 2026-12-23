@@ -23,6 +23,6 @@ export class LayoutsView {
     hint(): string {
         if (this.state().layouts.get().length === 0)
             return this.suggestion() ? 'Entrée : enregistrer' : 'Ouvrez d’abord une fenêtre.';
-        return '1 à 9 ou Entrée : ouvrir  ·  A : avec ces écrans  ·  D : au démarrage  ·  Suppr : supprimer  ·  Tab : nommer';
+        return '1 à 9 ou Entrée : ouvrir  ·  E : espace  ·  A : avec ces écrans  ·  D : au démarrage  ·  Suppr : supprimer  ·  Tab : nommer';
     }
 }

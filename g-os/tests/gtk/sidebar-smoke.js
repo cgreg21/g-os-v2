@@ -48,7 +48,7 @@ flush();
 const entry = descendants(window).find(child => child instanceof Gtk.SearchEntry);
 check(entry !== undefined, 'la barre latérale a un champ de recherche');
 const sidebarPages = descendants(window).filter(child => child instanceof Adw.PreferencesPage && child.name);
-check(sidebarPages.length === 13, `13 sections nommées (${sidebarPages.map(page => page.name).join(', ')})`);
+check(sidebarPages.length === 14, `14 sections nommées (${sidebarPages.map(page => page.name).join(', ')})`);
 
 // The results are the activatable rows outside every page: the pages' own groups are boxed lists too.
 const results = () => descendants(window).filter(child => child instanceof Adw.ActionRow && child.activatable && !child.get_ancestor(Adw.PreferencesPage));

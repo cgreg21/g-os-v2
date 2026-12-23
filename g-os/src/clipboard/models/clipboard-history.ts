@@ -1,6 +1,7 @@
 import type Clutter from 'gi://Clutter';
 import type GLib from 'gi://GLib';
 import { computed, signal } from 'gnome-extension-framework/runtime';
+import { withSnippet, type Snippet } from '../../common/models/snippets.ts';
 
 export interface CopiedImage {
   /** The PNG. */
@@ -10,13 +11,21 @@ export interface CopiedImage {
   readonly thumbnail: Clutter.Content;
 }
 
-/** What was copied: a text, or an image with an empty text. */
+/** What was copied, or can be: a text, or an image with an empty text. */
 export interface ClipboardEntry {
   readonly id: number;
+  /** The name of a text of the user; empty for the others. */
+  readonly title: string;
   readonly text: string;
   readonly image: CopiedImage | null;
   readonly pinned: boolean;
 }
+
+/** What the list shows: the copies, the texts of the user, or the colours taken from the screen. */
+export type ClipboardTab = 'copies' | 'texts' | 'colors';
+export const TABS: readonly { readonly id: ClipboardTab; readonly title: string }[] = [
+  { id: 'copies', title: 'Copies' }, { id: 'texts', title: 'Textes' }, { id: 'colors', title: 'Couleurs' },
+];
 
 /** All the images kept, together: the history lives in the memory of the Shell. */
 export const IMAGES_LIMIT = 64 * 1024 * 1024;
@@ -57,8 +66,11 @@ export function previewText(text: string): string {
   return lines.map((line) => line.slice(indent, indent + PREVIEW_LENGTH)).join('\n');
 }
 
-/** The copies of the session, the latest first, and what the open list shows of them. */
+/** The copies of the session, the latest first, the texts and the colours, and what the open list shows of them. */
 export class ClipboardHistory {
+  readonly tab = signal<ClipboardTab>('copies');
+  readonly snippets = signal<readonly Snippet[]>([]);
+  readonly colors = signal<readonly string[]>([]);
   readonly entries = signal<readonly ClipboardEntry[]>([]);
   readonly query = signal('');
   private readonly selected = signal(0);
@@ -67,7 +79,7 @@ export class ClipboardHistory {
   /** The entries that match the search, the pinned ones first. */
   readonly shown = computed(() => {
     const query = this.query.get().trim().toLocaleLowerCase();
-    const matching = this.entries.get().filter(({ text, image }) => (image ? 'image' : text.toLocaleLowerCase()).includes(query));
+    const matching = this.listed().filter(({ title, text, image }) => (image ? 'image' : `${title}\n${text}`.toLocaleLowerCase()).includes(query));
     return [...matching.filter((entry) => entry.pinned), ...matching.filter((entry) => !entry.pinned)];
   });
   readonly current = computed<ClipboardEntry | null>(() => {
@@ -75,7 +87,7 @@ export class ClipboardHistory {
     return shown[Math.min(this.selected.get(), shown.length - 1)] ?? null;
   });
   /** Whether "Tout effacer" has something to erase. */
-  readonly clearable = computed(() => this.entries.get().some((entry) => !entry.pinned));
+  readonly clearable = computed(() => this.tab.get() === 'copies' && this.entries.get().some((entry) => !entry.pinned));
 
   /** Adds a copy at the top, or moves it there when it is already known. */
   add(copy: { text: string } | { image: CopiedImage }, limit: number): void {
@@ -85,7 +97,7 @@ export class ClipboardHistory {
     const entries = this.entries.get();
     const known = entries.find((entry) => image ? entry.image?.bytes.equal(image.bytes) : !entry.image && entry.text === text);
     if (known && known === entries[0]) return;
-    const added = known ?? { id: this.nextId++, text, image, pinned: false };
+    const added = known ?? { id: this.nextId++, title: '', text, image, pinned: false };
     this.entries.set(kept([added, ...entries.filter((entry) => entry !== known)], limit));
   }
 
@@ -102,7 +114,15 @@ export class ClipboardHistory {
   }
 
   remove(id: number): void {
-    this.entries.set(this.entries.get().filter((entry) => entry.id !== id));
+    const { tab, entries, snippets, colors } = this;
+    if (tab.get() === 'copies') entries.set(entries.get().filter((entry) => entry.id !== id));
+    else if (tab.get() === 'texts') snippets.set(snippets.get().filter((_, index) => index !== id));
+    else colors.set(colors.get().filter((_, index) => index !== id));
+  }
+
+  /** Keeps a copied text among those of the user. */
+  keep({ text }: ClipboardEntry): void {
+    this.snippets.set(withSnippet(this.snippets.get(), { title: '', text }));
   }
 
   /** Erases everything but the pinned entries. */
@@ -110,9 +130,31 @@ export class ClipboardHistory {
     this.entries.set(this.entries.get().filter((entry) => entry.pinned));
   }
 
-  /** Back to the whole list, on its first line. */
+  /** The entries of the tab in use. A text or a colour has its place in its list as an identity. */
+  private listed(): readonly ClipboardEntry[] {
+    const entry = (id: number, title: string, text: string): ClipboardEntry => ({ id, title, text, image: null, pinned: false });
+    switch (this.tab.get()) {
+      case 'copies': return this.entries.get();
+      case 'texts': return this.snippets.get().map(({ title, text }, index) => entry(index, title, text));
+      case 'colors': return this.colors.get().map((color, index) => entry(index, '', color));
+    }
+  }
+
+  /** Back to the whole list of the copies, on its first line. */
   open(): void {
+    this.show('copies');
     this.search('');
+  }
+
+  show(tab: ClipboardTab): void {
+    this.tab.set(tab);
+    this.selected.set(0);
+  }
+
+  /** Shows the next tab (1) or the previous one (-1). */
+  turn(step: number): void {
+    const index = TABS.findIndex(({ id }) => id === this.tab.get());
+    this.show(TABS[(index + step + TABS.length) % TABS.length]!.id);
   }
 
   search(query: string): void {

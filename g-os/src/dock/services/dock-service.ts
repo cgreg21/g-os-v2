@@ -1,3 +1,4 @@
+import {CONCENTRATION} from '../../concentration/models/concentration.ts';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {LifecycleScope, ResourceScope} from 'gnome-extension-framework/runtime';
@@ -191,6 +192,7 @@ export class DockService implements Service {
             }
             host._queueDockSettings(key);
         }, scope);
+        this.settings.watch([CONCENTRATION], () => host._updateNotificationCounts(), scope);
         // The Dock sits under the panel: its position follows the panel height and the gap of a floating panel.
         this.settings.watch(['panel-height', 'panel-floating', 'panel-edge-margin'], () => {
             host._positionDock();

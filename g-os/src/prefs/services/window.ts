@@ -16,6 +16,7 @@ import {DesktopPage} from '../components/desktop-page.ts';
 import {WidgetList} from '../components/widget-list.ts';
 import {FoldersPage} from '../components/folders-page.ts';
 import {ProfilesPage} from '../components/profiles-page.ts';
+import {ToolsPage} from '../components/tools-page.ts';
 import {SystemPage} from '../components/system-page.ts';
 
 const SURFACES: readonly Target[] = ['desktop', 'dock', 'topbar'];
@@ -28,6 +29,7 @@ const PAGES = [
     {name: 'widgets', title: 'Widgets', icon: 'view-grid-symbolic', sections: SURFACES.map(target => ({type: WidgetList, target}))},
     {name: 'folders', title: 'Dossiers', icon: 'folder-symbolic', needsDock: true, sections: [FoldersPage]},
     {name: 'profiles', title: 'Profils', icon: 'user-bookmarks-symbolic', sections: [ProfilesPage]},
+    {name: 'tools', title: 'Outils', icon: 'applications-utilities-symbolic', sections: [ToolsPage]},
     {name: 'system', title: 'Système', icon: 'preferences-system-symbolic', sections: [SystemPage]},
 ];
 

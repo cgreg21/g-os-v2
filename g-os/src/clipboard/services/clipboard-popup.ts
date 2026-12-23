@@ -8,7 +8,7 @@ import { ModalLayer } from '../../common/services/modal-layer.ts';
 import { CLIPBOARD_HEIGHT, CLIPBOARD_WIDTH, ClipboardPanel } from '../components/clipboard-panel.ts';
 import type { ClipboardEntry, ClipboardHistory } from '../models/clipboard-history.ts';
 
-/** The list of the copies, in the middle of the screen in use. */
+/** The copies, the texts and the colours, in the middle of the screen in use. */
 export class ClipboardPopup {
   private readonly layer = new ModalLayer((event) => this.key(event));
 
@@ -60,9 +60,17 @@ export class ClipboardPopup {
       case Clutter.KEY_KP_Enter:
         if (entry) this.pick(entry);
         return true;
+      case Clutter.KEY_Tab: history.turn(1); return true;
+      case Clutter.KEY_ISO_Left_Tab: history.turn(-1); return true;
       case Clutter.KEY_p:
+      case Clutter.KEY_g:
         if (!(event.get_state() & Clutter.ModifierType.CONTROL_MASK)) return false;
-        if (entry) history.togglePin(entry.id);
+        if (!entry || history.tab() !== 'copies') return true;
+        if (event.get_key_symbol() === Clutter.KEY_p) history.togglePin(entry.id);
+        else if (!entry.image) {
+          history.keep(entry);
+          history.show('texts');
+        }
         return true;
       case Clutter.KEY_Delete:
         // In a search, the key edits the text.

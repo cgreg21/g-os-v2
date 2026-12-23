@@ -842,5 +842,90 @@
       <default>30</default>
       <summary>Niveau de batterie d’un accessoire qui déclenche l’alerte, en pour cent</summary>
     </key>
+    <key name="concentration-active" type="b">
+      <default>false</default>
+      <summary>Mode concentration en cours</summary>
+    </key>
+    <key name="concentration-toggle" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;f']</default>
+      <summary>Raccourci du mode concentration</summary>
+    </key>
+    <key name="concentration-scheduled" type="b">
+      <default>false</default>
+      <summary>Activer le mode concentration à heures fixes</summary>
+    </key>
+    <key name="concentration-from" type="i">
+      <range min="0" max="1439"/>
+      <default>540</default>
+      <summary>Début du mode concentration, en minutes depuis minuit</summary>
+    </key>
+    <key name="concentration-to" type="i">
+      <range min="0" max="1439"/>
+      <default>720</default>
+      <summary>Fin du mode concentration, en minutes depuis minuit</summary>
+    </key>
+    <key name="concentration-weekdays" type="b">
+      <default>true</default>
+      <summary>Mode concentration du lundi au vendredi seulement</summary>
+    </key>
+    <key name="concentration-pomodoro" type="b">
+      <default>false</default>
+      <summary>Mode concentration pendant le travail du Pomodoro</summary>
+    </key>
+    <key name="concentration-automatic" type="b">
+      <default>false</default>
+      <summary>Ce que les horaires et le Pomodoro demandaient en dernier</summary>
+    </key>
+    <key name="concentration-undo" type="as">
+      <default>[]</default>
+      <summary>Ce que le mode concentration a changé et doit rétablir</summary>
+    </key>
+    <key name="theme-auto" type="b">
+      <default>false</default>
+      <summary>Passer du style clair au style sombre selon l’heure</summary>
+    </key>
+    <key name="theme-auto-mode" type="i">
+      <range min="0" max="1"/>
+      <default>0</default>
+      <summary>Moment du changement de style : 0 soleil, 1 heures fixes</summary>
+    </key>
+    <key name="theme-dark-from" type="i">
+      <range min="0" max="1439"/>
+      <default>1200</default>
+      <summary>Début du style sombre, en minutes depuis minuit</summary>
+    </key>
+    <key name="theme-dark-to" type="i">
+      <range min="0" max="1439"/>
+      <default>420</default>
+      <summary>Fin du style sombre, en minutes depuis minuit</summary>
+    </key>
+    <key name="theme-auto-themes" type="b">
+      <default>true</default>
+      <summary>Changer aussi la version claire ou sombre des thèmes</summary>
+    </key>
+    <key name="theme-auto-last" type="s">
+      <default>''</default>
+      <summary>Dernier style demandé par l’heure</summary>
+    </key>
+    <key name="theme-place" type="s">
+      <default>''</default>
+      <summary>Coordonnées de la ville, pour l’heure du soleil (JSON)</summary>
+    </key>
+    <key name="color-picker" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;c']</default>
+      <summary>Raccourci de la pipette à couleurs</summary>
+    </key>
+    <key name="screen-text" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;t']</default>
+      <summary>Raccourci qui copie le texte affiché à l’écran</summary>
+    </key>
+    <key name="picked-colors" type="as">
+      <default>[]</default>
+      <summary>Dernières couleurs prises à l’écran</summary>
+    </key>
+    <key name="clipboard-snippets" type="s">
+      <default>'[]'</default>
+      <summary>Textes prêts à coller (JSON)</summary>
+    </key>
   </schema>
 </schemalist>

@@ -22,6 +22,9 @@ import { ClipboardService } from '../clipboard/services/clipboard-service.ts';
 import { ShortcutsHelpService } from '../shortcuts-help/services/shortcuts-help-service.ts';
 import { WallpaperService } from '../wallpaper/services/wallpaper-service.ts';
 import { AccessoryBatteryService } from '../accessories/services/accessory-battery-service.ts';
+import { ConcentrationService } from '../concentration/services/concentration-service.ts';
+import { ThemeScheduleService } from '../appearance/services/theme-schedule-service.ts';
+import { ScreenToolsService } from '../screen-tools/services/screen-tools-service.ts';
 import { TilingService } from '../tiling/services/tiling-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
@@ -61,6 +64,8 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'clipboard', provide: ClipboardService, deps: [SettingsService] },
   { name: 'shortcuts-help', provide: ShortcutsHelpService, deps: [SettingsService] },
   { name: 'wallpaper', provide: WallpaperService, deps: [SettingsService, ClockService] },
+  { name: 'theme-schedule', provide: ThemeScheduleService, deps: [SettingsService, ClockService] },
+  { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
   { name: 'tiling', provide: TilingService, deps: [SettingsService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
@@ -70,6 +75,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'widget-manager', provide: WidgetManagerBridge, deps: [EXTENSION, SettingsService, WidgetApiExtensions] },
   { name: 'media', provide: MediaService, deps: [SettingsService, WidgetInstancesService, WidgetApiExtensions] },
   { name: 'panel-data', provide: PanelDataService, deps: [SettingsService, WidgetApiExtensions] },
+  { name: 'concentration', provide: ConcentrationService, deps: [SettingsService, ClockService, PanelDataService] },
   { name: 'tray', provide: TrayService, deps: [SettingsService] },
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,

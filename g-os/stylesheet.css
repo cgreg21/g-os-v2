@@ -358,6 +358,9 @@
 .g-os-clipboard-content:hover { background-color: rgba(255, 255, 255, 0.06); }
 .g-os-clipboard-text { font-size: 13px; font-weight: normal; color: #f5f5f7; }
 .g-os-clipboard-picture { spacing: 12px; }
+.g-os-clipboard-hint { text-align: center; }
+.g-os-clipboard-title { font-size: 13px; font-weight: 600; color: #f5f5f7; }
+.g-os-clipboard-color { width: 26px; height: 26px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.25); }
 .g-os-clipboard-details { font-size: 12px; font-weight: normal; color: rgba(245, 245, 247, 0.6); }
 .g-os-clipboard-action { padding: 6px; border: none; border-radius: 999px; color: rgba(245, 245, 247, 0.5); background-color: transparent; }
 .g-os-clipboard-action:hover { color: #f5f5f7; background-color: rgba(255, 255, 255, 0.12); }

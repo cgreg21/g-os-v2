@@ -21,7 +21,7 @@ export function readShortcuts(settings: SettingsService): ShortcutGroup[] {
     const found = open(id);
     return found?.settings_schema.has_key(key) ? found.get_strv(key) : [];
   };
-  const own = Object.entries(SHORTCUTS).filter(([, { feature }]) => settings.bool(feature))
+  const own = Object.entries(SHORTCUTS).filter(([, { feature }]) => !feature || settings.bool(feature))
     .map(([key, { name }]) => ({ name, accelerators: settings.strv(key) }));
   const customSchema = source.lookup(CUSTOM, true);
   const custom: NamedAccelerators[] = customSchema ? read(MEDIA_KEYS, 'custom-keybindings').map((path) => {

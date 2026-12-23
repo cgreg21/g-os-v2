@@ -1,8 +1,10 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, effect } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
+import { readSnippets } from '../../common/models/snippets.ts';
+import { PICKED_COLORS } from '../../common/models/colors.ts';
 import { ClipboardHistory } from '../models/clipboard-history.ts';
 import { copyEntry, pasteSoon } from './clipboard-paste.ts';
 import { ClipboardPopup } from './clipboard-popup.ts';
@@ -13,6 +15,7 @@ const ENABLED = 'clipboard-enabled';
 const BINDING = 'clipboard-history';
 const SIZE = 'clipboard-size';
 const PASTE = 'clipboard-paste';
+const SNIPPETS = 'clipboard-snippets';
 
 /** Outside the service: locking the screen stops the extension, but must not lose the copies. Never written to disk. */
 const history = new ClipboardHistory();
@@ -28,7 +31,17 @@ export class ClipboardService implements Service {
   start(): void {
     this.settings.watch([ENABLED, BINDING], () => this.sync(), this.scope);
     this.settings.watch([SIZE], () => history.trim(this.settings.int(SIZE)), this.scope);
+    this.settings.watch([SNIPPETS, PICKED_COLORS], () => this.read(), this.scope);
+    this.read();
+    // The list removes and adds some too. Nothing is written when it only shows what was read.
+    this.scope.add(effect(() => this.settings.setString(SNIPPETS, JSON.stringify(history.snippets()))));
+    this.scope.add(effect(() => this.settings.setStrv(PICKED_COLORS, history.colors())));
     this.sync();
+  }
+
+  private read(): void {
+    history.snippets.set(readSnippets(this.settings.string(SNIPPETS)));
+    history.colors.set(this.settings.strv(PICKED_COLORS));
   }
 
   stop(): void {

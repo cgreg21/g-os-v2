@@ -7,7 +7,7 @@ import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { changesWidth } from '../models/fit-zone.ts';
 import { nextPlace, type Direction } from '../models/tiles.ts';
-import { autoText, layoutFor, readLayouts, startupLayout } from '../models/window-layouts.ts';
+import { autoText, layoutsFor, readLayouts, startupLayouts } from '../models/window-layouts.ts';
 import { takeOverEdgeTiling } from './edge-tiling.ts';
 import { LayoutOpener } from './layout-opener.ts';
 import { LayoutScreens } from './layout-screens.ts';
@@ -76,21 +76,21 @@ export class TilingService implements Service {
     active.add(() => opener.dispose());
     const layouts = this.layouts = new LayoutsPopup(this.settings, (layout) => {
       assist.cancel();
-      opener.open(layout);
+      opener.open([layout]);
     }, (panel) => syncGalleryBlur(panel, this.settings));
     active.add(() => {
       layouts.close();
       this.layouts = null;
     });
     const screens = new LayoutScreens((connected, starting) => {
-      const layout = (starting ? startupLayout : layoutFor)(readLayouts(this.settings.string(SAVED)), connected);
-      if (!layout) return;
+      const wanted = (starting ? startupLayouts : layoutsFor)(readLayouts(this.settings.string(SAVED)), connected);
+      if (wanted.length === 0) return;
       // GNOME starts on the overview.
       if (starting) Main.overview.hide();
       layouts.close();
       assist.cancel();
-      opener.open(layout);
-      if (!starting) Main.notify(`Disposition « ${layout.name} »`, autoText(layout));
+      opener.open(wanted);
+      if (!starting) Main.notify(`Disposition « ${wanted.map(({ name }) => name).join(' » et « ')} »`, autoText(wanted[0]!));
     });
     active.add(() => screens.dispose(stopping()));
     Main.wm.addKeybinding(LAYOUTS, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => layouts.toggle());

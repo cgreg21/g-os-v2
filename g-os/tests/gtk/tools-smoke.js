@@ -1,0 +1,106 @@
+// GTK smoke test of the tools page and of the light and dark styles: the times, the texts ready to paste, what depends on what.
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Gtk from 'gi://Gtk?version=4.0';
+import System from 'system';
+
+const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
+const {fillPreferences} = await import(`file://${extension}/prefs/services/window.js`);
+const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
+const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
+
+let failures = 0;
+const check = (condition, message) => {
+    print(`${condition ? 'ok' : 'ÉCHEC'} - ${message}`);
+    if (!condition)
+        failures += 1;
+};
+const descendants = widget => {
+    const all = [];
+    for (let child = widget.get_first_child(); child; child = child.get_next_sibling())
+        all.push(child, ...(child instanceof Gtk.ListBase ? [] : descendants(child)));
+    return all;
+};
+const flush = () => {
+    while (GLib.MainContext.default().iteration(false)) {}
+};
+
+Adw.init();
+const window = new Adw.PreferencesWindow({default_width: 1100, default_height: 1500});
+fillPreferences(window, settings, extension);
+window.present();
+flush();
+const page = name => descendants(window).find(child => child instanceof Adw.PreferencesPage && child.name === name);
+const row = (parent, title) => descendants(parent).find(child => child instanceof Adw.PreferencesRow && child.title === title);
+const button = (parent, tooltip) => descendants(parent).find(child => child instanceof Gtk.Button && child.tooltip_text === tooltip);
+const type = (entry, text) => {
+    entry.text = text;
+    entry.emit('apply');
+    flush();
+};
+const [tools, desktop] = [page('tools-page'), page('desktop-page')];
+
+const start = row(tools, 'Début');
+check(start.text === '09:00' && !start.sensitive, 'une heure est écrite en clair, et grisée sans horaire');
+settings.set_boolean('concentration-scheduled', true);
+flush();
+check(start.sensitive, 'l’horaire activé rend ses heures modifiables');
+type(start, '8h15');
+check(settings.get_int('concentration-from') === 495 && start.text === '08:15', `une heure tapée est enregistrée (${start.text})`);
+type(start, 'midi');
+check(settings.get_int('concentration-from') === 495 && start.has_css_class('error'), 'un autre texte est refusé, en rouge');
+type(start, '10:00');
+check(settings.get_int('concentration-from') === 600 && !start.has_css_class('error'), 'une heure corrigée est acceptée');
+
+check(row(desktop, 'Ville') && !row(desktop, 'Sombre à partir de'), 'le soleil demande une ville');
+settings.set_int('theme-auto-mode', 1);
+flush();
+check(!row(desktop, 'Ville') && row(desktop, 'Sombre à partir de')?.text === '20:00' && row(desktop, 'Clair à partir de')?.text === '07:00',
+    'les heures fixes remplacent la ville');
+const [light, dark] = ['clair', 'sombre'].map(style => row(desktop, `Fond d’écran du style ${style}`));
+check(light && dark && light.sensitive, 'chaque style a son fond d’écran');
+settings.set_boolean('wallpaper-enabled', true);
+flush();
+check(!light.sensitive && light.subtitle.startsWith('Choisi par'), 'les fonds tournants les remplacent');
+
+const snippets = () => JSON.parse(settings.get_string('clipboard-snippets'));
+const alert = () => descendants(window).find(child => child instanceof Adw.AlertDialog);
+/** Fills the form of a text and answers, then waits for the end of the closing animation. */
+const answer = (title, text, response) => {
+    const dialog = alert();
+    row(dialog, 'Nom (facultatif)').text = title;
+    descendants(dialog).find(child => child instanceof Gtk.TextView).buffer.text = text;
+    flush();
+    const allowed = dialog.get_response_enabled('save');
+    dialog.emit('response', response);
+    dialog.force_close();
+    for (let tries = 0; tries < 100 && alert(); tries++) {
+        GLib.usleep(20000);
+        flush();
+    }
+    return allowed;
+};
+check(row(tools, 'Aucun texte') !== undefined, 'aucun texte au départ');
+button(tools, 'Écrire un texte').emit('clicked');
+flush();
+check(!answer('', '  ', 'cancel') && snippets().length === 0, 'un texte vide ne peut pas être ajouté');
+button(tools, 'Écrire un texte').emit('clicked');
+flush();
+check(answer('Signature', 'Cordialement,\nAda <A&B>', 'save'), 'un texte écrit peut l’être');
+check(snippets()[0]?.text === 'Cordialement,\nAda <A&B>' && row(tools, 'Signature')?.subtitle === 'Cordialement,', 'il est enregistré avec ses lignes, et listé');
+button(tools, 'Modifier ce texte').emit('clicked');
+flush();
+answer('', 'A & B', 'save');
+check(snippets().length === 1 && row(tools, 'A & B') !== undefined, 'le modifier le remplace');
+button(tools, 'Supprimer ce texte').emit('clicked');
+flush();
+check(snippets().length === 0 && row(tools, 'Aucun texte') !== undefined, 'le supprimer vide la liste');
+
+for (let tries = 0; tries < 100 && window.visible; tries++) {
+    window.close();
+    GLib.usleep(20000);
+    flush();
+}
+check(!window.visible, 'la fenêtre se ferme');
+System.exit(failures > 0 ? 1 : 0);
