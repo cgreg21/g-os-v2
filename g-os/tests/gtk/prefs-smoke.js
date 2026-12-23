@@ -175,6 +175,16 @@ settings.set_boolean('panel-show-border', false);
 flush();
 check(!borderColor.sensitive, 'la couleur de la bordure est grisée sans bordure');
 
+const terminalTheme = row(pages.at(-1), 'Thème du terminal');
+const themeList = openList(terminalTheme);
+check(themeList.model.get_n_items() > 10 && themeList.model.selected === 0, `les thèmes du terminal sont listés (${themeList.model.get_n_items()})`);
+pickIndex(terminalTheme, 2);
+check(settings.get_string('drop-terminal-theme') === 'dracula'
+    && first(menuOf(terminalTheme), child => child instanceof Gtk.Label).label === 'Dracula', 'choisir un thème l’écrit et le montre sur le bouton');
+settings.set_boolean('drop-terminal-enabled', false);
+flush();
+check(!terminalTheme.sensitive, 'le thème est grisé sans terminal');
+
 const barFont = row(panel, 'Police');
 const fontMenu = menuOf(barFont);
 const fontList = openList(barFont);

@@ -52,6 +52,11 @@
         "default": true,
         "summary": "Ranger le terminal déroulant quand il perd le focus"
       },
+      "drop-terminal-theme": {
+        "type": "s",
+        "default": "system",
+        "summary": "Thème de couleurs du terminal déroulant"
+      },
       "show-dock": {
         "type": "b",
         "default": true,

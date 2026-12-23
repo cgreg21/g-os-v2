@@ -1,6 +1,7 @@
 // The window of the drop-down terminal: `gjs -m drop-terminal.js <width> <height>`. g-os starts it, places it and
 // slides it in and out (src/terminal/services/drop-terminal-service.ts); it ends with its shell. Each line of its input is
-// the height in pixels to leave free at the top, where the bar covers the window.
+// its look in JSON: `inset`, the height in pixels to leave free at the top, where the bar covers the window, and `theme`
+// (src/common/models/terminal-themes.ts).
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -11,14 +12,12 @@ import Vte from 'gi://Vte?version=3.91';
 import Adw from 'gi://Adw?version=1';
 
 const [width, height] = ARGV.map(Number);
-/** The GNOME palette: the eight normal colours, then the bright ones. */
-const PALETTE = ['#241f31', '#c01c28', '#2ec27e', '#f5c211', '#1e78e4', '#9841bb', '#0ab9dc', '#c0bfbc',
-    '#5e5c64', '#ed333b', '#57e389', '#f8e45c', '#51a1ff', '#c061cb', '#4fd2fd', '#f6f5f4'];
-/** GNOME blurs what is behind the window (its strength is a setting of g-os); the background lets it show through. */
-const CSS = `
+/** GNOME blurs what is behind the window (its strength is a setting of g-os); the background lets it show through,
+ * less with the colours of a theme, chosen to be read on its own background. */
+const css = ({background, foreground}) => `
 window.drop-terminal {
     border-radius: 0 0 12px 12px;
-    background-color: alpha(@window_bg_color, 0.7);
+    ${background ? `background-color: alpha(${background}, 0.85); color: ${foreground};` : 'background-color: alpha(@window_bg_color, 0.7);'}
     backdrop-filter: blur(12px);
     box-shadow: 0 6px 28px 4px rgba(0, 0, 0, 0.5);
 }
@@ -35,13 +34,13 @@ GLib.set_prgname('Terminal');
 const app = new Adw.Application({flags: Gio.ApplicationFlags.NON_UNIQUE});
 app.connect('activate', () => {
     const provider = new Gtk.CssProvider();
-    provider.load_from_string(CSS);
     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 
-    // The background is the one of the window, so the terminal follows the theme.
+    // The background is the one of the window.
     const terminal = new Vte.Terminal({scrollback_lines: 10000, scroll_on_keystroke: true, audible_bell: false, hexpand: true, vexpand: true});
     terminal.set_clear_background(false);
-    const recolor = () => terminal.set_colors(terminal.get_color(), null, PALETTE.map(parse));
+    let theme;
+    const recolor = () => terminal.set_colors(theme.foreground ? parse(theme.foreground) : terminal.get_color(), null, theme.palette.map(parse));
     terminal.connect('realize', recolor);
     Adw.StyleManager.get_default().connect('notify::dark', recolor);
 
@@ -60,19 +59,25 @@ app.connect('activate', () => {
     box.append(new Gtk.Scrollbar({orientation: Gtk.Orientation.VERTICAL, adjustment: terminal.vadjustment}));
     window.set_child(box);
     const input = new Gio.DataInputStream({base_stream: new GioUnix.InputStream({fd: 0})});
-    const setInset = line => {
-        box.margin_top = Number(line) || 0;
+    const setLook = line => {
+        const look = JSON.parse(line);
+        box.margin_top = look.inset;
+        if (look.theme.id === theme?.id)
+            return;
+        theme = look.theme;
+        provider.load_from_string(css(theme));
+        recolor();
     };
-    const readInset = () => input.read_line_async(GLib.PRIORITY_DEFAULT, null, (_input, result) => {
+    const readLook = () => input.read_line_async(GLib.PRIORITY_DEFAULT, null, (_input, result) => {
         const [line] = input.read_line_finish_utf8(result);
         if (line === null)
             return;
-        setInset(line);
-        readInset();
+        setLook(line);
+        readLook();
     });
     // The first one is already there: the window opens with it.
-    setInset(input.read_line_utf8(null)[0]);
-    readInset();
+    setLook(input.read_line_utf8(null)[0]);
+    readLook();
 
     const keys = new Gtk.ShortcutController({propagation_phase: Gtk.PropagationPhase.CAPTURE});
     const shortcut = (trigger, run) => keys.add_shortcut(new Gtk.Shortcut({trigger: Gtk.ShortcutTrigger.parse_string(trigger),

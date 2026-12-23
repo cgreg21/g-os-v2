@@ -29,6 +29,10 @@
       <default>true</default>
       <summary>Ranger le terminal déroulant quand il perd le focus</summary>
     </key>
+    <key name="drop-terminal-theme" type="s">
+      <default>'system'</default>
+      <summary>Thème de couleurs du terminal déroulant</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

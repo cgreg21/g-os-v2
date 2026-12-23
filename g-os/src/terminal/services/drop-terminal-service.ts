@@ -8,11 +8,13 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
+import { terminalTheme } from '../../common/models/terminal-themes.ts';
 import { barInset, dropTerminalFrame, type Rect } from '../models/drop-terminal.ts';
 
 const ENABLED = 'drop-terminal-enabled';
 const BINDING = 'drop-terminal';
 const AUTOHIDE = 'drop-terminal-autohide';
+const THEME = 'drop-terminal-theme';
 const SLIDE_TIME = 200;
 
 /** The running terminal: its process, and its window once the process has opened it. */
@@ -43,6 +45,9 @@ export class DropTerminalService implements Service {
   start(): void {
     this.settings.watch([ENABLED], () => this.sync(), this.scope);
     this.settings.watch([AUTOHIDE], () => this.watchAway(), this.scope);
+    this.settings.watch([THEME], () => {
+      if (terminal) this.sendLook(terminal);
+    }, this.scope);
     this.scope.connect(global.display, 'window-created', (_display: unknown, window: unknown) => {
       this.adopt(window as Meta.Window);
     });
@@ -97,7 +102,7 @@ export class DropTerminalService implements Service {
       launcher.close();
       const started: Terminal = { client, process: client.get_subprocess()!, window: null, shown: false };
       terminal = started;
-      this.sendInset(started);
+      this.sendLook(started);
       started.process.wait_check_async(null, (process, result) => {
         // A terminal closed by g-os is no longer the current one, and is not a failure.
         if (terminal !== started) return;
@@ -151,9 +156,10 @@ export class DropTerminalService implements Service {
     return { frame: dropTerminalFrame(monitor, workArea), inset: barInset(monitor, workArea) };
   }
 
-  /** Tells the terminal, one number per line on its input, the height to leave free under the bar. */
-  private sendInset(current: Terminal): void {
-    current.process.get_stdin_pipe()!.write_all(new TextEncoder().encode(`${this.placement().inset}\n`), null);
+  /** Tells the terminal, in one line of JSON on its input, the height to leave free under the bar and its colours. */
+  private sendLook(current: Terminal): void {
+    const look = { inset: this.placement().inset, theme: terminalTheme(this.settings.string(THEME)) };
+    current.process.get_stdin_pipe()!.write_all(new TextEncoder().encode(`${JSON.stringify(look)}\n`), null);
   }
 
   private show(current: Terminal, window: Meta.Window): void {
@@ -161,7 +167,7 @@ export class DropTerminalService implements Service {
     Main.overview.hide();
     const actor = window.get_compositor_private() as Meta.WindowActor;
     const { x, y, width, height } = this.placement().frame;
-    this.sendInset(current);
+    this.sendLook(current);
     if (window.minimized) {
       Main.wm.skipNextEffect(actor);
       window.unminimize();

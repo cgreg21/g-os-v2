@@ -6,6 +6,9 @@
     </GosFeatureRow>
     <GosFeatureRow key="drop-terminal-enabled" title="Terminal déroulant — Super+T"
       subtitle="Descend du haut de l’écran ; le même raccourci le range sans rien arrêter.">
+      <AdwActionRow title="Thème du terminal" [sensitive]="m().enabled('drop-terminal-theme')">
+        <g-os-terminal-theme-picker [(theme)]="m().s['drop-terminal-theme']" />
+      </AdwActionRow>
       <GosSwitchRow key="drop-terminal-autohide" title="Ranger le terminal quand il perd le focus"
         subtitle="Au clic ailleurs, ou quand une autre fenêtre prend le clavier." />
     </GosFeatureRow>
