@@ -41,6 +41,19 @@
     <g-os-shortcut-row [m]="m()" setting="screen-text" title="Copier un texte" [subtitle]="textHelp" />
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Règles par application" description="Ce que g-os fait de lui-même quand vous ouvrez ou utilisez une application.">
+    <GosButton slot="header-suffix" icon-name="list-add-symbolic" tooltip-text="Ajouter une règle" (clicked)="addRule()" />
+    @for (rule of rules(); track rule.app) {
+      <AdwActionRow [useMarkup]="false" [title]="rule.name" [subtitle]="rule.text">
+        <GosImage slot="prefix" [gicon]="rule.icon" />
+        <GosButton icon-name="document-edit-symbolic" tooltip-text="Modifier cette règle" (clicked)="editRule(rule.app)" />
+        <GosButton icon-name="user-trash-symbolic" tooltip-text="Supprimer cette règle" (clicked)="removeRule(rule.app)" />
+      </AdwActionRow>
+    } @empty {
+      <AdwActionRow title="Aucune règle" subtitle="Par exemple : pas de veille pendant une visioconférence, ou la concentration pendant un jeu en plein écran." />
+    }
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Concentration" description="Coupe les notifications, masque les pastilles du Dock et replie la barre supérieure.">
     <GosSwitchRow key="concentration-active" title="Mode concentration" subtitle="Aussi dans le menu du lanceur de la barre supérieure." />
     <g-os-shortcut-row [m]="m()" setting="concentration-toggle" />

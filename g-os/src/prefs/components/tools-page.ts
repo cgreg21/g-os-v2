@@ -1,12 +1,23 @@
+import type Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {Component, input} from 'gnome-extension-framework/runtime';
+import {ruleText} from '../../common/models/app-rules.ts';
 import type {Snippet} from '../../common/models/snippets.ts';
 import {SHORTCUTS} from '../../core/models/shortcuts.ts';
 import type {PrefsModel} from '../models/model.ts';
+import {addRule, editRule, removeRule, rulesOf} from '../services/app-rules.ts';
+import {installedApp} from '../services/installed-apps.ts';
 import {titleWithShortcut} from '../services/shortcuts.ts';
 import {editSnippet, removeSnippet, snippetsOf} from '../services/snippets.ts';
 
-/** The tools page: the terminal, the clipboard, what can be taken from the screen, and the concentration mode. */
+interface RuleRow {
+    readonly app: string;
+    readonly name: string;
+    readonly icon: Gio.Icon;
+    readonly text: string;
+}
+
+/** The tools page: the terminal, the clipboard, what can be taken from the screen, the rules of the applications, and the concentration mode. */
 @Component({selector: 'g-os-tools-page', templateUrl: './tools-page.gtpl'})
 export class ToolsPage {
     readonly m = input.required<PrefsModel>();
@@ -33,5 +44,24 @@ export class ToolsPage {
 
     remove(index: number): void {
         removeSnippet(this.m(), index);
+    }
+
+    rules(): RuleRow[] {
+        return rulesOf(this.m()).map(rule => {
+            const {name, icon} = installedApp(rule.app);
+            return {app: rule.app, name, icon, text: ruleText(rule)};
+        });
+    }
+
+    addRule(): void {
+        addRule(this.m());
+    }
+
+    editRule(app: string): void {
+        editRule(this.m(), app);
+    }
+
+    removeRule(app: string): void {
+        removeRule(this.m(), app);
     }
 }

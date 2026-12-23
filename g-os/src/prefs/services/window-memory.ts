@@ -1,14 +1,14 @@
 import Adw from 'gi://Adw';
-import GioUnix from 'gi://GioUnix';
 import type {PrefsModel} from '../models/model.ts';
 import {AppChecklist} from '../components/app-checklist.ts';
+import {installedApp} from './installed-apps.ts';
 import {FORM_WIDTH} from './page-width.ts';
 
 const IGNORED = 'window-memory-ignored';
 
 /** The names of the applications whose place is not kept. */
 export function ignoredApps(m: PrefsModel): string {
-    const names = (m.s[IGNORED] as string[]).map(id => GioUnix.DesktopAppInfo.new(id)?.get_display_name() ?? id.replace(/\.desktop$/, ''));
+    const names = (m.s[IGNORED] as string[]).map(id => installedApp(id).name);
     return names.sort((first, second) => first.localeCompare(second)).join(', ');
 }
 

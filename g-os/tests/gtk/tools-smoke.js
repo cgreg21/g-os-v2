@@ -97,6 +97,49 @@ button(tools, 'Supprimer ce texte').emit('clicked');
 flush();
 check(snippets().length === 0 && row(tools, 'Aucun texte') !== undefined, 'le supprimer vide la liste');
 
+const rules = () => JSON.parse(settings.get_string('app-rules'));
+const closed = dialog => {
+    for (let tries = 0; tries < 100 && alert() === dialog; tries++) {
+        GLib.usleep(20000);
+        flush();
+    }
+};
+check(row(tools, 'Aucune règle') !== undefined, 'aucune règle au départ');
+button(tools, 'Ajouter une règle').emit('clicked');
+flush();
+const chooser = alert();
+const first = descendants(chooser).find(child => child instanceof Gtk.Button && child.has_css_class('flat') && child.get_ancestor(Gtk.ScrolledWindow));
+const appName = first.tooltip_text;
+first.emit('clicked');
+closed(chooser);
+const form = alert();
+check(form?.heading === appName && !form.get_response_enabled('save'), `l’application choisie ouvre sa règle, encore vide (${form?.heading})`);
+row(form, 'Quand elle est').selected = 2;
+row(form, 'Empêcher la mise en veille').active = true;
+row(form, 'Espace de travail').selected = 2;
+row(form, 'Volume').selected = 5;
+flush();
+check(form.get_response_enabled('save'), 'une règle qui fait quelque chose peut être ajoutée');
+form.emit('response', 'save');
+form.force_close();
+closed(form);
+const [added] = rules();
+check(added?.moment === 2 && added.awake && !added.concentration && added.workspace === 2 && added.volume === 40, `elle est enregistrée (${JSON.stringify(added)})`);
+check(row(tools, appName)?.subtitle === 'Quand elle est en plein écran : pas de veille · Espace 2 · Volume 40 %', `et décrite (${row(tools, appName)?.subtitle})`);
+button(tools, 'Modifier cette règle').emit('clicked');
+flush();
+const again = alert();
+check(row(again, 'Quand elle est').selected === 2 && row(again, 'Volume').selected === 5, 'la modifier montre ses choix');
+row(again, 'Volume').selected = 0;
+flush();
+again.emit('response', 'save');
+again.force_close();
+closed(again);
+check(rules().length === 1 && rules()[0].volume === -1, 'le volume peut être rendu');
+button(tools, 'Supprimer cette règle').emit('clicked');
+flush();
+check(rules().length === 0 && row(tools, 'Aucune règle') !== undefined, 'la supprimer vide la liste');
+
 const system = page('system-page');
 const ignored = row(system, 'Applications à ignorer');
 settings.set_strv('window-memory-ignored', ['org.essai.Absente.desktop']);

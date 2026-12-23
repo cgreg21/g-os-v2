@@ -19,7 +19,8 @@ interface Origin {
     readonly icon: Gio.Icon;
 }
 
-function originOf(stream: Gvc.MixerStream): Origin {
+/** The application that plays a stream; its key is its desktop file, when it is known. */
+export function originOf(stream: Gvc.MixerStream): Origin {
     const iconName = stream.get_icon_name();
     const icon = iconName && iconName !== NO_ICON ? iconName : null;
     const name = stream.get_name() || stream.get_description() || 'Application';

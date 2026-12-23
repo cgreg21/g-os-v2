@@ -1,16 +1,10 @@
-import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import { errorMessage as message } from 'gnome-extension-framework/runtime';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
+import {SleepInhibitor} from '../../core/services/sleep-inhibitor.ts';
 
 export type TimerPhase = 'work' | 'break' | null;
 type Listener = () => void;
-
-const SESSION_BUS = 'org.gnome.SessionManager';
-const SESSION_PATH = '/org/gnome/SessionManager';
-const SESSION_INTERFACE = 'org.gnome.SessionManager';
-// Inhibit suspend (4) and idle (8), not logout or user switching.
-const INHIBIT_FLAGS = 4 | 8;
 
 /** Session-owned state; screen cleanup must unsubscribe, not destroy this service. */
 export class UtilityIndicatorService {
@@ -18,8 +12,13 @@ export class UtilityIndicatorService {
     private readonly notifyError: (title: string, body: string) => void;
     private listeners = new Set<Listener>();
     private disposed = false;
-    private inhibitGeneration = 0;
-    private cookie: number | null = null;
+    private readonly inhibitor = new SleepInhibitor(error => {
+        const body = `Impossible de libérer l’inhibiteur : ${message(error)}`;
+        if (this.disposed)
+            console.error(`G-OS Anti-veille : ${body}`);
+        else
+            this.notifyError('Anti-veille', body);
+    });
     private readonly tasks = createGLibTaskScheduler();
     private inhibitPending = false;
     private inhibitMinutes = 0;
@@ -56,30 +55,7 @@ export class UtilityIndicatorService {
     }
 
     get caffeine() {
-        return {active: this.cookie !== null, pending: this.inhibitPending, minutes: this.inhibitMinutes};
-    }
-
-    private uninhibit(cookie: number): void {
-        const failed = (error: unknown) => {
-            const body = `Impossible de libérer l’inhibiteur : ${message(error)}`;
-            if (this.disposed)
-                console.error(`G-OS Anti-veille : ${body}`);
-            else
-                this.notifyError('Anti-veille', body);
-        };
-        try {
-            Gio.DBus.session.call(SESSION_BUS, SESSION_PATH, SESSION_INTERFACE, 'Uninhibit',
-                new GLib.Variant('(u)', [cookie]), null, Gio.DBusCallFlags.NONE, -1, null,
-                (connection, result) => {
-                    try {
-                        connection!.call_finish(result);
-                    } catch (error) {
-                        failed(error);
-                    }
-                });
-        } catch (error) {
-            failed(error);
-        }
+        return {active: this.inhibitor.held, pending: this.inhibitPending, minutes: this.inhibitMinutes};
     }
 
     /** Zero releases inhibition; invalid or unsupported durations throw RangeError. */
@@ -88,52 +64,28 @@ export class UtilityIndicatorService {
             return;
         if (!Number.isFinite(minutes) || minutes < 0 || minutes * 60 > 0xffff_ffff)
             throw new RangeError('La durée de l’anti-veille doit être finie, positive ou nulle et prise en charge.');
-        const generation = ++this.inhibitGeneration;
         this.tasks.cancel('inhibit');
-        if (this.cookie !== null)
-            this.uninhibit(this.cookie);
-        this.cookie = null;
+        this.inhibitor.release();
         this.inhibitPending = minutes > 0;
         this.inhibitMinutes = 0;
         this.changed();
-        if (!(minutes > 0))
-            return;
+        if (minutes > 0)
+            void this.keepAwake(minutes);
+    }
+
+    private async keepAwake(minutes: number): Promise<void> {
         try {
-            Gio.DBus.session.call(SESSION_BUS, SESSION_PATH, SESSION_INTERFACE, 'Inhibit',
-                new GLib.Variant('(susu)', ['G-OS', 0, 'Maintenir la session éveillée', INHIBIT_FLAGS]),
-                null, Gio.DBusCallFlags.NONE, -1, null, (connection, result) => {
-                    let cookie: number;
-                    try {
-                        const unpacked = connection!.call_finish(result).deep_unpack();
-                        const value = Array.isArray(unpacked) ? unpacked[0] : undefined;
-                        if (!Number.isInteger(value) || value < 0 || value > 0xffff_ffff)
-                            throw new Error('Identifiant d’inhibiteur invalide.');
-                        cookie = value;
-                    } catch (error) {
-                        if (!this.disposed && generation === this.inhibitGeneration) {
-                            this.inhibitPending = false;
-                            this.notifyError('Anti-veille', `Impossible d’empêcher la mise en veille : ${message(error)}`);
-                            this.changed();
-                        }
-                        return;
-                    }
-                    if (this.disposed || generation !== this.inhibitGeneration) {
-                        this.uninhibit(cookie);
-                        return;
-                    }
-                    this.cookie = cookie;
-                    this.inhibitPending = false;
-                    this.inhibitMinutes = minutes;
-                    this.tasks.timeout('inhibit', Math.ceil(minutes * 60) * 1000, () => this.setCaffeine(0));
-                    this.changed();
-                });
+            if (!await this.inhibitor.hold('Maintenir la session éveillée'))
+                return;
+            this.inhibitMinutes = minutes;
+            this.tasks.timeout('inhibit', Math.ceil(minutes * 60) * 1000, () => this.setCaffeine(0));
         } catch (error) {
-            if (generation === this.inhibitGeneration) {
-                this.inhibitPending = false;
-                this.notifyError('Anti-veille', `Impossible d’empêcher la mise en veille : ${message(error)}`);
-                this.changed();
-            }
+            if (this.disposed)
+                return;
+            this.notifyError('Anti-veille', `Impossible d’empêcher la mise en veille : ${message(error)}`);
         }
+        this.inhibitPending = false;
+        this.changed();
     }
 
     get timer() {
@@ -225,11 +177,8 @@ export class UtilityIndicatorService {
         if (this.disposed)
             return;
         this.disposed = true;
-        ++this.inhibitGeneration;
         this.tasks.destroy();
-        if (this.cookie !== null)
-            this.uninhibit(this.cookie);
-        this.cookie = null;
+        this.inhibitor.release();
         this.listeners.clear();
     }
 }

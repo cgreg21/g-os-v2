@@ -3,6 +3,8 @@ import {ComponentRegistry, Injector, mountDecoratedComponent, type ComponentRef}
 import {createPrefsHost} from './host.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {AppChecklist} from '../components/app-checklist.ts';
+import {AppChooser} from '../components/app-chooser.ts';
+import {AppRuleForm} from '../components/app-rule-form.ts';
 import {BackgroundApps} from '../components/background-apps.ts';
 import {ClockFormat} from '../components/clock-format.ts';
 import {LauncherIcon} from '../components/launcher-icon.ts';

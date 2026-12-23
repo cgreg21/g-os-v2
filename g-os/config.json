@@ -184,6 +184,11 @@
         "default": "{}",
         "summary": "Dernière place des applications (JSON)"
       },
+      "app-rules": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Règles par application (JSON)"
+      },
       "show-dock": {
         "type": "b",
         "default": true,

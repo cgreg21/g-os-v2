@@ -1,10 +1,12 @@
-import Meta from 'gi://Meta';
+import type Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
+import { showOnWorkspace } from '../../core/services/window-workspace.ts';
+import type { AppRulesService } from '../../app-rules/services/app-rules-service.ts';
 import { fromFraction, toFraction } from '../../tiling/models/window-layouts.ts';
 import { connectedScreens } from '../../tiling/services/connected-screens.ts';
 import { appOf } from '../../tiling/services/layout-windows.ts';
@@ -25,7 +27,7 @@ export class WindowMemoryService implements Service {
   /** What runs only while the option is on. */
   private active = new ResourceScope();
 
-  constructor(private readonly settings: SettingsService, private readonly tiling: TilingService) {}
+  constructor(private readonly settings: SettingsService, private readonly tiling: TilingService, private readonly rules: AppRulesService) {}
 
   start(): void {
     this.settings.watch([ENABLED], () => this.sync(), this.scope);
@@ -80,7 +82,7 @@ export class WindowMemoryService implements Service {
       const window = (actor as Meta.WindowActor).meta_window;
       const workspace = window ? this.putBack(window) : 0;
       // The window is only given the keyboard after this signal.
-      if (window && workspace > 0) tasks.idleOnce(`move-${window.get_id()}`, () => followed.has(window) && this.moveTo(window, workspace));
+      if (window && workspace > 0) tasks.idleOnce(`move-${window.get_id()}`, () => followed.has(window) && showOnWorkspace(window, workspace));
     });
   }
 
@@ -117,26 +119,10 @@ export class WindowMemoryService implements Service {
     } else if (window.get_monitor() !== monitor) window.move_to_monitor(monitor);
     if (place.zone) this.tiling.tiles?.place(window, monitor, place.zone, frame);
     if (place.maximized) window.maximize();
-    return this.settings.bool(WORKSPACE) ? place.workspace : 0;
+    return this.settings.bool(WORKSPACE) && this.rules.workspaceOf(app) === 0 ? place.workspace : 0;
   }
 
   private hasOther(window: Meta.Window): boolean {
     return Shell.WindowTracker.get_default().get_window_app(window)!.get_windows().some((other) => other !== window && canTile(other));
-  }
-
-  /** Moves a window to its workspace, and shows it if the window has the keyboard. */
-  private moveTo(window: Meta.Window, number: number): void {
-    const manager = global.workspace_manager;
-    const current = manager.get_active_workspace();
-    // Opened on another workspace, it was sent there by the user.
-    if (window.is_on_all_workspaces() || window.get_workspace() !== current) return;
-    const workspace = manager.get_workspace_by_index(Math.min(number, manager.n_workspaces) - 1)!;
-    // GNOME removes the workspaces left empty: from one to another, nothing would change.
-    const alone = [current, workspace].every((one) => one.list_windows().every((other) => other === window || other.is_on_all_workspaces()));
-    if (workspace === current || (alone && Meta.prefs_get_dynamic_workspaces())) return;
-    // The overview holds the keyboard while it is shown.
-    const focused = window.has_focus() || Main.overview.visible;
-    window.change_workspace(workspace);
-    if (focused) workspace.activate_with_focus(window, global.get_current_time());
   }
 }
