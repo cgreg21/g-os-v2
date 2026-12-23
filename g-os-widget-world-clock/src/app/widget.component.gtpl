@@ -1,8 +1,8 @@
-<Flex [class]="rootClass()" [direction]="isTopbar() ? 'row' : 'column'" [xExpand]="true">
+<Flex [class]="rootClass()" [direction]="isTopbar() ? 'row' : 'column'" [xExpand]="true" [justify]="isDesktop() ? 'center' : 'start'">
   @if (isTopbar()) {
     <GefLabel styleClass="g-os-world-clock-topbar" [text]="topbarText()" />
   } @else {
-    <Flex class="g-os-utility-header" [visible]="isDesktop()">
+    <Flex class="g-os-utility-header" [xAlign]="2" [visible]="isDesktop()">
       <GefIcon [iconName]="'globe'" [size]="16" cssStyle="-st-icon-style: regular;" />
       <GefLabel styleClass="g-os-utility-title" [text]="title()" />
     </Flex>

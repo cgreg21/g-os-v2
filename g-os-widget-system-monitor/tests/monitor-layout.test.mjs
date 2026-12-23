@@ -29,7 +29,7 @@ test('a Dock widget fills the icon size, never more', () => {
 });
 
 test('the sizes follow the scale and never vanish', () => {
-  assert.equal(monitorSizes('desktop', 1).barHeight, 200);
-  assert.equal(monitorSizes('desktop', 0.5).barHeight, 100);
+  assert.equal(monitorSizes('desktop', 1).barHeight, 170);
+  assert.equal(monitorSizes('desktop', 0.5).barHeight, 85);
   assert.ok(Object.values(monitorSizes('topbar', 0.01)).every((size) => size === 1));
 });

@@ -7,6 +7,7 @@
     background-color: rgba(127, 127, 127, 0.35);
     border-radius: 999px;
 }
-/* The theme card has the accent colour too: a dark track keeps the level readable. */
-.g-os-widget-background-theme .system-monitor-track { background-color: rgba(0, 0, 0, 0.55); }
+/* The theme card has the accent colour too: there, the level is a pale tint of it on a dark track. */
+.g-os-widget-background-theme .system-monitor-track { background-color: rgba(0, 0, 0, 0.4); }
+.g-os-widget-background-theme .system-monitor-level { background-color: st-mix(-st-accent-color, white, 25%); }
 .g-os-utility-widget.g-os-utility-dock.system-monitor-widget { padding: 4px; }

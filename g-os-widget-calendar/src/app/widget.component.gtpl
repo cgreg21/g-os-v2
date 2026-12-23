@@ -1,4 +1,4 @@
-<Flex [class]="rootClass()" [direction]="isTopbar() ? 'row' : 'column'">
+<Flex [class]="rootClass()" [direction]="isTopbar() ? 'row' : 'column'" [justify]="isMonth() ? 'start' : 'center'">
   @if (isTopbar()) {
     <GefLabel styleClass="g-os-calendar-topbar" [text]="topText()" />
   } @else if (isMonth()) {

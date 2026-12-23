@@ -47,7 +47,7 @@ test('the Dock keeps the lowest batteries, in their usual order', () => {
 test('a bar is filled up to the level', () => {
   assert.equal(levelHeight(50, 200), 100);
   assert.equal(levelHeight(130, 200), 200);
-  assert.equal(meterSizes('desktop', 0.5).barHeight, 100);
+  assert.equal(meterSizes('desktop', 0.5).barHeight, 85);
   assert.equal(meterSizes('topbar', 0.01).barWidth, 1);
 });
 

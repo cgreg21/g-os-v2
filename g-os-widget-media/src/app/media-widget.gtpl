@@ -1,5 +1,6 @@
 <Flex [class]="isTopbar() ? 'g-os-media-topbar' : rootClass()" [direction]="isTopbar() ? 'row' : (vertical() ? 'column' : 'row')"
-  [xExpand]="!isTopbar()" [yExpand]="isConstrained()" [yAlign]="isTopbar() ? 2 : 0" [visible]="!isTopbar() || state().player !== null">
+  [xExpand]="!isTopbar()" [yExpand]="isConstrained()" [yAlign]="isTopbar() ? 2 : 0" [visible]="!isTopbar() || state().player !== null"
+  [justify]="isConstrained() ? 'center' : 'start'">
   @if (isTopbar()) {
     <GefButton styleClass="button g-os-media-control g-os-media-control-primary" accessibleName="Lecture ou pause"
       [disabled]="!state().canPlay" [iconName]="playIcon()" [iconSize]="metrics().controlIcon" (clicked)="run('playPause')" />

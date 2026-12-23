@@ -22,7 +22,7 @@ const DOCK_MINIMUM = 40;
 
 /** At scale 1. On the desktop they are the largest ones, scaled down to fit the widget. */
 const SIZES: Readonly<Record<MeterSurface, MeterSizes>> = {
-  desktop: { icon: 36, barWidth: 30, barHeight: 200, gap: 14, spacing: 28 },
+  desktop: { icon: 36, barWidth: 30, barHeight: 170, gap: 14, spacing: 28 },
   dock: { icon: 24, barWidth: 11, barHeight: DOCK_ROOM - 24 - 4, gap: 4, spacing: 8 },
   topbar: { icon: 14, barWidth: 5, barHeight: 16, gap: 4, spacing: 10 },
 };

@@ -11,6 +11,8 @@
     font-weight: 700;
     color: #ff453a;
 }
+/* Red is hard to read on the accent colour. */
+.g-os-widget-background-theme .g-os-desktop-widget-month { color: rgba(245, 245, 247, 0.85); }
 
 .g-os-desktop-widget-day {
     font-size: 60px;

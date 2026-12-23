@@ -3,14 +3,15 @@
 }
 
 .g-os-media-view {
-	spacing: 8px;
 	padding: 8px;
 }
 .g-os-media-header { spacing: 8px; }
 .g-os-media-info { spacing: 2px; }
 .g-os-media-title { font-weight: bold; }
 .g-os-media-artist, .g-os-media-identity { font-size: 0.9em; }
-.g-os-media-controls { spacing: 4px; }
+/* The buttons are repeated, and a repeated block does not space its items. */
+.g-os-media-controls { margin-top: 10px; }
+.g-os-media-controls .g-os-media-control { margin: 0 4px; }
 .g-os-media-cover, .g-os-media-control {
 	padding: 0;
 	min-width: 0;
@@ -25,7 +26,8 @@
 /* The horizontal Dock item stacks the title over the artist: both must fit beside the cover. */
 .g-os-media-compact .g-os-media-title { font-size: 0.8em; }
 .g-os-media-compact .g-os-media-artist { font-size: 0.7em; }
-.g-os-media-compact .g-os-media-controls { spacing: 0; }
+.g-os-media-compact .g-os-media-controls { margin-top: 0; }
+.g-os-media-compact .g-os-media-controls .g-os-media-control { margin: 0; }
 
 /* Top bar: play/pause and the title on one line. */
 .g-os-media-topbar { spacing: 6px; padding: 0 8px; }
@@ -37,6 +39,7 @@
 }
 .g-os-media-control {
 	border-radius: 999px;
+	background-color: transparent;
 	color: #f5f5f7;
 }
 .g-os-media-control:hover {

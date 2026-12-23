@@ -21,6 +21,14 @@ test('a constrained height shrinks the cover and hides the artist when very shor
   assert.equal(short.showIdentity, false);
 });
 
+test('a large card has a larger cover, and four controls always fit in the width', () => {
+  assert.equal(mediaViewMetrics({ ...desktop, width: 2000, height: 1000, constrainedHeight: true }).cover, 160);
+  for (const width of [128, 192, 256, 400]) {
+    const { control } = mediaViewMetrics({ ...desktop, width, constrainedHeight: true });
+    assert.ok(4 * (control + 8) <= width - 16, `${width}: ${control}`);
+  }
+});
+
 test('a square widget has a cover the size of its icon and no controls', () => {
   assert.deepEqual(mediaViewMetrics({ ...desktop, iconSize: 40, square: true }),
     { cover: 40, control: 0, controlIcon: 0, showArtist: false, showIdentity: false });
