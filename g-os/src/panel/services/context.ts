@@ -11,6 +11,7 @@ import type { WidgetInstancesService } from '../../widget-system/services/instan
 import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
 import type { RemindersService } from '../../reminders/services/reminders-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
+import type { WorkspacesService } from '../../workspaces/services/workspaces-service.ts';
 import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.ts';
 import type { PanelDataService } from './panel-data-service.ts';
 import type { TrayService } from './tray-service.ts';
@@ -33,6 +34,7 @@ export interface PanelDependencies {
   readonly tiling: TilingService;
   readonly reminders: RemindersService;
   readonly miniWindow: MiniWindowService;
+  readonly workspaces: WorkspacesService;
   /** Cache of decoded tray icons, shared by the panels. */
   readonly cache: unknown;
   launcherIcon(): Gio.Icon;

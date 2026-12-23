@@ -1,6 +1,7 @@
 import type Gio from 'gi://Gio';
 import type St from 'gi://St';
 import {Component, computed, input, output, viewChild} from 'gnome-extension-framework/runtime';
+import type {NamedWorkspace} from '../../common/models/workspace-names.ts';
 import type {Rect} from '../models/tiles.ts';
 import {autoText, layoutPicture, type WindowLayout} from '../models/window-layouts.ts';
 
@@ -8,6 +9,7 @@ import {autoText, layoutPicture, type WindowLayout} from '../models/window-layou
 @Component({selector: 'g-os-layout-card', templateUrl: './layout-card.gtpl'})
 export class LayoutCard {
     readonly layout = input.required<WindowLayout>();
+    readonly named = input<readonly NamedWorkspace[]>([]);
     readonly number = input(1);
     readonly width = input(200);
     readonly selected = input(false);

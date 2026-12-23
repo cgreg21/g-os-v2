@@ -24,3 +24,16 @@ declare module 'resource:///org/gnome/shell/ui/screenshot.js' {
     selectAsync(): Promise<{ x: number; y: number; width: number; height: number } | null>;
   }
 }
+
+/** The popup that shows the workspaces when the keyboard changes them. */
+declare module 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js' {
+  import type Clutter from 'gi://Clutter';
+  import type St from 'gi://St';
+  export class MonitorWorkspaceSwitcherPopup extends Clutter.Actor {
+    _list: St.BoxLayout;
+    redisplay(current: number): void;
+  }
+  export class WorkspaceSwitcherPopup extends Clutter.Actor {
+    display(current: number): void;
+  }
+}

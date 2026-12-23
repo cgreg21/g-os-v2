@@ -39,5 +39,5 @@
       </StBoxLayout>
     </StButton>
   </StBoxLayout>
-  <StLabel class="g-os-gallery-tile-description" [text]="autoText(layout())" ellipsize="end" />
+  <StLabel class="g-os-gallery-tile-description" [text]="autoText(layout(), named())" ellipsize="end" />
 </StBoxLayout>

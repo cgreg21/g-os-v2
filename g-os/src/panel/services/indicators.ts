@@ -59,6 +59,8 @@ export function createIndicators(bar: PanelBar): void {
     powerProfiles: quick?._powerProfiles?._powerProfilesToggle,
     seat: (global.stage as any).get_context().get_backend().get_default_seat(),
     workspaceManager: global.workspace_manager,
+    namedWorkspaces: bar.deps.workspaces.named,
+    openPreferences: () => bar.deps.extension.openPreferences(),
     timestamp: () => global.get_current_time(),
     media: {
       state: () => (extensions.has('media') ? extensions.get('media').state() : NO_MEDIA) as any,

@@ -371,6 +371,11 @@
 .g-os-mini-window-close { width: 26px; height: 26px; border-radius: 13px; color: #f5f5f7; background-color: rgba(28, 28, 32, 0.72); }
 .g-os-mini-window-close:hover { background-color: rgba(70, 70, 78, 0.92); }
 
+/* The names of the workspaces, in the popup of GNOME. */
+.g-os-workspace-strip { spacing: 12px; min-height: 32px; }
+.g-os-workspace-active { spacing: 8px; font-weight: 600; }
+.g-os-workspace-other { color: rgba(255, 255, 255, 0.5); }
+
 /* The moment found in the sentence of a reminder. */
 .g-os-reminders-moment { font-size: 12px; color: rgba(245, 245, 247, 0.6); }
 .g-os-reminders-found { font-weight: 600; color: #f5f5f7; }

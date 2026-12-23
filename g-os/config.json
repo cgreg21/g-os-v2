@@ -184,6 +184,11 @@
         "default": "{}",
         "summary": "Dernière place des applications (JSON)"
       },
+      "workspace-names": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Espaces de travail nommés (JSON)"
+      },
       "app-rules": {
         "type": "s",
         "default": "[]",

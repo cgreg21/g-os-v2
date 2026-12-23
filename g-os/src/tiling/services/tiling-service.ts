@@ -4,6 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
+import { WORKSPACE_NAMES, readWorkspaces } from '../../common/models/workspace-names.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { changesWidth } from '../models/fit-zone.ts';
 import { nextPlace, type Direction } from '../models/tiles.ts';
@@ -104,7 +105,7 @@ export class TilingService implements Service {
       layouts.close();
       assist.cancel();
       opener.open(wanted);
-      if (!starting) Main.notify(`Disposition « ${wanted.map(({ name }) => name).join(' » et « ')} »`, autoText(wanted[0]!));
+      if (!starting) Main.notify(`Disposition « ${wanted.map(({ name }) => name).join(' » et « ')} »`, autoText(wanted[0]!, readWorkspaces(this.settings.string(WORKSPACE_NAMES))));
     });
     active.add(() => screens.dispose(stopping()));
     Main.wm.addKeybinding(LAYOUTS, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => layouts.toggle());

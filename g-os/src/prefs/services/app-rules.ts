@@ -6,6 +6,7 @@ import {AppChooser} from '../components/app-chooser.ts';
 import {AppRuleForm} from '../components/app-rule-form.ts';
 import {installedApp} from './installed-apps.ts';
 import {FORM_WIDTH} from './page-width.ts';
+import {workspacesOf} from './workspaces.ts';
 
 export const rulesOf = (m: PrefsModel): AppRule[] => readRules(m.s[APP_RULES]);
 
@@ -33,7 +34,7 @@ export function addRule(m: PrefsModel): void {
 
 export function editRule(m: PrefsModel, app: string): void {
     const existing = rulesOf(m).find(rule => rule.app === app);
-    const form = m.mount(AppRuleForm, {rule: existing ?? newRule(app)});
+    const form = m.mount(AppRuleForm, {rule: existing ?? newRule(app), named: workspacesOf(m)});
     form.view.node.set_size_request(FORM_WIDTH, -1);
     const dialog = new Adw.AlertDialog({heading: installedApp(app).name, extra_child: form.view.node, close_response: 'cancel'});
     dialog.add_response('cancel', 'Annuler');

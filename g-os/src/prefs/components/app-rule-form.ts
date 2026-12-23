@@ -1,6 +1,7 @@
 import Gtk from 'gi://Gtk?version=4.0';
-import {Component, input, signal} from 'gnome-extension-framework/runtime';
-import {newRule, RULE_WORKSPACES, type AppRule} from '../../common/models/app-rules.ts';
+import {Component, computed, input, signal} from 'gnome-extension-framework/runtime';
+import {newRule, type AppRule} from '../../common/models/app-rules.ts';
+import {MAX_WORKSPACES, workspaceText, type NamedWorkspace} from '../../common/models/workspace-names.ts';
 
 /** The moments of a rule, in short. */
 const MOMENTS = ['Ouverte', 'Au premier plan', 'En plein écran'];
@@ -12,9 +13,11 @@ const STEP = 10;
 @Component({selector: 'g-os-app-rule-form', templateUrl: './app-rule-form.gtpl'})
 export class AppRuleForm {
     readonly rule = input.required<AppRule>();
+    readonly named = input<readonly NamedWorkspace[]>([]);
     readonly value = signal(newRule(''));
     readonly moments = Gtk.StringList.new(MOMENTS);
-    readonly workspaces = Gtk.StringList.new([UNCHANGED, ...Array.from({length: RULE_WORKSPACES}, (_, index) => `Espace ${index + 1}`)]);
+    readonly workspaces = computed(() => Gtk.StringList.new([UNCHANGED,
+        ...Array.from({length: MAX_WORKSPACES}, (_, index) => workspaceText(this.named(), index + 1))]));
     readonly volumes = Gtk.StringList.new([UNCHANGED, 'Muet', ...Array.from({length: 100 / STEP}, (_, index) => `${(index + 1) * STEP} %`)]);
 
     onInit(): void {

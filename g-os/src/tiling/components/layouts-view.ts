@@ -1,6 +1,7 @@
 import type Gio from 'gi://Gio';
 import {Component, computed, input, output, viewChildren} from 'gnome-extension-framework/runtime';
 import {registerShellComponent} from 'gnome-extension-framework/ui';
+import type {NamedWorkspace} from '../../common/models/workspace-names.ts';
 import type {LayoutsState} from '../models/layouts-state.ts';
 import type {WindowLayout} from '../models/window-layouts.ts';
 import {LayoutCard} from './layout-card.ts';
@@ -11,6 +12,7 @@ registerShellComponent(LayoutCard);
 @Component({selector: 'g-os-layouts-view', templateUrl: './layouts-view.gtpl'})
 export class LayoutsView {
     readonly state = input.required<LayoutsState>();
+    readonly named = input<readonly NamedWorkspace[]>([]);
     readonly width = input(0);
     /** The name given to the current windows when none is typed; empty when there is no window to save. */
     readonly suggestion = input('');

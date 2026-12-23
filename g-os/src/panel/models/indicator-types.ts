@@ -3,7 +3,8 @@ import type GLib from 'gi://GLib';
 import type Clutter from 'gi://Clutter';
 import type Meta from 'gi://Meta';
 import type * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
-import type { ResourceScope } from 'gnome-extension-framework/runtime';
+import type { ResourceScope, Signal } from 'gnome-extension-framework/runtime';
+import type { NamedWorkspace } from '../../common/models/workspace-names.ts';
 import type {MenuToolkit} from './menu-layout.ts';
 
 export const EXTRA_PANEL_INDICATORS = [
@@ -63,6 +64,9 @@ export interface IndicatorContext extends MenuToolkit {
     powerProfiles?: NativeIndicatorToggle;
     seat: Clutter.Seat;
     workspaceManager: Meta.WorkspaceManager;
+    /** The workspaces with a name, the first ones. */
+    namedWorkspaces: Signal<readonly NamedWorkspace[]>;
+    openPreferences(): void;
     timestamp(): number;
     media: {
         state(): PanelMediaState;

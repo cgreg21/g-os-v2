@@ -1,11 +1,11 @@
 /** What g-os does with some applications. Plain data, so it can be tested with Node. */
 
+import { MAX_WORKSPACES, workspaceText, type NamedWorkspace } from './workspace-names.ts';
+
 export const APP_RULES = 'app-rules';
 /** When the concentration mode and the keep-awake of a rule are on. */
 const MOMENTS = ['Tant qu’elle est ouverte', 'Quand elle est au premier plan', 'Quand elle est en plein écran'] as const;
 export type Moment = 0 | 1 | 2;
-/** The workspaces a rule can name. */
-export const RULE_WORKSPACES = 6;
 
 export interface AppRule {
   /** The desktop file of the application. */
@@ -27,7 +27,7 @@ const within = (value: unknown, from: number, to: number): boolean => Number.isI
 function isRule(value: any): value is AppRule {
   return typeof value?.app === 'string' && value.app !== '' && within(value.moment, 0, MOMENTS.length - 1)
     && typeof value.concentration === 'boolean' && typeof value.awake === 'boolean'
-    && within(value.workspace, 0, RULE_WORKSPACES) && within(value.volume, -1, 100);
+    && within(value.workspace, 0, MAX_WORKSPACES) && within(value.volume, -1, 100);
 }
 
 /** The rules of the settings, one for each application; those that cannot be read are left out. */
@@ -48,9 +48,9 @@ export const withRule = (rules: readonly AppRule[], rule: AppRule): AppRule[] =>
 export const isUseful = ({ concentration, awake, workspace, volume }: AppRule): boolean => concentration || awake || workspace > 0 || volume >= 0;
 
 /** A rule in words: "Tant qu’elle est ouverte : concentration, pas de veille · Espace 2 · Volume 40 %". */
-export function ruleText({ moment, concentration, awake, workspace, volume }: AppRule): string {
+export function ruleText({ moment, concentration, awake, workspace, volume }: AppRule, named: readonly NamedWorkspace[] = []): string {
   const kept = [concentration && 'concentration', awake && 'pas de veille'].filter(Boolean).join(', ');
-  return [kept && `${MOMENTS[moment]} : ${kept}`, workspace > 0 && `Espace ${workspace}`,
+  return [kept && `${MOMENTS[moment]} : ${kept}`, workspace > 0 && workspaceText(named, workspace),
     volume >= 0 && (volume === 0 ? 'Muette' : `Volume ${volume} %`)].filter(Boolean).join(' · ');
 }
 

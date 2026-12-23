@@ -9,6 +9,7 @@ import {addRule, editRule, removeRule, rulesOf} from '../services/app-rules.ts';
 import {installedApp} from '../services/installed-apps.ts';
 import {titleWithShortcut} from '../services/shortcuts.ts';
 import {editSnippet, removeSnippet, snippetsOf} from '../services/snippets.ts';
+import {workspacesOf} from '../services/workspaces.ts';
 
 interface RuleRow {
     readonly app: string;
@@ -49,7 +50,7 @@ export class ToolsPage {
     rules(): RuleRow[] {
         return rulesOf(this.m()).map(rule => {
             const {name, icon} = installedApp(rule.app);
-            return {app: rule.app, name, icon, text: ruleText(rule)};
+            return {app: rule.app, name, icon, text: ruleText(rule, workspacesOf(this.m()))};
         });
     }
 

@@ -43,6 +43,23 @@
     </GosFeatureRow>
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Espaces de travail" [sensitive]="m().enabled('workspace-names')"
+    description="Un espace nommé reste à sa place, même vide. Son nom s’affiche quand vous y entrez. Les espaces suivants restent gérés par GNOME.">
+    <GosButton slot="header-suffix" icon-name="list-add-symbolic" [tooltipText]="full() ? 'Six espaces au plus' : 'Nommer un espace'" [sensitive]="!full()"
+      (clicked)="editWorkspace(null)" />
+    @for (one of workspaces(); track one.id) {
+      <AdwActionRow [useMarkup]="false" [title]="one.name" [subtitle]="'Espace ' + ($index + 1)">
+        <GtkImage slot="prefix" [iconName]="one.icon" />
+        <GosButton icon-name="go-up-symbolic" tooltip-text="Placer avant ; ses fenêtres suivent" [sensitive]="$index > 0" (clicked)="raiseWorkspace(one.id)" />
+        <GosButton icon-name="document-edit-symbolic" tooltip-text="Modifier cet espace" (clicked)="editWorkspace(one.id)" />
+        <GosButton icon-name="user-trash-symbolic" tooltip-text="Retirer ce nom ; ses fenêtres restent ouvertes" (clicked)="removeWorkspace(one.id)" />
+      </AdwActionRow>
+    } @empty {
+      <AdwActionRow title="Aucun espace nommé" subtitle="Par exemple « Travail » et « Perso ». Ajoutez-en un avec le bouton +." />
+    }
+    <GosSwitchRow key="panel-show-workspaces" title="Afficher dans la barre supérieure" subtitle="L’espace en cours. Un clic montre les autres, la molette en change." />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Notifications">
     <GosComboRow key="notification-position" title="Position à l’écran"
       choices="Haut centre|Haut gauche|Haut droite|Milieu gauche|Centre|Milieu droite|Bas gauche|Bas centre|Bas droite" />

@@ -6,7 +6,7 @@
     <AdwSwitchRow title="Empêcher la mise en veille" subtitle="L’écran reste allumé." [active]="value.get().awake" (activeChange)="set('awake', $event)" />
   </AdwPreferencesGroup>
   <AdwPreferencesGroup title="À l’ouverture">
-    <GosChoiceRow title="Espace de travail" [model]="workspaces" [selected]="value.get().workspace" (selectedChange)="set('workspace', $event)" />
+    <GosChoiceRow title="Espace de travail" [model]="workspaces()" [selected]="value.get().workspace" (selectedChange)="set('workspace', $event)" />
     <GosChoiceRow title="Volume" [model]="volumes" [selected]="volumeIndex()" (selectedChange)="setVolume($event)" />
   </AdwPreferencesGroup>
 </Flex>

@@ -21,6 +21,7 @@ import { gnomeLogo, launcherIcon } from '../../core/services/apps.js';
 import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
 import type { RemindersService } from '../../reminders/services/reminders-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
+import type { WorkspacesService } from '../../workspaces/services/workspaces-service.ts';
 import type { PanelDataService } from './panel-data-service.js';
 import type { TrayService } from './tray-service.js';
 import type { PanelDependencies } from './context.js';
@@ -100,6 +101,7 @@ export class PanelService implements Service {
     private readonly tiling: TilingService,
     private readonly reminders: RemindersService,
     private readonly miniWindow: MiniWindowService,
+    private readonly workspaces: WorkspacesService,
   ) {}
 
   start(): void {
@@ -118,7 +120,7 @@ export class PanelService implements Service {
       extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
       desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions,
       factory: this.factory, instances: this.instances, manager: this.manager, tiling: this.tiling, reminders: this.reminders,
-      miniWindow: this.miniWindow, cache,
+      miniWindow: this.miniWindow, workspaces: this.workspaces, cache,
       launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
       gnomeLogo: () => gnomeLogo(this.extension.dir),
     };

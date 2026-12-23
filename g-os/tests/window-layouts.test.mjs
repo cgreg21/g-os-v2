@@ -51,7 +51,7 @@ test('the session starts with the layout of its screens, or else with one for an
   assert.deepEqual(opened(both, [laptop]), ['Portable']);
   const moved = toggleStartup(both, both[2]);
   assert.deepEqual(moved.map(({ startup }) => startup), [true, false, true], 'one for the same screens');
-  assert.deepEqual(moved.map(autoText), ['Au démarrage et avec : écran intégré + Dell', 'Ouverte à la demande', 'Au démarrage']);
+  assert.deepEqual(moved.map((layout) => autoText(layout)), ['Au démarrage et avec : écran intégré + Dell', 'Ouverte à la demande', 'Au démarrage']);
   assert.equal(toggleStartup(moved, moved[2])[2].startup, false);
 });
 
@@ -64,7 +64,7 @@ test('each workspace can have its layout, opened together', () => {
   const turned = turnWorkspace(started, started[0]);
   assert.deepEqual(turned.map(({ workspace, startup }) => [workspace, startup]), [[2, true], [1, true]], 'the first one is taken');
   assert.deepEqual(startupLayouts(turned, [laptop]).map(({ name }) => name), ['Dev', 'Mail']);
-  assert.deepEqual(turned.map(autoText), ['Espace 2 · Au démarrage', 'Espace 1 · Au démarrage']);
+  assert.deepEqual(turned.map((layout) => autoText(layout)), ['Espace 2 · Au démarrage', 'Espace 1 · Au démarrage']);
   const mail = toggleAuto(turned, turned[0], [laptop]);
   assert.equal(layoutsFor(toggleAuto(mail, mail[1], [laptop]), [laptop]).length, 2, 'the same screens, on two workspaces');
   assert.equal(withLayout(turned, layout('mail'))[0].workspace, 2, 'saved again, it stays on its workspace');

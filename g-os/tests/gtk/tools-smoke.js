@@ -141,6 +141,43 @@ flush();
 check(rules().length === 0 && row(tools, 'Aucune règle') !== undefined, 'la supprimer vide la liste');
 
 const system = page('system-page');
+const named = () => JSON.parse(settings.get_string('workspace-names'));
+/** Fills the form of a workspace, and adds or saves it. */
+const nameSpace = text => {
+    flush();
+    const dialog = alert();
+    check(text !== '' && dialog !== undefined, `le formulaire s’ouvre (${text})`);
+    const before = dialog.get_response_enabled('save');
+    row(dialog, 'Nom').text = text;
+    flush();
+    dialog.emit('response', 'save');
+    dialog.force_close();
+    closed(dialog);
+    return before;
+};
+for (const [index, text] of ['Travail', '  Perso  ', 'Jeux'].entries()) {
+    button(system, 'Nommer un espace').emit('clicked');
+    const allowed = nameSpace(text);
+    check(!allowed && named().length === index + 1, 'un espace sans nom ne peut pas être ajouté');
+}
+check(named().map(({name}) => name).join() === 'Travail,Perso,Jeux' && row(system, 'Perso')?.subtitle === 'Espace 2', 'les espaces sont nommés dans l’ordre');
+button(row(system, 'Jeux'), 'Placer avant ; ses fenêtres suivent').emit('clicked');
+flush();
+check(named().map(({id}) => id).join() === '1,3,2' && row(system, 'Jeux').subtitle === 'Espace 2', 'un espace peut passer avant');
+check(!button(row(system, 'Travail'), 'Placer avant ; ses fenêtres suivent').sensitive, 'le premier ne peut pas');
+button(row(system, 'Jeux'), 'Modifier cet espace').emit('clicked');
+check(nameSpace('Loisirs') && named()[1].name === 'Loisirs' && named()[1].id === 3, 'le renommer garde sa place');
+button(row(system, 'Travail'), 'Retirer ce nom ; ses fenêtres restent ouvertes').emit('clicked');
+flush();
+check(named().length === 2 && row(system, 'Loisirs').subtitle === 'Espace 1', 'le retirer avance les suivants');
+settings.set_string('app-rules', JSON.stringify([{app: 'x.desktop', moment: 0, concentration: false, awake: false, workspace: 2, volume: -1}]));
+flush();
+check(row(tools, 'x')?.subtitle === 'Espace 2 : Perso', `une règle montre le nom de l’espace (${row(tools, 'x')?.subtitle})`);
+settings.reset('app-rules');
+settings.reset('workspace-names');
+flush();
+check(row(system, 'Aucun espace nommé') !== undefined, 'sans nom, la liste le dit');
+
 const ignored = row(system, 'Applications à ignorer');
 settings.set_strv('window-memory-ignored', ['org.essai.Absente.desktop']);
 flush();

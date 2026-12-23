@@ -1,3 +1,4 @@
+import { MAX_WORKSPACES, workspaceText, type NamedWorkspace } from '../../common/models/workspace-names.ts';
 import { isRect, type Rect } from './tiles.ts';
 
 /** The saved layouts of windows. Plain data, so it can be tested with Node. */
@@ -36,8 +37,6 @@ export interface WindowLayout {
 }
 
 const MAX_NAME = 60;
-/** The workspaces a layout can have. */
-const WORKSPACES = 6;
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 function isWindow(value: unknown, screens: number): value is LayoutWindow {
@@ -52,7 +51,7 @@ function isLayout(value: unknown): value is WindowLayout {
   return isRecord(value) && typeof value.name === 'string' && Array.isArray(value.screens) && value.screens.every((id) => typeof id === 'string')
     && Array.isArray(value.windows) && value.windows.length > 0 && value.windows.every((window) => isWindow(window, (value.screens as string[]).length))
     && Array.isArray(value.auto) && value.auto.every(isScreen) && typeof value.startup === 'boolean'
-    && Number.isInteger(value.workspace) && (value.workspace as number) >= 0 && (value.workspace as number) <= WORKSPACES;
+    && Number.isInteger(value.workspace) && (value.workspace as number) >= 0 && (value.workspace as number) <= MAX_WORKSPACES;
 }
 
 /** The layouts of the settings; those that cannot be read are left out. The first ones were only opened by hand. */
@@ -116,16 +115,16 @@ export const toggleStartup = (layouts: readonly WindowLayout[], layout: WindowLa
 
 /** Gives a layout the next workspace: the one in use, then the first, the second… Those of the layouts it opens with are skipped. */
 export function turnWorkspace(layouts: readonly WindowLayout[], layout: WindowLayout): WindowLayout[] {
-  const turned = Array.from({ length: WORKSPACES }, (_, step) => ({ ...layout, workspace: (layout.workspace + step + 1) % (WORKSPACES + 1) }));
+  const turned = Array.from({ length: MAX_WORKSPACES }, (_, step) => ({ ...layout, workspace: (layout.workspace + step + 1) % (MAX_WORKSPACES + 1) }));
   const next = turned.find((moved) => !layouts.some((other) => other !== layout && collide(other, moved))) ?? layout;
   return layouts.map((other) => other === layout ? next : other);
 }
 
 /** Where and when a layout opens, in words. */
-export function autoText({ auto, startup, workspace }: WindowLayout): string {
+export function autoText({ auto, startup, workspace }: WindowLayout, named: readonly NamedWorkspace[] = []): string {
   const screens = auto.map(({ name }) => name).join(' + ');
   const when = startup ? `Au démarrage${screens && ` et avec : ${screens}`}` : screens && `Automatique : ${screens}`;
-  const text = [workspace > 0 && `Espace ${workspace}`, when].filter(Boolean).join(' · ');
+  const text = [workspace > 0 && workspaceText(named, workspace), when].filter(Boolean).join(' · ');
   return text || 'Ouverte à la demande';
 }
 

@@ -5,7 +5,7 @@
       @for (row of state().rows.get(); track row) {
         <StBoxLayout class="g-os-snap-row">
           @for (card of row.cards; track card.layout) {
-            <g-os-layout-card #card [layout]="card.layout" [number]="card.index + 1" [width]="state().cardWidth" [iconOf]="iconOf()"
+            <g-os-layout-card #card [layout]="card.layout" [named]="named()" [number]="card.index + 1" [width]="state().cardWidth" [iconOf]="iconOf()"
               [selected]="card.index === state().index.get()" [removing]="card.layout === state().removing.get()"
               (picked)="picked.emit(card.layout)" (removed)="state().remove(card.layout)" (autoToggled)="state().toggleAuto(card.layout)"
               (startupToggled)="state().toggleStartup(card.layout)" (workspaceTurned)="state().turnWorkspace(card.layout)" />

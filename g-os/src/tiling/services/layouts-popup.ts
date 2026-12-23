@@ -4,6 +4,7 @@ import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { effect } from 'gnome-extension-framework/runtime';
 import { mountShellView } from 'gnome-extension-framework/ui';
+import { WORKSPACE_NAMES, readWorkspaces } from '../../common/models/workspace-names.ts';
 import { ModalLayer } from '../../common/services/modal-layer.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { LayoutsView } from '../components/layouts-view.ts';
@@ -46,7 +47,7 @@ export class LayoutsPopup {
     const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
     const width = Math.min(WIDTH, area.width);
     const state = this.state = new LayoutsState(layouts, width - 2 * PADDING, COLUMNS, connectedScreens(), (changed) => this.write(changed));
-    const view = mountShellView(LayoutsView, { state, width, suggestion: currentLayout('')?.name ?? '', iconOf: appIcon });
+    const view = mountShellView(LayoutsView, { state, width, named: readWorkspaces(this.settings.string(WORKSPACE_NAMES)), suggestion: currentLayout('')?.name ?? '', iconOf: appIcon });
     view.instance.picked.subscribe((layout) => this.pick(layout));
     view.instance.saved.subscribe(() => this.save());
     const panel = view.view.node as St.BoxLayout;

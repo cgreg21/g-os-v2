@@ -29,6 +29,7 @@ import { ScreenToolsService } from '../screen-tools/services/screen-tools-servic
 import { TilingService } from '../tiling/services/tiling-service.ts';
 import { AppRulesService } from '../app-rules/services/app-rules-service.ts';
 import { WindowMemoryService } from '../window-memory/services/window-memory-service.ts';
+import { WorkspacesService } from '../workspaces/services/workspaces-service.ts';
 import { MiniWindowService } from '../mini-window/services/mini-window-service.ts';
 import { RemindersService } from '../reminders/services/reminders-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
@@ -75,6 +76,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'reminders', provide: RemindersService, deps: [SettingsService, ClockService] },
   { name: 'mini-window', provide: MiniWindowService, deps: [SettingsService] },
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
+  { name: 'workspaces', provide: WorkspacesService, deps: [SettingsService] },
   { name: 'tiling', provide: TilingService, deps: [SettingsService] },
   { name: 'app-rules', provide: AppRulesService, deps: [SettingsService, TilingService] },
   { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService, AppRulesService] },
@@ -90,7 +92,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
       NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
-      WidgetCatalogService, TilingService, RemindersService, MiniWindowService] },
+      WidgetCatalogService, TilingService, RemindersService, MiniWindowService, WorkspacesService] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,

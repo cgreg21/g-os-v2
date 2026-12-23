@@ -1,11 +1,14 @@
 import type {IndicatorContext} from './indicator-types.ts';
-import {createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
+import {WORKSPACE_ICON, workspaceTitle} from '../../common/models/workspace-names.ts';
+import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
 import { errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
 function addRow(context: IndicatorContext, menu: any, label: string, onActivate?: () => void,
-    options: {detail?: string; checked?: boolean} = {}): void {
-    menu.addMenuItem(createMenuRow(context, {label, onActivate, ...options}));
+    options: {detail?: string; checked?: boolean; iconName?: string} = {}): any {
+    const row = createMenuRow(context, {label, onActivate, ...options});
+    menu.addMenuItem(row);
+    return row;
 }
 
 function addHeader(context: IndicatorContext, menu: any, title: string, iconName: string): void {
@@ -111,27 +114,44 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
     }
 
     if (context.enabled('workspaces')) {
-        const handle = context.create('workspaces', 'Espaces de travail', 'view-grid-symbolic');
+        const handle = context.create('workspaces', 'Espaces de travail', WORKSPACE_ICON);
         const manager = context.workspaceManager;
         const switchTo = (index: number) => {
             if (index >= 0 && index < manager.n_workspaces)
                 manager.get_workspace_by_index(index)?.activate(context.timestamp());
         };
+        let rendered = '';
+        let rows: any[] = [];
         const update = () => {
             const current = manager.get_active_workspace_index();
             const count = manager.n_workspaces;
             handle.setVisible(count > 0);
-            handle.setLabel(`${current + 1}/${count}`);
-            handle.setAccessibleName(`Espace de travail ${current + 1} sur ${count}`);
+            const named = context.namedWorkspaces.get();
+            handle.setIcon(named[current]?.icon ?? WORKSPACE_ICON);
+            handle.setLabel(named[current]?.name ?? `${current + 1}/${count}`);
+            handle.setAccessibleName(`Espace de travail ${current + 1} sur ${count}${named[current] ? ` : ${named[current].name}` : ''}`);
+            const {CHECK, NONE} = context.PopupMenu.Ornament;
+            // The row that was just clicked has to stay.
+            rows.forEach((row, index) => row.setOrnament(index === current ? CHECK : NONE));
+            const signature = JSON.stringify([count, named]);
+            if (signature === rendered)
+                return;
+            rendered = signature;
             handle.menu.removeAll();
-            addHeader(context, handle.menu, 'Espaces de travail', 'view-grid-symbolic');
-            for (let index = 0; index < count; index++)
-                addRow(context, handle.menu, `Espace de travail ${index + 1}`, () => switchTo(index),
-                    {checked: index === current});
+            addHeader(context, handle.menu, 'Espaces de travail', WORKSPACE_ICON);
+            rows = Array.from({length: count}, (_, index) => addRow(context, handle.menu, workspaceTitle(named, index + 1), () => switchTo(index),
+                {checked: index === current, iconName: named[index]?.icon ?? WORKSPACE_ICON}));
+            addMenuFooter(handle.menu, context, 'Nommer les espaces…', () => context.openPreferences());
         };
         for (const signal of ['active-workspace-changed', 'workspace-added', 'workspace-removed', 'notify::n-workspaces'])
             connect(context, manager, signal, update);
+        context.cleanup.add(context.namedWorkspaces.subscribe(update));
+        /** What a finger has scrolled since the last change of workspace, in steps of a wheel. */
+        let scrolled = 0;
         connect(context, handle.button, 'scroll-event', (_actor: any, event: any) => {
+            // A step of the wheel comes twice, once in this form.
+            if (event.get_flags() & context.Clutter.EventFlags.FLAG_POINTER_EMULATED)
+                return context.Clutter.EVENT_STOP;
             const direction = event.get_scroll_direction();
             const scroll = context.Clutter.ScrollDirection;
             let delta = 0;
@@ -141,12 +161,13 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
                 delta = 1;
             else if (direction === scroll.SMOOTH) {
                 const [x, y] = event.get_scroll_delta();
-                const value = Math.abs(y) >= Math.abs(x) ? y : x;
-                delta = Math.sign(value);
+                scrolled += Math.abs(y) >= Math.abs(x) ? y : x;
+                delta = Math.trunc(scrolled);
+                scrolled = x === 0 && y === 0 ? 0 : scrolled - delta;
             }
             if (!delta)
-                return context.Clutter.EVENT_PROPAGATE;
-            switchTo(manager.get_active_workspace_index() + delta);
+                return context.Clutter.EVENT_STOP;
+            switchTo(manager.get_active_workspace_index() + Math.sign(delta));
             return context.Clutter.EVENT_STOP;
         });
         update();
