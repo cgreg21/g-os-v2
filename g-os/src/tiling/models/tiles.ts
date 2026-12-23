@@ -83,12 +83,15 @@ export function touchesDock(zone: Cells, dockPosition: number): boolean {
   return dockPosition === 2 ? zone.x + zone.width === COLUMNS : zone.y + zone.height === ROWS;
 }
 
-/** The largest zone left free by others, the tallest one first; null when nothing useful is left. */
-export function freeCells(taken: readonly Cells[]): Cells | null {
-  // The largest free zone always lies between edges of the others, or of the screen.
-  const edges = (all: number[]) => [...new Set(all)].sort((a, b) => a - b);
-  const xs = edges([0, COLUMNS, ...taken.flatMap((zone) => [zone.x, zone.x + zone.width])]);
-  const ys = edges([0, ROWS, ...taken.flatMap((zone) => [zone.y, zone.y + zone.height])]);
+const SCREEN = cells(0, 0, COLUMNS, ROWS);
+
+/** The largest part of a zone left free by others, the tallest one first; null when nothing useful is left. */
+export function freeCells(taken: readonly Cells[], within: Cells = SCREEN): Cells | null {
+  // The largest free zone always lies between edges of the others, or of the whole.
+  const edges = (start: number, length: number, all: number[]) =>
+    [...new Set([start, start + length, ...all])].filter((edge) => edge >= start && edge <= start + length).sort((a, b) => a - b);
+  const xs = edges(within.x, within.width, taken.flatMap((zone) => [zone.x, zone.x + zone.width]));
+  const ys = edges(within.y, within.height, taken.flatMap((zone) => [zone.y, zone.y + zone.height]));
   const pairs = (all: number[], shortest: number) => all.flatMap((start) => all.filter((end) => end - start >= shortest)
     .map((end) => [start, end - start] as const));
   const size = (zone: Cells) => zone.width * zone.height;

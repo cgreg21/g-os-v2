@@ -3,6 +3,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { isFirefoxPipWindow } from '../../core/models/pip-window.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import { fitZone } from '../models/fit-zone.ts';
 import { cellsFrame, overlaps, type Cells, type Place, type Rect } from '../models/tiles.ts';
 
 /** The grabs that move a window; the others resize it. */
@@ -59,6 +60,11 @@ export class WindowTiles {
     return window.is_maximized() ? 'maximized' : tiles.get(window)?.cells ?? 'floating';
   }
 
+  /** A place fitted to the windows already in zones on a screen. */
+  fit(window: Meta.Window, monitor: number, place: Place): Place {
+    return typeof place === 'string' ? place : fitZone(place, [...this.visible(monitor, window).values()]);
+  }
+
   place(window: Meta.Window, monitor: number, place: Place): void {
     if (place === 'floating') this.float(window);
     else if (place === 'maximized') {
@@ -99,11 +105,11 @@ export class WindowTiles {
     }
   }
 
-  /** The zones that can be seen on a screen: not those of windows hidden behind a floating one. */
-  visible(monitor: number): Map<Meta.Window, Cells> {
+  /** The zones that can be seen on a screen: not those of windows hidden behind a floating one. As if `moving` was not there. */
+  visible(monitor: number, moving: Meta.Window | null = null): Map<Meta.Window, Cells> {
     const workspace = global.workspace_manager.get_active_workspace();
     const shown = global.display.sort_windows_by_stacking(global.get_window_actors().map((actor) => actor.get_meta_window()!))
-      .filter((window) => !window.minimized && window.get_monitor() === monitor && window.located_on_workspace(workspace)
+      .filter((window) => window !== moving && !window.minimized && window.get_monitor() === monitor && window.located_on_workspace(workspace)
         && window.window_type === Meta.WindowType.NORMAL);
     const found = new Map<Meta.Window, Cells>();
     shown.forEach((window, index) => {

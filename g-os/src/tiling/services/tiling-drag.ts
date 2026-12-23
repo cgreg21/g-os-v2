@@ -74,7 +74,7 @@ export class TilingDrag {
     const screen = Main.layoutManager.monitors.find((monitor) => x >= monitor.x && x < monitor.x + monitor.width
       && y >= monitor.y && y < monitor.y + monitor.height);
     const place = screen ? placeAt(x, y, screen) : null;
-    drag.target = screen && place ? { place, monitor: screen.index } : null;
+    drag.target = screen && place ? { place: this.tiles.fit(drag.window, screen.index, place), monitor: screen.index } : null;
     this.show(drag);
   }
 
