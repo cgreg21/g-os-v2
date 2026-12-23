@@ -29,6 +29,7 @@ import { ScreenToolsService } from '../screen-tools/services/screen-tools-servic
 import { TilingService } from '../tiling/services/tiling-service.ts';
 import { AppRulesService } from '../app-rules/services/app-rules-service.ts';
 import { WindowMemoryService } from '../window-memory/services/window-memory-service.ts';
+import { RemindersService } from '../reminders/services/reminders-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
 import { PanelService } from '../panel/services/panel-service.ts';
@@ -70,6 +71,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'theme-schedule', provide: ThemeScheduleService, deps: [SettingsService, ClockService] },
   { name: 'wallpaper-accent', provide: WallpaperAccentService, deps: [SettingsService] },
   { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
+  { name: 'reminders', provide: RemindersService, deps: [SettingsService, ClockService] },
   { name: 'accessory-battery', provide: AccessoryBatteryService, deps: [SettingsService] },
   { name: 'tiling', provide: TilingService, deps: [SettingsService] },
   { name: 'app-rules', provide: AppRulesService, deps: [SettingsService, TilingService] },
@@ -86,7 +88,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
       NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
-      WidgetCatalogService, TilingService] },
+      WidgetCatalogService, TilingService, RemindersService] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,

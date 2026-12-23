@@ -33,6 +33,7 @@ export function createLauncher(bar: PanelBar): void {
   const desktop = menu.addAction(deps.desktop.actionName(), () => deps.desktop.toggle(), 'user-desktop-symbolic');
   const concentration = menu.addAction('Mode concentration', () => deps.settings.setBool(CONCENTRATION, !deps.settings.bool(CONCENTRATION)),
     'notifications-disabled-symbolic');
+  menu.addAction('Rappels', () => deps.reminders.toggle(), 'alarm-symbolic');
   const layouts = menu.addAction('Dispositions de fenêtres', () => deps.tiling.toggleLayouts(), 'view-grid-symbolic');
 
   menu.addMenuItem(createMenuSection(toolkit, 'Réglages'));

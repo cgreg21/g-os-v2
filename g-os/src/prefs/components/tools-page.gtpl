@@ -35,6 +35,11 @@
     }
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Rappels">
+    <g-os-shortcut-row [m]="m()" setting="reminders-new" title="Écrire un rappel"
+      subtitle="Une phrase suffit : « appeler le garage demain à 15 h ». Aussi dans le menu du lanceur de la barre supérieure." />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Prendre à l’écran">
     <g-os-shortcut-row [m]="m()" setting="color-picker" title="Copier une couleur"
       subtitle="Copie le code du pixel choisi. Les dernières couleurs restent dans l’onglet « Couleurs » du presse-papiers." />

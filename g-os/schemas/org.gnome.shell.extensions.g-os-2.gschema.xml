@@ -123,6 +123,14 @@
       <default>'[]'</default>
       <summary>Règles par application (JSON)</summary>
     </key>
+    <key name="reminders-new" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;r']</default>
+      <summary>Raccourci des rappels</summary>
+    </key>
+    <key name="reminders" type="s">
+      <default>'[]'</default>
+      <summary>Rappels à venir (JSON)</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

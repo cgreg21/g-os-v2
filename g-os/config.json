@@ -189,6 +189,18 @@
         "default": "[]",
         "summary": "Règles par application (JSON)"
       },
+      "reminders-new": {
+        "type": "as",
+        "default": [
+          "<Super><Shift>r"
+        ],
+        "summary": "Raccourci des rappels"
+      },
+      "reminders": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Rappels à venir (JSON)"
+      },
       "show-dock": {
         "type": "b",
         "default": true,
