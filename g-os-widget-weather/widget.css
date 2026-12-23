@@ -1,9 +1,19 @@
-.weather-widget .g-os-utility-body { spacing: 7px; }
+.weather-widget .g-os-utility-body { spacing: 6px; }
 
 /* macOS widget values: large and light, the digits steady. */
 .weather-widget .g-os-utility-value {
-    font-size: 30px;
+    font-size: 32px;
     font-weight: 300;
     letter-spacing: -1px;
     color: #f5f5f7;
 }
+
+.weather-widget .weather-widget-now { spacing: 10px; }
+.weather-widget .weather-widget-message { font-size: 15px; font-weight: bold; }
+.weather-widget .weather-widget-condition { font-weight: bold; }
+.weather-widget .weather-widget-quiet { font-size: 12px; color: rgba(245, 245, 247, 0.7); }
+
+/* The next hours, side by side, then a line for each day. */
+.weather-widget .weather-widget-hour { spacing: 2px; font-size: 12px; font-weight: 500; }
+.weather-widget .weather-widget-day { spacing: 8px; padding: 2px 0; font-size: 12px; }
+.weather-widget .weather-widget-range { min-width: 58px; text-align: right; font-weight: 500; }

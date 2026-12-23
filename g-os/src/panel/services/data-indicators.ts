@@ -8,29 +8,7 @@ export type {SystemSnapshot} from 'gnome-extension-framework/runtime';
 import {call} from '../../common/services/gio-call.ts';
 import {createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
 import {type IndicatorContext} from '../models/indicator-types.ts';
-
-interface WeatherLocation {
-    name: string;
-    latitude: number;
-    longitude: number;
-}
-
-export interface WeatherSnapshot {
-    location: string;
-    temperature: number;
-    condition: string;
-    icon: string;
-    time: string;
-    forecast: WeatherForecast[];
-}
-
-export interface WeatherForecast {
-    date: string;
-    minimum: number;
-    maximum: number;
-    rainProbability: number;
-    condition: string;
-}
+import {parseWeather, parseWeatherLocation, WEATHER_FIELDS, type WeatherLocation, type WeatherSnapshot} from '../models/weather.ts';
 
 interface DataEnvironment {
     GLib: typeof GLibAPI;
@@ -93,81 +71,6 @@ export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): Syst
         return {...stats, temperatures, sensorError};
     })();
     return {promise, cancel: () => cancellable.cancel()};
-}
-
-function record(value: unknown): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value))
-        throw new Error('Réponse météo invalide');
-    return value as Record<string, unknown>;
-}
-
-export function parseWeatherLocation(data: unknown): WeatherLocation {
-    const results = record(data).results;
-    if (!Array.isArray(results) || !results.length)
-        throw new Error('Ville introuvable ; préciser le nom de la ville');
-    const first = record(results[0]);
-    if (typeof first.name !== 'string' || typeof first.latitude !== 'number' ||
-        typeof first.longitude !== 'number' || !Number.isFinite(first.latitude) ||
-        !Number.isFinite(first.longitude) || Math.abs(first.latitude) > 90 || Math.abs(first.longitude) > 180)
-        throw new Error('Coordonnées météo invalides');
-    return {name: [first.name, first.admin1, first.country].filter(value => typeof value === 'string').join(', '),
-        latitude: first.latitude, longitude: first.longitude};
-}
-
-export function weatherCondition(code: number, isDay: boolean): {condition: string; icon: string} {
-    if (code === 0)
-        return {condition: 'Ciel dégagé', icon: isDay ? 'weather-clear-symbolic' : 'weather-clear-night-symbolic'};
-    if ([1, 2].includes(code))
-        return {condition: 'Éclaircies', icon: isDay ? 'weather-few-clouds-symbolic' : 'weather-few-clouds-night-symbolic'};
-    if (code === 3)
-        return {condition: 'Couvert', icon: 'weather-overcast-symbolic'};
-    if ([45, 48].includes(code))
-        return {condition: 'Brouillard', icon: 'weather-fog-symbolic'};
-    if ([71, 73, 75, 77, 85, 86].includes(code))
-        return {condition: 'Neige', icon: 'weather-snow-symbolic'};
-    if ([95, 96, 99].includes(code))
-        return {condition: 'Orages', icon: 'weather-storm-symbolic'};
-    if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code))
-        return {condition: 'Pluie', icon: 'weather-showers-symbolic'};
-    return {condition: `Code météo ${code}`, icon: 'weather-severe-alert-symbolic'};
-}
-
-export function parseWeather(data: unknown, location: string): WeatherSnapshot {
-    const response = record(data);
-    const current = record(response.current);
-    if (typeof current.temperature_2m !== 'number' || !Number.isFinite(current.temperature_2m) ||
-        typeof current.weather_code !== 'number' || !Number.isInteger(current.weather_code) ||
-        typeof current.time !== 'string' || (current.is_day !== 0 && current.is_day !== 1))
-        throw new Error('Mesure météo incomplète');
-    const forecast: WeatherForecast[] = [];
-    if (response.daily && typeof response.daily === 'object' && !Array.isArray(response.daily)) {
-        const daily = record(response.daily);
-        const {time, temperature_2m_min: minimum, temperature_2m_max: maximum,
-            precipitation_probability_max: rain, weather_code: codes} = daily;
-        if (Array.isArray(time) && Array.isArray(minimum) && Array.isArray(maximum) &&
-            Array.isArray(rain) && Array.isArray(codes)) {
-            for (let index = 0; index < Math.min(3, time.length); index++) {
-                const date = time[index];
-                const low = minimum[index];
-                const high = maximum[index];
-                const probability = rain[index];
-                const code = codes[index];
-                if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-                    typeof low !== 'number' || !Number.isFinite(low) ||
-                    typeof high !== 'number' || !Number.isFinite(high) ||
-                    typeof probability !== 'number' || !Number.isFinite(probability) ||
-                    probability < 0 || probability > 100 ||
-                    typeof code !== 'number' || !Number.isInteger(code)) {
-                    forecast.length = 0;
-                    break;
-                }
-                forecast.push({date, minimum: low, maximum: high, rainProbability: probability,
-                    condition: weatherCondition(code, true).condition});
-            }
-        }
-    }
-    return {location, temperature: current.temperature_2m, time: current.time, forecast,
-        ...weatherCondition(current.weather_code, current.is_day === 1)};
 }
 
 export class DataIndicatorService {
@@ -255,10 +158,7 @@ export class DataIndicatorService {
                 this.location = parseWeatherLocation(data);
             }
             const {latitude, longitude, name} = this.location;
-            const data = await json(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
-                '&current=temperature_2m,weather_code,is_day' +
-                '&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max' +
-                '&forecast_days=3&timezone=auto');
+            const data = await json(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&${WEATHER_FIELDS}`);
             if (!this.disposed && generation === this.weatherGeneration) {
                 this.weather = parseWeather(data, name);
                 this.weatherError = '';

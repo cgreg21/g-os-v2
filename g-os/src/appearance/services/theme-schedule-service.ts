@@ -7,7 +7,7 @@ import type { Service } from '../../app/service.ts';
 import { inPeriod, minutesOf } from '../../common/models/day-time.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
-import { parseWeatherLocation } from '../../panel/services/data-indicators.ts';
+import { parseWeatherLocation } from '../../panel/models/weather.ts';
 import { isNight } from '../models/sun.ts';
 import { pairedTheme, readPlace } from '../models/theme-pair.ts';
 
