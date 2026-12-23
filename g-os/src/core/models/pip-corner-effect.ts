@@ -21,13 +21,25 @@ cogl_color_out *= 1.0 - smoothstep(-0.5, 0.5, dist);
 /** Shared by every effect: Cogl compiles one program for each snippet object, even with the same source. */
 let snippet: Cogl.Snippet | null = null;
 
-/**
- * Clips a window actor to rounded corners. The uniforms are the window size and the radius, in logical pixels;
- * the caller keeps them up to date with `set_uniform_value`.
- */
+/** GJS would pass a whole number as an integer, which the shader does not read. */
+function float(value: number): GObject.Value {
+  const result = new GObject.Value();
+  result.init(GObject.TYPE_FLOAT);
+  result.set_float(value);
+  return result;
+}
+
+/** Clips an actor to rounded corners; the caller keeps its shape up to date with `setShape`. */
 export const PipCornerEffect = registerUniqueClass(GObject, 'PipCornerEffect',
 class PipCornerEffect extends Clutter.ShaderEffect {
   vfunc_get_static_snippet(): Cogl.Snippet {
     return (snippet ??= Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, declarations, code));
+  }
+
+  /** The size of the actor and the radius, in logical pixels. */
+  setShape(width: number, height: number, radius: number): void {
+    this.set_uniform_value('pip_width', float(width) as any);
+    this.set_uniform_value('pip_height', float(height) as any);
+    this.set_uniform_value('pip_radius', float(radius) as any);
   }
 });

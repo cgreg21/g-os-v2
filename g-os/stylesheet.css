@@ -366,6 +366,11 @@
 .g-os-clipboard-action:hover { color: #f5f5f7; background-color: rgba(255, 255, 255, 0.12); }
 .g-os-clipboard-pinned { color: -st-accent-color; }
 
+/* Mini window */
+.g-os-mini-window { border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+.g-os-mini-window-close { width: 26px; height: 26px; border-radius: 13px; color: #f5f5f7; background-color: rgba(28, 28, 32, 0.72); }
+.g-os-mini-window-close:hover { background-color: rgba(70, 70, 78, 0.92); }
+
 /* The moment found in the sentence of a reminder. */
 .g-os-reminders-moment { font-size: 12px; color: rgba(245, 245, 247, 0.6); }
 .g-os-reminders-found { font-weight: 600; color: #f5f5f7; }

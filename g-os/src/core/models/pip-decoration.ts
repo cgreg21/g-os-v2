@@ -48,9 +48,7 @@ export class PipDecoration {
     const radius = pipCornerRadius(look.radius, width, height);
 
     if (look.roundCorners) {
-      this.effect.set_uniform_value('pip_width', width);
-      this.effect.set_uniform_value('pip_height', height);
-      this.effect.set_uniform_value('pip_radius', radius);
+      this.effect.setShape(width, height, radius);
       if (!this.corners) {
         actor.add_effect_with_name(EFFECT_NAME, this.effect);
         this.corners = true;

@@ -8,6 +8,7 @@ import type { DesktopMenuService } from '../../core/services/desktop-menu-servic
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
 import type { WidgetFactory } from '../../widget-system/services/widget-factory.ts';
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.ts';
+import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
 import type { RemindersService } from '../../reminders/services/reminders-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.ts';
@@ -31,6 +32,7 @@ export interface PanelDependencies {
   readonly manager: WidgetManagerBridge;
   readonly tiling: TilingService;
   readonly reminders: RemindersService;
+  readonly miniWindow: MiniWindowService;
   /** Cache of decoded tray icons, shared by the panels. */
   readonly cache: unknown;
   launcherIcon(): Gio.Icon;

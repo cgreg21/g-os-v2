@@ -123,6 +123,20 @@
       <default>'[]'</default>
       <summary>Règles par application (JSON)</summary>
     </key>
+    <key name="mini-window" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;m']</default>
+      <summary>Raccourci de la mini-fenêtre</summary>
+    </key>
+    <key name="mini-window-corner" type="i">
+      <range min="1" max="4"/>
+      <default>4</default>
+      <summary>Coin de la mini-fenêtre : 1 haut gauche, 2 haut droite, 3 bas gauche, 4 bas droite</summary>
+    </key>
+    <key name="mini-window-size" type="i">
+      <range min="160" max="800"/>
+      <default>360</default>
+      <summary>Grand côté de la mini-fenêtre, en pixels</summary>
+    </key>
     <key name="reminders-new" type="as">
       <default>['&lt;Super&gt;&lt;Shift&gt;r']</default>
       <summary>Raccourci des rappels</summary>

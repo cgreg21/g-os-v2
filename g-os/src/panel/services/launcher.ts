@@ -34,6 +34,7 @@ export function createLauncher(bar: PanelBar): void {
   const concentration = menu.addAction('Mode concentration', () => deps.settings.setBool(CONCENTRATION, !deps.settings.bool(CONCENTRATION)),
     'notifications-disabled-symbolic');
   menu.addAction('Rappels', () => deps.reminders.toggle(), 'alarm-symbolic');
+  const miniWindow = menu.addAction('Mini-fenêtre', () => deps.miniWindow.toggle(), 'view-restore-symbolic');
   const layouts = menu.addAction('Dispositions de fenêtres', () => deps.tiling.toggleLayouts(), 'view-grid-symbolic');
 
   menu.addMenuItem(createMenuSection(toolkit, 'Réglages'));
@@ -54,6 +55,8 @@ export function createLauncher(bar: PanelBar): void {
   const refresh = () => {
     desktop.label.text = deps.desktop.actionName();
     concentration.label.text = deps.settings.bool(CONCENTRATION) ? 'Quitter le mode concentration' : 'Mode concentration';
+    miniWindow.label.text = deps.miniWindow.active ? 'Quitter la mini-fenêtre' : 'Mini-fenêtre';
+    miniWindow.setSensitive(deps.miniWindow.active || deps.miniWindow.candidate() !== null);
     layouts.visible = deps.tiling.enabled;
     extensions.setSensitive(Boolean(lookupApp(...EXTENSIONS_APPS)));
     settings.setSensitive(Boolean(lookupApp(SETTINGS_APP)));

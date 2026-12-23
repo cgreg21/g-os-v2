@@ -35,6 +35,11 @@
     }
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Mini-fenêtre" description="Garde une fenêtre en petit et en direct dans un coin : une vidéo, un appel, une compilation.">
+    <g-os-shortcut-row [m]="m()" setting="mini-window" title="Réduire en mini-fenêtre"
+      subtitle="Un clic dessus y revient. Glissez-la vers un autre coin, changez sa taille avec la molette." />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Rappels">
     <g-os-shortcut-row [m]="m()" setting="reminders-new" title="Écrire un rappel"
       subtitle="Une phrase suffit : « garage demain à 15 h », « poubelles tous les mardis à 20 h ». Aussi dans le menu du lanceur." />
