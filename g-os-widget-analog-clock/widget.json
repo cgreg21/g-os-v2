@@ -9,7 +9,7 @@
   "description": "Horloge analogique dessinée avec Cairo : aiguilles, graduations et secondes optionnelles.",
   "category": "Horloges",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-4x4.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -54,6 +54,7 @@
     }
   ],
   "previews": {
+    "desktop/4x4": "assets/previews/desktop-4x4.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

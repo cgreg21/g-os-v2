@@ -9,7 +9,7 @@
   "description": "Batteries des accessoires (souris, clavier, casque…) et de l'ordinateur, en barres, en anneaux ou en liste.",
   "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-7x4.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -98,6 +98,9 @@
     }
   ],
   "previews": {
+    "desktop/7x4": "assets/previews/desktop-7x4.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

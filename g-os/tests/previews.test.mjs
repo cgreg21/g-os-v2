@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { requiredPreviewKeys, missingPreviews } from '../dist/widget-system/models/previews.js';
 
 const base = { apiVersion: 1, id: 'x', name: 'X', version: '1.0.0', requires: { 'g-os': '>=2' }, preview: 'preview.png' };
@@ -26,4 +27,14 @@ test('the gallery asks only for the captures of the target it shows', () => {
   assert.deepEqual(missingPreviews(manifest, 'desktop'), []);
   assert.deepEqual(missingPreviews(manifest, 'topbar'), []);
   assert.deepEqual(missingPreviews(manifest, 'dock'), ['dock/large', 'dock/square']);
+});
+
+test('every widget of g-os has a picture for each of its formats', () => {
+  const root = new URL('../../', import.meta.url);
+  const folders = readdirSync(root).filter((name) => name.startsWith('g-os-widget-') && existsSync(new URL(`${name}/widget.json`, root)));
+  for (const folder of folders) {
+    const manifest = JSON.parse(readFileSync(new URL(`${folder}/widget.json`, root), 'utf8'));
+    assert.deepEqual(missingPreviews(manifest), [], folder);
+    for (const file of [manifest.preview, ...Object.values(manifest.previews)]) assert.ok(existsSync(new URL(`${folder}/${file}`, root)), `${folder}/${file}`);
+  }
 });

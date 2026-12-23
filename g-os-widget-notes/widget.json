@@ -9,7 +9,7 @@
   "description": "Une note gardée d’une session à l’autre, à copier ou à effacer d’un clic.",
   "category": "Productivité",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-8x8.png",
   "css": "widget.css",
   "targets": [
     "desktop",

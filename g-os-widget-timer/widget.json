@@ -9,7 +9,7 @@
   "description": "Compte à rebours partagé ou indépendant avec pause et notification.",
   "category": "Outils",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-7x6.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -60,6 +60,9 @@
     }
   ],
   "previews": {
+    "desktop/7x6": "assets/previews/desktop-7x6.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

@@ -9,7 +9,7 @@
   "description": "Chronomètre avec pause et tours sauvegardés.",
   "category": "Outils",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-7x7.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -26,6 +26,9 @@
   },
   "configuration": [],
   "previews": {
+    "desktop/7x7": "assets/previews/desktop-7x7.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

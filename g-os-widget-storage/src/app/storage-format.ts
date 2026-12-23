@@ -35,10 +35,16 @@ export function usedPercent(stats: DiskStats): number {
   return stats.total > 0 ? Math.min(100, Math.round(Math.max(0, stats.total - stats.free) / stats.total * 100)) : 0;
 }
 
+/** « 8,9 Gio », and « 310 Gio » without its decimal: the line under the value would be cut. */
+function shortSize(text: string): string {
+  return text.replace(/^(\d+)\.(\d+)/, (_all, whole: string, decimals: string) =>
+    (whole.length > 1 ? String(Math.round(Number(`${whole}.${decimals}`))) : `${whole},${decimals}`));
+}
+
 /** The texts and the ring for one reading. */
 export function storageView(stats: DiskStats, path: string, formatBytes: (bytes: number) => string): StorageView {
   const percent = usedPercent(stats);
-  const size = (bytes: number) => formatBytes(bytes).replace('.', ',');
+  const size = (bytes: number) => shortSize(formatBytes(bytes));
   return {
     topText: `Disque ${percent} %`,
     valueText: size(stats.free),

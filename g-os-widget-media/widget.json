@@ -9,7 +9,7 @@
   "description": "Pochette, informations et commandes MPRIS adaptées au bureau et au Dock.",
   "category": "Multimédia",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-8x5.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -26,6 +26,9 @@
   },
   "configuration": [],
   "previews": {
+    "desktop/8x5": "assets/previews/desktop-8x5.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

@@ -9,7 +9,7 @@
   "description": "Processeur, mémoire, disque, température et courbe du processeur.",
   "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-10x7.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -44,6 +44,9 @@
     }
   ],
   "previews": {
+    "desktop/10x7": "assets/previews/desktop-10x7.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

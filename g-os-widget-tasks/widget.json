@@ -9,7 +9,7 @@
   "description": "Liste de tâches avec progression et cases à cocher.",
   "category": "Productivité",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-8x10.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -34,6 +34,9 @@
     }
   ],
   "previews": {
+    "desktop/8x10": "assets/previews/desktop-8x10.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

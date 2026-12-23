@@ -9,7 +9,7 @@
   "description": "Débits de réception et d’envoi, avec leur courbe de la dernière minute.",
   "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-8x5.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -60,6 +60,9 @@
     }
   ],
   "previews": {
+    "desktop/8x5": "assets/previews/desktop-8x5.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

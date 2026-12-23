@@ -9,7 +9,7 @@
   "description": "Horloge personnalisable : jour, date, heure et fuseau secondaire, avec la taille, la couleur, la police, l'ombre et l'alignement de chaque élément.",
   "category": "Horloges",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-7x4.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -915,6 +915,7 @@
     }
   ],
   "previews": {
+    "desktop/7x4": "assets/previews/desktop-7x4.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

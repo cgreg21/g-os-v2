@@ -9,7 +9,7 @@
   "description": "Heure et date synchronisées avec GNOME.",
   "category": "Horloges",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-7x4.png",
   "previews": {
     "desktop/7x4": "assets/previews/desktop-7x4.png",
     "dock/large": "assets/previews/dock-large.png",

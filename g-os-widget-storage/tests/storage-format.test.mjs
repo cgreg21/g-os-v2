@@ -27,5 +27,6 @@ test('a disk that is nearly full is told, and the sizes have a comma', () => {
   assert.equal(view.pathText, 'Presque plein');
   assert.equal(view.full, true);
   assert.equal(view.valueText, '1,5 Gio');
+  assert.equal(storageView({ total: 100, free: 11 }, '~', () => '475.4 Gio').totalText, 'libres sur 475 Gio');
   assert.equal(storageView({ total: 100, free: 11 }, '/mnt', bytes).pathText, '/mnt');
 });

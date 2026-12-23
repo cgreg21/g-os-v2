@@ -9,7 +9,7 @@
   "description": "Processeur et mémoire utilisés, en deux barres de la couleur d’accent du système.",
   "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-5x6.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -37,6 +37,9 @@
     }
   ],
   "previews": {
+    "desktop/5x6": "assets/previews/desktop-5x6.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
   }
 }

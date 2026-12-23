@@ -9,7 +9,7 @@
   "description": "Niveau de la batterie, son état et le temps restant, lus depuis UPower.",
   "category": "Système",
   "entry": "widget.js",
-  "preview": "preview.png",
+  "preview": "assets/previews/desktop-5x3.png",
   "css": "widget.css",
   "targets": [
     "desktop",
@@ -66,6 +66,7 @@
     }
   ],
   "previews": {
+    "desktop/5x3": "assets/previews/desktop-5x3.png",
     "topbar": "assets/previews/topbar.png"
   }
 }
