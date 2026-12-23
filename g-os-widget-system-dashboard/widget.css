@@ -1,4 +1,4 @@
-.system-dashboard-widget .g-os-utility-body { spacing: 7px; }
+.system-dashboard-widget .g-os-utility-body { spacing: 6px; }
 
 /* macOS widget values: large and light, the digits steady. */
 .system-dashboard-widget .g-os-utility-value {
@@ -7,3 +7,13 @@
     letter-spacing: -1px;
     color: #f5f5f7;
 }
+
+/* The rings and the curve are drawn in this color. */
+.system-dashboard-widget .g-os-widget-ring-drawing, .system-dashboard-widget .g-os-widget-sparkline { color: #f5f5f7; }
+.system-dashboard-widget .g-os-widget-ring-label { font-size: 16px; font-weight: 500; color: #f5f5f7; }
+
+.system-dashboard-widget .system-dashboard-gauge { spacing: 1px; }
+.system-dashboard-widget .system-dashboard-name { font-size: 12px; font-weight: bold; }
+.system-dashboard-widget .system-dashboard-detail { font-size: 11px; color: rgba(245, 245, 247, 0.7); }
+.system-dashboard-widget .system-dashboard-heat { font-size: 12px; }
+.system-dashboard-widget .system-dashboard-hot { font-weight: bold; color: #ffb340; }

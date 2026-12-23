@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "CPU, mémoire, stockage et sondes thermiques.",
+  "description": "Processeur, mémoire, disque, température et courbe du processeur.",
   "category": "Système",
   "entry": "widget.js",
   "preview": "preview.png",
@@ -40,7 +40,7 @@
       "min": 5,
       "max": 300,
       "step": 5,
-      "default": 30
+      "default": 5
     }
   ],
   "previews": {

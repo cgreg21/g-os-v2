@@ -447,6 +447,8 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 .g-os-dock-widget.overview-tile { padding: 0; }
 .g-os-utility-widget.g-os-utility-dock { padding: 8px 4px; }
 .g-os-utility-widget.g-os-utility-dock .g-os-utility-value { font-size: 20px; }
+/* The item is not reactive: its text would be the gray of a disabled item. */
+.popup-menu-item.g-os-dock-widget-detail:insensitive { color: #f5f5f7; }
 .g-os-widget-error {
 	padding: 12px;
 	spacing: 6px;

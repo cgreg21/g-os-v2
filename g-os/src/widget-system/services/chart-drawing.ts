@@ -1,15 +1,19 @@
 import type St from 'gi://St';
 import type {DrawFunction} from 'gnome-extension-framework/runtime';
-import {CHART_COLOR} from './chart-colors.ts';
 
 /** Opacity of the desktop grid lines, relative to the theme's foreground color. */
 const GRID_OPACITY = 0.5;
 
-/** A ring filled from the top, clockwise, up to a value from 0 to 100, in the color of the text: a card may have the accent color. */
+/** The charts have the color of the text: a card may have the accent color. */
+function foreground(area: unknown): readonly [number, number, number, number] {
+    const color = (area as St.DrawingArea).get_theme_node().get_foreground_color();
+    return [color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255];
+}
+
+/** A ring filled from the top, clockwise, up to a value from 0 to 100. */
 export function drawRing(value: number): DrawFunction {
     return (context, width, height, area) => {
-        const color = (area as St.DrawingArea).get_theme_node().get_foreground_color();
-        const [red, green, blue, alpha] = [color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255];
+        const [red, green, blue, alpha] = foreground(area);
         const line = Math.max(4, Math.min(width, height) * 0.065);
         const radius = Math.max(1, (Math.min(width, height) - line) / 2);
         const start = -Math.PI / 2;
@@ -27,10 +31,10 @@ export function drawRing(value: number): DrawFunction {
 
 /** A filled line through values from 0 to 100, spread over the whole width. */
 export function drawSparkline(values: readonly number[]): DrawFunction {
-    return (context, width, height) => {
+    return (context, width, height, area) => {
         if (values.length === 0 || width <= 0 || height <= 0)
             return;
-        const [red, green, blue, alpha] = CHART_COLOR;
+        const [red, green, blue, alpha] = foreground(area);
         const points = values.map((value, index) => [
             values.length === 1 ? 0 : index * width / (values.length - 1),
             height - Math.max(0, Math.min(100, value)) / 100 * (height - 4) - 2,
@@ -40,14 +44,14 @@ export function drawSparkline(values: readonly number[]): DrawFunction {
         for (const [x, y] of points) context.lineTo(x, y);
         if (values.length === 1) context.lineTo(width, first[1]);
         context.lineTo(values.length === 1 ? width : points.at(-1)![0], height);
-        context.setSourceRGBA(red, green, blue, 0.14 * alpha);
+        context.setSourceRGBA(red, green, blue, 0.2 * alpha);
         context.closePath();
         context.fill();
         context.moveTo(first[0], first[1]);
         for (const [x, y] of points.slice(1)) context.lineTo(x, y);
         if (values.length === 1) context.lineTo(width, first[1]);
         context.setSourceRGBA(red, green, blue, 0.95 * alpha);
-        context.setLineWidth(2.5);
+        context.setLineWidth(2);
         context.stroke();
     };
 }

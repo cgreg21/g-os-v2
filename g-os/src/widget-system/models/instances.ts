@@ -4,6 +4,8 @@ import { anchorFraction, isAnchor, storedAnchorPoint, type Anchor } from './desk
 
 /** Default size of a desktop grid cell, in logical pixels (setting `widget-grid-size`). */
 export const WIDGET_GRID_SIZE = 32;
+/** The width of the view of a widget in a menu of the bar or of the Dock, unless it needs more. */
+export const WIDGET_PANEL_WIDTH = 288;
 
 /** Fields g-os adds to every widget for its card appearance. A package cannot declare these keys. */
 export const WIDGET_APPEARANCE_FIELDS = [

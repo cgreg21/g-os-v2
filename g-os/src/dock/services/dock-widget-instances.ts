@@ -2,7 +2,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
 import {appendLayoutActions} from '../../core/services/layout-menu.ts';
-import {widgetConfiguration} from '../../widget-system/models/instances.ts';
+import {WIDGET_PANEL_WIDTH, widgetConfiguration} from '../../widget-system/models/instances.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** Widgets of the catalog placed in the Dock: one button per enabled dock instance, kept while its layout holds. */
@@ -103,8 +103,8 @@ export function withDockWidgetInstances(Base) {
             if (entry?.manifest.targets.includes('desktop')) {
                 const detail = this._factory.create({...instance, target: 'desktop'}, screen.monitor, {panel: true, screen} as any);
                 if (detail) {
-                    detail.actor.set_width(Math.max(160, Math.min(320, (entry.manifest as any).minimum?.width ?? 240)));
-                    const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+                    detail.actor.set_width(Math.max(WIDGET_PANEL_WIDTH, Math.min(320, (entry.manifest as any).minimum?.width ?? 0)));
+                    const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false, style_class: 'g-os-dock-widget-detail'});
                     item.add_child(detail.actor);
                     menu.addMenuItem(item);
                     menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());

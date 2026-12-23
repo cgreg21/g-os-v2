@@ -10,7 +10,7 @@ import { createMonthCalendar } from '../../panel/components/month-calendar.ts';
 import { addMenuFooter } from '../../panel/models/menu-layout.ts';
 import { applyNativeMenuTheme } from '../../panel/models/menu-theme.ts';
 import type { PanelBar } from '../../panel/services/panel-bar.ts';
-import type { WidgetInstance } from '../../widget-system/models/instances.ts';
+import { WIDGET_PANEL_WIDTH, type WidgetInstance } from '../../widget-system/models/instances.ts';
 import { createDetailList } from '../components/detail-list.ts';
 import type { DetailRow } from '../models/detail-rows.ts';
 import { batteryDetails, networkDetails, systemDetails, type DetailSource } from './detail-sources.ts';
@@ -19,9 +19,6 @@ import { diskDetails } from './disk-details.ts';
 const TOOLKIT = { St, Clutter, PopupMenu };
 /** The icons the themes do not have. */
 const OWN_ICONS: ReadonlySet<string> = new Set(['cpu-symbolic', 'ram-symbolic']);
-
-/** The width of the view of a widget: the one of the lines of details. */
-const VIEW_WIDTH = 288;
 
 interface Details {
   readonly actor: (scope: ResourceScope) => Clutter.Actor | null;
@@ -60,7 +57,7 @@ function detailsOf(bar: PanelBar, instance: WidgetInstance): Details | null {
   if (!manifest?.targets.includes('desktop')) return null;
   return { footer: configure, actor: () => {
     const view = factory.create({ ...instance, target: 'desktop' }, bar.screen as unknown as Record<string, unknown>, { screen: bar.screen, panel: true });
-    view?.actor.set_width(Math.max(VIEW_WIDTH, manifest.minimum?.width ?? 0));
+    view?.actor.set_width(Math.max(WIDGET_PANEL_WIDTH, manifest.minimum?.width ?? 0));
     return view?.actor ?? null;
   } };
 }

@@ -1,9 +1,10 @@
 import {
-  Component, cpuUsage, errorMessage, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext, type SystemStats,
+  Component, cpuUsage, effect, formatBytes, GosUtilityWidget, input, signal, type GosWidgetContext, type SystemStats,
 } from 'gnome-extension-framework/runtime';
+import { GaugeComponent, type Ring } from './gauge.component.ts';
 import {
-  cpuLabel, DASHBOARD_LOADING, diskLine, memoryLine, temperatureLine, topbarText,
-  type DashboardStats, type DashboardView,
+  dashboardSizes, diskGauge, emptyGauge, memoryGauge, processorGauge, processorText, temperature, topbarText, withValue,
+  type DashboardSizes, type DashboardStats,
 } from './system-dashboard-format.ts';
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -13,21 +14,51 @@ export interface SystemDashboardConfig {
   readonly [key: string]: string | number | boolean;
 }
 
+/** The charts of g-os. */
+interface Charts {
+  progressRing(size: number): Ring;
+  sparkline(width: number, height: number): { readonly actor: unknown; setValues(values: readonly number[]): void };
+}
+
 /** Milliseconds between the first two readings. */
 const FIRST_LOAD_DELAY = 1000;
+/** A cell of the desktop grid, in pixels, and the size of the widget in cells: the one of widget.json, unless it was changed. */
+const CELL = 32;
+const DEFAULT_COLUMNS = 10;
+const DEFAULT_ROWS = 7;
+/** A menu of the bar or of the Dock, in pixels. */
+const PANEL_WIDTH = 288;
 
-@Component({selector: 'g-os-system-dashboard-widget', templateUrl: './widget.component.gtpl'})
+@Component({ selector: 'g-os-system-dashboard-widget', templateUrl: './widget.component.gtpl', imports: [GaugeComponent] })
 export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
   protected readonly cardClass = 'system-dashboard-widget';
   readonly context = input.required<GosWidgetContext<SystemDashboardConfig>>();
-  readonly view = signal<DashboardView>(DASHBOARD_LOADING);
+  readonly processor = signal(emptyGauge('Processeur'));
+  readonly memory = signal(emptyGauge('Mémoire'));
+  readonly disk = signal(emptyGauge('Disque'));
+  readonly heat = signal(temperature([]));
+  readonly topText = signal('CPU …');
+  readonly dockText = signal('CPU …');
+  /** The last loads of the processor. */
+  private readonly loads = signal<readonly number[]>([]);
   private previous: SystemStats | null = null;
   private systemPending = false;
   private diskPending = false;
   private closed = false;
 
+  readonly createRing = (): Ring => this.charts().progressRing(this.sizes().ring);
+  readonly refs = {
+    curve: (host: { add_child(child: unknown): void }) => {
+      const { curveWidth, curveHeight } = this.sizes();
+      if (curveHeight === 0) return;
+      const curve = this.charts().sparkline(curveWidth, curveHeight);
+      host.add_child(curve.actor);
+      effect(() => curve.setValues(this.loads.get()));
+    },
+  };
+
   onInit(): void {
-    const {api, config} = this.context();
+    const { api, config } = this.context();
     api.onCleanup(() => { this.closed = true; });
     api.every(config.interval * 1000, () => this.update());
     this.update();
@@ -36,10 +67,21 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
     api.onCleanup(() => clearTimeout(second));
   }
 
+  sizes(): DashboardSizes {
+    const { instance, raw } = this.context();
+    const cells = (side: 'columns' | 'rows', usual: number) => (Number(instance[side]) || usual) * CELL;
+    return (raw as { panel?: boolean }).panel ? dashboardSizes(PANEL_WIDTH, DEFAULT_ROWS * CELL)
+      : dashboardSizes(cells('columns', DEFAULT_COLUMNS), cells('rows', DEFAULT_ROWS));
+  }
+
   /** Reads the system, and the disk on the desktop only. */
   update(): void {
     this.updateSystem();
     if (this.isDesktop()) this.updateDisk();
+  }
+
+  private charts(): Charts {
+    return this.context().api as unknown as Charts;
   }
 
   private updateSystem(): void {
@@ -50,38 +92,33 @@ export default class SystemDashboardWidgetComponent extends GosUtilityWidget {
       const stats = raw as unknown as DashboardStats & SystemStats;
       const cpu = cpuUsage(this.previous, stats);
       this.previous = stats;
-      this.view.set({
-        ...this.view.get(),
-        top: topbarText(cpu, stats, formatBytes),
-        value: cpuLabel(cpu),
-        memory: memoryLine(stats, formatBytes),
-        temperature: temperatureLine(stats),
-      });
-    }).catch((error: unknown) => {
+      this.processor.set(processorGauge(cpu, stats));
+      this.memory.set(memoryGauge(stats, formatBytes));
+      this.heat.set(temperature(stats.temperatures));
+      this.topText.set(topbarText(cpu, stats));
+      this.dockText.set(processorText(cpu));
+      this.loads.set(withValue(this.loads.get(), cpu));
+    }).catch(() => {
       if (this.closed) return;
       this.previous = null;
-      this.view.set({
-        ...this.view.get(),
-        top: 'Système indisponible',
-        value: `Système indisponible : ${errorMessage(error)}`,
-        memory: 'Mémoire indisponible',
-        temperature: 'Températures indisponibles',
-      });
+      this.processor.set(emptyGauge('Processeur', '—'));
+      this.memory.set(emptyGauge('Mémoire', '—'));
+      this.heat.set(temperature([]));
+      this.topText.set('Système indisponible');
+      this.dockText.set('CPU —');
     }).finally(() => { this.systemPending = false; });
   }
 
   private updateDisk(): void {
     if (this.closed || this.diskPending) return;
     this.diskPending = true;
-    const {api, config} = this.context();
+    const { api, config } = this.context();
     api.diskStats(config.path).then((stats) => {
       if (this.closed) return;
       const total = Number(stats.total);
-      if (!(total > 0)) throw new Error('Capacité indisponible');
-      this.view.set({...this.view.get(), disk: diskLine(Number(stats.free), total, formatBytes)});
-    }).catch((error: unknown) => {
-      if (this.closed) return;
-      this.view.set({...this.view.get(), disk: `Stockage indisponible : ${errorMessage(error)}`});
+      this.disk.set(total > 0 ? diskGauge(Number(stats.free), total, formatBytes) : emptyGauge('Disque', '—'));
+    }).catch(() => {
+      if (!this.closed) this.disk.set(emptyGauge('Disque', '—'));
     }).finally(() => { this.diskPending = false; });
   }
 }

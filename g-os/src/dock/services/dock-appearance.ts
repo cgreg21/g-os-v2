@@ -261,7 +261,9 @@ export function withDockAppearance(Base) {
                         child.reactive = interactive;
                     if ('track_hover' in child)
                         child.track_hover = interactive || (isDockShellActor(child) && (enabled && !transparent));
-                    visit(child);
+                    // The content of a button is left as it is: a reactive label would keep the click for itself.
+                    if (!isDockButton(child))
+                        visit(child);
                 }
             };
             visit(screen.dockViewport ?? screen.dock);

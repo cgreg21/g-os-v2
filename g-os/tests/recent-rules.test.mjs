@@ -9,7 +9,7 @@ import { collapsibleItems, setCollapsedItem } from '../dist/prefs/services/panel
 import { catalogDescription, catalogIcon, monitorsWithSaved, placementText } from '../dist/prefs/models/widget-manager-text.js';
 import { instanceChanges } from '../dist/prefs/models/instance-changes.js';
 import { storeFolderViewOptions } from '../dist/prefs/models/folder-view-store.js';
-import { CHART_COLOR } from '../dist/widget-system/services/chart-colors.js';
+import { drawRing, drawSparkline } from '../dist/widget-system/services/chart-drawing.js';
 import { regular } from '../dist/widget-system/services/regular-icon.js';
 
 test('a calendar day carries the Shell classes, edge classes on the first row and column', () => {
@@ -122,8 +122,15 @@ test('folder view options save the shown values without the excluded ones, and r
   assert.equal('folder:x:grille' in settings['dock-view-options'], false);
 });
 
-test('the charts use the macOS accent blue, whatever the theme', () => {
-  assert.deepEqual(CHART_COLOR, [10 / 255, 132 / 255, 255 / 255, 1]);
+test('the charts have the color of the text, to be read on any card', () => {
+  const area = { get_theme_node: () => ({ get_foreground_color: () => ({ red: 255, green: 0, blue: 51, alpha: 255 }) }) };
+  for (const draw of [drawRing(40), drawSparkline([10, 60])]) {
+    const colors = [];
+    const context = new Proxy({}, { get: (_target, name) => (...values) => { if (name === 'setSourceRGBA') colors.push(values.slice(0, 3)); } });
+    draw(context, 80, 80, area);
+    assert.equal(colors.length, 2);
+    for (const color of colors) assert.deepEqual(color, [1, 0, 0.2]);
+  }
 });
 
 test('widget icons drop the symbolic suffix', () => {
