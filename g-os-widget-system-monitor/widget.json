@@ -16,6 +16,7 @@
     "dock",
     "topbar"
   ],
+  "details": "system",
   "size": {
     "columns": 5,
     "rows": 6

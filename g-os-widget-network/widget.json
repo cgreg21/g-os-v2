@@ -15,6 +15,7 @@
     "desktop",
     "topbar"
   ],
+  "details": "network",
   "size": {
     "columns": 5,
     "rows": 3

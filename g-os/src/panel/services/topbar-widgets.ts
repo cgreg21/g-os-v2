@@ -1,5 +1,6 @@
 import St from 'gi://St';
 import type { WidgetInstance } from '../../widget-system/models/instances.ts';
+import { attachWidgetDetails } from '../../widget-details/services/widget-details-menu.ts';
 import { widgetLayoutId } from '../models/panel-layout.ts';
 import { BarFitLayout } from './bar-fit-layout.ts';
 import { attachLayoutItem, reloadLayout } from './layout.ts';
@@ -58,6 +59,7 @@ export function syncTopbarWidgets(bar: PanelBar): void {
     layout.barHeight = itemHeight;
     const item = new St.Widget({ reactive: true, clip_to_allocation: true, layout_manager: layout });
     item.add_child(view.actor);
+    attachWidgetDetails(bar, item, instance);
     const layoutId = widgetLayoutId(instance.id);
     bar.items.set(layoutId, item);
     bar.widgetButtons.set(instance.id, { item, layoutId, key: keyOf(instance, height) });

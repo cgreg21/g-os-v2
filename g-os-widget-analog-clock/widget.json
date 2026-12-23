@@ -15,6 +15,7 @@
     "desktop",
     "topbar"
   ],
+  "details": "calendar",
   "size": {
     "columns": 4,
     "rows": 4

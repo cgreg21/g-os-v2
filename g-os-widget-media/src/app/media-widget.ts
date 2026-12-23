@@ -91,8 +91,9 @@ export class MediaWidgetComponent {
         return this.context().iconSize ?? 48;
     }
 
+    /** On the desktop, the height is given; in a menu of the bar or of the Dock, it follows the content. */
     isConstrained(): boolean {
-        return this.context().target === 'desktop' && !this.context().instance?.legacy && !this.context().instance?.legacyPosition;
+        return this.context().target === 'desktop' && !this.context().raw?.panel && !this.context().instance?.legacy && !this.context().instance?.legacyPosition;
     }
 
     verticalDock(): boolean {

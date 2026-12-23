@@ -126,8 +126,12 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
       let subscription: { unsubscribe(): void; read(): { weather: unknown; error?: string } } | undefined;
       const subscribe = () => {
         subscription?.unsubscribe();
+        subscription = undefined;
         const city = settings.string('panel-weather-location');
-        subscription = extensions.get('weather')(city, scope.guard(() => callback({ ...subscription!.read(), city })) as () => void);
+        const show = scope.guard(() => { if (subscription) callback({ ...subscription.read(), city }); }) as () => void;
+        subscription = extensions.get('weather')(city, show);
+        // Another view may have what is needed already: nothing new would come before long.
+        show();
       };
       const id = settings.settings.connect('changed::panel-weather-location', scope.guard(subscribe));
       scope.add(() => {

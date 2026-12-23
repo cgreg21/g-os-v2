@@ -22,6 +22,7 @@
     "dock",
     "topbar"
   ],
+  "details": "calendar",
   "size": {
     "columns": 7,
     "rows": 4

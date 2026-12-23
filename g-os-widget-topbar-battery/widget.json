@@ -13,6 +13,7 @@
   "targets": [
     "topbar"
   ],
+  "details": "batteries",
   "previews": {
     "topbar": "assets/previews/topbar.png"
   },

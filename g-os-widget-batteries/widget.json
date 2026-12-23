@@ -16,6 +16,7 @@
     "dock",
     "topbar"
   ],
+  "details": "batteries",
   "size": {
     "columns": 7,
     "rows": 4

@@ -6,6 +6,7 @@ import type { FocusService } from '../../core/services/focus-service.ts';
 import type { DesktopToggleService } from '../../core/services/desktop-toggle-service.ts';
 import type { DesktopMenuService } from '../../core/services/desktop-menu-service.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
+import type { WidgetCatalogService } from '../../widget-system/services/catalog-service.ts';
 import type { WidgetFactory } from '../../widget-system/services/widget-factory.ts';
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.ts';
 import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
@@ -30,6 +31,7 @@ export interface PanelDependencies {
   /** Top bar widgets: their views, their instances and the gallery that adds them. */
   readonly factory: WidgetFactory;
   readonly instances: WidgetInstancesService;
+  readonly catalog: WidgetCatalogService;
   readonly manager: WidgetManagerBridge;
   readonly tiling: TilingService;
   readonly reminders: RemindersService;

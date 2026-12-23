@@ -31,8 +31,11 @@ export function isAccessory(kind: number, powersComputer: boolean): boolean {
   return !powersComputer && !NOT_ACCESSORIES.includes(kind);
 }
 
+/** The name and the icon of a kind of accessory. */
+export const accessoryKind = (kind: number): readonly [string, string] => KINDS[kind] ?? ['Accessoire', 'battery-low-symbolic'];
+
 export function alertOf({ kind, model, percentage }: AccessoryDevice): { title: string; body: string; icon: string } {
-  const [name, icon] = KINDS[kind] ?? ['Accessoire', 'battery-low-symbolic'];
+  const [name, icon] = accessoryKind(kind);
   const level = `${Math.round(percentage)} % de batterie`;
   return { title: `${name} à recharger bientôt`, body: model.trim() ? `${model.trim()} : ${level}` : level, icon };
 }

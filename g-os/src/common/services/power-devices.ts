@@ -18,6 +18,7 @@ export function createPowerDeviceClient(Gio) {
             kind: 'Type', is_present: 'IsPresent', is_rechargeable: 'IsRechargeable', percentage: 'Percentage',
             state: 'State', vendor: 'Vendor', model: 'Model', power_supply: 'PowerSupply', native_path: 'NativePath',
             icon_name: 'IconName', time_to_full: 'TimeToFull', time_to_empty: 'TimeToEmpty',
+            energy_rate: 'EnergyRate', capacity: 'Capacity',
         };
         const device = {
             get_object_path: () => objectPath,

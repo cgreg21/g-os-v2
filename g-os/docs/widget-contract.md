@@ -38,6 +38,19 @@ Chaque champ de `configuration` peut dire où et comment la fenêtre de configur
 
 La valeur enregistrée d'un champ caché est conservée. Une version de g-os qui ne connaît pas ces champs les ignore.
 
+## Détails dans la barre supérieure
+
+Un clic sur un widget de la barre ouvre un menu. Par défaut, il montre la vue du widget sur le bureau (`target: "desktop"`, avec `panel: true` dans le contexte, comme dans le Dock). Le champ facultatif `details` demande à la place des détails fournis par g-os :
+
+| Valeur | Contenu |
+| --- | --- |
+| `system` | Processeur, mémoire, disque, versions et durée d'allumage. |
+| `batteries` | Chaque batterie de l'ordinateur et des accessoires. |
+| `network` | Connexions, adresses, débits et volumes échangés. |
+| `calendar` | Le calendrier du mois. |
+
+Un bouton du widget garde son action : seul un clic à côté ouvre le menu. Une valeur inconnue est ignorée.
+
 ## Compatibilité
 
 - g-os refuse un widget dont `apiVersion` n'est pas pris en charge ou dont `requires.g-os` exclut la version installée. Le widget apparaît dans Erreurs et ses instances sont conservées.

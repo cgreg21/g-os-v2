@@ -119,7 +119,7 @@ export class PanelService implements Service {
     const dependencies: PanelDependencies = {
       extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
       desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions,
-      factory: this.factory, instances: this.instances, manager: this.manager, tiling: this.tiling, reminders: this.reminders,
+      factory: this.factory, instances: this.instances, catalog: this.catalog, manager: this.manager, tiling: this.tiling, reminders: this.reminders,
       miniWindow: this.miniWindow, workspaces: this.workspaces, cache,
       launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
       gnomeLogo: () => gnomeLogo(this.extension.dir),
