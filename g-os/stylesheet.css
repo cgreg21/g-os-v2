@@ -343,6 +343,25 @@
 	color: rgba(245, 245, 247, 0.6);
 }
 
+/* The history of the clipboard: the panel of the gallery, with one line per copy. */
+.g-os-clipboard-list { spacing: 4px; }
+.g-os-clipboard-row {
+	spacing: 2px;
+	padding-right: 6px;
+	border-radius: 10px;
+	background-color: rgba(255, 255, 255, 0.04);
+	border: 1px solid transparent;
+}
+.g-os-clipboard-row-selected { background-color: rgba(255, 255, 255, 0.12); border-color: -st-accent-color; }
+.g-os-clipboard-content { padding: 9px 12px; border: none; border-radius: 10px; background-color: transparent; }
+.g-os-clipboard-content:hover { background-color: rgba(255, 255, 255, 0.06); }
+.g-os-clipboard-text { font-size: 13px; font-weight: normal; color: #f5f5f7; }
+.g-os-clipboard-picture { spacing: 12px; }
+.g-os-clipboard-details { font-size: 12px; font-weight: normal; color: rgba(245, 245, 247, 0.6); }
+.g-os-clipboard-action { padding: 6px; border: none; border-radius: 999px; color: rgba(245, 245, 247, 0.5); background-color: transparent; }
+.g-os-clipboard-action:hover { color: #f5f5f7; background-color: rgba(255, 255, 255, 0.12); }
+.g-os-clipboard-pinned { color: -st-accent-color; }
+
 /* Desktop widgets: each card is a floating, rounded panel, as macOS widgets are. */
 .g-os-desktop-widget.g-os-utility-widget {
 	padding: 14px;

@@ -40,7 +40,9 @@ app.connect('activate', () => {
     const terminal = new Vte.Terminal({scrollback_lines: 10000, scroll_on_keystroke: true, audible_bell: false, hexpand: true, vexpand: true});
     terminal.set_clear_background(false);
     let theme;
-    const recolor = () => terminal.set_colors(theme.foreground ? parse(theme.foreground) : terminal.get_color(), null, theme.palette.map(parse));
+    // The terminal does not paint its background, but needs its colour for the texts in reverse video.
+    const recolor = () => terminal.set_colors(theme.foreground ? parse(theme.foreground) : terminal.get_color(),
+        parse(theme.background || (Adw.StyleManager.get_default().dark ? '#222226' : '#fafafb')), theme.palette.map(parse));
     terminal.connect('realize', recolor);
     Adw.StyleManager.get_default().connect('notify::dark', recolor);
 

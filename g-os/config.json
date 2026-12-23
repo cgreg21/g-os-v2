@@ -57,6 +57,32 @@
         "default": "system",
         "summary": "Thème de couleurs du terminal déroulant"
       },
+      "clipboard-enabled": {
+        "type": "b",
+        "default": true,
+        "summary": "Garder l’historique du presse-papiers"
+      },
+      "clipboard-history": {
+        "type": "as",
+        "default": [
+          "<Super>v"
+        ],
+        "summary": "Raccourci de l’historique du presse-papiers"
+      },
+      "clipboard-size": {
+        "type": "i",
+        "default": 30,
+        "summary": "Nombre de copies gardées dans l’historique",
+        "range": {
+          "min": 10,
+          "max": 100
+        }
+      },
+      "clipboard-paste": {
+        "type": "b",
+        "default": true,
+        "summary": "Coller directement la copie choisie"
+      },
       "show-dock": {
         "type": "b",
         "default": true,

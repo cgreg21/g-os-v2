@@ -198,7 +198,8 @@ export class DropTerminalService implements Service {
       if (type === Clutter.EventType.BUTTON_PRESS || type === Clutter.EventType.TOUCH_BEGIN) {
         // The bar is over the terminal: what matters is what was pressed, not where.
         const actor = terminal?.window?.get_compositor_private() as Meta.WindowActor | null | undefined;
-        if (!actor?.contains(target)) this.putAway();
+        // A press in a dialog or in the clipboard history is not a turn to something else.
+        if (!actor?.contains(target) && Main.modalCount === 0) this.putAway();
       }
       return Clutter.EVENT_PROPAGATE;
     });

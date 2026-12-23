@@ -12,6 +12,12 @@
       <GosSwitchRow key="drop-terminal-autohide" title="Ranger le terminal quand il perd le focus"
         subtitle="Au clic ailleurs, ou quand une autre fenêtre prend le clavier." />
     </GosFeatureRow>
+    <GosFeatureRow key="clipboard-enabled" title="Historique du presse-papiers — Super+V"
+      subtitle="Garde les textes et les images copiés, en mémoire jusqu’à la fin de la session.">
+      <GosSwitchRow key="clipboard-paste" title="Coller directement la copie choisie"
+        subtitle="Sinon, elle est seulement remise dans le presse-papiers." />
+      <GosSpinRow key="clipboard-size" title="Nombre de copies gardées" subtitle="Les copies épinglées s’y ajoutent." range="10 100 5" />
+    </GosFeatureRow>
     <GosSwitchRow key="enable-spotlight" title="Recherche — Super+Espace"
       subtitle="Peut entrer en conflit avec le changement de disposition clavier de GNOME." />
   </AdwPreferencesGroup>

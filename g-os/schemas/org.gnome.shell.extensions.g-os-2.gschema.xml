@@ -33,6 +33,23 @@
       <default>'system'</default>
       <summary>Thème de couleurs du terminal déroulant</summary>
     </key>
+    <key name="clipboard-enabled" type="b">
+      <default>true</default>
+      <summary>Garder l’historique du presse-papiers</summary>
+    </key>
+    <key name="clipboard-history" type="as">
+      <default>['&lt;Super&gt;v']</default>
+      <summary>Raccourci de l’historique du presse-papiers</summary>
+    </key>
+    <key name="clipboard-size" type="i">
+      <range min="10" max="100"/>
+      <default>30</default>
+      <summary>Nombre de copies gardées dans l’historique</summary>
+    </key>
+    <key name="clipboard-paste" type="b">
+      <default>true</default>
+      <summary>Coller directement la copie choisie</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

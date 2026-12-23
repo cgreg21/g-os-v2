@@ -11,6 +11,8 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['gallery-blur-radius', ['gallery-blur']],
     ['drop-terminal-autohide', ['drop-terminal-enabled']],
     ['drop-terminal-theme', ['drop-terminal-enabled']],
+    ['clipboard-size', ['clipboard-enabled']],
+    ['clipboard-paste', ['clipboard-enabled']],
     ['dock-blur-radius', ['show-dock', 'dock-blur']],
     ['desktop-widget-blur-radius', ['desktop-widget-blur']],
     ['notification-blur-radius', ['notification-blur']],
