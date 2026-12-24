@@ -27,14 +27,10 @@ export class ScreenToolsService implements Service {
 
   start(): void {
     const { scope } = this;
-    const bind = (name: string, run: () => Promise<void>) => {
-      Main.wm.addKeybinding(name, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => {
-        if (!this.aim) void run().catch((error) => Main.notifyError('Outils d’écran', errorMessage(error)));
-      });
+    for (const [name, taken] of [[COLOR, 'color'], [TEXT, 'text']] as const) {
+      Main.wm.addKeybinding(name, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => this.take(taken));
       scope.add(() => Main.wm.removeKeybinding(name));
-    };
-    bind(COLOR, () => this.pickColor());
-    bind(TEXT, () => this.copyText());
+    }
     scope.add(() => {
       if (this.aim?._grabHelper.grabbed) this.aim._grabHelper.ungrab();
       this.reading?.cancel();
@@ -43,6 +39,12 @@ export class ScreenToolsService implements Service {
 
   stop(): void {
     this.scope.dispose();
+  }
+
+  /** Lets the user aim at a colour or at a text, and copies it. */
+  take(what: 'color' | 'text'): void {
+    if (this.aim) return;
+    (what === 'color' ? this.pickColor() : this.copyText()).catch((error) => Main.notifyError('Outils d’écran', errorMessage(error)));
   }
 
   /** Waits for the user to aim; null when they gave up. */

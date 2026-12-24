@@ -8,7 +8,7 @@ import { WORKSPACE_NAMES, readWorkspaces } from '../../common/models/workspace-n
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { changesWidth } from '../models/fit-zone.ts';
 import { nextPlace, type Direction } from '../models/tiles.ts';
-import { autoText, layoutsFor, readLayouts, SAVED_LAYOUTS, startupLayouts } from '../models/window-layouts.ts';
+import { autoText, layoutsFor, readLayouts, SAVED_LAYOUTS, startupLayouts, type WindowLayout } from '../models/window-layouts.ts';
 import { takeOverEdgeTiling } from './edge-tiling.ts';
 import { LayoutOpener } from './layout-opener.ts';
 import { LayoutScreens } from './layout-screens.ts';
@@ -33,6 +33,7 @@ export class TilingService implements Service {
   private active = new ResourceScope();
   private layouts: LayoutsPopup | null = null;
   private opener: LayoutOpener | null = null;
+  private assist: SnapAssist | null = null;
   /** The windows in zones; null while the option is off. */
   tiles: WindowTiles | null = null;
 
@@ -57,6 +58,12 @@ export class TilingService implements Service {
     this.layouts?.toggle();
   }
 
+  /** Opens the windows of a saved layout, and puts them in their places. */
+  openLayout(layout: WindowLayout): void {
+    this.assist?.cancel();
+    this.opener?.open([layout]);
+  }
+
   /** Whether a layout being opened waits for a window of an application. */
   awaits(app: string): boolean {
     return (this.opener?.awaited(app).length ?? 0) > 0;
@@ -74,8 +81,11 @@ export class TilingService implements Service {
       this.tiles = null;
     });
     this.settings.watch([GAP], () => tiles.layoutAll(), active);
-    const assist = new SnapAssist(tiles, gap, (panel) => syncGalleryBlur(panel, this.settings));
-    active.add(() => assist.dispose());
+    const assist = this.assist = new SnapAssist(tiles, gap, (panel) => syncGalleryBlur(panel, this.settings));
+    active.add(() => {
+      assist.dispose();
+      this.assist = null;
+    });
     const offer = (monitor: number) => {
       if (this.settings.bool(ASSIST)) assist.offer(monitor);
     };
@@ -89,10 +99,7 @@ export class TilingService implements Service {
       opener.dispose();
       this.opener = null;
     });
-    const layouts = this.layouts = new LayoutsPopup(this.settings, (layout) => {
-      assist.cancel();
-      opener.open([layout]);
-    }, (panel) => syncGalleryBlur(panel, this.settings));
+    const layouts = this.layouts = new LayoutsPopup(this.settings, (layout) => this.openLayout(layout), (panel) => syncGalleryBlur(panel, this.settings));
     active.add(() => {
       layouts.close();
       this.layouts = null;

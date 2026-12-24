@@ -9,7 +9,7 @@
       <GosSwitchRow key="coverflow-current-workspace-only" title="Limiter à l’espace de travail courant" />
       <GosSpinRow key="coverflow-animation-duration" title="Durée de la transition (ms)" range="0 500 20" />
     </GosFeatureRow>
-    <GosFeatureRow key="enable-spotlight" [title]="titled('spotlight-search')" subtitle="Applications, fenêtres, raccourcis, fichiers récents, copies et calculs. Sans elle, le bouton de la barre ouvre la recherche de GNOME.">
+    <GosFeatureRow key="enable-spotlight" [title]="titled('spotlight-search')" subtitle="Applications, fenêtres, actions, dossiers, fichiers récents, copies et calculs. Sans elle, le bouton de la barre ouvre la recherche de GNOME.">
       <g-os-shortcut-row [m]="m()" setting="spotlight-search"
         subtitle="Avec plusieurs claviers, GNOME garde Super+Espace pour en changer : Ctrl+Alt+Espace le remplace." />
     </GosFeatureRow>

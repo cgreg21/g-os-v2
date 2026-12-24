@@ -16,6 +16,7 @@ import { DesktopMenuService } from '../core/services/desktop-menu-service.ts';
 import { NotificationSourcesService } from '../core/services/notification-sources-service.ts';
 import { WindowButtonsService } from '../core/services/window-buttons-service.ts';
 import { PipWindowService } from '../core/services/pip-window-service.ts';
+import { SearchActions } from '../search/services/search-actions.ts';
 import { SearchService } from '../search/services/search-service.ts';
 import { SearchShortcutService } from '../search/services/search-shortcut-service.ts';
 import { DropTerminalService } from '../terminal/services/drop-terminal-service.ts';
@@ -89,8 +90,6 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'app-rules', provide: AppRulesService, deps: [SettingsService, TilingService, HandyWindowService] },
   { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService, AppRulesService, HandyWindowService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
-  { name: 'search', provide: SearchService, deps: [SettingsService, ClipboardService, WidgetInstancesService] },
-  { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService, SearchService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
   { name: 'backdrop', provide: BackdropService, deps: [WidgetApiExtensions] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },
@@ -99,6 +98,10 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'media', provide: MediaService, deps: [SettingsService, WidgetInstancesService, WidgetApiExtensions] },
   { name: 'panel-data', provide: PanelDataService, deps: [SettingsService, WidgetApiExtensions, ClockService] },
   { name: 'concentration', provide: ConcentrationService, deps: [SettingsService, ClockService, PanelDataService, AppRulesService, WorkspacesService] },
+  { name: 'search-actions', provide: SearchActions,
+    deps: [EXTENSION, SettingsService, LayoutService, DesktopToggleService, ScreenToolsService, RemindersService, MiniWindowService, TilingService, PanelDataService] },
+  { name: 'search', provide: SearchService, deps: [SettingsService, ClipboardService, WidgetInstancesService, SearchActions] },
+  { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService, SearchService] },
   { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
   { name: 'tray', provide: TrayService, deps: [SettingsService] },
   { name: 'panel', provide: PanelService,

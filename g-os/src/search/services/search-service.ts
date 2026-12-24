@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { effect, ResourceScope, signal } from 'gnome-extension-framework/runtime';
+import { computed, effect, ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { ClipboardService } from '../../clipboard/services/clipboard-service.ts';
@@ -11,20 +11,24 @@ import { runProgram } from '../../common/services/run-program.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { SmartStackReader, type SmartStackEntry } from '../../dock/services/smart-stacks.ts';
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.ts';
+import { launchItems } from '../../widget-system/services/launch-items.ts';
 import { SearchList } from '../models/search-list.ts';
 import { expressionOf } from '../models/search-text.ts';
+import type { SearchActions } from './search-actions.ts';
 import { SearchPopup } from './search-popup.ts';
-import { applications, calculation, copies, inGnome, openWindows, recentFiles, settingsPanels, shortcuts, type Answer } from './sources.ts';
+import { applications, calculation, copies, inGnome, launchable, openWindows, recentFiles, settingsPanels, type Answer } from './sources.ts';
+import { userFolders } from './user-folders.ts';
 
 const ENABLED = 'enable-spotlight';
 /** How far back the recent files go, in days. */
 const RECENT_DAYS = 90;
 
-/** The quick search: applications, windows, shortcuts, files, settings, copies and calculations in one window. */
+/** The quick search: applications, windows, actions, shortcuts, folders, files, settings, copies and calculations in one window. */
 export class SearchService implements Service {
   private readonly popup: SearchPopup;
 
-  constructor(private readonly settings: SettingsService, private readonly clipboard: ClipboardService, private readonly instances: WidgetInstancesService) {
+  constructor(private readonly settings: SettingsService, private readonly clipboard: ClipboardService, private readonly instances: WidgetInstancesService,
+    private readonly actions: SearchActions) {
     this.popup = new SearchPopup((panel) => syncGalleryBlur(panel, settings));
   }
 
@@ -46,13 +50,21 @@ export class SearchService implements Service {
     const scope = new ResourceScope();
     const files = signal<readonly SmartStackEntry[]>([]);
     const answer = signal<Answer | null>(null);
+    const leave = () => Main.overview.hide();
+    const launchers = this.launchers();
+    const shortcuts = launchItems(launchers, leave);
+    const folders = signal<readonly Launcher[]>([]);
+    const known = new Set(launchers.map(({ target }) => target));
+    const places = computed(() => launchItems(folders.get().filter(({ target }) => !known.has(target)), leave));
     const list = new SearchList([
       calculation(() => answer.get(), (text) => St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text)),
-      applications(), openWindows(), shortcuts(this.launchers()), recentFiles(() => files.get()), settingsPanels(), copies(this.clipboard), inGnome(),
+      applications(), openWindows(), this.actions.source(), launchable('Raccourcis', () => shortcuts), launchable('Dossiers', () => places.get()),
+      recentFiles(() => files.get()), settingsPanels(), copies(this.clipboard), inGnome(),
     ]);
     this.readFiles(scope).then((found) => files.set(found), (error) => {
       if (!scope.disposed) console.error(`g-os: fichiers récents : ${error}`);
     });
+    void userFolders().then((found) => { if (!scope.disposed) folders.set(found); });
     scope.add(this.followCalculation(list, (found) => answer.set(found)));
     this.popup.open(list, () => scope.dispose());
   }

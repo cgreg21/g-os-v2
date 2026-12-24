@@ -5,10 +5,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { gioIcon } from 'gnome-extension-framework/ui';
 import { previewText, type ClipboardEntry } from '../../clipboard/models/clipboard-history.ts';
 import type { ClipboardService } from '../../clipboard/services/clipboard-service.ts';
-import type { Launcher } from '../../common/models/launchers.ts';
 import { activateApp, lookupApp, openLocation } from '../../core/services/apps.ts';
 import type { SmartStackEntry } from '../../dock/services/smart-stacks.ts';
-import { launchItems } from '../../widget-system/services/launch-items.ts';
+import type { LaunchItem } from '../../../types/launch-items.js';
 import type { SearchResult, SearchSource } from '../models/search-list.ts';
 import { matching } from '../models/search-text.ts';
 
@@ -56,14 +55,11 @@ export function openWindows(): SearchSource {
   };
 }
 
-/** The folders, the sites and the commands of the shortcuts widgets; their applications are found among the others. */
-export const shortcuts = (launchers: readonly Launcher[]): SearchSource => {
-  const items = launchItems(launchers, () => Main.overview.hide());
-  return {
-    title: 'Raccourcis', limit: 4,
-    find: (words) => matching(items, words, ({ name }) => name).map(({ key, name, gicon, run }) => ({ key, title: name, detail: '', icon: gicon, run })),
-  };
-};
+/** The things to open of the user, by name: the shortcuts of the widgets, and the folders. Read at each search, as some arrive later. */
+export const launchable = (title: string, items: () => readonly LaunchItem[]): SearchSource => ({
+  title, limit: 4,
+  find: (words) => matching(items(), words, ({ name }) => name).map(({ key, name, gicon, run }) => ({ key, title: name, detail: '', icon: gicon, run })),
+});
 
 /** Without a word, the last ones. `files` is read again at each search: they arrive once the window is open. */
 export const recentFiles = (files: () => readonly SmartStackEntry[]): SearchSource => ({

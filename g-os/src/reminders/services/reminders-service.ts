@@ -12,7 +12,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import {
   atLastTime, lateText, momentText, readReminders, ReminderList, snoozes, withoutReminder, withReminder, type Reminder,
 } from '../models/reminder-list.ts';
-import { copiedSentence } from '../models/reminder-text.ts';
+import { copiedSentence, type ReadReminder } from '../models/reminder-text.ts';
 import { RemindersPopup } from './reminders-popup.ts';
 
 const BINDING = 'reminders-new';
@@ -36,10 +36,7 @@ export class RemindersService implements Service {
   /** The reminders already shown, and for which of their times. */
   private readonly shown = new Map<number, Shown>();
   private source: MessageTray.Source | null = null;
-  private readonly popup = new RemindersPopup(this.list, (found) => {
-    this.write(withReminder(this.list.reminders(), found));
-    this.tell(momentText(found, new Date()));
-  }, (id) => this.remove(id), (panel) => syncGalleryBlur(panel, this.settings));
+  private readonly popup = new RemindersPopup(this.list, (found) => this.add(found), (id) => this.remove(id), (panel) => syncGalleryBlur(panel, this.settings));
 
   constructor(private readonly settings: SettingsService, private readonly clock: ClockService) {}
 
@@ -68,6 +65,11 @@ export class RemindersService implements Service {
   /** Shows the window on a copied text, to check the moment found in it or to add one. */
   writeFrom(copied: string): void {
     this.popup.open(copiedSentence(copied));
+  }
+
+  add(found: ReadReminder): void {
+    this.write(withReminder(this.list.reminders(), found));
+    this.tell(momentText(found, new Date()));
   }
 
   private read(): void {
