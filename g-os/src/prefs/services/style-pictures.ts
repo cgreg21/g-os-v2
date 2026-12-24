@@ -1,9 +1,9 @@
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
-import {bindGSettingsValue, effect, signal, type ReadonlySignal, type ResourceScope, type Signal} from 'gnome-extension-framework/runtime';
-import {readPicture} from '../../common/services/read-picture.ts';
+import { bindGSettingsValue, effect, signal, type ReadonlySignal, type ResourceScope, type Signal, readPicture } from 'gnome-extension-framework/runtime';
 import type {PrefsModel} from '../models/model.ts';
 
 /** The wallpapers of the light and the dark styles: GNOME keeps both, and shows the one of the style in use. */
@@ -22,7 +22,7 @@ const opened = new WeakMap<PrefsModel, Record<StylePicture, Picture>>();
 export const pictureTitle = (uri: string, none: string): string => uri ? Gio.File.new_for_uri(uri).get_basename() ?? uri : none;
 
 async function readPreview(uri: string, cancellable: Gio.Cancellable): Promise<Gdk.Texture> {
-    return Gdk.Texture.new_for_pixbuf(await readPicture(Gio.File.new_for_uri(uri), PREVIEW.width, PREVIEW.height, cancellable));
+    return Gdk.Texture.new_for_pixbuf(await readPicture<GdkPixbuf.Pixbuf>(GdkPixbuf, Gio.File.new_for_uri(uri), PREVIEW.width, PREVIEW.height, cancellable));
 }
 
 function open(m: PrefsModel, settings: Gio.Settings, key: StylePicture): Picture {

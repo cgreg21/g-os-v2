@@ -1,3 +1,5 @@
+import { readList } from 'gnome-extension-framework/runtime';
+
 /** The things to open of a widget, as its preferences store them. Plain data, so it can be tested with Node. */
 
 export const LAUNCHER_KINDS = ['app', 'folder', 'site', 'command'] as const;
@@ -20,14 +22,7 @@ export const LAUNCHERS_LENGTH = 16384;
 const text = (value: unknown, length: number): string => (typeof value === 'string' ? value.trim().slice(0, length) : '');
 
 export function readLaunchers(stored: unknown): Launcher[] {
-  let values: unknown;
-  try {
-    values = JSON.parse(String(stored));
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(values)) return [];
-  return values.flatMap((value): Launcher[] => {
+  return readList(String(stored)).flatMap((value): Launcher[] => {
     const target = text(value?.target, 2048);
     return LAUNCHER_KINDS.includes(value?.kind) && target
       ? [{ kind: value.kind, target, name: text(value.name, 80), icon: text(value.icon, 2048) }] : [];

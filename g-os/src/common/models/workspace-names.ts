@@ -1,3 +1,5 @@
+import { readList } from 'gnome-extension-framework/runtime';
+
 /** The workspaces with a name: the first ones of the session, in this order. Plain data, so it can be tested with Node. */
 
 export const WORKSPACE_NAMES = 'workspace-names';
@@ -29,15 +31,10 @@ const readApps = (apps: unknown): string[] | null => Array.isArray(apps) ? apps.
 
 /** The named workspaces of the settings; those that cannot be read are left out. */
 export function readWorkspaces(text: string): NamedWorkspace[] {
-  try {
-    const value: unknown = JSON.parse(text);
-    return Array.isArray(value) ? value.filter(isNamed).filter((one, index, all) => all.findIndex(({ id }) => id === one.id) === index)
-      .slice(0, MAX_WORKSPACES)
-      .map(({ id, name, icon, concentration, apps, picture }) =>
-        ({ id, name, icon, concentration: concentration === true, apps: readApps(apps), picture: typeof picture === 'string' ? picture : '' })) : [];
-  } catch {
-    return [];
-  }
+  return readList(text, isNamed).filter((one, index, all) => all.findIndex(({ id }) => id === one.id) === index)
+    .slice(0, MAX_WORKSPACES)
+    .map(({ id, name, icon, concentration, apps, picture }) =>
+      ({ id, name, icon, concentration: concentration === true, apps: readApps(apps), picture: typeof picture === 'string' ? picture : '' }));
 }
 
 export const newWorkspace = (named: readonly NamedWorkspace[]): NamedWorkspace =>

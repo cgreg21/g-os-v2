@@ -1,9 +1,9 @@
+import GdkPixbuf from 'gi://GdkPixbuf';
 import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
-import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
+import { ResourceScope, gioCall, readPicture, watchFile } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { accentOf } from '../../common/models/accents.ts';
-import { readPicture } from '../../common/services/read-picture.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 
 const ENABLED = 'accent-auto';
@@ -48,24 +48,22 @@ export class WallpaperAccentService implements Service {
       return;
     }
     const tasks = createTaskScheduler();
-    let monitor: Gio.FileMonitor | null = null;
-    let reading = new Gio.Cancellable();
+    let followed = new ResourceScope();
     const follow = () => {
-      reading.cancel();
-      monitor?.cancel();
-      reading = new Gio.Cancellable();
+      followed.dispose();
+      followed = new ResourceScope();
       if (this.background.get_string(OPTIONS) === 'none') return;
       const file = Gio.File.new_for_uri(this.background.get_string(this.desktop.get_string(SCHEME) === 'prefer-dark' ? 'picture-uri-dark' : 'picture-uri'));
       // GNOME Settings writes every wallpaper in the same file.
-      monitor = file.monitor_file(Gio.FileMonitorFlags.NONE, null);
-      monitor.connect('changed', soon);
+      watchFile(file, soon, followed);
+      const reading = new Gio.Cancellable();
+      followed.add(() => reading.cancel());
       void this.follow(file, reading);
     };
     const soon = () => tasks.timeout('follow', SETTLE, follow);
     active.add(() => {
       tasks.destroy();
-      reading.cancel();
-      monitor?.cancel();
+      followed.dispose();
     });
     for (const key of ['picture-uri', 'picture-uri-dark', OPTIONS]) active.connect(this.background, `changed::${key}`, soon);
     active.connect(this.desktop, `changed::${SCHEME}`, soon);
@@ -80,7 +78,7 @@ export class WallpaperAccentService implements Service {
       const picture = `${file.get_uri()} ${info.get_attribute_uint64('time::changed')}`;
       const [last, given, own] = this.settings.strv(STATE);
       if (picture === last) return;
-      const pixels = await readPicture(file, SIZE, SIZE, reading);
+      const pixels = await readPicture<GdkPixbuf.Pixbuf>(GdkPixbuf, file, SIZE, SIZE, reading);
       if (reading.is_cancelled()) return;
       const accent = accentOf({ bytes: pixels.read_pixel_bytes().toArray(), width: pixels.width, height: pixels.height,
         channels: pixels.n_channels, rowstride: pixels.rowstride });

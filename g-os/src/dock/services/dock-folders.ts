@@ -16,7 +16,7 @@ import {isAppRunning} from './running-dot.ts';
 import {stackButtonContent} from '../components/button-stack.ts';
 import {decorateAppFolder} from './app-folder-presentation.ts';
 import {SmartStackReader, type SmartStackKind} from './smart-stacks.ts';
-import {errorMessage} from 'gnome-extension-framework/runtime';
+import { errorMessage, watchFile, watchFolder, ResourceScope } from 'gnome-extension-framework/runtime';
 
 type DockFolderButton = St.Button & {
     dockFocusKey: string;
@@ -65,8 +65,7 @@ export function withDockFolders(Base) {
                     privacy: new Gio.Settings({schema_id: 'org.gnome.desktop.privacy'})});
                 const reader: SmartStackReader = this._smartStackReader;
                 let request: Gio.Cancellable | null = null;
-                let monitor: Gio.FileMonitor | null = null;
-                let monitorSignal = 0;
+                let watching: ResourceScope | null = null;
                 let stopPrivacy: (() => void) | null = null;
                 const tasks = createTaskScheduler();
                 let populated = false;
@@ -82,11 +81,8 @@ export function withDockFolders(Base) {
                     request?.cancel();
                     request = null;
                     tasks.cancelAll();
-                    if (monitor) {
-                        monitor.disconnect(monitorSignal);
-                        monitor.cancel();
-                        monitor = null;
-                    }
+                    watching?.dispose();
+                    watching = null;
                     stopPrivacy?.();
                     stopPrivacy = null;
                     populated = false;
@@ -164,15 +160,13 @@ export function withDockFolders(Base) {
                 button.folderMenu = this._createShortcutMenu(screen, button, {
                     onOpen: () => {
                         const source = reader.source(kind);
-                        if (source && !monitor) {
-                            try {
-                                monitor = kind === 'recent'
-                                    ? source.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null)
-                                    : source.monitor_directory(Gio.FileMonitorFlags.NONE, null);
-                                monitorSignal = monitor.connect('changed', queueRefresh);
-                            } catch (error) {
-                                console.warn('G-OS pile intelligente : surveillance indisponible', error);
-                            }
+                        if (source && !watching) {
+                            watching = new ResourceScope();
+                            const followed = kind === 'recent'
+                                ? watchFile(source, queueRefresh, watching, Gio.FileMonitorFlags.WATCH_MOVES)
+                                : watchFolder(source, queueRefresh, watching);
+                            if (!followed)
+                                console.warn('G-OS pile intelligente : surveillance indisponible');
                         }
                         if (kind === 'recent' && !stopPrivacy) {
                             stopPrivacy = reader.watchPrivacy(() => {

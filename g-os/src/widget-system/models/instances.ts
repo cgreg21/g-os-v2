@@ -1,4 +1,4 @@
-import { GOS_WIDGET_PACKAGE_LIMITS, clamp, type GosWidgetConfigValue } from 'gnome-extension-framework/runtime';
+import { GOS_WIDGET_PACKAGE_LIMITS, clamp, type GosWidgetConfigValue, readList, readRecord, isRecord } from 'gnome-extension-framework/runtime';
 import { LAUNCHERS_LENGTH } from '../../common/models/launchers.ts';
 import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { anchorFraction, isAnchor, storedAnchorPoint, type Anchor } from './desktop-geometry.ts';
@@ -130,15 +130,8 @@ export function widgetConfiguration(fields: readonly ConfigurationField[], store
 
 /** Parses `widget-instances`, dropping invalid entries and clamping positions and sizes. */
 export function readWidgetInstances(text: string): WidgetInstance[] {
-  let values: unknown;
-  try {
-    values = JSON.parse(text);
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(values)) return [];
   const ids = new Set<string>();
-  return values.slice(0, 256).filter((instance) => {
+  return readList(text).slice(0, 256).filter((instance) => {
     if (!instance || typeof instance.id !== 'string' || instance.id.length > 128 || ids.has(instance.id)
       || typeof instance.widget !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(instance.widget)
       || !WIDGET_TARGETS.includes(instance.target) || typeof instance.monitor !== 'string') return false;
@@ -167,12 +160,8 @@ export function readWidgetInstances(text: string): WidgetInstance[] {
 
 /** State of one instance in the `widget-state` setting. */
 export function readWidgetState(text: string, id: string): Record<string, unknown> {
-  try {
-    const value = JSON.parse(text)[id];
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  } catch {
-    return {};
-  }
+  const value = readRecord(text)[id];
+  return isRecord(value) ? value : {};
 }
 
 /** Merges `changes` into the state of `id`. Refused above 16 KiB once serialized. */
@@ -180,26 +169,15 @@ export function writeWidgetState(text: string, id: string, changes: Readonly<Rec
   if (!changes || typeof changes !== 'object' || Array.isArray(changes)) throw new Error('Etat de widget invalide');
   const value = { ...readWidgetState(text, id), ...changes };
   if (JSON.stringify(value).length > GOS_WIDGET_PACKAGE_LIMITS.maxStateBytes) throw new Error('Etat du widget trop volumineux');
-  let stored: Record<string, unknown>;
-  try {
-    stored = JSON.parse(text);
-  } catch {
-    stored = {};
-  }
-  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) stored = {};
-  return JSON.stringify({ ...stored, [id]: value });
+  return JSON.stringify({ ...readRecord(text), [id]: value });
 }
 
 /** Removes the state of `id`. Returns undefined when there was none. */
 export function removeWidgetState(text: string, id: string): string | undefined {
-  try {
-    const stored = JSON.parse(text);
-    if (!stored || typeof stored !== 'object' || Array.isArray(stored) || !Object.hasOwn(stored, id)) return undefined;
-    delete stored[id];
-    return JSON.stringify(stored);
-  } catch {
-    return undefined;
-  }
+  const stored = readRecord(text);
+  if (!Object.hasOwn(stored, id)) return undefined;
+  delete stored[id];
+  return JSON.stringify(stored);
 }
 
 export function cellSize(grid: number): number {

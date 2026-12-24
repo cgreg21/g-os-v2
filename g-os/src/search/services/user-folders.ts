@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type { Launcher } from '../../common/models/launchers.ts';
-import { gioCall } from 'gnome-extension-framework/runtime';
+import { readText } from 'gnome-extension-framework/runtime';
 import { readBookmarks } from '../models/typed-actions.ts';
 
 const { DIRECTORY_DESKTOP, DIRECTORY_DOCUMENTS, DIRECTORY_DOWNLOAD, DIRECTORY_MUSIC, DIRECTORY_PICTURES, DIRECTORY_VIDEOS } = GLib.UserDirectory;
@@ -14,8 +14,7 @@ const uriOf = (path: string): string => Gio.File.new_for_path(path).get_uri();
 async function favourites(): Promise<Launcher[]> {
   const file = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), 'gtk-3.0', 'bookmarks']));
   try {
-    const contents = await gioCall<Uint8Array>((done) => file.load_contents_async(null, done), (source, result) => source.load_contents_finish(result)[1]);
-    return readBookmarks(new TextDecoder().decode(contents)).map(({ target, name }) => folder(target, name));
+    return readBookmarks(await readText(file)).map(({ target, name }) => folder(target, name));
   } catch {
     return [];
   }

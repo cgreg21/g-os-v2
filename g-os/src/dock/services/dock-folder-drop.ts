@@ -1,11 +1,11 @@
+import type GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
+import { ResourceScope, gioCall, readSelection } from 'gnome-extension-framework/runtime';
 import { conceal } from 'gnome-extension-framework/ui';
-import { readSelection } from '../../common/services/read-selection.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { createDockDropMark } from '../components/dock-drop-mark.ts';
 import { insertionAt, orderWith, readUriList } from '../models/dock-drop.ts';
@@ -105,7 +105,7 @@ export class DockFolderDrop {
   }
 
   private async readFolders(drag: Gio.Cancellable): Promise<void> {
-    const list = await readSelection(DRAG, FILES, MAX_LIST, drag);
+    const list = await readSelection<GLib.Bytes>(Gio, global.display.get_selection(), DRAG, FILES, MAX_LIST, drag);
     const present = this.settings.strv('dock-folders');
     const [uris, names]: [string[], string[]] = [[], []];
     try {

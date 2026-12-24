@@ -1,7 +1,7 @@
+import GdkPixbuf from 'gi://GdkPixbuf';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
-import { signal, type Signal, gioCall } from 'gnome-extension-framework/runtime';
-import { readPicture } from '../../common/services/read-picture.ts';
+import { signal, type Signal, gioCall, readPicture } from 'gnome-extension-framework/runtime';
 import type { ItemLook } from '../components/shelf-panel.ts';
 import type { ShelfItem } from '../models/shelf-list.ts';
 
@@ -17,7 +17,7 @@ async function* read(uri: string): AsyncGenerator<ItemLook> {
   const icon = info.get_icon() ?? FILE;
   yield { icon, preview: null };
   if (info.get_content_type()?.startsWith('image/')) {
-    yield { icon, preview: Gdk.Texture.new_for_pixbuf(await readPicture(file, SIZE, SIZE, new Gio.Cancellable())) };
+    yield { icon, preview: Gdk.Texture.new_for_pixbuf(await readPicture<GdkPixbuf.Pixbuf>(GdkPixbuf, file, SIZE, SIZE, new Gio.Cancellable())) };
   }
 }
 

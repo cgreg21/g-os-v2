@@ -2,7 +2,7 @@ import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {Service} from '../../app/service.js';
-import { gioCall } from 'gnome-extension-framework/runtime';
+import { readText, watchFolder, ResourceScope } from 'gnome-extension-framework/runtime';
 import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.js';
 
 type DebugRuntimeDescriptor = {
@@ -16,7 +16,7 @@ type DebugRuntimeDescriptor = {
  * connects to its socket and lets it read the actor tree. Nothing runs without that file.
  */
 export class DebugRuntimeService implements Service {
-    private monitor: any = null;
+    private watching = new ResourceScope();
     private file: any = null;
     private readonly tasks = createTaskScheduler();
     private generation = 0;
@@ -27,15 +27,14 @@ export class DebugRuntimeService implements Service {
         GLib.mkdir_with_parents(directoryPath, 0o700);
         this.file = Gio.File.new_for_path(GLib.build_filenamev([directoryPath, 'session.json']));
         const directory = Gio.File.new_for_path(directoryPath);
-        try {
-            this.monitor = directory.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
-            this.monitor.connect('changed', (_monitor: unknown, file: any, otherFile: any) => {
-                const target = this.file?.get_path();
-                if ([file, otherFile].some(candidate => candidate?.get_path?.() === target))
-                    this.queueSync();
-            });
-        } catch (error) {
-            logError(error as Error, '[G-Os Debug] Could not monitor the debug session descriptor');
+        this.watching = new ResourceScope();
+        const followed = watchFolder(directory, (file, otherFile) => {
+            const target = this.file?.get_path();
+            if ([file, otherFile].some(candidate => candidate?.get_path?.() === target))
+                this.queueSync();
+        }, this.watching, Gio.FileMonitorFlags.WATCH_MOVES);
+        if (!followed) {
+            console.error('[G-Os Debug] Could not monitor the debug session descriptor');
             return;
         }
         this.queueSync();
@@ -44,8 +43,7 @@ export class DebugRuntimeService implements Service {
     stop(): void {
         this.generation++;
         this.tasks.cancel('sync');
-        this.monitor?.cancel();
-        this.monitor = null;
+        this.watching.dispose();
         this.runtime?.close();
         this.runtime = null;
         this.file = null;
@@ -66,13 +64,7 @@ export class DebugRuntimeService implements Service {
             const info = this.file.query_info('unix::mode', Gio.FileQueryInfoFlags.NONE, null);
             if ((info.get_attribute_uint32('unix::mode') & 0o077) !== 0)
                 throw new Error('Debug session descriptor permissions must be 0600');
-            const contents = await gioCall<Uint8Array>(done => this.file.load_contents_async(null, done), (file, result) => {
-                const [success, bytes] = file.load_contents_finish(result);
-                if (!success)
-                    throw new Error('Could not read debug session descriptor');
-                return bytes;
-            });
-            const descriptor = JSON.parse(new TextDecoder().decode(contents)) as DebugRuntimeDescriptor;
+            const descriptor = JSON.parse(await readText(this.file)) as DebugRuntimeDescriptor;
             if (descriptor.version !== 1 || typeof descriptor.socketPath !== 'string' ||
                 !GLib.path_is_absolute(descriptor.socketPath) ||
                 typeof descriptor.token !== 'string' || !/^[a-f0-9]{64}$/i.test(descriptor.token))

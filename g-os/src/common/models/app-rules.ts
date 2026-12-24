@@ -1,6 +1,7 @@
 /** What g-os does with some applications. Plain data, so it can be tested with Node. */
 
 import { MAX_WORKSPACES, workspaceText, type NamedWorkspace } from './workspace-names.ts';
+import { readList } from 'gnome-extension-framework/runtime';
 
 export const APP_RULES = 'app-rules';
 /** When the concentration mode and the keep-awake of a rule are on. */
@@ -32,12 +33,7 @@ function isRule(value: any): value is AppRule {
 
 /** The rules of the settings, one for each application; those that cannot be read are left out. */
 export function readRules(text: string): AppRule[] {
-  try {
-    const value: unknown = JSON.parse(text);
-    return Array.isArray(value) ? value.filter(isRule).filter((rule, index, rules) => rules.findIndex(({ app }) => app === rule.app) === index) : [];
-  } catch {
-    return [];
-  }
+  return readList(text, isRule).filter((rule, index, rules) => rules.findIndex(({ app }) => app === rule.app) === index);
 }
 
 /** Adds a rule, or replaces the one of its application. */

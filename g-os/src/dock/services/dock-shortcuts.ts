@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockButton} from './dock-buttons.ts';
 import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
+import { watchFolder, ResourceScope } from 'gnome-extension-framework/runtime';
 
 /** Shortcut buttons of the Dock (overview, desktop, files, downloads, trash), trash state and application folders. */
 export function withDockShortcuts(Base) {
@@ -33,13 +34,9 @@ export function withDockShortcuts(Base) {
             if (this._trashFile)
                 return;
             this._trashFile = Gio.File.new_for_uri('trash:///');
-            try {
-                this._trashMonitor = this._trashFile.monitor_directory(Gio.FileMonitorFlags.NONE, null);
-                this._trashMonitorId = this._trashMonitor.connect('changed', () =>
-                    this._tasks.timeoutOnce('trash-refresh', 150, () => this._refreshTrash()));
-            } catch {
+            this._trashWatching = new ResourceScope();
+            if (!watchFolder(this._trashFile, () => this._tasks.timeoutOnce('trash-refresh', 150, () => this._refreshTrash()), this._trashWatching))
                 this._tasks.interval('trash-poll', 15_000, () => this._refreshTrash());
-            }
             this._refreshTrash();
         }
 
@@ -77,11 +74,7 @@ export function withDockShortcuts(Base) {
         _stopTrashTracking() {
             this._trashRequest?.cancel();
             this._trashRequest = null;
-            if (this._trashMonitor) {
-                this._trashMonitor.disconnect(this._trashMonitorId);
-                this._trashMonitor.cancel();
-            }
-            this._trashMonitor = null;
+            this._trashWatching?.dispose();
             this._tasks.cancel('trash-refresh');
             this._tasks.cancel('trash-poll');
             this._trashFile = null;

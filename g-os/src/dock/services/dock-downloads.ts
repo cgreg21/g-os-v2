@@ -5,7 +5,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {errorMessage, folderBatches} from 'gnome-extension-framework/runtime';
+import { errorMessage, folderBatches, watchFolder, ResourceScope } from 'gnome-extension-framework/runtime';
 import {fillDownloadRow} from '../components/download-row.ts';
 import {isPartialDownloadName} from './smart-stacks.ts';
 
@@ -20,8 +20,7 @@ export function withDockDownloads(Base) {
             let populated = false;
             let dirty = false;
             const tasks = createTaskScheduler();
-            let monitor: any = null;
-            let monitorSignal = 0;
+            let watching: ResourceScope | null = null;
             const items = new Map();
             const queueRefresh = () => {
                 if (disposed || !menu.isOpen)
@@ -36,11 +35,8 @@ export function withDockDownloads(Base) {
                 populated = false;
                 dirty = false;
                 tasks.cancel('refresh');
-                if (monitor) {
-                    monitor.disconnect(monitorSignal);
-                    monitor.cancel();
-                }
-                monitor = null;
+                watching?.dispose();
+                watching = null;
                 items.clear();
             };
             const reset = message => {
@@ -104,14 +100,8 @@ export function withDockDownloads(Base) {
             };
             const menu = this._createShortcutMenu(screen, button, {
                 onOpen: () => {
-                    if (!monitor) {
-                        try {
-                            monitor = folder.monitor_directory(Gio.FileMonitorFlags.NONE, null);
-                            monitorSignal = monitor.connect('changed', queueRefresh);
-                        } catch {
-                            monitor = null;
-                        }
-                    }
+                    if (!watching)
+                        watchFolder(folder, queueRefresh, watching = new ResourceScope());
                     load();
                 },
                 onClose: stop,

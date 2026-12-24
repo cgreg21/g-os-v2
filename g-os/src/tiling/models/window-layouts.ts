@@ -1,5 +1,6 @@
 import { MAX_WORKSPACES, workspaceText, type NamedWorkspace } from '../../common/models/workspace-names.ts';
 import { isRect, type Rect } from './tiles.ts';
+import { readList, isRecord } from 'gnome-extension-framework/runtime';
 
 /** The saved layouts of windows. Plain data, so it can be tested with Node. */
 
@@ -38,7 +39,6 @@ export interface WindowLayout {
 
 export const SAVED_LAYOUTS = 'tiling-saved-layouts';
 const MAX_NAME = 60;
-const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 function isWindow(value: unknown, screens: number): value is LayoutWindow {
   return isRecord(value) && typeof value.app === 'string' && value.app !== '' && typeof value.title === 'string' && typeof value.maximized === 'boolean'
@@ -56,15 +56,8 @@ function isLayout(value: unknown): value is WindowLayout {
 }
 
 /** The layouts of the settings; those that cannot be read are left out. The first ones were only opened by hand. */
-export function readLayouts(text: string): WindowLayout[] {
-  try {
-    const value: unknown = JSON.parse(text);
-    return Array.isArray(value)
-      ? value.map((layout) => isRecord(layout) ? { auto: [], startup: false, workspace: 0, ...layout } : layout).filter(isLayout) : [];
-  } catch {
-    return [];
-  }
-}
+export const readLayouts = (text: string): WindowLayout[] =>
+  readList<unknown>(text).map((layout) => isRecord(layout) ? { auto: [], startup: false, workspace: 0, ...layout } : layout).filter(isLayout);
 
 const key = (name: string): string => name.toLocaleLowerCase();
 

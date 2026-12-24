@@ -2,7 +2,7 @@ import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
+import { ResourceScope, watchFolder } from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {ScreensService} from '../../core/services/screens-service.ts';
@@ -132,11 +132,7 @@ export class DesktopIconsService implements Service {
             return;
         const tracking = new ResourceScope();
         this.tracking = tracking;
-        try {
-            const monitor = desktopFolder().monitor_directory(Gio.FileMonitorFlags.NONE, null);
-            tracking.connect(monitor, 'changed', () => this.queueRefresh());
-            tracking.add(() => monitor.cancel());
-        } catch {}
+        watchFolder(desktopFolder(), () => this.queueRefresh(), tracking);
         this.selection?.track(picked => this.views?.isBackground(picked) ?? false, () => this.closeMenu(), tracking);
     }
 

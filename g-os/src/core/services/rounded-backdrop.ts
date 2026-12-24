@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
-import {backdropPadding, backdropsPaused, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {backdropPadding, backdropsPaused, countTextures, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {stageViewOf} from './stage-view.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
@@ -29,9 +29,6 @@ function eachRectangle(region: Mtk.Region, visit: (rect: Mtk.Rectangle) => void)
  */
 export const RoundedBackdrop = GObject.registerClass(
 class RoundedBackdrop extends Clutter.Effect {
-    private input: Cogl.Offscreen | null = null;
-    private output: Cogl.Offscreen | null = null;
-    private inputPipeline: Cogl.Pipeline | null = null;
     private outputPipeline: Cogl.Pipeline | null = null;
     private textureWidth = 0;
     private textureHeight = 0;
@@ -92,23 +89,20 @@ class RoundedBackdrop extends Clutter.Effect {
             if (!output.allocate())
                 throw new Error('backdrop output framebuffer allocation failed');
             output.orthographic(0, 0, width, height, -1, 1);
-            capture = {framebuffer, output, width, height, x, y, usedWidth, usedHeight, valid: false, blurred: 0, version: 0};
+            capture = {framebuffer, output, width, height, x, y, usedWidth, usedHeight, valid: false, blurred: 0, version: 0, blur: null};
             this.captures.set(source, capture);
+            countTextures(width, height, 2);
         }
         if (capture.x !== x || capture.y !== y ||
             capture.usedWidth !== usedWidth || capture.usedHeight !== usedHeight) {
             Object.assign(capture, {x, y, usedWidth, usedHeight, valid: false, blurred: 0});
             capture.framebuffer.clear4f(Cogl.BufferBit.COLOR, 0, 0, 0, 0);
         }
-        this.input = capture.framebuffer;
-        this.output = capture.output;
-        this.inputPipeline ??= Cogl.Pipeline.new(cogl);
-        this.inputPipeline.set_layer_texture(0, this.input.get_texture());
         if (!this.outputPipeline) {
             this.outputPipeline = Cogl.Pipeline.new(cogl);
             this.outputPipeline.add_snippet(maskSnippet ??= Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, maskDeclarations, maskCode));
         }
-        this.outputPipeline.set_layer_texture(0, this.output.get_texture());
+        this.outputPipeline.set_layer_texture(0, capture.output.get_texture());
         this.textureWidth = width;
         this.textureHeight = height;
         return capture;
@@ -174,6 +168,31 @@ class RoundedBackdrop extends Clutter.Effect {
         return true;
     }
 
+    /**
+     * Blurs a capture into its output. The nodes are kept with the capture: a blur node owns textures as large as
+     * itself, which JavaScript only gives back when it collects its garbage. One for each frame fills the memory.
+     */
+    private blurCapture(capture: Capture, radius: number, context: Clutter.PaintContext) {
+        const {usedWidth, usedHeight, width, height} = capture;
+        let {blur} = capture;
+        if (blur?.width !== usedWidth || blur.height !== usedHeight || blur.radius !== radius) {
+            const pipeline = Cogl.Pipeline.new(global.stage.get_context().get_backend().get_cogl_context());
+            pipeline.set_layer_texture(0, capture.framebuffer.get_texture());
+            const box = new Clutter.ActorBox({x1: 0, y1: 0, x2: usedWidth, y2: usedHeight});
+            const input = Clutter.PipelineNode.new(pipeline);
+            input.add_texture_rectangle(box, 0, 0, usedWidth / width, usedHeight / height);
+            const blurred = Clutter.BlurNode.new(usedWidth, usedHeight, radius);
+            blurred.add_rectangle(box);
+            blurred.add_child(input);
+            // Without a rectangle of its own, this node only paints into the output.
+            const node = Clutter.LayerNode.new_to_framebuffer(capture.output, pipeline);
+            node.add_child(blurred);
+            blur = capture.blur = {node, width: usedWidth, height: usedHeight, radius};
+            countTextures(usedWidth, usedHeight, 2);
+        }
+        blur.node.paint(context);
+    }
+
     private setUniform(name: string, value: number) {
         const uniform = this.uniforms.get(name);
         if (uniform?.value === value)
@@ -230,10 +249,9 @@ class RoundedBackdrop extends Clutter.Effect {
         const clipX = (originX - x) * localWidth / width + sourceX * unitX;
         const clipY = (originY - y) * localHeight / height + sourceY * unitY;
         const inner = {x: x1, y: y1, width: x2 - x1, height: y2 - y1};
-        let kept = false;
         try {
             const capture = this.prepare(textureWidth, textureHeight, framebuffer, sourceX, sourceY);
-            kept = this.level !== null && capture.valid && capture.blurred === radius && capture.version === this.version;
+            const kept = this.level !== null && capture.valid && capture.blurred === radius && capture.version === this.version;
             if (kept) {
                 refreshKeptLater();
             } else {
@@ -242,6 +260,7 @@ class RoundedBackdrop extends Clutter.Effect {
                     continuePainting();
                     return;
                 }
+                this.blurCapture(capture, radius, context);
             }
         } catch (error) {
             this.captures.delete(framebuffer);
@@ -274,22 +293,10 @@ class RoundedBackdrop extends Clutter.Effect {
             x1: clipX + left * unitX, y1: clipY + top * unitY,
             x2: clipX + (left + inner.width) * unitX, y2: clipY + (top + inner.height) * unitY,
         });
-        const textureBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: textureWidth, y2: textureHeight});
-        const output = kept ? Clutter.PipelineNode.new(this.outputPipeline!)
-            : Clutter.LayerNode.new_to_framebuffer(this.output!, this.outputPipeline!);
+        const output = Clutter.PipelineNode.new(this.outputPipeline!);
         root.add_child(output);
         output.add_texture_rectangle(outputBox, left / this.textureWidth, top / this.textureHeight,
             (left + inner.width) / this.textureWidth, (top + inner.height) / this.textureHeight);
-        if (kept) {
-            continuePainting();
-            return;
-        }
-        const blur = Clutter.BlurNode.new(textureWidth, textureHeight, radius);
-        output.add_child(blur);
-        blur.add_rectangle(textureBox);
-        const input = Clutter.PipelineNode.new(this.inputPipeline!);
-        blur.add_child(input);
-        input.add_texture_rectangle(textureBox, 0, 0, textureWidth / this.textureWidth, textureHeight / this.textureHeight);
         continuePainting();
     }
 });

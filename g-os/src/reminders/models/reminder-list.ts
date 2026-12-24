@@ -1,4 +1,4 @@
-import { computed, signal } from 'gnome-extension-framework/runtime';
+import { computed, signal, readList } from 'gnome-extension-framework/runtime';
 import { readReminder, untilText, whenText, type ReadReminder } from './reminder-text.ts';
 import { isRepeat, nextAfter, repeatText, type Repeat } from './repeat.ts';
 
@@ -15,14 +15,7 @@ const isReminder = (value: any): value is Reminder =>
   && (value.repeat === undefined || isRepeat(value.repeat));
 
 /** The reminders of the settings, the next one first; those that cannot be read are left out. */
-export function readReminders(text: string): Reminder[] {
-  try {
-    const value: unknown = JSON.parse(text);
-    return Array.isArray(value) ? value.filter(isReminder).sort((a, b) => a.at - b.at) : [];
-  } catch {
-    return [];
-  }
-}
+export const readReminders = (text: string): Reminder[] => readList(text, isReminder).sort((a, b) => a.at - b.at);
 
 export function withReminder(reminders: readonly Reminder[], { text, at, repeat }: ReadReminder): Reminder[] {
   const id = Math.max(0, ...reminders.map((reminder) => reminder.id)) + 1;

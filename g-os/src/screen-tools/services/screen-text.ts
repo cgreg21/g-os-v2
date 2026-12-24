@@ -2,8 +2,7 @@ import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
-import { gioCall } from 'gnome-extension-framework/runtime';
-import { runProgram } from '../../common/services/run-program.ts';
+import { gioCall, runProgram } from 'gnome-extension-framework/runtime';
 import { cleanText, enlargement, installedLanguages } from '../models/screen-text.ts';
 
 interface Area { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
@@ -13,7 +12,7 @@ export const textReader = (): string | null => GLib.find_program_in_path('tesser
 
 /** Runs Tesseract with this input, and returns what it wrote. */
 const run = (options: readonly string[], input: GLib.Bytes | null, cancellable: Gio.Cancellable): Promise<string> =>
-  runProgram([textReader()!, ...options], cancellable, input);
+  runProgram(Gio, [textReader()!, ...options], cancellable, input);
 
 /** The text in an area of the screen, in any of the languages installed for Tesseract. */
 export async function readScreenText({ x, y, width, height }: Area, cancellable: Gio.Cancellable): Promise<string> {

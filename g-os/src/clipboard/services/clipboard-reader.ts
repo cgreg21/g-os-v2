@@ -1,7 +1,7 @@
+import type GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { readSelection } from '../../common/services/read-selection.ts';
+import { ResourceScope, readSelection } from 'gnome-extension-framework/runtime';
 import { createThumbnail } from './clipboard-thumbnail.ts';
 import { pngSize, readableType, type CopiedImage } from '../models/clipboard-history.ts';
 
@@ -36,7 +36,7 @@ export class ClipboardReader {
     if (!type) return;
     const cancellable = this.reading = new Gio.Cancellable();
     const limit = type === 'image/png' ? MAX_IMAGE : MAX_TEXT;
-    const bytes = await readSelection(CLIPBOARD, type, limit, cancellable);
+    const bytes = await readSelection<GLib.Bytes>(Gio, selection, CLIPBOARD, type, limit, cancellable);
     // The application is gone, or a newer copy replaced this one.
     if (!bytes) return;
     if (type !== 'image/png') {

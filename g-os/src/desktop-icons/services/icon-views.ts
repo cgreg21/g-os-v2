@@ -1,7 +1,7 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {LifecycleScope, PositionDragSession} from 'gnome-extension-framework/runtime';
+import { LifecycleScope, PositionDragSession, readRecord } from 'gnome-extension-framework/runtime';
 import {screenId} from '../../core/services/screens-service.js';
 import type {SettingsService} from '../../core/services/settings-service.js';
 import type {LayoutService} from '../../core/services/layout-service.js';
@@ -51,12 +51,7 @@ export class DesktopIconViews {
     }
 
     readLayout(): Record<string, {x: number; y: number}> {
-        try {
-            const value = JSON.parse(this.settings.string('desktop-icons-layout'));
-            return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-        } catch {
-            return {};
-        }
+        return readRecord(this.settings.string('desktop-icons-layout')) as Record<string, {x: number; y: number}>;
     }
 
     create(item: DesktopItem, monitor: Monitor, index: number, saved: Record<string, any>): IconButton {

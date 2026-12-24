@@ -1,6 +1,7 @@
 import type Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Mtk from 'gi://Mtk';
+import System from 'system';
 import {intersects, linkedAreas, type Area} from '../models/backdrop-areas.js';
 
 /** What the registry needs from a blur effect. */
@@ -21,6 +22,10 @@ const backdrops = new Set<Backdrop>();
 /** How long the blurs of windows are kept without looking at what is behind them, in milliseconds. */
 const KEEP = 500;
 let refresh = 0;
+/** How many bytes of textures the blurs create before those they no longer use are given back. */
+const TEXTURE_BUDGET = 256 * 1024 * 1024;
+let created = 0;
+let collection = 0;
 
 /** How far around an element its blur reads pixels, in the element's units. */
 export function backdropPadding(radius: number): number {
@@ -33,10 +38,28 @@ export function registerBackdrop(backdrop: Backdrop): void {
 
 export function unregisterBackdrop(backdrop: Backdrop): void {
     backdrops.delete(backdrop);
-    if (refresh && backdrops.size === 0) {
+    if (backdrops.size > 0)
+        return;
+    if (refresh)
         GLib.source_remove(refresh);
-        refresh = 0;
-    }
+    if (collection)
+        GLib.source_remove(collection);
+    refresh = collection = 0;
+}
+
+/**
+ * Counts new textures of `width` x `height` pixels. The garbage collector ignores the size of textures: while a
+ * window is resized, it would let gigabytes of old ones pile up.
+ */
+export function countTextures(width: number, height: number, count: number): void {
+    created += width * height * 4 * count;
+    if (created < TEXTURE_BUDGET || collection)
+        return;
+    collection = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 0, () => {
+        created = collection = 0;
+        System.gc();
+        return GLib.SOURCE_REMOVE;
+    });
 }
 
 /** The area a backdrop reads on the stage, a little larger so that a rounded redraw clip still covers it. */

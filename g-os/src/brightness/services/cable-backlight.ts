@@ -1,8 +1,8 @@
-import type Gio from 'gi://Gio';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { runProgram } from '../../common/services/run-program.ts';
 import { brightnessIn, connectorOf } from '../models/ddc.ts';
+import { runProgram } from 'gnome-extension-framework/runtime';
 
 const SCREENS = '/sys/class/drm';
 /** The number of the brightness among the settings of a screen (MCCS standard). */
@@ -45,7 +45,7 @@ export class CableBacklight {
 
   /** Asks the screen for its brightness. Fails when it does not answer. */
   static async read(tool: string, bus: string, cancellable: Gio.Cancellable): Promise<CableBacklight> {
-    const answer = await runProgram([tool, 'getvcp', BRIGHTNESS, '--terse', '--bus', bus], cancellable);
+    const answer = await runProgram(Gio, [tool, 'getvcp', BRIGHTNESS, '--terse', '--bus', bus], cancellable);
     const brightness = brightnessIn(answer);
     if (!brightness) throw new Error(answer.trim() || 'pas de réponse');
     return new CableBacklight(tool, bus, brightness.value, brightness.maximum);
@@ -68,7 +68,7 @@ export class CableBacklight {
     this.sending = true;
     while (this.sent !== this.value) {
       this.sent = this.value;
-      await runProgram([this.tool, 'setvcp', BRIGHTNESS, String(this.sent), '--bus', this.bus])
+      await runProgram(Gio, [this.tool, 'setvcp', BRIGHTNESS, String(this.sent), '--bus', this.bus])
         .catch((error) => console.warn('G-OS : l’écran externe n’a pas changé de luminosité', error));
     }
     this.sending = false;

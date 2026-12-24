@@ -3,10 +3,9 @@ import Cogl from 'gi://Cogl';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
+import { ResourceScope, gioCall, readPicture } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { Pixels } from '../../common/models/accents.ts';
-import { readPicture } from '../../common/services/read-picture.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
 import { colorUnder, STYLE, type Backdrop, type Rect, type Rgb } from '../models/backdrop.ts';
 
@@ -131,7 +130,7 @@ export class BackdropService implements Service {
 
   private async read(file: Gio.File): Promise<Picture | null> {
     try {
-      const pixbuf = await readPicture(file, SIZE, SIZE, this.cancellable);
+      const pixbuf = await readPicture<GdkPixbuf.Pixbuf>(GdkPixbuf, file, SIZE, SIZE, this.cancellable);
       const [, width, height] = await gioCall<[unknown, number, number]>(
         (done) => GdkPixbuf.Pixbuf.get_file_info_async(file.get_path()!, this.cancellable, done),
         (_source, result) => GdkPixbuf.Pixbuf.get_file_info_finish(result) as [unknown, number, number]);

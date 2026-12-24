@@ -2,12 +2,11 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { computed, effect, ResourceScope, signal } from 'gnome-extension-framework/runtime';
+import { computed, effect, ResourceScope, signal, runProgram } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { ClipboardService } from '../../clipboard/services/clipboard-service.ts';
 import { readLaunchers, type Launcher } from '../../common/models/launchers.ts';
-import { runProgram } from '../../common/services/run-program.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { SmartStackReader, type SmartStackEntry } from '../../dock/services/smart-stacks.ts';
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.ts';
@@ -94,7 +93,7 @@ export class SearchService implements Service {
       const cancellable = running = new Gio.Cancellable();
       const done = (answer: Answer | null) => { if (!cancellable.is_cancelled()) show(answer); };
       // An unfinished calculation, or no GNOME Calculator: there is nothing to show.
-      runProgram(['gnome-calculator', '--solve', expression], cancellable)
+      runProgram(Gio, ['gnome-calculator', '--solve', expression], cancellable)
         .then((output) => done(output.trim() ? { expression, value: output.trim() } : null), () => done(null));
     });
     return () => {

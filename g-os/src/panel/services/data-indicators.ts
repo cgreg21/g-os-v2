@@ -1,6 +1,6 @@
 import type GioAPI from 'gi://Gio';
 import type GLibAPI from 'gi://GLib';
-import { type JsonHttpRequest, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot, errorMessage, signal, gioCall } from 'gnome-extension-framework/runtime';
+import { type JsonHttpRequest, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot, errorMessage, signal, gioCall, readText } from 'gnome-extension-framework/runtime';
 export type {SystemSnapshot} from 'gnome-extension-framework/runtime';
 import {createMenuCard, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
 import {createDetailList} from '../../widget-details/components/detail-list.ts';
@@ -17,13 +17,7 @@ interface DataEnvironment {
 
 export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): SystemRequest {
     const cancellable = new Gio.Cancellable();
-    const read = (path: string) => gioCall<string>(done => Gio.File.new_for_path(path).load_contents_async(cancellable, done),
-        (file, result) => {
-            const [ok, contents] = file.load_contents_finish(result);
-            if (!ok)
-                throw new Error(`Lecture impossible : ${path}`);
-            return new TextDecoder().decode(contents);
-        });
+    const read = (path: string) => readText(Gio.File.new_for_path(path), cancellable);
     const sensors = async () => {
         const directory = Gio.File.new_for_path('/sys/class/thermal');
         const enumerator = await gioCall<GioAPI.FileEnumerator>(done => directory.enumerate_children_async('standard::name',

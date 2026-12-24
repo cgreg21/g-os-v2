@@ -1,3 +1,5 @@
+import { readList, isRecord } from 'gnome-extension-framework/runtime';
+
 /** How the icon of an application folder shows its applications (`presentation` of each folder). */
 export interface FolderPresentation {
     /** Applications shown in the preview: 1, 4, 6 or 9. */
@@ -72,41 +74,34 @@ interface FolderViewOption {
 }
 
 export function readAppFolders(settings: FolderSettings): AppFolder[] {
-    try {
-        const value = JSON.parse(settings.get_string?.('dock-app-folders') ?? '[]');
-        if (!Array.isArray(value))
-            return [];
-        const ids = new Set<string>();
-        const applications = new Set<string>();
-        const folders: AppFolder[] = [];
-        for (const folder of value) {
-            if (!folder || typeof folder.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(folder.id) ||
-                typeof folder.name !== 'string' || !Array.isArray(folder.apps) || ids.has(folder.id))
+    const ids = new Set<string>();
+    const applications = new Set<string>();
+    const folders: AppFolder[] = [];
+    for (const folder of readList(settings.get_string?.('dock-app-folders') ?? '[]')) {
+        if (!folder || typeof folder.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(folder.id) ||
+            typeof folder.name !== 'string' || !Array.isArray(folder.apps) || ids.has(folder.id))
+            continue;
+
+        ids.add(folder.id);
+        const apps: string[] = [];
+        for (const app of folder.apps) {
+            if (typeof app !== 'string' || !app.endsWith('.desktop') || applications.has(app))
                 continue;
 
-            ids.add(folder.id);
-            const apps: string[] = [];
-            for (const app of folder.apps) {
-                if (typeof app !== 'string' || !app.endsWith('.desktop') || applications.has(app))
-                    continue;
-
-                applications.add(app);
-                apps.push(app);
-            }
-
-            folders.push({
-                id: folder.id,
-                name: folder.name.trim() || 'Applications',
-                apps,
-                icon: typeof folder.icon === 'string' ? folder.icon : '',
-                view: folder.view === 0 || folder.view === 1 ? folder.view : -1,
-                presentation: readFolderPresentation(folder.presentation),
-            });
+            applications.add(app);
+            apps.push(app);
         }
-        return folders;
-    } catch {
-        return [];
+
+        folders.push({
+            id: folder.id,
+            name: folder.name.trim() || 'Applications',
+            apps,
+            icon: typeof folder.icon === 'string' ? folder.icon : '',
+            view: folder.view === 0 || folder.view === 1 ? folder.view : -1,
+            presentation: readFolderPresentation(folder.presentation),
+        });
     }
+    return folders;
 }
 
 export function writeAppFolders(settings: FolderSettings, folders: AppFolder[]): boolean {
@@ -150,8 +145,6 @@ export function folderViewOptions(settings: FolderSettings, view: string, folder
     }
     const stored = raw && typeof raw === 'object' && !Array.isArray(raw)
         ? raw as Record<string, unknown> : {};
-    const isRecord = (value: unknown): value is Record<string, unknown> =>
-        Boolean(value) && typeof value === 'object' && !Array.isArray(value);
     const defaults = isRecord(stored[view]) ? stored[view] : {};
     const overrideValue = folderKey ? stored[`${folderKey}:${view}`] : null;
     const overrides = isRecord(overrideValue) ? overrideValue : {};

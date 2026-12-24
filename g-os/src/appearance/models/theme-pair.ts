@@ -1,3 +1,5 @@
+import { readRecord } from 'gnome-extension-framework/runtime';
+
 /** The light and dark versions of a theme, by their names. Plain data, so it can be tested with Node. */
 
 const VERSION = /[-_ ]?(dark|light)$/i;
@@ -21,10 +23,6 @@ export interface Place {
 
 /** The place kept in the settings, if it is the one of this city. */
 export function readPlace(text: string, city: string): Place | null {
-  try {
-    const place = JSON.parse(text) as Partial<Place> | null;
-    return place && place.city === city && Number.isFinite(place.latitude) && Number.isFinite(place.longitude) ? place as Place : null;
-  } catch {
-    return null;
-  }
+  const place = readRecord(text) as Partial<Place>;
+  return place.city === city && Number.isFinite(place.latitude) && Number.isFinite(place.longitude) ? place as Place : null;
 }
