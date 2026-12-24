@@ -1,12 +1,14 @@
 import type GioAPI from 'gi://Gio';
 import type GLibAPI from 'gi://GLib';
 import {
-    type JsonHttpRequest, formatBytes, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot,
-    errorMessage,
+    type JsonHttpRequest, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot,
+    errorMessage, signal,
 } from 'gnome-extension-framework/runtime';
 export type {SystemSnapshot} from 'gnome-extension-framework/runtime';
 import {call} from '../../common/services/gio-call.ts';
-import {createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
+import {createMenuCard, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
+import {createDetailList} from '../../widget-details/components/detail-list.ts';
+import {temperatureRows, usageRows, type DetailRow} from '../../widget-details/models/detail-rows.ts';
 import {type IndicatorContext} from '../models/indicator-types.ts';
 import {parseWeather, parseWeatherLocation, WEATHER_FIELDS, type WeatherLocation, type WeatherSnapshot} from '../models/weather.ts';
 
@@ -201,36 +203,45 @@ export class DataIndicatorService {
 export function createDataIndicators(context: IndicatorContext, service: DataIndicatorService): void {
     if (context.enabled('system')) {
         const handle = context.create('system', 'Moniteur système', 'utilities-system-monitor-symbolic');
+        const header = createMenuHeader(context, {title: 'Moniteur système', iconName: 'utilities-system-monitor-symbolic',
+            action: {label: 'Ouvrir le Moniteur système', iconName: 'go-next-symbolic', activate: () => context.openApp('org.gnome.SystemMonitor.desktop')}});
+        handle.menu.addMenuItem(header.item);
+        const rows = signal<readonly DetailRow[]>([]);
+        const content = new context.PopupMenu.PopupMenuSection();
+        content.box.add_child(createDetailList({rows, icon: context.icon}));
+        handle.menu.addMenuItem(content);
         const refresh = () => {
             const stats = service.system;
             const cpu = service.cpu === null ? '…' : `${service.cpu} %`;
             handle.setLabel(service.systemError ? '!' : cpu);
             handle.setAccessibleName(service.systemError ? `Système : ${service.systemError}` : `CPU ${cpu}`);
             handle.setVisible(true);
-            handle.menu.removeAll();
-            handle.menu.addMenuItem(createMenuHeader(context,
-                {title: 'Moniteur système', iconName: 'utilities-system-monitor-symbolic'}).item);
-            if (service.systemError)
-                handle.menu.addMenuItem(createMenuRow(context, {label: 'Lecture indisponible', detail: service.systemError}));
-            if (stats) {
-                handle.menu.addMenuItem(createMenuRow(context, {label: 'CPU', trailing: cpu}));
-                handle.menu.addMenuItem(createMenuRow(context, {label: 'Mémoire',
-                    trailing: `${formatBytes(stats.memoryUsed)} / ${formatBytes(stats.memoryTotal)}`}));
-                handle.menu.addMenuItem(createMenuRow(context, {label: 'Charge', trailing: stats.load.toFixed(2)}));
-                for (const sensor of stats.temperatures)
-                    handle.menu.addMenuItem(createMenuRow(context, {label: sensor.name, trailing: `${sensor.value.toFixed(1)} °C`}));
-                if (!stats.temperatures.length || stats.sensorError)
-                    handle.menu.addMenuItem(createMenuRow(context, {label: 'Sondes thermiques',
-                        detail: stats.sensorError || 'Aucune sonde thermique accessible'}));
-            } else if (!service.systemError) {
-                handle.menu.addMenuItem(createMenuRow(context, {label: 'Lecture des compteurs…'}));
-            }
+            header.detail.text = service.systemError || (stats ? `Charge ${stats.load.toFixed(2).replace('.', ',')}` : 'Lecture des compteurs…');
+            rows.set(stats ? [...usageRows({...stats, cpu: service.cpu}), ...temperatureRows(stats.temperatures, stats.sensorError)] : []);
         };
         context.cleanup.add(service.subscribeSystem(refresh));
     }
     if (context.enabled('weather')) {
         const city = context.settings.get_string('panel-weather-location');
         const handle = context.create('weather', 'Météo', 'weather-clear-symbolic');
+        const header = createMenuHeader(context, {title: 'Météo', iconName: 'weather-clear-symbolic',
+            action: {label: 'Préférences de g-os', activate: () => context.openPreferences()}});
+        handle.menu.addMenuItem(header.item);
+        const card = createMenuCard(context);
+        handle.menu.addMenuItem(card);
+        const measure = createMenuRow(context, {label: 'Actualiser', detail: '', iconName: 'view-refresh-symbolic', onActivate: () => service.refreshWeather()});
+        card.addMenuItem(measure);
+        card.addMenuItem(createMenuRow(context, {
+            label: 'Open-Meteo', detail: 'Données sous licence CC BY 4.0', iconName: 'web-browser-symbolic',
+            onActivate: () => context.Gio.AppInfo.launch_default_for_uri_async(
+                'https://open-meteo.com/', null, null, (_source, result) => {
+                    try {
+                        context.Gio.AppInfo.launch_default_for_uri_finish(result);
+                    } catch (error) {
+                        context.notifyError('Source météo', errorMessage(error));
+                    }
+                }),
+        }));
         const refresh = () => {
             const weather = service.weather;
             handle.setVisible(true);
@@ -238,34 +249,13 @@ export function createDataIndicators(context: IndicatorContext, service: DataInd
             handle.setLabel(weather ? `${Math.round(weather.temperature)} °C` : '…');
             const description = weather ? `${weather.location} : ${weather.temperature} °C, ${weather.condition}` : 'Météo';
             handle.setAccessibleName(service.weatherError ? `${description} — ${service.weatherError}` : description);
-            handle.menu.removeAll();
-            handle.menu.addMenuItem(createMenuHeader(context, {title: weather?.location || city || 'Météo',
-                iconName: weather?.icon ?? 'weather-clear-symbolic'}).item);
-            if (weather) {
-                handle.menu.addMenuItem(createMenuRow(context, {label: weather.condition, trailing: `${weather.temperature} °C`}));
-                handle.menu.addMenuItem(createMenuRow(context, {
-                    label: service.weatherError ? 'Dernière mesure disponible' : 'Mesure locale',
-                    trailing: weather.time.replace('T', ' '),
-                }));
-            }
-            const detail = service.weatherError || (!city.trim()
-                ? 'Configurer une ville dans les préférences G-Os' : !weather ? 'Chargement…' : '');
-            if (detail)
-                handle.menu.addMenuItem(createMenuRow(context,
-                    {label: service.weatherError ? 'Météo indisponible' : 'Configuration', detail}));
-            handle.menu.addMenuItem(createMenuRow(context, {label: 'Actualiser', iconName: 'view-refresh-symbolic',
-                onActivate: () => service.refreshWeather()}));
-            handle.menu.addMenuItem(createMenuRow(context, {
-                label: 'Source : Open-Meteo', detail: 'Données sous licence CC BY 4.0',
-                onActivate: () => context.Gio.AppInfo.launch_default_for_uri_async(
-                    'https://open-meteo.com/', null, null, (_source, result) => {
-                        try {
-                            context.Gio.AppInfo.launch_default_for_uri_finish(result);
-                        } catch (error) {
-                            context.notifyError('Source météo', errorMessage(error));
-                        }
-                    }),
-            }));
+            header.icon.icon_name = weather?.icon ?? 'weather-clear-symbolic';
+            header.title.text = weather?.location || city || 'Météo';
+            header.value.text = weather ? `${Math.round(weather.temperature)}°` : '';
+            header.detail.text = weather ? weather.condition : !city.trim() ? 'Choisissez une ville dans les préférences' :
+                service.weatherError || 'Chargement…';
+            measure.rowLabel.text = service.weatherError ? 'Météo indisponible' : 'Actualiser';
+            measure.rowDetail.text = service.weatherError || (weather ? `Mesure de ${weather.time.replace(/^.*T/, '')}` : '');
         };
         context.cleanup.add(service.subscribeWeather(city, refresh));
     }

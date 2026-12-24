@@ -1,10 +1,6 @@
 <StScrollView [hscrollbarPolicy]="2" [vscrollbarPolicy]="1" [overlayScrollbars]="true" [xExpand]="true">
   <StBoxLayout [orientation]="1" [xExpand]="true">
-    <GosActor [actor]="network().connectionCard" />
-    <StBoxLayout [xExpand]="true" [visible]="network().shareable.get()">
-      <GosActor [actor]="network().shareRow" />
-    </StBoxLayout>
-    <StBoxLayout [orientation]="1" [xExpand]="true">
+    <StBoxLayout class="g-os-menu-card" [orientation]="1" [xExpand]="true">
       @for (line of network().lines.get(); track line.key) {
         <StBoxLayout [xExpand]="true" [visible]="line.visible.get()">
           <GosActor [actor]="line.item" />
@@ -28,11 +24,16 @@
           </StBoxLayout>
         }
       }
+      <StBoxLayout [xExpand]="true" [visible]="network().shareable.get()">
+        <GosActor [actor]="network().shareRow" />
+      </StBoxLayout>
     </StBoxLayout>
-    <StBoxLayout [orientation]="1" [xExpand]="true" [visible]="network().trafficAvailable.get()">
-      <GosActor [actor]="network().trafficRow" />
-      <StDrawingArea class="g-os-network-traffic-graph" [xExpand]="true" [visible]="network().trafficExpanded.get()"
-        [draw]="network().trafficDrawing()" />
+    <StBoxLayout class="g-os-menu-card g-os-traffic" [orientation]="1" [xExpand]="true" [visible]="network().trafficAvailable.get()">
+      <StBoxLayout [xExpand]="true">
+        <StLabel class="g-os-traffic-down" [text]="'↓ ' + network().rates.get().down" [xExpand]="true" accessible-name="Réception" />
+        <StLabel class="g-os-traffic-up" [text]="'↑ ' + network().rates.get().up" accessible-name="Envoi" />
+      </StBoxLayout>
+      <StDrawingArea class="g-os-network-traffic-graph" [xExpand]="true" [draw]="network().trafficDrawing()" />
     </StBoxLayout>
   </StBoxLayout>
 </StScrollView>

@@ -4,11 +4,11 @@
       <AdwExpanderRow [title]="item.title" [subtitle]="item.subtitle" [showEnableSwitch]="item.field !== null"
         [enableExpansion]="isOn(item)" (enableExpansionChange)="turn(item, $event)" [expanded]="false">
         @for (option of optionsOf(item); track option.key) {
-          <g-os-config-field [field]="option" [values]="values()" />
+          <g-os-config-field [field]="option" [values]="values()" [folder]="folder()" />
         }
       </AdwExpanderRow>
     } @else {
-      <g-os-config-field [field]="item.field" [values]="values()" />
+      <g-os-config-field [field]="item.field" [values]="values()" [folder]="folder()" />
     }
   }
 </AdwPreferencesGroup>

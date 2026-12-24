@@ -3,8 +3,10 @@ import { rateText } from '../../core/models/rate.ts';
 import { heaviestApps, type AppUsage } from './app-usage.ts';
 import { accessoryKind, isAccessory } from '../../accessories/models/accessory-battery.ts';
 
-/** One line of the details of a widget. Plain data, so that it can be tested with Node. */
+/** One part of the details of a widget. Plain data, so that it can be tested with Node. */
 export interface DetailRow {
+  /** A large ring at the top, a wide value under them, or a line on a card. */
+  readonly shape: 'gauge' | 'cell' | 'line';
   readonly key: string;
   /** A symbolic icon of the theme or of g-os, or the desktop file of an application. */
   readonly icon: string;
@@ -13,12 +15,18 @@ export interface DetailRow {
   readonly value: string;
   /** Under the label, on one or several lines. */
   readonly detail: string;
-  /** From 0 to 100, drawn as a bar; null for none. */
+  /** From 0 to 100, drawn as a ring around the icon; null for none. */
   readonly level: number | null;
+  /** What runs out is worth a warning when it is low, what fills up when it is high. */
+  readonly warns: 'low' | 'high' | 'never';
+  /** The title of the card of the line; empty for the first one. */
+  readonly group: string;
 }
 
-const row = (key: string, icon: string, label: string, value = '', details: readonly string[] = [], level: number | null = null): DetailRow =>
-  ({ key, icon, label, value, detail: details.filter(Boolean).join('\n'), level });
+const row = (key: string, icon: string, label: string, value = '', details: readonly string[] = [], more: Partial<DetailRow> = {}): DetailRow =>
+  ({ key, icon, label, value, detail: details.filter(Boolean).join('\n'), shape: 'line', level: null, warns: 'never', group: '', ...more });
+/** Something that fills up: a memory, a disk. */
+const filling = (level: number, shape: DetailRow['shape']) => ({ level, shape, warns: 'high' }) as const;
 const together = (...parts: readonly string[]): string => parts.filter(Boolean).join(' · ');
 const size = (bytes: number): string => formatBytes(bytes).replace('.', ',');
 const decimal = (value: number, digits: number): string => value.toFixed(digits).replace('.', ',');
@@ -42,7 +50,7 @@ export interface DiskFacts {
 
 function diskRow({ key, icon, name, free, total }: DiskFacts): DetailRow {
   const used = percent(total - free, total);
-  return row(key, icon, name, `${used} %`, [`${size(free)} libres sur ${size(total)}`], used);
+  return row(key, icon, name, `${used} %`, [`${size(free)} libres sur ${size(total)}`], filling(used, 'line'));
 }
 
 /** The disks that have a capacity: some shares do not tell theirs. */
@@ -74,19 +82,33 @@ export function processorName(cpuinfo: string): string {
   return name.replace(/\((R|TM)\)/gi, '').replace(/\s+(CPU\s*)?@.*$/, '').replace(/^\d+\w+ Gen /, '').replace(/\s+/g, ' ').trim();
 }
 
-export function systemRows(facts: SystemFacts): DetailRow[] {
-  const { processor, cores, cpu, load, temperature, memoryUsed, memoryTotal, swapUsed, disk } = facts;
+type Usage = Pick<SystemFacts, 'cpu' | 'memoryUsed' | 'memoryTotal'> & Partial<Pick<SystemFacts, 'temperature' | 'disk'>>;
+
+/** The rings of the system: its processor, its memory and, when it is known, its disk. */
+export function usageRows({ cpu, temperature = null, memoryUsed, memoryTotal, disk = null }: Usage): DetailRow[] {
   const memory = percent(memoryUsed, memoryTotal);
   const rows = [
     row('cpu', 'cpu-symbolic', 'Processeur', cpu === null ? '…' : `${Math.round(cpu)} %`,
-      [together(processor, `${cores} cœur${cores > 1 ? 's' : ''}`), together(temperature === null ? '' : `${Math.round(temperature)} °C`, `Charge ${decimal(load, 2)}`)],
-      cpu ?? 0),
-    row('memory', 'ram-symbolic', 'Mémoire', `${memory} %`,
-      [`${size(memoryUsed)} sur ${size(memoryTotal)}`, swapUsed > 0 ? `${size(swapUsed)} d’échange sur le disque` : ''], memory),
+      [temperature === null ? '' : `${Math.round(temperature)} °C`], { shape: 'gauge', level: cpu ?? 0 }),
+    row('memory', 'ram-symbolic', 'Mémoire', `${memory} %`, [`${size(memoryUsed)} utilisés`], filling(memory, 'gauge')),
   ];
-  if (disk) rows.push(diskRow({ key: 'disk', icon: 'drive-harddisk-symbolic', name: 'Disque', ...disk }));
-  rows.push(row('system', 'computer-symbolic', facts.system, '', [facts.versions, `Allumé depuis ${durationText(facts.uptime)}`]));
-  return rows;
+  if (!disk) return rows;
+  const used = percent(disk.total - disk.free, disk.total);
+  return [...rows, row('disk', 'drive-harddisk-symbolic', 'Disque', `${used} %`, [`${size(disk.free)} libres`], filling(used, 'gauge'))];
+}
+
+export function systemRows(facts: SystemFacts): DetailRow[] {
+  const { processor, cores, load, swapUsed } = facts;
+  return [...usageRows(facts),
+    row('processor', 'cpu-symbolic', processor || 'Processeur', '', [together(`${cores} cœur${cores > 1 ? 's' : ''}`, `Charge ${decimal(load, 2)}`)]),
+    row('system', 'computer-symbolic', facts.system, '', [facts.versions, `Allumé depuis ${durationText(facts.uptime)}`,
+      swapUsed > 0 ? `${size(swapUsed)} de mémoire sur le disque` : ''])];
+}
+
+/** The hottest sensor, or why there is none. */
+export function temperatureRows(sensors: readonly { readonly value: number }[], error: string): DetailRow[] {
+  if (sensors.length === 0) return error ? [row('temperature', 'temperature-symbolic', 'Température', '', [error])] : [];
+  return [row('temperature', 'temperature-symbolic', 'Température', `${Math.round(Math.max(...sensors.map(({ value }) => value)))} °C`)];
 }
 
 const APPLICATIONS = 4;
@@ -94,7 +116,7 @@ const APPLICATIONS = 4;
 /** The open applications that use the computer the most. */
 export function applicationRows(apps: readonly AppUsage[], memoryTotal: number): DetailRow[] {
   return heaviestApps(apps, memoryTotal, APPLICATIONS).map(({ id, name, cpu, memory }) =>
-    row(id, id, name, cpu === null ? '…' : `${Math.round(cpu)} %`, [`${size(memory)} de mémoire`]));
+    row(id, id, name, cpu === null ? '…' : `${Math.round(cpu)} %`, [`${size(memory)} de mémoire`], { group: 'Applications gourmandes' }));
 }
 
 /** What is read from a device of UPower. */
@@ -137,7 +159,7 @@ export function batteryRows(devices: readonly BatteryFacts[]): DetailRow[] {
         together(label === name ? '' : name, STATES[device.state] ?? '', left),
         together(device.rate > 0 ? `${decimal(device.rate, 1)} W` : '',
           device.powersComputer && device.health > 0 ? `Santé ${Math.round(device.health)} %` : ''),
-      ], level);
+      ], { level, warns: device.state === 1 ? 'never' : 'low' });
     });
   return rows.length > 0 ? rows : [row('none', 'battery-missing-symbolic', 'Aucune batterie')];
 }
@@ -180,6 +202,6 @@ export function networkRows(connections: readonly ConnectionFacts[], traffic: Tr
   if (!traffic) return rows.length > 0 ? rows : [row('none', 'network-offline-symbolic', 'Hors ligne')];
   const rate = (value: number | null) => (value === null ? '…' : rateText(value));
   return [...rows,
-    row('down', 'go-down-symbolic', 'Réception', rate(traffic.down), [`${size(traffic.received)} depuis le démarrage`]),
-    row('up', 'go-up-symbolic', 'Envoi', rate(traffic.up), [`${size(traffic.sent)} depuis le démarrage`])];
+    row('down', 'go-down-symbolic', 'Réception', rate(traffic.down), [`${size(traffic.received)} au total`], { shape: 'cell' }),
+    row('up', 'go-up-symbolic', 'Envoi', rate(traffic.up), [`${size(traffic.sent)} au total`], { shape: 'cell' })];
 }

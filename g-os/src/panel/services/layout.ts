@@ -5,14 +5,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import {
-  getActorParent, removeActorFromParent, PlaceholderDragSession, appendCustomizationActions, registerShadowDragSource,
+  getActorParent, removeActorFromParent, PlaceholderDragSession, registerShadowDragSource,
 } from 'gnome-extension-framework/ui';
-import { appendLayoutActions } from '../../core/services/layout-menu.ts';
 import { errorMessage, resolveLinearInsertion, ownPopupMenu, bindContextMenu } from 'gnome-extension-framework/runtime';
 import { PANEL_LAYOUT_GROUPS, isWidgetLayoutId, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry, widgetLayoutId } from '../models/panel-layout.ts';
 import { isCollapsiblePanelItem } from '../models/panel-collapse.ts';
 import type { PanelBar } from './panel-bar.ts';
 import { createPanelZone } from '../components/panel-zone.ts';
+import { attachBarMenu, attachItemMenu } from './bar-menus.ts';
 
 /**
  * Left, center and right zones of the bar. Every item has a layout id; panel-layout saves their order, and in
@@ -42,6 +42,7 @@ export function initializeLayout(bar: PanelBar): void {
         return id ? moveItem(bar, id, group, x) : false;
       },
     });
+    attachBarMenu(bar, zone);
     bar.zones.set(group, { zone, content });
   }
   for (const child of bar.panel.get_children()) removeActorFromParent(child, bar.panel);
@@ -93,53 +94,7 @@ export function attachLayoutItem(bar: PanelBar, id: string, item: any): void {
       },
     },
   } as any);
-  if (!bar.nativeItems?.has(id)) attachCustomization(bar, id, actor);
-}
-
-function attachCustomization(bar: PanelBar, id: string, actor: any): void {
-  const { settings, extension, layout } = bar.deps;
-  const raw = settings.settings;
-  const menu = new PopupMenu.PopupMenu(actor, 0.5, St.Side.TOP);
-  menu.actor.add_style_class_name('g-os-popup');
-  const action = (callback: () => void) => () => {
-    try {
-      callback();
-    } catch (error) {
-      Main.notifyError('Personnalisation impossible', errorMessage(error));
-    }
-  };
-  const canHide = isCollapsiblePanelItem(id) && raw.is_writable('panel-collapse-items') && raw.is_writable('panel-collapsed');
-  appendCustomizationActions(menu, {
-    configure: { label: 'Configurer la barre', activate: () => extension.openPreferences() },
-    hide: canHide ? { label: 'Masquer cet élément', activate: action(() => {
-      const writer = new Gio.Settings({ settings_schema: raw.settings_schema });
-      writer.delay();
-      try {
-        if (!writer.set_strv('panel-collapse-items', [...new Set([...raw.get_strv('panel-collapse-items'), id])]) ||
-          !writer.set_boolean('panel-collapsed', true)) throw new Error('Impossible de masquer cet élément');
-        writer.apply();
-      } catch (error) {
-        writer.revert();
-        throw error;
-      }
-    }) } : undefined,
-    reset: raw.is_writable('panel-layout') ? { label: 'Réinitialiser la position', activate: action(() => {
-      if (!raw.set_strv('panel-layout', resetPanelLayoutEntry(loadLayout(bar), id))) throw new Error('Impossible de restaurer la position');
-    }) } : undefined,
-  } as any);
-  if (isWidgetLayoutId(id)) {
-    const instanceId = id.slice('widget-'.length);
-    menu.addAction('Configurer ce widget', () => bar.deps.manager.open('topbar', bar.screen.id, instanceId));
-    menu.addAction('Retirer ce widget', action(() => {
-      if (!bar.deps.instances.remove(instanceId)) throw new Error('Impossible de retirer ce widget');
-    }));
-  }
-  menu.addAction('Ajouter un widget à la barre…', () => bar.deps.manager.openGallery('topbar', bar.screen.id));
-  const removeLayoutActions = appendLayoutActions(menu, layout);
-  actor.reactive = true;
-  const unbind = bindContextMenu({ actor, menu, Clutter, keyboard: false } as any);
-  ownPopupMenu({ source: actor, menu, uiGroup: Main.uiGroup, menuManager: Main.panel.menuManager,
-    onDestroy: () => { removeLayoutActions(); unbind(); } } as any);
+  if (!bar.nativeItems?.has(id)) attachItemMenu(bar, id, actor);
 }
 
 function beginDrag(bar: PanelBar, id: string, actor: any, dragActor: any): void {

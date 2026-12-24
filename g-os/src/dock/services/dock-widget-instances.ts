@@ -1,8 +1,7 @@
-import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
-import {appendLayoutActions} from '../../core/services/layout-menu.ts';
-import {WIDGET_PANEL_WIDTH, widgetConfiguration} from '../../widget-system/models/instances.ts';
+import {fillWidgetDetails} from '../../widget-details/services/widget-details-menu.ts';
+import {widgetConfiguration} from '../../widget-system/models/instances.ts';
 import {dockLength} from '../../widget-system/models/contract.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
@@ -58,7 +57,7 @@ export function withDockWidgetInstances(Base) {
                     actor = null;
                 }
                 if (actor) {
-                    screen.shortcutMenus.push(actor.shortcutMenu);
+                    screen.shortcutMenus.push(actor.shortcutMenu, ...actor.detailsMenu ? [actor.detailsMenu] : []);
                     screen.dock.add_child(actor);
                 } else {
                     const result = this._factory.create(instance, screen.monitor,
@@ -114,29 +113,29 @@ export function withDockWidgetInstances(Base) {
             });
             // A widget can name what it shows, like the track of the player.
             this._attachTooltip(screen, actor, () => (body.visible && body.accessible_name) || (entry?.manifest.name ?? instance.widget), {magnify: false});
+            this._attachDockWidgetMenus(screen, actor, instance);
+            return actor;
+        }
+
+        /** The left click shows what the widget has to say, the right click changes the widget. */
+        _attachDockWidgetMenus(screen, actor, instance) {
+            const details = this._createShortcutMenu(screen, actor, {onOpen: () => {}, contextual: false});
+            details.removeAll();
+            if (fillWidgetDetails(details, this._deps, instance, screen.monitor)) {
+                actor.detailsMenu = details;
+                actor.connect('clicked', () => details.toggle());
+            } else {
+                screen.shortcutMenus.splice(screen.shortcutMenus.indexOf(details), 1);
+                details.destroy();
+            }
             const menu = this._createShortcutMenu(screen, actor, {onOpen: () => {}});
             menu.removeAll();
-            if (entry?.manifest.targets.includes('desktop')) {
-                const detail = this._factory.create({...instance, target: 'desktop'}, screen.monitor, {panel: true, screen} as any);
-                if (detail) {
-                    detail.actor.set_width(Math.max(WIDGET_PANEL_WIDTH, Math.min(320, (entry.manifest as any).minimum?.width ?? 0)));
-                    const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false, style_class: 'g-os-dock-widget-detail'});
-                    item.add_child(detail.actor);
-                    menu.addMenuItem(item);
-                    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                }
-                menu.addAction('Configurer ce widget', () => this._manager.open('dock', instance.monitor, instance.id));
-            }
+            menu.addAction('Configurer ce widget', () => this._manager.open('dock', instance.monitor, instance.id));
             const remove = menu.addAction('Retirer ce widget', () => {
                 menu.close();
                 this._instances.remove(instance.id);
             });
             remove.setSensitive(this._settings.is_writable('widget-instances'));
-            const removeLayoutActions = appendLayoutActions(menu, this._layout);
-            actor.connect('destroy', removeLayoutActions);
-            if (entry?.manifest.targets.includes('desktop'))
-                actor.connect('clicked', () => actor.shortcutMenu.toggle());
-            return actor;
         }
     };
 }

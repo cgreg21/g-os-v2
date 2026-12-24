@@ -1,98 +1,69 @@
-import {createMenuHeader, type MenuToolkit} from './menu-layout.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import {ResourceScope, signal} from 'gnome-extension-framework/runtime';
+import type {MenuTile} from '../components/menu-tiles.ts';
+import {createMenuHeader, createMenuTilesItem, type MenuToolkit} from './menu-layout.ts';
 
-/**
- * Session menu of the topbar: who is logged in, then the system actions grouped
- * from the least to the most disruptive, then the settings links.
- *
- * It is built from native popup-menu items only and imports nothing from GNOME,
- * so it can be tested with doubles.
- */
+/** Session menu of the topbar: who is logged in, then the system actions, from the least to the most disruptive. */
 
 interface SessionAction {
+    key: string;
     label: string;
+    accessibleName?: string;
     iconName: string;
     /** Property of the system actions telling whether the action is allowed. */
     capability: string;
     /** Method of the system actions performing it. */
     activate: string;
-    signal: string;
+    danger?: boolean;
 }
 
-const SESSION_ACTIONS: readonly (readonly SessionAction[])[] = [
-    [
-        {label: 'Verrouiller la session', iconName: 'system-lock-screen-symbolic',
-            capability: 'canLockScreen', activate: 'activateLockScreen', signal: 'notify::can-lock-screen'},
-        {label: 'Suspendre', iconName: 'media-playback-pause-symbolic',
-            capability: 'canSuspend', activate: 'activateSuspend', signal: 'notify::can-suspend'},
-    ],
-    [
-        {label: 'Se déconnecter', iconName: 'system-log-out-symbolic',
-            capability: 'canLogout', activate: 'activateLogout', signal: 'notify::can-logout'},
-    ],
-    [
-        {label: 'Redémarrer', iconName: 'system-reboot-symbolic',
-            capability: 'canRestart', activate: 'activateRestart', signal: 'notify::can-restart'},
-        {label: 'Éteindre', iconName: 'system-shutdown-symbolic',
-            capability: 'canPowerOff', activate: 'activatePowerOff', signal: 'notify::can-power-off'},
-    ],
+const SESSION_ACTIONS: readonly SessionAction[] = [
+    {key: 'lock-screen', label: 'Verrouiller', accessibleName: 'Verrouiller la session', iconName: 'system-lock-screen-symbolic',
+        capability: 'canLockScreen', activate: 'activateLockScreen'},
+    {key: 'suspend', label: 'Veille', accessibleName: 'Suspendre', iconName: 'weather-clear-night-symbolic',
+        capability: 'canSuspend', activate: 'activateSuspend'},
+    {key: 'logout', label: 'Déconnexion', accessibleName: 'Se déconnecter', iconName: 'system-log-out-symbolic',
+        capability: 'canLogout', activate: 'activateLogout'},
+    {key: 'restart', label: 'Redémarrer', iconName: 'system-reboot-symbolic', capability: 'canRestart', activate: 'activateRestart', danger: true},
+    {key: 'power-off', label: 'Éteindre', iconName: 'system-shutdown-symbolic', capability: 'canPowerOff', activate: 'activatePowerOff', danger: true},
 ];
 
 export interface SessionMenuOptions {
     /** GNOME Shell system actions: `can…` properties, `activate…` methods and their notifications. */
     actions: any;
     userName: string;
+    /** Under the name: the system in use. */
+    system: string;
     /** Avatar actor of the user; a generic icon is shown without it. */
     avatar?: any;
-    openPreferences: () => void;
-    openSettings: () => void;
-    canOpenSettings: () => boolean;
 }
 
 export class SessionMenu {
     private readonly cleanup = new ResourceScope();
-    private readonly items: {item: any; capability: string}[] = [];
-    private readonly settingsItem: any;
-    private destroyed = false;
+    private readonly tiles = signal<readonly MenuTile[]>([]);
 
-    constructor(menu: any, toolkit: MenuToolkit, private readonly options: SessionMenuOptions) {
-        const {actions, userName, avatar, openPreferences, openSettings} = options;
+    constructor(menu: any, toolkit: MenuToolkit, {actions, userName, system, avatar}: SessionMenuOptions) {
         menu.addMenuItem(createMenuHeader(toolkit,
-            {icon: avatar, iconName: 'avatar-default-symbolic', title: userName}).item);
-        for (const group of SESSION_ACTIONS) {
-            menu.addMenuItem(new toolkit.PopupMenu.PopupSeparatorMenuItem());
-            for (const {label, iconName, capability, activate, signal} of group) {
-                const item = menu.addAction(label, () => {
-                    if (!this.destroyed && actions[capability])
-                        actions[activate]();
-                }, iconName);
-                this.items.push({item, capability});
-                this.cleanup.connect(actions, signal, () => this.refresh());
-            }
-        }
-        menu.addMenuItem(new toolkit.PopupMenu.PopupSeparatorMenuItem());
-        menu.addAction('Préférences G-Os', () => openPreferences());
-        this.settingsItem = menu.addAction('Paramètres système', () => openSettings());
+            {picture: avatar, iconName: 'avatar-default-symbolic', title: userName, detail: system}).item);
+        menu.addMenuItem(createMenuTilesItem(toolkit, this.tiles));
+        // What the system does not allow right now is greyed out.
+        const refresh = () => this.tiles.set(SESSION_ACTIONS.map(({capability, activate, ...tile}) => ({
+            ...tile, sensitive: Boolean(actions[capability]),
+            activate: () => {
+                menu.close();
+                if (actions[capability])
+                    actions[activate]();
+            },
+        })));
+        for (const {key} of SESSION_ACTIONS)
+            this.cleanup.connect(actions, `notify::can-${key}`, refresh);
         this.cleanup.connect(menu, 'open-state-changed', (_menu: unknown, open: boolean) => {
             if (open)
-                this.refresh();
+                refresh();
         });
-        this.refresh();
-    }
-
-    /** Greys out what the system does not allow right now. */
-    refresh(): void {
-        if (this.destroyed)
-            return;
-        for (const {item, capability} of this.items)
-            item.setSensitive(Boolean(this.options.actions[capability]));
-        this.settingsItem.setSensitive(this.options.canOpenSettings());
+        refresh();
     }
 
     destroy(): void {
-        if (this.destroyed)
-            return;
-        this.destroyed = true;
         this.cleanup.dispose();
     }
 }

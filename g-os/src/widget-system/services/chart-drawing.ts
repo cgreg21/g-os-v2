@@ -105,3 +105,29 @@ export function drawGrid(cell: number, centres: boolean): DrawFunction {
         context.stroke();
     };
 }
+
+const WINDOW_OPACITY = 0.55;
+
+/** A small screen with its windows, given in shares of it. */
+export function drawWindows(windows: readonly {readonly x: number; readonly y: number; readonly width: number; readonly height: number}[]): DrawFunction {
+    return (context, width, height, area) => {
+        const [red, green, blue, alpha] = foreground(area);
+        const box = (x: number, y: number, w: number, h: number, radius: number): void => {
+            const r = Math.min(radius, w / 2, h / 2);
+            context.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+            context.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+            context.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+            context.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+            context.closePath();
+        };
+        context.setSourceRGBA(red, green, blue, 0.18 * alpha);
+        box(0, 0, width, height, 5);
+        context.fill();
+        const [inner, outer] = [2, 4];
+        for (const {x, y, width: w, height: h} of windows) {
+            context.setSourceRGBA(red, green, blue, WINDOW_OPACITY * alpha);
+            box(inner + x * (width - outer), inner + y * (height - outer), Math.max(3, w * (width - outer) - 1), Math.max(3, h * (height - outer) - 1), 2.5);
+            context.fill();
+        }
+    };
+}

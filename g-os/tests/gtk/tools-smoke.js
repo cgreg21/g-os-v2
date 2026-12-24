@@ -268,6 +268,17 @@ const external = row(system, 'Régler leur luminosité');
 external.active = false;
 check(external.subtitle.includes(GLib.find_program_in_path('ddcutil') ? 'DDC/CI' : 'dnf install ddcutil') && !settings.get_boolean('external-brightness'), 'les écrans externes ont leur réglage, qui dit ce qu’il faut');
 settings.reset('external-brightness');
+const pileNames = descendants(window).find(child => child.title === 'Ombre sous les textes' && child.subtitle?.includes('piles'));
+pileNames.active = false;
+check(!settings.get_boolean('dock-text-shadow'), 'l’ombre des noms des piles se coupe');
+settings.reset('dock-text-shadow');
+for (const [title, key] of [['Progression des copies', 'dock-file-progress'], ['« Ajouter au Dock » dans Fichiers', 'dock-files-menu'], ['Piles intelligentes', 'widget-stack-calls']]) {
+    const feature = row(window, title);
+    check(feature?.active && feature.subtitle.length > 0, `« ${title} » est proposé, et actif`);
+    feature.active = false;
+    check(!settings.get_boolean(key), `« ${title} » se coupe`);
+    settings.reset(key);
+}
 const saving = row(system, 'Couper les flous');
 check(saving.selected === 1, 'les flous se coupent en économie d’énergie');
 saving.selected = 2;

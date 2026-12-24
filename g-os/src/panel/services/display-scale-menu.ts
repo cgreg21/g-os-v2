@@ -1,8 +1,9 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {createMenuHeader, createMenuRow, createMenuSection, addMenuFooter,
-    type MenuToolkit} from '../models/menu-layout.ts';
+import {signal} from 'gnome-extension-framework/runtime';
+import {createMenuHeader, createMenuTilesItem, type MenuToolkit} from '../models/menu-layout.ts';
+import type {MenuTile} from '../components/menu-tiles.ts';
 import {availableDisplayScales, connectorAtPosition, currentLogicalMonitor, scaleLabel} from '../models/display-scale.ts';
 
 export interface DisplayScaleControllerOptions {
@@ -15,11 +16,9 @@ export interface DisplayScaleControllerOptions {
 
 export class DisplayScaleMenu {
     private destroyed = false;
-    private rows: any[] = [];
-    readonly header: any;
+    /** What is said under the title: the scale in use. */
     readonly detail: any;
-    readonly section: any;
-    private readonly rowsSection: any;
+    private readonly scales = signal<readonly MenuTile[]>([]);
 
     private readonly toolkit = {St, Clutter, PopupMenu} as unknown as MenuToolkit;
 
@@ -27,18 +26,12 @@ export class DisplayScaleMenu {
         private readonly options: DisplayScaleControllerOptions) {
         const header = createMenuHeader(this.toolkit, {
             iconName: 'video-display-symbolic',
-            title: 'Échelle',
+            title: 'Taille de l’affichage',
+            action: {label: 'Paramètres d’affichage', activate: options.openSettings},
         });
-        this.header = header.item;
         this.detail = header.detail;
-        this.detail.text = '—';
         menu.addMenuItem(header.item);
-
-        this.section = createMenuSection(this.toolkit, 'Échelle de l’écran');
-        menu.addMenuItem(this.section);
-        this.rowsSection = new this.toolkit.PopupMenu.PopupMenuSection();
-        menu.addMenuItem(this.rowsSection);
-        addMenuFooter(menu, this.toolkit, 'Paramètres d’affichage', options.openSettings);
+        menu.addMenuItem(createMenuTilesItem(this.toolkit, this.scales, 4));
         this.refresh();
         menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
             if (open) {
@@ -56,30 +49,20 @@ export class DisplayScaleMenu {
         const logical = connector ? currentLogicalMonitor(state, connector) : null;
         const current = logical ? Number(logical[2]) : null;
         this.detail.text = current === null ? 'Indisponible' : scaleLabel(current);
-        this.rows = [];
-        this.rowsSection.removeAll();
-        if (!connector || current === null)
-            return;
-        for (const scale of availableDisplayScales(state, connector)) {
-            const row = createMenuRow(this.toolkit, {
-                label: scaleLabel(scale),
-                checked: Math.abs(scale - current) < 0.001,
-                onActivate: () => {
-                    if (!this.destroyed) {
-                        void this.options.applyScale(connector, scale).then(success => {
-                            if (!success && !this.destroyed)
-                                this.detail.text = 'Échec du changement';
-                        });
-                    }
-                },
-            });
-            this.rowsSection.addMenuItem(row);
-            this.rows.push(row);
-        }
+        this.scales.set(!connector || current === null ? [] : availableDisplayScales(state, connector).map(scale => ({
+            key: String(scale), label: scaleLabel(scale), active: Math.abs(scale - current) < 0.001,
+            activate: () => {
+                if (this.destroyed)
+                    return;
+                void this.options.applyScale(connector, scale).then(success => {
+                    if (!success && !this.destroyed)
+                        this.detail.text = 'Échec du changement';
+                });
+            },
+        })));
     }
 
     destroy(): void {
         this.destroyed = true;
-        this.rows = [];
     }
 }

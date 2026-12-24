@@ -1,14 +1,14 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {addMenuFooter, createMenuHeader, createMenuItem, createMenuRow, createMenuSwitchRow, type MenuToolkit} from '../models/menu-layout.ts';
+import {createMenuHeader, createMenuItem, createMenuRow, createMenuTilesItem, type MenuToolkit} from '../models/menu-layout.ts';
 import {ResourceScope, signal} from 'gnome-extension-framework/runtime';
-import {createTextButton} from 'gnome-extension-framework/ui';
+import type {MenuTile} from '../components/menu-tiles.ts';
 import {createNotificationList, type NotificationEntry} from '../components/notification-list.ts';
 
 /**
- * Notifications menu of the topbar: a header with the clear button, the
- * do-not-disturb switch, the pending notifications, then the settings link.
+ * Notifications menu of the topbar: how many are waiting, a tile that stops the
+ * bubbles and one that clears them all, then the notifications.
  *
  * Each notification is shown by the message widget of GNOME Shell itself, so it
  * looks and behaves as in the Shell's own list under every theme.
@@ -28,13 +28,12 @@ export interface NotificationMenuOptions {
 
 export class NotificationMenu {
     private readonly cleanup = new ResourceScope();
-    readonly clearButton: any;
     /** One message widget per pending notification. */
     readonly entries = signal<readonly NotificationEntry[]>([]);
     private nextKey = 0;
-    private readonly doNotDisturb: any;
+    private readonly tiles = signal<readonly MenuTile[]>([]);
+    private readonly count: any;
     private readonly listItem: any;
-    private readonly emptyRow: any;
     private destroyed = false;
 
     private readonly toolkit = {St, Clutter, PopupMenu} as unknown as MenuToolkit;
@@ -43,35 +42,16 @@ export class NotificationMenu {
         private readonly options: NotificationMenuOptions) {
         const {settings, openSettings} = options;
 
-        const header = createMenuHeader(this.toolkit,
-            {iconName: 'preferences-system-notifications-symbolic', title: 'Notifications'});
-        header.detail.visible = false;
-        this.clearButton = createTextButton({label: 'Effacer', accessibleName: 'Effacer toutes les notifications',
-            onClick: () => this.clear()});
-        header.item.add_child(this.clearButton);
+        const header = createMenuHeader(this.toolkit, {iconName: 'preferences-system-notifications-symbolic', title: 'Notifications',
+            action: {label: 'Paramètres des notifications', activate: openSettings}});
+        this.count = header.detail;
         menu.addMenuItem(header.item);
-
-        this.doNotDisturb = createMenuSwitchRow(this.toolkit, {iconName: 'notifications-disabled-symbolic',
-            label: 'Ne pas déranger', checked: !settings.get_boolean(SHOW_BANNERS)}).item;
-        this.cleanup.connect(this.doNotDisturb, 'toggled',
-            (_item: unknown, enabled: boolean) => {
-                if (!this.destroyed && settings.get_boolean(SHOW_BANNERS) === enabled)
-                    settings.set_boolean(SHOW_BANNERS, !enabled);
-            });
-        this.cleanup.connect(settings, `changed::${SHOW_BANNERS}`, () => {
-            if (!this.destroyed)
-                this.doNotDisturb.setToggleState(!settings.get_boolean(SHOW_BANNERS));
-        });
-        menu.addMenuItem(this.doNotDisturb);
-        menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        menu.addMenuItem(createMenuTilesItem(this.toolkit, this.tiles, 2));
+        this.cleanup.connect(settings, `changed::${SHOW_BANNERS}`, () => this.syncTiles());
 
         this.listItem = createMenuItem(this.toolkit);
         this.listItem.add_child(createNotificationList(this));
         menu.addMenuItem(this.listItem);
-        this.emptyRow = createMenuRow(this.toolkit, {label: 'Aucune notification'});
-        menu.addMenuItem(this.emptyRow);
-
-        addMenuFooter(menu, this.toolkit, 'Paramètres des notifications', openSettings);
         this.refresh();
     }
 
@@ -82,10 +62,23 @@ export class NotificationMenu {
         const notifications = this.options.getNotifications();
         this.entries.set(notifications.map(notification =>
             ({key: this.nextKey++, actor: this.createEntry(notification)})));
-        const pending = notifications.length > 0;
-        this.listItem.visible = pending;
-        this.emptyRow.visible = !pending;
-        this.clearButton.visible = pending;
+        this.listItem.visible = notifications.length > 0;
+        this.count.text = notifications.length > 1 ? `${notifications.length} en attente` : notifications.length === 1 ? '1 en attente'
+            : 'Aucune notification';
+        this.syncTiles();
+    }
+
+    private syncTiles(): void {
+        if (this.destroyed)
+            return;
+        const {settings} = this.options;
+        const banners = settings.get_boolean(SHOW_BANNERS);
+        this.tiles.set([
+            {key: 'dnd', label: 'Ne pas déranger', iconName: 'notifications-disabled-symbolic', active: !banners,
+                activate: () => settings.set_boolean(SHOW_BANNERS, !banners)},
+            {key: 'clear', label: 'Tout effacer', iconName: 'edit-clear-all-symbolic', sensitive: this.entries.get().length > 0,
+                activate: () => this.clear()},
+        ]);
     }
 
     clear(): void {

@@ -63,4 +63,9 @@ export interface CompactApi {
    * with `setEmpty(false)`. While the layout is edited, its icon (`icon` in widget.json) is there to be moved.
    */
   setEmpty(empty: boolean): void;
+  /**
+   * Asks to be seen for as long as something is going on: music that plays, a timer that runs, a low battery. The stack
+   * of the widget shows it, unless the user chose another one since. Missing from the first versions of g-os.
+   */
+  setCalling?(calling: boolean): void;
 }

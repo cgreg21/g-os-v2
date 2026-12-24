@@ -4,7 +4,7 @@ import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
-import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuItem, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
+import {createMenuCard, createMenuControlRow, createMenuHeader, createMenuItem, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
 import { effect, ResourceScope } from 'gnome-extension-framework/runtime';
 import {createAppVolumeList} from '../components/app-volume-list.ts';
 import {expandHorizontally} from '../models/menu-rows.ts';
@@ -21,7 +21,8 @@ export class SoundStatusMenu {
         this.cleanup = new ResourceScope();
         this.streamCleanup = new ResourceScope();
         this.toolkit = {St, Clutter, PopupMenu};
-        this.header = createMenuHeader(this.toolkit, {iconName: 'audio-volume-high-symbolic', title: 'Son', checked: true});
+        this.header = createMenuHeader(this.toolkit, {iconName: 'audio-volume-high-symbolic', title: 'Son', checked: true,
+            action: {label: 'Paramètres du son', activate: openSettings}});
         this.cleanup.connect(this.header.item, 'toggled', (_item, enabled) => {
             if (!this.destroyed && this.stream && enabled === this._isMuted())
                 this.toggleMute();
@@ -40,17 +41,11 @@ export class SoundStatusMenu {
 
         this.addApplications(menu);
 
-        menu.addMenuItem(createMenuSection(this.toolkit, 'Sortie'));
-        this.devices = new PopupMenu.PopupMenuSection();
+        this.outputTitle = createMenuSection(this.toolkit, 'Sortie');
+        menu.addMenuItem(this.outputTitle);
+        this.devices = createMenuCard(this.toolkit);
         menu.addMenuItem(this.devices);
 
-        this.inputTitle = createMenuSection(this.toolkit, 'Entrée');
-        this.inputRow = createMenuRow(this.toolkit, {iconName: 'audio-input-microphone-symbolic', label: ''});
-        this.inputTitle.visible = false;
-        this.inputRow.visible = false;
-        menu.addMenuItem(this.inputTitle);
-        menu.addMenuItem(this.inputRow);
-        addMenuFooter(menu, this.toolkit, 'Paramètres du son', openSettings);
         this.cleanup.connect(menu, 'open-state-changed', (actor, open) => {
             if (this.destroyed)
                 return;
@@ -72,12 +67,14 @@ export class SoundStatusMenu {
         this.apps = new AppVolumes(this.control, () => this._maximumVolume());
         this.cleanup.add(() => this.apps.stop());
         const title = createMenuSection(this.toolkit, 'Applications');
+        const card = createMenuCard(this.toolkit);
         const list = createMenuItem(this.toolkit);
         list.add_child(createAppVolumeList(this.apps));
+        card.addMenuItem(list);
         menu.addMenuItem(title);
-        menu.addMenuItem(list);
+        menu.addMenuItem(card);
         this.cleanup.add(effect(() => {
-            title.visible = list.visible = this.apps.entries.get().length > 0;
+            title.visible = card.box.visible = this.apps.entries.get().length > 0;
         }));
     }
 
@@ -95,7 +92,6 @@ export class SoundStatusMenu {
         }
         this.refresh();
         this.refreshDevices();
-        this.refreshInput();
     }
 
     /**
@@ -123,7 +119,7 @@ export class SoundStatusMenu {
         this.icon.icon_name = icon;
         this.header.icon.icon_name = icon;
         this.volumeIcon.icon_name = icon;
-        this.percentage.text = this.stream ? `${Math.round(level * 100)} %${muted ? ' - Muet' : ''}` : '—';
+        this.percentage.text = muted ? 'Muet' : `${Math.round(level * 100)} %`;
     }
 
     changeVolume() {
@@ -205,24 +201,9 @@ export class SoundStatusMenu {
                 },
             }));
         }
-        if (!available.length)
-            this.devices.addMenuItem(createMenuRow(this.toolkit, {label: 'Aucune sortie audio disponible'}));
-    }
-
-    refreshInput() {
-        if (this.destroyed || !this.inputRow)
-            return;
-        const sources = this.control.get_sources?.() ?? [];
-        const source = this.control.get_default_source?.();
-        this.inputTitle.visible = sources.length > 0;
-        this.inputRow.visible = sources.length > 0;
-        if (!source) {
-            this.inputRow.rowLabel.text = sources.length ? 'Entrée audio disponible' : '';
-            return;
-        }
-        const device = this.control.lookup_input_id?.(source.get_id?.());
-        this.inputRow.rowLabel.text = source.get_description?.() || source.get_name?.() ||
-            device?.get_description?.() || 'Microphone';
+        // One output leaves nothing to choose: its name, under the title, is enough.
+        this.outputTitle.visible = this.devices.box.visible = available.length > 1;
+        this.header.detail.text = available.find(entry => entry.stream === this.stream)?.label ?? 'Aucune sortie audio';
     }
 
     destroy() {

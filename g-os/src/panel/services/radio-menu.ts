@@ -1,7 +1,7 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
+import {createMenuCard, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 
 export class RadioStatusMenu {
@@ -10,22 +10,21 @@ export class RadioStatusMenu {
         this.menu = menu; this.icon = icon; this.toggle = toggle; this.destroyed = false; this.cleanup = new ResourceScope(); this.client = toggle?._client;
         this.toolkit = {St, Clutter, PopupMenu};
         const header = createMenuHeader(this.toolkit,
-            {iconName: 'bluetooth-active-symbolic', title, checked: Boolean(toggle?.checked)});
+            {iconName: 'bluetooth-active-symbolic', title, checked: Boolean(toggle?.checked),
+                action: {label: 'Paramètres Bluetooth', activate: openSettings}});
         this.header = header.item;
         this.headerIcon = header.icon;
+        this.state = header.detail;
         this.header.setSensitive(Boolean(toggle) && toggle.visible !== false && toggle.reactive !== false);
         this.cleanup.connect(this.header, 'toggled', (_actor, checked) => {
             if (!this.destroyed && toggle && checked !== Boolean(toggle.checked)) toggle.emit('clicked', 1);
         });
         menu.addMenuItem(this.header);
-        this.connectedTitle = createMenuSection(this.toolkit, 'Périphériques connectés');
-        this.connectedSection = new PopupMenu.PopupMenuSection();
+        this.connectedSection = createMenuCard(this.toolkit);
         // Devices that are merely in range stay folded away until they are wanted.
         this.otherItem = new PopupMenu.PopupSubMenuMenuItem('Autres appareils', false);
-        this.emptyRow = createMenuRow(this.toolkit, {label: 'Aucun appareil disponible'});
-        for (const item of [this.connectedTitle, this.connectedSection, this.otherItem, this.emptyRow])
+        for (const item of [this.connectedSection, this.otherItem])
             menu.addMenuItem(item);
-        addMenuFooter(menu, this.toolkit, 'Paramètres Bluetooth', openSettings);
         if (toggle) for (const signal of ['notify::checked', 'notify::icon-name', 'notify::visible', 'notify::reactive'])
             this.cleanup.connect(toggle, signal, () => this.refresh());
         if (this.client && deviceChangeSignal)
@@ -65,13 +64,13 @@ export class RadioStatusMenu {
         this.connectedSection.removeAll();
         for (const device of connected)
             this.connectedSection.addMenuItem(this._deviceRow(device));
-        this.connectedTitle.visible = connected.length > 0;
+        this.connectedSection.box.visible = connected.length > 0;
         this.otherItem.menu.removeAll();
         for (const device of available)
             this.otherItem.menu.addMenuItem(this._deviceRow(device));
         this.otherItem.visible = available.length > 0;
-        this.emptyRow.rowLabel.text = enabled ? 'Aucun appareil disponible' : 'Bluetooth désactivé';
-        this.emptyRow.visible = !enabled || (connected.length === 0 && available.length === 0);
+        this.state.text = !enabled ? 'Désactivé' : connected.length > 1 ? `${connected.length} appareils connectés`
+            : connected.length === 1 ? '1 appareil connecté' : 'Aucun appareil';
     }
     destroy() {
         if (this.destroyed) return;

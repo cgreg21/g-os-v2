@@ -14,6 +14,7 @@
 	border: 1px solid rgba(255, 255, 255, 0.08);
 	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
+.g-os-dock-drop-mark { border-radius: 2px; background-color: -st-accent-color; box-shadow: 0 0 4px rgba(0, 0, 0, 0.55); }
 .g-os-window-preview-list { spacing: 12px; }
 .g-os-window-preview { spacing: 8px; }
 .g-os-window-preview-header { spacing: 6px; }
@@ -45,14 +46,18 @@
 	background-color: rgba(0, 0, 0, 0.6);
 }
 
-/* The stack (pile) of a Dock folder: no background behind its items, the theme fill is removed on the box and its content. */
-.g-os-dock-folder-menu-fan,
-.g-os-dock-folder-menu-fan .popup-menu-content {
-	background-color: transparent;
-	background-image: none;
-	box-shadow: none;
+/* The pile of a Dock folder: the background that the theme gives to a menu goes behind each name, not behind the pile. */
+.g-os-dock-pile-menu { min-width: 0 !important; }
+.g-os-dock-pile-box {
+	min-width: 0 !important;
+	padding: 0 !important;
+	border-width: 0 !important;
+	background-color: transparent !important;
+	background-image: none !important;
+	box-shadow: none !important;
 }
-
+.g-os-dock-pile-surface { min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
+.g-os-dock-pile-name { padding: 6px 12px; font-weight: 500; }
 
 .g-os-menu-status .popup-menu-content {
 	width: 320px;
@@ -60,24 +65,76 @@
 .g-os-menu-notifications .popup-menu-content { width: 360px; }
 /* The bubble of a new notification, as wide as that menu: GNOME makes it 34em, about 500px. */
 .notification-banner { width: 360px; }
-.g-os-menu-session .user-icon { icon-size: 32px; }
-.g-os-menu-session .user-icon StIcon { padding: 6px; }
+.g-os-menu-session .user-icon { icon-size: 44px; }
+.g-os-menu-session .user-icon StIcon { padding: 8px; }
+
+/*
+ * The menus of the top bar: what the menu is about on a disc of the accent colour, tiles, wide sliders and rows on
+ * cards. The greys are half transparent, so that they suit the light themes as well as the dark ones.
+ */
+.g-os-menu-header { padding-top: 10px; padding-bottom: 10px; }
+.popup-menu-item.g-os-menu-header:insensitive { color: inherit; }
+.g-os-menu-hero { spacing: 12px; }
+.g-os-menu-badge { width: 36px; height: 36px; border-radius: 18px; color: -st-accent-fg-color; background-color: -st-accent-color; }
+.g-os-menu-badge-off { color: inherit; background-color: rgba(127, 127, 127, 0.3); }
+.g-os-menu-title { font-weight: bold; font-size: 1.1em; }
+.g-os-menu-value { font-weight: 300; font-size: 1.7em; }
+.g-os-menu-action { padding: 8px; border-radius: 999px; }
+.g-os-menu-tiles-item { padding-top: 4px; padding-bottom: 4px; }
+.g-os-menu-tiles, .g-os-menu-tile-row { spacing: 8px; }
+.g-os-menu-tile {
+	min-height: 40px;
+	padding: 10px 4px;
+	border: none;
+	border-radius: 14px;
+	background-color: rgba(127, 127, 127, 0.18);
+}
+.g-os-menu-tile:hover, .g-os-menu-tile:focus { background-color: rgba(127, 127, 127, 0.32); }
+/* The keyboard shows where it is, on a chosen tile as well. */
+.g-os-menu-tile:focus { box-shadow: inset 0 0 0 2px st-transparentize(-st-accent-color, 0.3); }
+.g-os-menu-tile:checked:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+.g-os-menu-tile:active { background-color: rgba(127, 127, 127, 0.42); }
+.g-os-menu-tile:insensitive { opacity: 0.45; }
+.g-os-menu-tile:checked { color: -st-accent-fg-color; background-color: -st-accent-color; }
+.g-os-menu-tile:checked:hover, .g-os-menu-tile:checked:focus { background-color: st-lighten(-st-accent-color, 6%); }
+.g-os-menu-tile-text { min-height: 24px; padding: 8px 4px; }
+.g-os-menu-tile-danger:hover, .g-os-menu-tile-danger:focus { color: #ffffff; background-color: #e0383e; }
+.g-os-menu-tile-label { font-size: 0.85em; font-weight: 500; }
+.g-os-menu-card { margin: 4px 12px; padding: 4px; border-radius: 14px; background-color: rgba(127, 127, 127, 0.14); }
+.g-os-menu-card .popup-menu-item { padding-left: 10px; padding-right: 10px; border-radius: 10px; }
+.g-os-menu-section { padding-bottom: 0; font-size: 0.85em; }
+.g-os-menu-section .popup-separator-menu-item-separator { background-color: transparent; }
+/* A slider as thick as the ones of a phone, with its icon at its start. */
+.g-os-menu-slider .slider { height: 26px; -barlevel-height: 26px; -slider-handle-radius: 13px; -slider-handle-border-width: 0; }
+.g-os-menu-slider-icon { margin-left: 8px; color: -st-accent-fg-color; }
+.g-os-menu-slider-value { min-width: 44px; text-align: right; }
+.g-os-menu-gauge-normal { color: -st-accent-color; }
+.g-os-menu-gauge-warning { color: #ff9f0a; }
+.g-os-menu-gauge-alert { color: #ff453a; }
+.g-os-menu-gauge-none { color: rgba(127, 127, 127, 0.6); }
+.g-os-traffic { padding: 10px 12px; spacing: 8px; }
+.g-os-traffic-down { font-weight: bold; color: -st-accent-color; }
+.g-os-traffic-up { font-weight: bold; }
+
 /* What a click on a widget of the top bar shows. */
 .g-os-topbar-widget { border-radius: 8px; }
 .g-os-topbar-widget:hover, .g-os-topbar-widget:focus { background-color: rgba(127, 127, 127, 0.25); }
-.g-os-details-frame { padding: 6px 18px; }
-.g-os-details-row { spacing: 12px; padding: 7px 0; }
-.g-os-details-text { spacing: 3px; }
+.g-os-details-frame { padding: 4px 0; }
+.g-os-details { spacing: 4px; }
+.g-os-details-gauges { padding: 6px 12px 10px; spacing: 8px; }
+.g-os-details-gauge { spacing: 1px; }
+.g-os-details-cells { padding: 0 12px; spacing: 8px; }
+.g-os-details-cell { margin: 4px 0; padding: 10px 12px; spacing: 2px; }
+.g-os-details-cell-title { spacing: 6px; }
+.g-os-details-title { padding: 6px 18px 0; font-size: 0.85em; font-weight: bold; }
+.g-os-details-row { spacing: 12px; padding: 7px 10px; }
 .g-os-details-value { font-weight: bold; }
-.g-os-details-track { height: 6px; margin-top: 4px; border-radius: 999px; background-color: rgba(127, 127, 127, 0.35); }
-.g-os-details-level { border-radius: 999px; background-color: -st-accent-color; }
+.g-os-details-cell .g-os-details-value { font-size: 1.25em; }
 .g-os-media-progress { spacing: 2px; }
 /* White, as the controls of the player: its card may have the accent color. */
 .g-os-media-progress .slider { -barlevel-active-background-color: #f5f5f7; -barlevel-background-color: rgba(255, 255, 255, 0.25); }
 .g-os-media-progress-time { font-size: 0.85em; }
 .g-os-app-volume { spacing: 8px; padding: 4px 0; }
-.g-os-menu-segments { spacing: 4px; }
-.g-os-menu-segments .g-os-menu-segment { padding-left: 4px; padding-right: 4px; }
 .g-os-network-traffic-graph { height: 56px; }
 
 /* Common widget card geometry. The Shell theme paints native card, entry,

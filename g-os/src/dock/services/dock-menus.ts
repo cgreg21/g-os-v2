@@ -5,27 +5,27 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 import {errorMessage, ownPopupMenu, ResourceScope} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
-import {appendCustomizationActions} from 'gnome-extension-framework/ui';
+import {appendLayoutAction} from '../../core/services/layout-menu.ts';
 import {anchorDockMenu} from './dock-menu-anchor.ts';
 import {emptyTrash} from './empty-trash.ts';
 
 export function withDockMenus(Base) {
     return class extends Base {
-        _createShortcutMenu(screen, button, {onOpen, onClose = () => {}, onDestroy = () => {}}) {
+        /** A menu of an icon of the Dock: the one of its right click, unless it is not `contextual`. */
+        _createShortcutMenu(screen, button, {onOpen, onClose = () => {}, onDestroy = () => {}, contextual = true}) {
             const menu = new PopupMenu.PopupMenu(button, 0.5,
                 screen.position === 0 ? St.Side.BOTTOM : screen.popupSide) as PopupMenu.PopupMenu & {
                     _dockPositionAnchor?: St.Widget;
                     _arrowAlignment: number;
+                    pileShown?: boolean;
                 };
             const cleanup = new ResourceScope();
             anchorDockMenu(menu, screen, button, cleanup);
             menu.actor.add_style_class_name('g-os-popup');
             menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement…', {reactive: false, can_focus: false}));
             screen.shortcutMenus.push(menu);
-            DockItem.for(button, screen).setContextMenu(menu);
             let disposed = false;
             menu.connect('open-state-changed', (actor, open) => {
                 if (disposed)
@@ -35,12 +35,14 @@ export function withDockMenus(Base) {
                     this._revealDock(screen);
                     onOpen(menu);
                 } else {
+                    menu.pileShown = false;
                     onClose();
                     this._finishDockMenu(screen);
                     this._queueDockHide(screen);
                 }
             });
-            DockItem.for(button, screen).setContextMenu(menu).bindContextMenu(menu, Clutter);
+            if (contextual)
+                DockItem.for(button, screen).setContextMenu(menu).bindContextMenu(menu, Clutter);
             // Not the manager of the panel, which would open this menu when the pointer passes over the icon while one of its own is open.
             this._menuManager ??= new PopupMenu.PopupMenuManager(Main.uiGroup);
             ownPopupMenu({
@@ -54,42 +56,14 @@ export function withDockMenus(Base) {
             return menu;
         }
 
+        /** The menu of the Dock as a whole; the session and its power are in the top bar. */
         _attachLaunchpadMenu(screen, button) {
-            const actions = SystemActions.getDefault();
-            this._createShortcutMenu(screen, button, {onOpen: menu => {
-                menu.removeAll();
-                const addSystemAction = (label, available, activate) => {
-                    const item = menu.addAction(label, () => {
-                        if (actions[available])
-                            actions[activate]();
-                    });
-                    item.setSensitive(Boolean(actions[available]));
-                };
-
-                addSystemAction('Redémarrer', 'canRestart', 'activateRestart');
-                addSystemAction('Éteindre', 'canPowerOff', 'activatePowerOff');
-                addSystemAction('Se déconnecter', 'canLogout', 'activateLogout');
-                menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                appendCustomizationActions(menu, {
-                    configure: {label: 'Préférences G-Os', activate: () => this._deps.extension.openPreferences()},
-                });
-                menu.addAction('Ajouter un widget au Dock…', () => this._openWidgetGallery('dock',
-                    screen.monitor.connector || `monitor-${screen.monitor.index}`));
-                menu.addAction('Gérer les widgets du Dock…', () => this._openWidgetManager('dock',
-                    screen.monitor.connector || `monitor-${screen.monitor.index}`));
-                this._appendLayoutActions?.(menu);
-                const settings = menu.addAction('Paramètres système', () => {
-                    const app = this._appSystem.lookup_app('org.gnome.Settings.desktop');
-                    if (app) {
-                        Main.overview.hide();
-                        app.activate();
-                    }
-                });
-                settings.setSensitive(Boolean(this._appSystem.lookup_app('org.gnome.Settings.desktop')));
-                menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                addSystemAction('Verrouiller la session', 'canLockScreen', 'activateLockScreen');
-                addSystemAction('Suspendre', 'canSuspend', 'activateSuspend');
-            }});
+            const monitor = screen.monitor.connector || `monitor-${screen.monitor.index}`;
+            const menu = this._createShortcutMenu(screen, button, {onOpen: () => {}});
+            menu.removeAll();
+            menu.addAction('Ajouter un widget au Dock…', () => this._manager.openGallery('dock', monitor));
+            appendLayoutAction(menu, this._layout);
+            menu.addAction('Préférences du Dock', () => this._deps.extension.openPreferences());
         }
 
         _attachTrashMenu(screen, button) {

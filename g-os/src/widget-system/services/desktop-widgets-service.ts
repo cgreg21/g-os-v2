@@ -53,6 +53,8 @@ interface Mounted {
   position: string;
   editor: { handle: DesktopEditorHandle; lifecycle: LifecycleScope } | null;
   presence: Presence;
+  /** Whether it asks to be seen in its stack. */
+  calling: boolean;
 }
 
 /** The icon in place of a widget without data. */
@@ -100,7 +102,7 @@ export class DesktopWidgetsService implements Service {
     private readonly factory: WidgetFactory,
     private readonly manager: WidgetManagerBridge,
   ) {
-    this.stacks = new WidgetStacks(settings);
+    this.stacks = new WidgetStacks(settings, () => this.refreshStacks());
   }
 
   start(): void {
@@ -124,10 +126,7 @@ export class DesktopWidgetsService implements Service {
       this.tasks.idle('sync', () => this.sync());
     }));
     this.settings.watch([...DISPLAY_KEYS], () => this.tasks.idle('sync', () => this.sync(true)), this.scope);
-    this.settings.watch(['widget-stack-shown'], () => {
-      this.syncStacks();
-      this.syncEditors(this.layout.editing.get());
-    }, this.scope);
+    this.settings.watch(['widget-stack-shown', 'widget-stack-calls'], () => this.refreshStacks(), this.scope);
     const clock = this.clock.full!;
     const id = clock.connect('notify::clock', () => {
       for (const { view } of this.mounted.values()) view.update?.();
@@ -244,7 +243,7 @@ export class DesktopWidgetsService implements Service {
     const lifecycle = new LifecycleScope();
     const standIn = view.createStandIn(STAND_IN_SIZE);
     lifecycle.add(view.onPresence((presence) => { standIn.visible = presence === 'icon'; }));
-    this.attachMenu(standIn, undefined, instance);
+    this.attachMenu(standIn, instance);
     const handle = attachDesktopEditor({
       actor: view.actor, standIn, instance, area: mounted.area, grid: mounted.grid, foreground: mounted.foreground,
       minimum: mounted.minimum,
@@ -278,7 +277,7 @@ export class DesktopWidgetsService implements Service {
     this.mounted.set(instance.id, {
       shape: built.shape, view, foreground: instance.foreground, lifecycle: new LifecycleScope(), grid,
       minimum: this.catalog.entry(instance.widget)?.manifest.minimum,
-      instance, area: screen.workArea, placement, position: built.position, editor: null, presence: 'widget',
+      instance, area: screen.workArea, placement, position: built.position, editor: null, presence: 'widget', calling: false,
     });
     this.stacks.watch(actor, () => this.mounted.get(instance.id)?.instance.stack);
     view.onPresence((presence) => {
@@ -287,19 +286,25 @@ export class DesktopWidgetsService implements Service {
       mounted.presence = presence;
       this.syncStacks();
     });
-    this.attachMenu(actor, view.dragHandle, instance);
+    view.onCalling((calling) => {
+      const mounted = this.mounted.get(instance.id);
+      if (mounted?.view !== view || mounted.calling === calling) return;
+      mounted.calling = calling;
+      this.syncStacks();
+    });
+    this.attachMenu(actor, instance);
   }
 
-  private attachMenu(actor: St.Widget, handle: St.Widget | undefined, instance: WidgetInstance): void {
-    attachWidgetMenu(actor, handle, instance, this.instances, this.manager, this.layout, this.stackActions(instance.id), this.settings.settings.is_writable('widget-instances'));
+  private attachMenu(actor: St.Widget, instance: WidgetInstance): void {
+    attachWidgetMenu(actor, instance, this.instances, this.manager, this.stackActions(instance.id), this.settings.settings.is_writable('widget-instances'));
   }
 
   /** Shows one widget of each stack, among those that have data, and every widget out of a stack that has some. */
   private syncStacks(): void {
     const stacks = new Map<string, StackedWidget[]>();
-    for (const [id, { instance, view, foreground, presence }] of this.mounted) {
+    for (const [id, { instance, view, foreground, presence, calling }] of this.mounted) {
       const stack = instance.stack ?? id;
-      const one = { id, name: this.nameOf(instance), actor: view.actor, foreground, present: presence !== 'absent' };
+      const one = { id, name: this.nameOf(instance), actor: view.actor, foreground, present: presence !== 'absent', calling };
       stacks.set(stack, [...stacks.get(stack) ?? [], one]);
     }
     this.shown = this.stacks.sync(stacks, this.layout.editing.get());
@@ -307,6 +312,11 @@ export class DesktopWidgetsService implements Service {
       if (this.isSeen(id)) reveal(actor);
       else conceal(actor);
     }
+  }
+
+  private refreshStacks(): void {
+    this.syncStacks();
+    this.syncEditors(this.layout.editing.get());
   }
 
   private isSeen(id: string): boolean {

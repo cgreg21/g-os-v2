@@ -2,6 +2,7 @@
   <AdwPreferencesGroup title="Applications" description="Les favoris se gèrent depuis le menu des applications.">
     <g-os-launcher-icon [m]="m()" target="dock" title="Icône du lanceur d’applications" />
     <GosSwitchRow key="show-running-apps" title="Applications ouvertes" subtitle="En plus des favoris." />
+    <GosSwitchRow key="dock-file-progress" title="Progression des copies" [subtitle]="progressHelp" />
     <GosSwitchRow key="dock-current-workspace" title="Limiter à l’espace de travail courant" />
     <g-os-color-row title="Couleur des indicateurs" initial="#ffffff" subtitle="Le point sous les applications ouvertes."
       [(value)]="m().s['dock-running-dot-color']" [sensitive]="m().enabled('dock-running-dot-color')" />

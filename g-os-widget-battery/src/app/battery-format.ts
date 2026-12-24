@@ -46,6 +46,8 @@ export function remainingText(state: BatteryState, timeToEmpty: number | null, t
   return '';
 }
 
+export const isLow = (percentage: number | null, state: BatteryState): boolean => percentage !== null && percentage <= LOW_LEVEL && state === 'discharging';
+
 /** The colour of the level: warning and critical colours only while discharging, the base colour otherwise. */
 export function levelColor(percentage: number, state: BatteryState, base: string): string {
   if (state !== 'discharging') return base;

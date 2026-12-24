@@ -1,13 +1,12 @@
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import type * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {ScreensService} from '../../core/services/screens-service.ts';
 import type {LayoutService} from '../../core/services/layout-service.ts';
 import type {DesktopMenuService} from '../../core/services/desktop-menu-service.ts';
-import {openLocation} from '../../core/services/apps.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 import type {DockService} from '../../dock/services/dock-service.ts';
 import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.ts';
@@ -38,6 +37,7 @@ export class DesktopIconsService implements Service {
     private reading: Gio.Cancellable | null = null;
     private rebuildDock = false;
     private readonly extendedMenus = new WeakSet<object>();
+    private readonly followed = new WeakSet<object>();
     private readonly actions: IconMenuActions = {
         paste: uri => void pasteDesktopItems(uri, () => this.queueRefresh()),
         newFolder: uri => this.promptName({uri, name: 'Nouveau dossier', createDirectory: true}),
@@ -151,31 +151,45 @@ export class DesktopIconsService implements Service {
         this.tracking = undefined;
     }
 
-    /** Adds the desktop actions (open the Desktop folder, new folder, paste, select all) to the Shell's desktop menus. */
+    /**
+     * Adds what is done with files at the top of the Shell's desktop menus: the Desktop folder has its place in Files.
+     * GNOME makes a new menu each time the wallpaper changes.
+     */
     private extendBackgroundMenus(scope: ResourceScope): void {
-        const folder = () => desktopFolder().get_uri();
         for (const manager of backgroundManagers()) {
-            const menu = manager.backgroundActor?._backgroundMenu;
-            if (!menu || this.extendedMenus.has(menu))
+            this.extendBackgroundMenu(manager, scope);
+            if (this.followed.has(manager))
                 continue;
-            this.extendedMenus.add(menu);
-            const items = [
-                menu.addAction('Ouvrir le dossier Bureau', () => openLocation(folder())),
-                menu.addAction('Nouveau dossier…', () => this.actions.newFolder(folder())),
-                menu.addAction('Coller', () => this.actions.paste(folder())),
-                menu.addAction('Tout sélectionner', () => this.selection?.selectAll()),
-            ];
-            let alive = true;
-            const id = menu.connect('destroy', () => { alive = false; });
-            scope.add(() => {
-                this.extendedMenus.delete(menu);
-                if (!alive)
-                    return;
-                menu.disconnect(id);
-                for (const item of items)
-                    item.destroy();
-            });
+            this.followed.add(manager);
+            scope.connect(manager, 'changed', () => this.extendBackgroundMenu(manager, scope));
+            scope.add(() => this.followed.delete(manager));
         }
+    }
+
+    private extendBackgroundMenu(manager: any, scope: ResourceScope): void {
+        const menu = manager.backgroundActor?._backgroundMenu;
+        if (!menu || this.extendedMenus.has(menu))
+            return;
+        this.extendedMenus.add(menu);
+        const folder = desktopFolder().get_uri();
+        const items = [
+            menu.addAction('Nouveau dossier…', () => this.actions.newFolder(folder)),
+            menu.addAction('Coller', () => this.actions.paste(folder)),
+            new PopupMenu.PopupSeparatorMenuItem(),
+        ];
+        menu.addMenuItem(items[2]!, 0);
+        menu.moveMenuItem(items[1]!, 0);
+        menu.moveMenuItem(items[0]!, 0);
+        let alive = true;
+        const id = menu.connect('destroy', () => { alive = false; });
+        scope.add(() => {
+            this.extendedMenus.delete(menu);
+            if (!alive)
+                return;
+            menu.disconnect(id);
+            for (const item of items)
+                item.destroy();
+        });
     }
 
     /** Opens the desktop menu of a monitor, hanging from a point or from the bounds of a panel button. */

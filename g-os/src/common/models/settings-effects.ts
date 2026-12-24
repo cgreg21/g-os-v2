@@ -29,6 +29,7 @@ const rules: Readonly<Record<string, readonly SettingsEffect[]>> = {
     'dock-border-width': appearance,
     'dock-show-shadow': appearance,
     'dock-icons-shadow': appearance,
+    'dock-text-shadow': [],
     'dock-background-mode': appearance,
     'dock-background-color': appearance,
     'dock-running-dot-color': appearance,

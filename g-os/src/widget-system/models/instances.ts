@@ -17,11 +17,28 @@ export const WIDGET_APPEARANCE_FIELDS: readonly ConfigurationField[] = [
     type: 'select', choices: ['Choisies', 'Contraste', 'Teintes'],
     labels: ['Celles du widget', 'Claires ou sombres selon le fond d’écran', 'Teintes du fond d’écran'], default: 'Choisies',
     section: 'appearance', group: 'Fond, couleurs et ombres', targets: ['desktop'] },
+  { key: 'border', title: 'Bordure du cadre', type: 'switch', default: true, section: 'appearance', group: 'Fond, couleurs et ombres', targets: ['desktop'] },
   { key: 'shadow', title: 'Ombre du widget', type: 'select', choices: ['none', 'soft', 'strong'],
     labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft', section: 'appearance', group: 'Fond, couleurs et ombres' },
   { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres' },
   { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres' },
 ];
+
+/** The fields that have an effect on a surface: those of the widget, then those of g-os. */
+export function widgetFields(manifest: { readonly configuration?: readonly ConfigurationField[]; readonly border?: boolean } | undefined,
+  target: WidgetTarget): ConfigurationField[] {
+  return [...manifest?.configuration ?? [], ...WIDGET_APPEARANCE_FIELDS]
+    .filter(({ key, targets }) => (targets?.includes(target) ?? true) && (key !== 'border' || manifest?.border !== false));
+}
+
+/** What has to be known to draw the card of a widget. */
+interface ThemeCard { readonly themeCard?: Readonly<Record<string, GosWidgetConfigValue>> }
+
+/** Leaves out the card of a widget that draws its own background with these options, unless the user asked for one. */
+export function withThemeCard<T extends Readonly<Record<string, unknown>>>(manifest: ThemeCard | undefined, config: T): T {
+  const wanted = Object.entries(manifest?.themeCard ?? {}).every(([key, value]) => config[key] === value);
+  return wanted || config['background-style'] !== 'theme' ? config : { ...config, 'background-style': 'transparent', border: false, shadow: 'none' };
+}
 
 /** The tab of a field in the configuration window. */
 export type FieldSection = 'content' | 'appearance';
@@ -37,6 +54,8 @@ export interface ConfigurationField {
   readonly choices?: readonly string[];
   /** The text shown for each choice; the choices themselves when absent. */
   readonly labels?: readonly string[];
+  /** A picture for each choice, in the package of the widget: the preferences show them instead of a list. */
+  readonly pictures?: readonly string[];
   /** Where the preferences show the field (docs/widget-contract.md). All optional. */
   readonly section?: FieldSection;
   readonly group?: string;
@@ -86,11 +105,10 @@ export interface Area {
   readonly height: number;
 }
 
-
-/** Validated configuration of an instance: declared fields plus appearance fields, with defaults and bounds. */
 /** Card styles saved before the theme, transparent and custom choices. */
 const LEGACY_BACKGROUND_STYLES: Readonly<Record<string, string>> = { auto: 'theme', solid: 'custom', dynamic: 'custom' };
 
+/** Validated configuration of an instance: declared fields plus appearance fields, with defaults and bounds. */
 export function widgetConfiguration(fields: readonly ConfigurationField[], stored: Readonly<Record<string, unknown>> = {}): Record<string, GosWidgetConfigValue> {
   return Object.fromEntries([...fields, ...WIDGET_APPEARANCE_FIELDS].map((field: ConfigurationField) => {
     const saved = stored[field.key];

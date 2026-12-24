@@ -29,6 +29,6 @@ export function createDockFolderGrid(items: readonly Clutter.Actor[], columns: n
     return mount(mountShellView(DockFolderGrid, {rows, rowSpacing, columnSpacing})) as St.BoxLayout;
 }
 
-export function createDockFolderScroll(content: Clutter.Actor, width: number, height: number) {
-    return mount(mountShellView(DockFolderScroll, {content, width, height})) as St.ScrollView;
+export function createDockFolderScroll(content: Clutter.Actor, width: number, height: number, overlay = false) {
+    return mount(mountShellView(DockFolderScroll, {content, width, height, overlay})) as St.ScrollView;
 }

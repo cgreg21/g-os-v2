@@ -9,6 +9,8 @@ export class FormGroupView {
     /** Every field of the widget: a field may depend on one of another group. */
     readonly fields = input.required<readonly ConfigurationField[]>();
     readonly values = input.required<Record<string, unknown>>();
+    /** The folder of the widget. */
+    readonly folder = input('');
 
     shown(): FormItem[] {
         return this.group().items.filter(item => item.field ? this.applies(item.field) : this.optionsOf(item).length > 0);

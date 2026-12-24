@@ -6,6 +6,7 @@ import System from 'system';
 
 const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {WidgetManagerModel} = await import(`file://${extension}/prefs/models/widget-manager-model.js`);
+const {widgetFields} = await import(`file://${extension}/widget-system/models/instances.js`);
 const {addWidget, duplicateWidget, leaveStack, removeWidget, reorderDockWidget} = await import(`file://${extension}/prefs/services/widget-manager.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
@@ -25,6 +26,8 @@ settings.set_strv('dock-item-order', []);
 const model = new WidgetManagerModel(settings, extension);
 const clock = model.entry('clock');
 check(clock !== undefined, 'le widget horloge est dans le catalogue');
+const bordered = id => widgetFields(model.entry(id).manifest, 'desktop').some(({key}) => key === 'border');
+check(bordered('notes') && !bordered('clock'), 'la bordure se retire sur les widgets qui en ont une');
 const instances = () => model.instances();
 
 check(addWidget(model, clock, 'desktop', 'DP-1') === true, 'ajouter un widget sur le bureau réussit');

@@ -6,7 +6,13 @@ import { inkStyle, type AnalogConfig } from './analog-format.ts';
 export default class AnalogClockWidgetComponent {
   readonly context = input.required<GosWidgetContext<AnalogConfig>>();
   private readonly now = signal(new Date());
-  readonly draw = computed(() => drawClock(this.context().config, this.now()));
+  readonly draw = computed(() => drawClock(this.shown(), this.now()));
+
+  /** In the bar the clock is as tall as a letter: only the first face can be read. */
+  private shown(): AnalogConfig {
+    const { config, target } = this.context();
+    return target === 'desktop' ? config : { ...config, face: 'classic', shape: 'round' };
+  }
 
   /** The colour of the hands and of the marks: g-os can replace it to follow the wallpaper. */
   inkStyle(): string {

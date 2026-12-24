@@ -11,6 +11,7 @@
   "entry": "widget.js",
   "preview": "assets/previews/desktop-7x4.png",
   "css": "widget.css",
+  "border": false,
   "targets": [
     "desktop",
     "topbar"

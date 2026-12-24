@@ -1,6 +1,8 @@
+import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import type {ConfigurationField} from '../../widget-system/models/instances.ts';
+import type {PicturedChoice} from '../services/picture-card.ts';
 import {stringList} from '../services/host.ts';
 
 /** The row of one configuration field of a widget; it edits `values[field.key]` in place. */
@@ -8,6 +10,8 @@ import {stringList} from '../services/host.ts';
 export class ConfigField {
     readonly field = input.required<ConfigurationField>();
     readonly values = input.required<Record<string, unknown>>();
+    /** The folder of the widget, that has the pictures of its choices. */
+    readonly folder = input('');
 
     adjustment(): Gtk.Adjustment {
         return new Gtk.Adjustment({lower: this.field().min ?? 0, upper: this.field().max ?? 100, step_increment: this.field().step ?? 1,
@@ -16,6 +20,11 @@ export class ConfigField {
 
     choices(): Gtk.StringList {
         return stringList(this.field().labels ?? this.field().choices ?? []);
+    }
+
+    pictured(): PicturedChoice[] {
+        const {choices = [], labels = choices, pictures = []} = this.field();
+        return choices.map((_, index) => ({label: labels[index]!, picture: Gio.FileIcon.new(Gio.File.new_for_path(`${this.folder()}/${pictures[index]}`))}));
     }
 
     choiceIndex(): number {

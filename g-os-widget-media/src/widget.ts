@@ -10,10 +10,9 @@ export const create = defineGosWidget({
   St: St as StNamespace,
   clutter: Clutter as StClutterNamespace,
   components: createStUiRegistry,
-  // GEF calls this once the root actor exists: the widget takes the root here, and its information box is the drag handle.
+  // GEF calls this once the root actor exists. The whole card is the handle: its menu opens and the wheel turns its stack anywhere.
   dragHandle: (root, instance) => {
-    const widget = instance as MediaWidgetComponent;
-    widget.attach(root);
-    return widget.info ?? undefined;
+    (instance as MediaWidgetComponent).attach(root);
+    return root;
   },
 });

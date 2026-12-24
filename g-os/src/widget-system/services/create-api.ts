@@ -37,6 +37,7 @@ export interface ViewTarget {
   /** Draws the widget in the bar and in the Dock. */
   readonly compact: Pick<CompactApi, 'compactFormat' | 'compact'>;
   readonly setEmpty: (empty: boolean) => void;
+  readonly setCalling: (calling: boolean) => void;
 }
 
 function assetPath(path: string): string {
@@ -72,6 +73,7 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     compactFormat: target.compact.compactFormat,
     compact: (view: CompactView) => { if (!scope.disposed) target.compact.compact(view); },
     setEmpty: (empty: boolean) => { if (!scope.disposed) target.setEmpty(Boolean(empty)); },
+    setCalling: (calling: boolean) => { if (!scope.disposed) target.setCalling(Boolean(calling)); },
     get sharedTimer() {
       return extensions.has('sharedTimer') ? extensions.get('sharedTimer')() : undefined;
     },

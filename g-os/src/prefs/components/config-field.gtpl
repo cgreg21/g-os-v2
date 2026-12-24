@@ -7,7 +7,11 @@
       (valueChange)="values()[field().key] = $event" />
   }
   @case ('select') {
-    <GosChoiceRow [title]="field().title" [subtitle]="field().subtitle ?? ''" [model]="choices()" [selected]="choiceIndex()" (selectedChange)="choose($event)" />
+    @if (field().pictures && folder()) {
+      <g-os-picture-choice [title]="field().title" [subtitle]="field().subtitle ?? ''" [choices]="pictured()" [selected]="choiceIndex()" (pick)="choose($event)" />
+    } @else {
+      <GosChoiceRow [title]="field().title" [subtitle]="field().subtitle ?? ''" [model]="choices()" [selected]="choiceIndex()" (selectedChange)="choose($event)" />
+    }
   }
   @case ('color') {
     <g-os-color-row [title]="field().title" [subtitle]="field().subtitle ?? ''" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />

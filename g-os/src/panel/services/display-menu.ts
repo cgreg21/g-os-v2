@@ -3,7 +3,7 @@ import St from 'gi://St';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
-import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuItem, createMenuSwitchRow} from '../models/menu-layout.ts';
+import {createMenuCard, createMenuControlRow, createMenuHeader, createMenuItem, createMenuSwitchRow} from '../models/menu-layout.ts';
 import { ResourceScope, effect } from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
@@ -21,7 +21,8 @@ export class DisplayStatusMenu {
         this.brightness = null;
         this.nightLight = new Gio.Settings({schema_id: 'org.gnome.settings-daemon.plugins.color'});
         const toolkit = {St, Clutter, PopupMenu};
-        menu.addMenuItem(createMenuHeader(toolkit, {iconName: 'video-display-symbolic', title: 'Affichage'}).item);
+        menu.addMenuItem(createMenuHeader(toolkit, {iconName: 'display-brightness-symbolic', title: 'Luminosité',
+            action: {label: 'Paramètres d’affichage', activate: openSettings}}).item);
         this.brightnessSlider = expandHorizontally(new Slider.Slider(0));
         this.brightnessSlider.accessible_name = 'Luminosité de l’écran';
         const brightnessRow = createMenuControlRow(toolkit,
@@ -33,8 +34,9 @@ export class DisplayStatusMenu {
 
         this.nightLightItem = createMenuSwitchRow(toolkit, {iconName: 'night-light-symbolic', label: 'Mode nuit',
             checked: this.nightLight.get_boolean('night-light-enabled')}).item;
-        this.nightLightToggle = this.nightLightItem;
-        menu.addMenuItem(this.nightLightItem);
+        const night = createMenuCard(toolkit);
+        menu.addMenuItem(night);
+        night.addMenuItem(this.nightLightItem);
         this.cleanup.connect(this.nightLightItem, 'toggled', (_item, state) => {
             if (!this.destroyed && !this.syncingNightLight)
                 this.nightLight.set_boolean('night-light-enabled', state);
@@ -45,11 +47,10 @@ export class DisplayStatusMenu {
         this.temperatureRow = createMenuControlRow(toolkit,
             {iconName: 'thermometer-sun-symbolic', control: this.temperatureSlider});
         this.temperatureValue = this.temperatureRow.controlValue;
-        menu.addMenuItem(this.temperatureRow);
+        night.addMenuItem(this.temperatureRow);
         this.cleanup.connect(this.temperatureSlider, 'notify::value', () => this._writeTemperature());
         for (const signal of ['changed::night-light-enabled', 'changed::night-light-temperature'])
             this.cleanup.connect(this.nightLight, signal, () => this._refreshNightLight());
-        addMenuFooter(menu, toolkit, 'Paramètres d’affichage', openSettings);
 
         if (brightnessManager)
             this.cleanup.connect(brightnessManager, 'changed', () => this._syncBrightnessScale());

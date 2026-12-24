@@ -44,6 +44,10 @@ export interface WidgetManifest {
   readonly details?: 'system' | 'batteries' | 'network' | 'disks' | 'calendar';
   /** Length of the large format in the Dock, in icons (2.5 by default, 2 to 5). */
   readonly dockLength?: number;
+  /** False for a widget whose desktop card has no border: its settings then have no switch to remove it. */
+  readonly border?: boolean;
+  /** The options with which the « Thème » background draws a card; without them, the widget has a background of its own. Always, by default. */
+  readonly themeCard?: Readonly<Record<string, string | number | boolean>>;
   readonly [key: string]: unknown;
 }
 
@@ -124,12 +128,18 @@ export function validateWidgetManifest(value: unknown): string[] {
   } else if (typeof requires['g-os'] !== 'string' || !parseRange(requires['g-os'])) {
     errors.push('"requires.g-os" doit etre un intervalle de versions valide, par exemple ">=2.0.0 <3.0.0".');
   }
+  // The options shown as pictures are an addition of g-os 2: both formats get the same check.
+  for (const field of Array.isArray(manifest.configuration) ? manifest.configuration : []) {
+    if (field?.pictures !== undefined && (!Array.isArray(field.pictures) || field.pictures.length !== field.choices?.length
+      || field.pictures.some((path: unknown) => assetError(path, field.key)))) errors.push(`${field.key} : images invalides.`);
+  }
   return errors;
 }
 
 /** Files a package must contain, from its manifest. */
 export function manifestFiles(manifest: WidgetManifest): string[] {
-  return [manifest.entry, manifest.template, manifest.preview, manifest.css, ...Object.values(manifest.previews ?? {})]
+  return [manifest.entry, manifest.template, manifest.preview, manifest.css, ...Object.values(manifest.previews ?? {}),
+    ...(manifest.configuration ?? []).flatMap(({ pictures }) => pictures ?? [])]
     .filter((path): path is string => typeof path === 'string');
 }
 

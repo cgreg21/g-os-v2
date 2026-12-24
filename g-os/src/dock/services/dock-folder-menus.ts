@@ -3,27 +3,23 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {registerShadowDragSource} from 'gnome-extension-framework/ui';
 import {folderViewOptions} from '../../common/models/app-folders.ts';
-import {mountActor, registerShadowDragSource, createFixedBox} from 'gnome-extension-framework/ui';
-import {registerStackLabel} from './stack-label-registry.ts';
 import {folderBatches} from '../../common/services/gio-call.ts';
-import {conceal, reveal} from '../../common/services/motion.ts';
-import {createDockFolderItem} from '../components/dock-folder-item.ts';
-import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {stackButtonContent} from '../components/button-stack.ts';
-import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
-import {DockAppBadge} from '../components/dock-app-badge.ts';
+import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
+import {createDockFolderItem} from '../components/dock-folder-item.ts';
+import {addNotificationBadge, attachFolderItemHover, attachGridTooltip, syncFolderItemBadges} from './dock-folder-items.ts';
+import {WAIT, type PileRow} from './dock-pile.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
+import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
 
 type DockFolderEntry = {name: string; uri: string; isDirectory: boolean; icon: Gio.Icon;
     size: number; modified: number};
 
 // Folder listings change outside the extension, so keep this cache deliberately short-lived.
 const DOCK_FOLDER_CACHE_TTL_MS = 2000;
-/** Scale of a folder item's icon under the pointer: a small growth, as the Dock's own hover. */
-const FOLDER_ITEM_HOVER_SCALE = 1.08;
+const OPEN_FOLDER = 'Ouvrir le dossier';
 
 export function withDockFolderMenus(Base) {
     return class extends Base {
@@ -34,30 +30,14 @@ export function withDockFolderMenus(Base) {
                 button.folderMenu = this._createShortcutMenu(screen, button, {
                     onOpen: menu => {
                         request?.cancel();
-                        menu.removeAll();
-                        if (!this._isDockFolderStack(folder))
-                            this._addOpenFolderAction(menu, folder);
-                        menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement…', {
-                            reactive: false,
-                            can_focus: false,
-                        }));
+                        this._renderDockFolderMenu(menu, folder, [], screen, 'Chargement…', WAIT);
                         const token = new Gio.Cancellable();
                         request = token;
-                        this._readDockFolderContents(folder, token).then(files => {
-                            if (disposed || request !== token || token.is_cancelled() || !menu.isOpen)
-                                return;
-                            this._renderDockFolderMenu(menu, folder, files, screen);
-                        }).catch(() => {
-                            if (disposed || request !== token || token.is_cancelled() || !menu.isOpen)
-                                return;
-                            menu.removeAll();
-                            if (!this._isDockFolderStack(folder))
-                                this._addOpenFolderAction(menu, folder);
-                            menu.addMenuItem(new PopupMenu.PopupMenuItem('Dossier indisponible', {
-                                reactive: false,
-                                can_focus: false,
-                            }));
-                        });
+                        const show = (files, message?: string) => {
+                            if (!disposed && request === token && !token.is_cancelled() && menu.isOpen)
+                                this._renderDockFolderMenu(menu, folder, files, screen, message);
+                        };
+                        this._readDockFolderContents(folder, token).then(files => show(files), () => show([], 'Dossier indisponible'));
                     },
                     onClose: () => {
                         request?.cancel();
@@ -73,11 +53,12 @@ export function withDockFolderMenus(Base) {
             button.folderMenu.open();
         }
 
+        _openFolder(folder) {
+            this._openLocation(folder.sourceUri ?? folder.get_uri());
+        }
+
         _addOpenFolderAction(menu, folder) {
-            const item = menu.addAction(folder.openLabel ?? 'Ouvrir le dossier',
-                () => this._openLocation(folder.sourceUri ?? folder.get_uri()));
-            item.add_style_class_name('g-os-dock-folder-open');
-            return item;
+            menu.addAction(folder.openLabel ?? OPEN_FOLDER, () => this._openFolder(folder));
         }
 
         _sortDockFolderFiles(files, order) {
@@ -98,120 +79,111 @@ export function withDockFolderMenus(Base) {
             return (view === 0 || view === 1 ? view : this._settings.get_int('dock-folder-view')) === 0;
         }
 
-        _renderDockFolderMenu(menu, folder, files, screen: any = null) {
+        /** Fills the popup of a folder: its items, then a message if there is one. A pile only shows its text after `delay`. */
+        _renderDockFolderMenu(menu, folder, files, screen, message = files.length ? '' : 'Dossier vide', delay = 0) {
             menu.removeAll();
-            menu.actor.remove_style_class_name('g-os-dock-folder-menu-fan');
-            menu.actor.remove_style_class_name('g-os-dock-folder-menu-grid');
-            const fan = this._isDockFolderStack(folder);
-            if (!fan && !folder.open && folder.sourceUri !== null)
-                this._addOpenFolderAction(menu, folder);
-            menu.actor.add_style_class_name(fan ? 'g-os-dock-folder-menu-fan' : 'g-os-dock-folder-menu-grid');
-            if (files.length === 0) {
-                menu.addMenuItem(new PopupMenu.PopupMenuItem(folder.emptyMessage || 'Dossier vide', {
-                    reactive: false,
-                    can_focus: false,
-                }));
-                return;
-            }
-
-            menu._arrowAlignment = fan && screen?.position === 0 ? 0.82 : 0.5;
-            if (screen?.position === 0 && menu.sourceActor)
-                menu._boxPointer?.setPosition(menu._dockPositionAnchor ?? menu.sourceActor, menu._arrowAlignment);
-            const options = folderViewOptions(this._settings, fan ? 'pile' : 'grille',
+            const pile = this._isDockFolderStack(folder);
+            const options = folderViewOptions(this._settings, pile ? 'pile' : 'grille',
                 folder.open ? folder.get_uri() : `folder:${folder.get_uri()}`);
             if (!folder.open && !folder.preserveOrder)
                 files = this._sortDockFolderFiles(files, options['sort-order']);
-            let content: Clutter.Actor | null = fan ? createFixedBox({styleClass: 'g-os-dock-folder-fan'}) : null;
-            let scrollHeight = 0;
-            let scrollWidth = 0;
+            if (pile) {
+                this._renderDockPile(menu, screen, this._pileRows(menu, folder, files, screen, options, message), options, delay);
+                return;
+            }
+            this._clearDockPile(menu);
+            if (this._hasOpenAction(folder))
+                this._addOpenFolderAction(menu, folder);
+            if (files.length > 0)
+                this._addFolderGrid(menu, folder, files, screen, options);
+            if (message)
+                menu.addMenuItem(new PopupMenu.PopupMenuItem(message, {reactive: false, can_focus: false}));
+        }
+
+        /** A folder of files can be opened in Files; a folder of applications, or one that is not there, cannot. */
+        _hasOpenAction(folder): boolean {
+            return !folder.open && folder.sourceUri !== null;
+        }
+
+        _openFolderItem(menu, file) {
+            menu.close();
+            if (file.app) {
+                file.app.activate();
+                Main.overview.hide();
+            } else {
+                this._openLocation(file.uri);
+            }
+        }
+
+        _pileRows(menu, folder, files, screen, options, message): PileRow[] {
+            const rows: PileRow[] = (folder.open ? files : files.slice(0, options['max-files'])).map(file => ({
+                name: file.name,
+                icon: file.icon ?? (file.isDirectory ? 'folder' : 'text-x-generic'),
+                open: () => this._openFolderItem(menu, file),
+                running: isAppRunning(file.app),
+                decorate: (button, icon, picture) => this._decorateFolderItem(button, icon, picture, file, folder, menu, screen),
+            }));
+            if (this._hasOpenAction(folder))
+                rows.unshift({name: folder.openLabel ?? OPEN_FOLDER, icon: 'folder', open: () => { menu.close(); this._openFolder(folder); }});
+            if (message)
+                rows.push({name: message});
+            if (folder.retry)
+                rows.push({name: 'Réessayer', icon: 'view-refresh-symbolic', open: folder.retry});
+            return rows;
+        }
+
+        _addFolderGrid(menu, folder, files, screen, options) {
             const cellWidth = Math.max(72, options['icon-size'] + 20);
             const cellHeight = Math.max(72, options['icon-size'] + options['text-size'] * 2 + 12);
-            const counts = this._notificationCountsByApp();
-            const openItem = file => {
-                menu.close();
-                if (file.app) {
-                    file.app.activate();
-                    Main.overview.hide();
-                } else {
-                    this._openLocation(file.uri);
-                }
-            };
             const createItem = file => {
-                const {button: item, label, icon} = createDockFolderItem({file, fan, iconSize: options['icon-size'],
-                    textSize: options['text-size'], onOpen: openItem});
-                item.folderEntryUri = file.uri;
-                (item as any).folderItemIcon = icon;
-                attachFolderItemHover(item, icon);
-                if (!fan)
-                    attachGridTooltip(item, screen, file.name);
-                if (fan)
-                    registerStackLabel(menu.actor, label, item);
-                if (!fan)
-                    item.set_size(cellWidth, cellHeight);
+                const {button, icon} = createDockFolderItem({file, iconSize: options['icon-size'],
+                    onOpen: file => this._openFolderItem(menu, file)});
+                attachFolderItemHover(button, icon);
+                attachGridTooltip(button, screen, file.name);
+                button.set_size(cellWidth, cellHeight);
+                const {stack} = stackButtonContent(button);
+                this._decorateFolderItem(button, icon, stack, file, folder, menu, screen);
                 if (file.app) {
-                    const {stack} = stackButtonContent(item as St.Button);
-                    addNotificationBadge(item as St.Button, stack, file.app.get_id(), counts, this._dockBadgeStyle());
                     const dot = addRunningDot(stack);
                     dot.visible = isAppRunning(file.app);
                     colorRunningDot(dot, this._settings.get_string('dock-running-dot-color'));
-                    const delegate = {
-                        app: file.app,
-                        folderId: folder.get_uri().slice(11),
-                        getDragActorSource: () => icon,
-                    };
-                    registerShadowDragSource({
-                        controller: screen.interactionDnd,
-                        actor: item as Clutter.Actor & {_delegate?: Record<string, unknown> | null},
-                        St,
-                        Clutter,
-                        delegate,
-                        callbacks: {onBegin: () => menu.close()},
-                        lifecycle: screen.lifecycle,
-                    });
                 }
-                return item;
+                return button;
             };
-
-            if (fan) {
-                const availableHeight = (screen?.monitor.height ?? 720) - 240;
-                const itemHeight = Math.max(40, options['icon-size'] + 4, options['text-size'] + 26);
-                const step = itemHeight + options.spacing;
-                const count = Math.max(1, Math.floor(availableHeight / step));
-                const visibleFiles = folder.open ? files : files.slice(0, options['max-files']);
-                if (visibleFiles.length > count)
-                    scrollHeight = Math.max(96, availableHeight);
-                content!.set_size(292 + options['icon-size'],
-                    visibleFiles.length * itemHeight + Math.max(0, visibleFiles.length - 1) * options.spacing + 4);
-                visibleFiles.forEach((file, index) => {
-                    const item = createItem(file);
-                    item.set_size(232 + options['icon-size'], itemHeight);
-                    item.set_position(28, 4 + index * step);
-                    content!.add_child(item);
-                });
-            } else {
-                const columns = options.columns;
-                const rowHeight = cellHeight + options['vertical-spacing'];
-                const rows = Math.max(1, Math.floor(((screen?.monitor.height ?? 720) - 240) / rowHeight));
-                const visibleFiles = folder.open ? files : files.slice(0, columns * options.rows);
-                if (visibleFiles.length > columns * rows)
-                    scrollHeight = rows * rowHeight;
-                const gridWidth = columns * cellWidth + Math.max(0, columns - 1) * options['horizontal-spacing'] + 4;
-                const availableWidth = Math.max(96, (screen?.monitor.width ?? 1280) - 96);
-                if (gridWidth > availableWidth)
-                    scrollWidth = availableWidth;
-                content = createDockFolderGrid(visibleFiles.map(createItem), columns,
-                    options['vertical-spacing'], options['horizontal-spacing']);
-            }
-
-            const stack = content!;
-            if (scrollHeight > 0 || scrollWidth > 0)
-                content = createDockFolderScroll(stack, scrollWidth, scrollHeight);
+            const columns = options.columns;
+            const rowHeight = cellHeight + options['vertical-spacing'];
+            const rows = Math.max(1, Math.floor((screen.monitor.height - 240) / rowHeight));
+            const visibleFiles = folder.open ? files : files.slice(0, columns * options.rows);
+            const scrollHeight = visibleFiles.length > columns * rows ? rows * rowHeight : 0;
+            const gridWidth = columns * cellWidth + Math.max(0, columns - 1) * options['horizontal-spacing'] + 4;
+            const availableWidth = Math.max(96, screen.monitor.width - 96);
+            const scrollWidth = gridWidth > availableWidth ? availableWidth : 0;
+            const grid = createDockFolderGrid(visibleFiles.map(createItem), columns,
+                options['vertical-spacing'], options['horizontal-spacing']);
             const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
-            item.add_style_class_name(fan ? 'g-os-dock-folder-stack-container' : 'g-os-dock-folder-grid-container');
-            item.add_child(content!);
+            item.add_child(scrollHeight || scrollWidth ? createDockFolderScroll(grid, scrollWidth, scrollHeight) : grid);
             menu.addMenuItem(item);
-            if (fan && screen?.position === 0 && menu.sourceActor && menu._boxPointer)
-                this._alignDockStack(menu, stack);
+        }
+
+        /** What an item has in both views: an application shows its notifications, and can be dragged out of its folder. */
+        _decorateFolderItem(button, icon, stack, file, folder, menu, screen) {
+            button.folderEntryUri = file.uri;
+            if (!file.app)
+                return;
+            addNotificationBadge(button, stack, file.app.get_id(), this._notificationCountsByApp(), this._dockBadgeStyle());
+            registerShadowDragSource({
+                controller: screen.interactionDnd,
+                actor: button,
+                St,
+                Clutter,
+                delegate: {
+                    app: file.app,
+                    folderId: folder.get_uri().slice('app-folder:'.length),
+                    getDragActorSource: () => icon,
+                },
+                callbacks: {onBegin: () => menu.close()},
+                lifecycle: screen.lifecycle,
+            });
         }
 
         /** Refreshes the notification badges of the application folders and of the applications in opened folders. */
@@ -226,44 +198,6 @@ export function withDockFolderMenus(Base) {
                         syncFolderItemBadges(button.folderMenu.actor, counts);
                 }
             }
-        }
-
-        _alignDockStack(menu, stack) {
-            const tasks = createGLibTaskScheduler();
-            let alignment = 0.82;
-            const update = () => {
-                tasks.idleOnce('align', () => {
-                    const target = menu.sourceActor?.get_child();
-                    const icon = stack.get_children()[0]?.folderItemIcon;
-                    if (!menu.isOpen || !target?.mapped || !icon?.mapped || !menu.actor.mapped)
-                        return;
-                    const [targetX] = target.get_transformed_position();
-                    const [targetWidth] = target.get_transformed_size();
-                    const [iconX] = icon.get_transformed_position();
-                    const [iconWidth] = icon.get_transformed_size();
-                    const delta = iconX + iconWidth / 2 - targetX - targetWidth / 2;
-                    const theme = menu.actor.get_theme_node();
-                    const margin = 4 * theme.get_length('-arrow-border-radius') +
-                        theme.get_length('-arrow-border-width') + theme.get_length('-arrow-base');
-                    const [, , width] = menu.actor.get_preferred_size();
-                    if (Number.isFinite(delta) && Math.abs(delta) > 1 && width > margin) {
-                        const next = Math.max(0, Math.min(1, alignment + delta / (width - margin)));
-                        if (Math.abs(next - alignment) > 0.001) {
-                            alignment = next;
-                            menu._arrowAlignment = alignment;
-                            menu._boxPointer.setPosition(menu._dockPositionAnchor ?? menu.sourceActor, alignment);
-                        }
-                    }
-                });
-            };
-            const cleanup = new ResourceScope();
-            cleanup.connect(menu.actor, 'notify::allocation', update);
-            cleanup.connect(stack, 'notify::allocation', update);
-            stack.connect('destroy', () => {
-                tasks.destroy();
-                cleanup.dispose();
-            });
-            update();
         }
 
         async _readDockFolderContents(folder, cancellable): Promise<DockFolderEntry[]> {
@@ -295,67 +229,4 @@ export function withDockFolderMenus(Base) {
         }
 
     };
-}
-
-/** The count badge of an application in a folder: a corner of its item, as the Dock's application icons have. */
-function addNotificationBadge(item: St.Button, stack: St.Widget, appId: string, counts: Map<string, number>, style: string): void {
-    const badge = mountActor<St.Label>(DockAppBadge, {});
-    badge.set_style(style);
-    badge.x_align = Clutter.ActorAlign.END;
-    badge.y_align = Clutter.ActorAlign.START;
-    stack.add_child(badge);
-    Object.assign(item, {notificationBadge: badge, notificationAppId: appId});
-    setNotificationBadgeCount(badge, counts.get(appId) ?? 0);
-}
-
-function syncFolderItemBadges(actor: Clutter.Actor & {notificationAppId?: string; notificationBadge?: St.Label},
-    counts: Map<string, number>): void {
-    if (actor.notificationAppId !== undefined && actor.notificationBadge)
-        setNotificationBadgeCount(actor.notificationBadge, counts.get(actor.notificationAppId) ?? 0);
-    for (const child of actor.get_children?.() ?? [])
-        syncFolderItemBadges(child as Clutter.Actor, counts);
-}
-
-/** A folder item grows a little under the pointer, as a Dock icon does. Only its icon scales: the label stays put. */
-function attachFolderItemHover(item: St.Button, icon: St.Icon | null): void {
-    if (!icon)
-        return;
-    icon.set_pivot_point(0.5, 0.5);
-    item.connect('notify::hover', () => {
-        const scale = item.hover ? FOLDER_ITEM_HOVER_SCALE : 1;
-        icon.ease({scaleX: scale, scaleY: scale, duration: 120, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-    });
-}
-
-/**
- * In a grid the names are truncated: the full name of the file or application appears in the Dock tooltip above
- * the item, as the Dock's own icons show theirs.
- */
-function attachGridTooltip(item: St.Button, screen: any, name: string): void {
-    item.connect('notify::hover', () => {
-        const tooltip = screen?.tooltip;
-        if (!tooltip)
-            return;
-        if (!item.hover) {
-            conceal(tooltip);
-            return;
-        }
-        tooltip.text = name;
-        screen.tooltipMeasureText = null;
-        // The folder's menu is added after the tooltip: raise the tooltip above it, in the same layer.
-        tooltip.get_parent()?.set_child_above_sibling(tooltip, null);
-        reveal(tooltip);
-        const [itemX, itemY] = item.get_transformed_position();
-        const [itemWidth] = item.get_transformed_size();
-        const [, width] = tooltip.get_preferred_width(-1);
-        const [, height] = tooltip.get_preferred_height(width);
-        const monitor = screen.monitor;
-        const x = Math.max(monitor.x, Math.min(itemX + (itemWidth - width) / 2, monitor.x + monitor.width - width));
-        const y = Math.max(monitor.y, itemY - height - 8);
-        tooltip.set_position(Math.round(x), Math.round(y));
-    });
-    item.connect('destroy', () => {
-        if (item.hover && screen?.tooltip)
-            conceal(screen.tooltip);
-    });
 }

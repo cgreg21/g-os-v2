@@ -46,7 +46,8 @@ export default class StopwatchWidgetComponent extends GosUtilityWidget {
     api.watchState(() => this.tick());
     api.every(1000, () => this.tick());
     const actions = {toggle: () => this.toggle(), lap: () => this.lap(), reset: () => this.reset()};
-    const {compact, compactFormat} = api as unknown as CompactApi;
+    const {compact, compactFormat, setCalling} = api as unknown as CompactApi;
+    effect(() => setCalling?.(this.running()));
     if (compactFormat) effect(() => compact(stopwatchCompact(this.context().state.get(), this.time(), this.timeText(), compactFormat, actions)));
   }
 

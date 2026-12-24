@@ -41,6 +41,8 @@ export function createPrefsHost(model: PrefsModel) {
         adw: Adw as any,
         components: {
             GtkColorChooserWidget: Gtk.ColorChooserWidget,
+            GtkFlowBox: Gtk.FlowBox,
+            AdwPreferencesRow: Adw.PreferencesRow,
             AdwButtonRow: Adw.ButtonRow,
             AdwInlineViewSwitcher: Adw.InlineViewSwitcher,
             AdwShortcutLabel: Adw.ShortcutLabel,

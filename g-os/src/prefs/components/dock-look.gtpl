@@ -36,5 +36,6 @@
     </GosFeatureRow>
     <GosSwitchRow key="dock-show-shadow" title="Ombre du Dock" />
     <GosSwitchRow key="dock-icons-shadow" title="Ombre sous les icônes" />
+    <GosSwitchRow key="dock-text-shadow" title="Ombre sous les textes" subtitle="Les noms dans les piles." />
   </AdwPreferencesGroup>
 </AdwPreferencesPage>

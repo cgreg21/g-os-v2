@@ -4,7 +4,7 @@ import {
 } from 'gnome-extension-framework/runtime';
 import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  batteryCompact, levelColor, remainingText, stateLabel, textStyle, type BatteryConfig, type BatteryState,
+  batteryCompact, isLow, levelColor, remainingText, stateLabel, textStyle, type BatteryConfig, type BatteryState,
 } from './battery-format.ts';
 
 /** The UPower proxy: its cached properties are updated by UPower, which emits `g-properties-changed`. */
@@ -28,8 +28,9 @@ export default class BatteryWidgetComponent {
     const { api } = this.context();
     api.onCleanup(() => { this.destroyed = true; });
     this.level.set('…');
-    const { compact, compactFormat, setEmpty } = api as unknown as CompactApi;
+    const { compact, compactFormat, setEmpty, setCalling } = api as unknown as CompactApi;
     effect(() => setEmpty(this.reading.get().percentage === null));
+    effect(() => setCalling?.(isLow(this.reading.get().percentage, this.reading.get().state)));
     if (compactFormat) effect(() => compact(batteryCompact(this.level.get(), this.reading.get().percentage, this.reading.get().state,
       this.context().config['show-time'] ? this.remaining.get() : '', this.levelTint.get() || this.context().config.color)));
     createUPowerDisplayDeviceProxy(Gio as unknown as Parameters<typeof createUPowerDisplayDeviceProxy>[0])

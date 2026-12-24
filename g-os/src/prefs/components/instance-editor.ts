@@ -1,6 +1,6 @@
 import Gtk from 'gi://Gtk';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {WIDGET_APPEARANCE_FIELDS, widgetConfiguration, widgetMinimumSize, type ConfigurationField,
+import {widgetConfiguration, widgetFields, widgetMinimumSize, type ConfigurationField,
     type WidgetInstance} from '../../widget-system/models/instances.ts';
 import {reactiveValues} from '../models/reactive-values.ts';
 import {formGroups, type FormGroup} from '../models/widget-form.ts';
@@ -29,6 +29,8 @@ export class InstanceEditor {
     config: Record<string, unknown> = {};
     /** The fields of the widget, and those g-os adds to every widget. */
     fields: readonly ConfigurationField[] = [];
+    /** The folder of the widget, for the pictures of its choices. */
+    folder = '';
     content: FormGroup[] = [];
     appearance: FormGroup[] = [];
 
@@ -38,11 +40,13 @@ export class InstanceEditor {
         this.numbers = {column: instance.column, row: instance.row, columns: instance.columns, rows: instance.rows, dockSize: instance.dockSize};
         this.locked = instance.locked;
         this.foreground = instance.foreground;
-        const declared = (this.model().entry(instance.widget)?.manifest.configuration ?? []) as readonly ConfigurationField[];
-        this.fields = [...declared, ...WIDGET_APPEARANCE_FIELDS].filter(({targets}) => targets?.includes(this.target()) ?? true);
+        const entry = this.model().entry(instance.widget);
+        const manifest = entry?.manifest;
+        this.folder = entry?.directory ?? '';
+        this.fields = widgetFields(manifest, this.target());
         this.content = formGroups(this.fields, 'content');
         this.appearance = formGroups(this.fields, 'appearance');
-        this.config = reactiveValues(widgetConfiguration(declared, instance.config));
+        this.config = reactiveValues(widgetConfiguration(manifest?.configuration ?? [], instance.config));
     }
 
     round(value: number): number {

@@ -1,20 +1,29 @@
 import type {IndicatorContext} from './indicator-types.ts';
 import {scrollSteps} from '../../common/models/scroll-steps.ts';
 import {WORKSPACE_ICON, workspaceTitle} from '../../common/models/workspace-names.ts';
-import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
-import { errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
+import {createMenuCard, createMenuHeader, createMenuRow, createMenuSection, createMenuTilesItem, type MenuHeaderOptions} from './menu-layout.ts';
+import type {MenuTile} from '../components/menu-tiles.ts';
+import {workspaceTiles} from './workspace-tiles.ts';
+import {drawWindows} from '../../widget-system/services/chart-drawing.ts';
+import { errorMessage as message, formatMinutesSeconds, signal } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
-function addRow(context: IndicatorContext, menu: any, label: string, onActivate?: () => void,
-    options: {detail?: string; checked?: boolean; iconName?: string} = {}): any {
-    const row = createMenuRow(context, {label, onActivate, ...options});
-    menu.addMenuItem(row);
-    return row;
+/** Adds the top of a menu; returns its texts, its icon and its item. */
+function addHeader(context: IndicatorContext, menu: any, options: MenuHeaderOptions) {
+    const header = createMenuHeader(context, options);
+    menu.addMenuItem(header.item);
+    return header;
 }
 
-function addHeader(context: IndicatorContext, menu: any, title: string, iconName: string): void {
-    menu.addMenuItem(createMenuHeader(context, {title, iconName}).item);
+/** Adds tiles that are given later, and again each time they change. */
+function addTiles(context: IndicatorContext, menu: any, columns: number) {
+    const tiles = signal<readonly MenuTile[]>([]);
+    const item = createMenuTilesItem(context, tiles, columns);
+    menu.addMenuItem(item);
+    return {item, set: (next: readonly MenuTile[]) => tiles.set(next)};
 }
+
+const minutesText = (minutes: number): string => minutes < 60 ? `${minutes} min` : `${minutes / 60} h`;
 
 function connect(context: IndicatorContext, emitter: any, signal: string, callback: (...args: any[]) => any): void {
     context.cleanup.connect(emitter, signal, callback);
@@ -23,24 +32,23 @@ function connect(context: IndicatorContext, emitter: any, signal: string, callba
 export function createUtilityIndicators(context: IndicatorContext, service: UtilityIndicatorService): void {
     if (context.enabled('caffeine')) {
         const handle = context.create('caffeine', 'Anti-veille', 'weather-clear-symbolic');
-        let rendered = '';
+        const header = addHeader(context, handle.menu, {title: 'Anti-veille', iconName: 'weather-clear-symbolic', checked: false,
+            action: {label: 'Paramètres d’alimentation', activate: () => context.openSettings('power')}});
+        const durations = addTiles(context, handle.menu, 4);
+        let current = {on: false, minutes: 0};
+        header.item.connect('toggled', (_item: unknown, on: boolean) => service.setCaffeine(on ? current.minutes || 60 : 0));
         const update = () => {
             const state = service.caffeine;
             handle.setVisible(true);
             handle.setIcon(state.active ? 'weather-clear-symbolic' : 'weather-clear-night-symbolic');
             handle.setAccessibleName(state.pending ? 'Anti-veille : activation en cours' : state.active ?
                 `Anti-veille : activée pour ${state.minutes} minutes` : 'Anti-veille : désactivée');
-            const signature = `${state.active}:${state.pending}:${state.minutes}`;
-            if (signature === rendered)
-                return;
-            rendered = signature;
-            handle.menu.removeAll();
-            addHeader(context, handle.menu, 'Anti-veille', 'weather-clear-symbolic');
-            addRow(context, handle.menu, 'Empêche l’inactivité et la veille, mais pas la déconnexion.');
-            addRow(context, handle.menu, 'Désactiver', () => service.setCaffeine(0), {checked: !state.active && !state.pending});
-            for (const minutes of [15, 30, 60, 120])
-                addRow(context, handle.menu, `${minutes} minutes`, () => service.setCaffeine(minutes),
-                    {checked: state.active && state.minutes === minutes});
+            current = {on: state.active || state.pending, minutes: state.minutes};
+            header.item.setToggleState(current.on);
+            header.detail.text = current.on ? 'Veille empêchée' : 'Veille permise';
+            durations.set([15, 30, 60, 120].map(minutes => ({key: String(minutes), label: minutesText(minutes),
+                accessibleName: `Rester allumé ${minutes} minutes`, active: state.active && state.minutes === minutes,
+                activate: () => service.setCaffeine(minutes)})));
         };
         context.cleanup.add(service.subscribe(update));
         update();
@@ -59,13 +67,17 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             handle.setVisible(mounts.length > 0);
             handle.setAccessibleName(`Périphériques amovibles : ${mounts.length}`);
             handle.menu.removeAll();
-            addHeader(context, handle.menu, 'Périphériques amovibles', 'drive-removable-media-symbolic');
+            addHeader(context, handle.menu, {title: 'Périphériques amovibles', iconName: 'drive-removable-media-symbolic',
+                detail: 'Un clic déconnecte'});
+            const card = createMenuCard(context);
+            handle.menu.addMenuItem(card);
             for (const mount of mounts) {
                 const volume = mount.get_volume();
                 const ejectSource: any = mount.can_eject() ? mount : volume?.can_eject() ? volume : null;
                 const eject = Boolean(ejectSource);
                 const available = eject || mount.can_unmount();
-                addRow(context, handle.menu, mount.get_name(), available ? () => {
+                card.addMenuItem(createMenuRow(context, {label: mount.get_name(), iconName: eject ? 'media-eject-symbolic' : 'drive-removable-media-symbolic',
+                    detail: available ? (eject ? 'Éjecter' : 'Démonter') : 'Déconnexion impossible', onActivate: available ? () => {
                     const callback = (source: any, result: any) => {
                         try {
                             if (eject)
@@ -84,7 +96,7 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
                     } catch (error) {
                         service.reportError('Impossible de déconnecter le périphérique', message(error));
                     }
-                } : undefined, {detail: available ? (eject ? 'Éjecter' : 'Démonter') : 'Déconnexion impossible'});
+                } : undefined}));
             }
         };
         for (const signal of ['mount-added', 'mount-removed', 'mount-changed', 'volume-changed', 'drive-changed'])
@@ -94,21 +106,25 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
 
     if (context.enabled('media')) {
         const handle = context.create('media', 'Médias', 'audio-x-generic-symbolic');
+        const header = addHeader(context, handle.menu, {title: 'Médias', iconName: 'audio-x-generic-symbolic',
+            action: {label: 'Ouvrir le lecteur', iconName: 'go-next-symbolic', activate: () => context.media.action('raise')}});
+        const controls = addTiles(context, handle.menu, 3);
         const update = () => {
             const state = context.media.state();
             handle.setVisible(state.playerCount > 0 && (state.canPlay || state.playing));
             handle.setIcon(state.playing ? 'media-playback-start-symbolic' : 'media-playback-pause-symbolic');
             handle.setAccessibleName(state.title ? `Médias : ${state.title}` : 'Médias');
-            handle.menu.removeAll();
-            addHeader(context, handle.menu, 'Médias', 'audio-x-generic-symbolic');
-            addRow(context, handle.menu, state.title || 'Titre inconnu', () => context.media.action('raise'),
-                {detail: state.artist || 'Artiste inconnu'});
-            if (state.canPrevious)
-                addRow(context, handle.menu, 'Précédent', () => context.media.action('previous'));
-            if (state.canPlay || state.playing)
-                addRow(context, handle.menu, state.playing ? 'Pause' : 'Lire', () => context.media.action('playPause'));
-            if (state.canNext)
-                addRow(context, handle.menu, 'Suivant', () => context.media.action('next'));
+            header.title.text = state.title || 'Titre inconnu';
+            header.detail.text = state.artist || 'Artiste inconnu';
+            controls.set([
+                {key: 'previous', label: 'Précédent', iconOnly: true, iconName: 'media-skip-backward-symbolic', sensitive: state.canPrevious,
+                    activate: () => context.media.action('previous')},
+                {key: 'play', label: state.playing ? 'Pause' : 'Lire', iconOnly: true, active: state.playing,
+                    iconName: state.playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic',
+                    sensitive: state.canPlay || state.playing, activate: () => context.media.action('playPause')},
+                {key: 'next', label: 'Suivant', iconOnly: true, iconName: 'media-skip-forward-symbolic', sensitive: state.canNext,
+                    activate: () => context.media.action('next')},
+            ]);
         };
         context.cleanup.add(context.media.subscribe(update));
         update();
@@ -121,8 +137,9 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             if (index >= 0 && index < manager.n_workspaces)
                 manager.get_workspace_by_index(index)?.activate(context.timestamp());
         };
-        let rendered = '';
-        let rows: any[] = [];
+        const header = addHeader(context, handle.menu, {title: 'Espaces de travail', iconName: WORKSPACE_ICON,
+            action: {label: 'Nommer les espaces', iconName: 'document-edit-symbolic', activate: () => context.openPreferences()}});
+        const spaces = addTiles(context, handle.menu, 3);
         const update = () => {
             const current = manager.get_active_workspace_index();
             const count = manager.n_workspaces;
@@ -131,22 +148,15 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             handle.setIcon(named[current]?.icon ?? WORKSPACE_ICON);
             handle.setLabel(named[current]?.name ?? `${current + 1}/${count}`);
             handle.setAccessibleName(`Espace de travail ${current + 1} sur ${count}${named[current] ? ` : ${named[current].name}` : ''}`);
-            const {CHECK, NONE} = context.PopupMenu.Ornament;
-            // The row that was just clicked has to stay.
-            rows.forEach((row, index) => row.setOrnament(index === current ? CHECK : NONE));
-            const signature = JSON.stringify([count, named]);
-            if (signature === rendered)
-                return;
-            rendered = signature;
-            handle.menu.removeAll();
-            addHeader(context, handle.menu, 'Espaces de travail', WORKSPACE_ICON);
-            rows = Array.from({length: count}, (_, index) => addRow(context, handle.menu, workspaceTitle(named, index + 1), () => switchTo(index),
-                {checked: index === current, iconName: named[index]?.icon ?? WORKSPACE_ICON}));
-            addMenuFooter(handle.menu, context, 'Nommer les espaces…', () => context.openPreferences());
+            header.detail.text = workspaceTitle(named, current + 1);
+            // The windows only matter while they are seen.
+            const windows = (index: number) => handle.menu.isOpen ? context.workspaceWindows(index) : [];
+            spaces.set(workspaceTiles(named, count, current).map(tile => ({...tile, picture: drawWindows(windows(tile.index)), activate: () => switchTo(tile.index)})));
         };
         for (const signal of ['active-workspace-changed', 'workspace-added', 'workspace-removed', 'notify::n-workspaces'])
             connect(context, manager, signal, update);
         context.cleanup.add(context.namedWorkspaces.subscribe(update));
+        connect(context, handle.menu, 'open-state-changed', update);
         /** What a finger has scrolled since the last change of workspace, in steps of a wheel. */
         let scrolled = 0;
         connect(context, handle.button, 'scroll-event', (_actor: any, event: any) => {
@@ -167,7 +177,13 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
 
     if (context.enabled('timer')) {
         const handle = context.create('timer', 'Minuteur', 'alarm-symbolic');
-        let rendered = '';
+        const header = addHeader(context, handle.menu, {title: 'Minuteur', iconName: 'alarm-symbolic'});
+        const actions = addTiles(context, handle.menu, 2);
+        handle.menu.addMenuItem(createMenuSection(context, 'Compte à rebours'));
+        addTiles(context, handle.menu, 4).set([5, 15, 25, 50].map(minutes => ({key: String(minutes), label: minutesText(minutes),
+            accessibleName: `Minuteur de ${minutes} minutes`, activate: () => service.startTimer(minutes)})));
+        handle.menu.addMenuItem(createMenuSection(context, 'Pomodoro'));
+        const pomodoro = addTiles(context, handle.menu, 2);
         const update = () => {
             const state = service.timer;
             handle.setVisible(true);
@@ -175,28 +191,25 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             handle.setLabel(state.running || state.paused ? formatMinutesSeconds(state.seconds) : '');
             handle.setAccessibleName(state.running || state.paused ?
                 `Minuteur ${state.paused ? 'en pause' : 'en cours'} : ${formatMinutesSeconds(state.seconds)}` : 'Minuteur : inactif');
-            const signature = `${state.running}:${state.paused}:${state.phase}:${state.nextPhase}`;
-            if (signature === rendered)
-                return;
-            rendered = signature;
-            handle.menu.removeAll();
-            addHeader(context, handle.menu, 'Minuteur', 'alarm-symbolic');
-            if (state.phase)
-                addRow(context, handle.menu, state.phase === 'work' ? 'Pomodoro : travail' : 'Pomodoro : pause');
-            if (state.running)
-                addRow(context, handle.menu, 'Pause', () => service.pauseTimer());
-            if (state.paused)
-                addRow(context, handle.menu, 'Reprendre', () => service.resumeTimer());
-            if (state.running || state.paused || state.nextPhase)
-                addRow(context, handle.menu, 'Annuler', () => service.cancelTimer());
-            handle.menu.addMenuItem(createMenuSection(context, 'Compte à rebours'));
-            for (const minutes of [5, 15, 25, 50])
-                addRow(context, handle.menu, `${minutes} minutes`, () => service.startTimer(minutes));
-            handle.menu.addMenuItem(createMenuSection(context, 'Pomodoro'));
-            addRow(context, handle.menu, state.nextPhase === 'work' ? 'Démarrer la prochaine session de travail' : 'Travailler (25 minutes)',
-                () => service.startTimer(25, 'work'));
-            addRow(context, handle.menu, state.nextPhase === 'break' ? 'Commencer la pause' : 'Faire une pause (5 minutes)',
-                () => service.startTimer(5, 'break'));
+            const counting = state.running || state.paused;
+            header.value.text = counting ? formatMinutesSeconds(state.seconds) : '';
+            header.detail.text = !counting ? '' : state.paused ? 'En pause' :
+                state.phase === 'work' ? 'Travail' : state.phase === 'break' ? 'Pause du pomodoro' : 'En cours';
+            actions.item.visible = counting || Boolean(state.nextPhase);
+            actions.set([
+                ...(counting ? [state.running ?
+                    {key: 'pause', label: 'Pause', iconName: 'media-playback-pause-symbolic', activate: () => service.pauseTimer()} :
+                    {key: 'resume', label: 'Reprendre', iconName: 'media-playback-start-symbolic', activate: () => service.resumeTimer()}] : []),
+                {key: 'cancel', label: 'Annuler', iconName: 'media-playback-stop-symbolic', activate: () => service.cancelTimer()},
+            ]);
+            pomodoro.set([
+                {key: 'work', label: 'Travail · 25 min', active: state.nextPhase === 'work',
+                    accessibleName: state.nextPhase === 'work' ? 'Démarrer la prochaine session de travail' : 'Travailler 25 minutes',
+                    activate: () => service.startTimer(25, 'work')},
+                {key: 'break', label: 'Pause · 5 min', active: state.nextPhase === 'break',
+                    accessibleName: state.nextPhase === 'break' ? 'Commencer la pause' : 'Faire une pause de 5 minutes',
+                    activate: () => service.startTimer(5, 'break')},
+            ]);
         };
         context.cleanup.add(service.subscribe(update));
         update();

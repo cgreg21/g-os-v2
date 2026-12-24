@@ -12,6 +12,7 @@
   "entry": "widget.js",
   "preview": "assets/previews/desktop-8x5.png",
   "css": "widget.css",
+  "border": false,
   "targets": [
     "desktop",
     "dock",

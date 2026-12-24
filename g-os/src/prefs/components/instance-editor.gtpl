@@ -2,13 +2,13 @@
   @if (content.length > 0) {
     <AdwPreferencesPage title="Contenu">
       @for (group of content; track group.title) {
-        <g-os-form-group [group]="group" [fields]="fields" [values]="config" />
+        <g-os-form-group [group]="group" [fields]="fields" [values]="config" [folder]="folder" />
       }
     </AdwPreferencesPage>
   }
   <AdwPreferencesPage title="Apparence">
     @for (group of appearance; track group.title) {
-      <g-os-form-group [group]="group" [fields]="fields" [values]="config" />
+      <g-os-form-group [group]="group" [fields]="fields" [values]="config" [folder]="folder" />
     }
   </AdwPreferencesPage>
   <AdwPreferencesPage title="Placement">

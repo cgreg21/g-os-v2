@@ -31,6 +31,7 @@ Chaque champ de `configuration` peut dire où et comment la fenêtre de configur
 | --- | --- |
 | `subtitle` | Précision sous le titre (à côté du titre pour un champ de texte). |
 | `labels` | Textes affichés à la place des valeurs de `choices`, dans le même ordre. |
+| `pictures` | Pour un `select` : l'image de chaque valeur de `choices`, dans le même ordre (chemins dans le paquet). La fenêtre montre alors les images au lieu d'une liste. |
 | `section` | Onglet : `content` (Contenu) ou `appearance` (Apparence). Par défaut, les couleurs et les polices sont dans Apparence, le reste dans Contenu. |
 | `group` | Titre du groupe qui réunit les champs. |
 | `block` | Titre d'un bloc replié, pour une longue série de champs. |
@@ -62,6 +63,10 @@ Un bouton du widget garde son action : seul un clic à côté ouvre le menu. Une
 
 Le format large mesure 2,5 icônes ; le champ facultatif `dockLength` (de 2 à 5) donne une autre longueur. Sur un Dock vertical, il est tourné d'un quart de tour, alors que le format carré reste droit. Le nom accessible de l'acteur (`accessible_name`), s'il est donné, sert d'infobulle à la place du nom du widget.
 
+Sur le bureau, l'utilisateur peut retirer la bordure du cadre. Un widget dont le cadre n'en a pas l'indique avec le champ facultatif `"border": false` : l'interrupteur n'apparaît pas dans ses réglages.
+
+Un widget qui dessine son propre fond avec certaines options le dit par le champ facultatif `themeCard` : `{"face": "classic"}` signifie que le fond « Thème » ne dessine un cadre (avec sa bordure et son ombre) que si l'option `face` vaut `classic`. Un fond « Personnalisé » est toujours dessiné.
+
 ## Vue compacte (barre et Dock)
 
 Un widget peut laisser g-os dessiner ses petits formats : il décrit ce qu'il montre, et tous les widgets ont alors le même aspect. Les types sont dans `g-os/types/compact-view.d.ts`, à importer avec `import type` seulement.
@@ -74,6 +79,10 @@ Les icônes sont symboliques. `colored` demande l'icône en couleurs du thème, 
 ## Widget sans données
 
 `api.setEmpty(true)` retire le widget de la barre, du Dock ou du bureau tant qu'il n'a rien à montrer (aucun lecteur, aucun accessoire, pas de mesure) ; `api.setEmpty(false)` le ramène. En mode « Modifier la disposition », son icône (`icon` dans `widget.json`) prend sa place pour qu'il puisse être déplacé. Un widget que l'on remplit soi-même (notes, tâches) ne doit pas l'appeler.
+
+## Widget qui a du nouveau
+
+`api.setCalling?.(true)` demande à être vu tant qu'il se passe quelque chose (musique en lecture, minuteur en marche, batterie faible) ; `api.setCalling?.(false)` y met fin. La pile du widget le montre alors, sauf si l'utilisateur en choisit un autre. Ne pas l'appeler pour un état permanent. Absent des premières versions de g-os, d'où le `?.`.
 
 ## Compatibilité
 

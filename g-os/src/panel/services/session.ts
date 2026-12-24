@@ -6,7 +6,6 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 import * as UserWidget from 'resource:///org/gnome/shell/ui/userWidget.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { activateApp, lookupApp, SETTINGS_APP } from '../../core/services/apps.ts';
 import { SessionMenu } from '../models/session-menu.ts';
 import { addMenuButton } from './buttons.ts';
 import type { PanelBar } from './panel-bar.ts';
@@ -21,9 +20,7 @@ export function createSession(bar: PanelBar): void {
     actions: SystemActions.getDefault(),
     userName: realName && realName !== 'Unknown' ? realName : GLib.get_user_name(),
     avatar: createAvatar(bar.scope),
-    openPreferences: () => bar.deps.extension.openPreferences(),
-    openSettings: () => activateApp(SETTINGS_APP),
-    canOpenSettings: () => Boolean(lookupApp(SETTINGS_APP)),
+    system: (GLib.get_os_info('PRETTY_NAME') ?? '').replace(/\s*\(.*\)$/, ''),
   } as any);
   bar.scope.add(() => controller.destroy());
   bar.panel.add_child(button.container);
@@ -33,7 +30,7 @@ export function createSession(bar: PanelBar): void {
 function createAvatar(scope: ResourceScope): unknown {
   try {
     const user = (AccountsService as any).UserManager.get_default().get_user(GLib.get_user_name());
-    const avatar = new (UserWidget as any).Avatar(user, { iconSize: 32 });
+    const avatar = new (UserWidget as any).Avatar(user, { iconSize: 44 });
     for (const name of ['notify::is-loaded', 'changed']) scope.connect(user, name, () => avatar.update());
     avatar.update();
     return avatar;

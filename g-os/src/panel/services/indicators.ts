@@ -6,12 +6,14 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { openSettingsPanel } from '../../core/services/apps.ts';
+import { activateApp, openSettingsPanel } from '../../core/services/apps.ts';
 import { applyPanelButtonMetrics } from '../models/panel-button-metrics.ts';
 import { createNativeIndicators } from './native-indicators.ts';
 import { createUtilityIndicators } from '../models/utility-indicators.ts';
 import { createDataIndicators } from './data-indicators.ts';
+import { windowShare } from '../models/workspace-tiles.ts';
 import type { IndicatorContext } from '../models/indicator-types.ts';
+import { detailIcon } from '../../widget-details/services/detail-icon.ts';
 import { addMenuButton } from './buttons.ts';
 import { quickSettings } from './status-buttons.ts';
 import type { PanelBar } from './panel-bar.ts';
@@ -60,7 +62,12 @@ export function createIndicators(bar: PanelBar): void {
     seat: (global.stage as any).get_context().get_backend().get_default_seat(),
     workspaceManager: global.workspace_manager,
     namedWorkspaces: bar.deps.workspaces.named,
+    workspaceWindows: (index: number) => (global.workspace_manager.get_workspace_by_index(index)?.list_windows() ?? [])
+      .filter((window) => !window.minimized && !window.skip_taskbar)
+      .flatMap((window) => windowShare(window.get_frame_rect(), bar.screen) ?? []),
     openPreferences: () => bar.deps.extension.openPreferences(),
+    openApp: (id: string) => activateApp(id),
+    icon: detailIcon(bar.deps.extension.dir),
     timestamp: () => global.get_current_time(),
     media: {
       state: () => (extensions.has('media') ? extensions.get('media').state() : NO_MEDIA) as any,

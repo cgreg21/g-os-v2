@@ -7,9 +7,11 @@ import { scrollSteps } from '../../common/models/scroll-steps.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { StackDots } from '../components/stack-dots.ts';
-import { shownIn, turned } from '../models/stacks.ts';
+import { Calls, shownIn, turned } from '../models/stacks.ts';
 
 const SHOWN = 'widget-stack-shown';
+/** Whether the widgets can call for attention. */
+const CALLS = 'widget-stack-calls';
 /** How long the dots stay after the pointer left, in milliseconds: it goes from a widget to them, or to the next widget. */
 const LINGER = 400;
 /** Two fingers send many events: a widget is shown for this long at least, in milliseconds. */
@@ -23,6 +25,8 @@ export interface StackedWidget {
   readonly foreground: boolean;
   /** Whether it has something to show: its data, or its icon while the layout is edited. */
   readonly present: boolean;
+  /** Whether it asks to be seen. */
+  readonly calling: boolean;
 }
 
 /** The dots of a stack, over the widget that is shown. */
@@ -43,8 +47,10 @@ export class WidgetStacks {
   private readonly tasks = createGLibTaskScheduler();
   private editing = false;
   private lastTurn = 0;
+  private readonly calls = new Calls();
 
-  constructor(private readonly settings: SettingsService) {}
+  /** `refresh` has the stacks synced again: after a choice, and when the pointer leaves one, which does not change by itself under it. */
+  constructor(private readonly settings: SettingsService, private readonly refresh: () => void) {}
 
   /** The widget shown in each of the stacks. Their dots are made, updated or removed. */
   sync(stacks: ReadonlyMap<string, readonly StackedWidget[]>, editing: boolean): Set<string> {
@@ -53,7 +59,9 @@ export class WidgetStacks {
     this.editing = editing;
     for (const [stack, all] of stacks) {
       const widgets = all.filter(({ present }) => present);
-      const id = shownIn(widgets.map((widget) => widget.id), chosen);
+      const ids = widgets.map((widget) => widget.id);
+      if (!this.isHovered(this.stacks.get(stack))) for (const widget of all) this.calls.update(widget.id, widget.calling && this.settings.bool(CALLS));
+      const id = (editing ? undefined : this.calls.latest(ids)) ?? shownIn(ids, chosen);
       if (id !== undefined) shown.add(id);
       if (widgets.length > 1) this.syncDots(stack, widgets, widgets.findIndex((widget) => widget.id === id));
       else this.removeDots(stack);
@@ -72,7 +80,9 @@ export class WidgetStacks {
 
   /** Shows a widget of a stack instead of the one that was chosen before. */
   choose(id: string, others: readonly string[]): void {
+    this.calls.turnDown(others);
     this.settings.setStrv(SHOWN, [...this.settings.strv(SHOWN).filter((one) => one !== id && !others.includes(one)), id]);
+    this.refresh();
   }
 
   destroy(): void {
@@ -103,6 +113,8 @@ export class WidgetStacks {
     if (this.stacks.get(stack)?.foreground !== foreground) this.removeDots(stack);
     const dots = this.stacks.get(stack) ?? this.addDots(stack, foreground);
     dots.widgets = widgets;
+    // Some only react on a part of their card: the wheel turns the stack anywhere.
+    for (const widget of widgets) widget.actor.reactive = true;
     dots.layer.names.set(widgets.map(({ name }) => name));
     dots.layer.shown.set(shown);
     dots.place.source = actor;
@@ -137,10 +149,16 @@ export class WidgetStacks {
   /** The dots are shown while the pointer is over the stack, and while the layout is edited. */
   private syncHover(): void {
     if (!this.stacks.size) return;
-    const wanted = ({ column, widgets }: Dots): boolean => this.editing || [column, ...widgets.map((one) => one.actor)].some((one) => one.visible && one.hover);
+    const wanted = (dots: Dots): boolean => this.editing || this.isHovered(dots);
     for (const dots of this.stacks.values()) if (wanted(dots)) reveal(dots.actor);
     this.tasks.timeout('leave', LINGER, () => {
-      for (const dots of this.stacks.values()) if (!wanted(dots)) conceal(dots.actor);
+      const left = [...this.stacks.values()].filter((dots) => dots.actor.visible && !wanted(dots));
+      for (const { actor } of left) conceal(actor);
+      if (left.length > 0) this.refresh();
     });
+  }
+
+  private isHovered(dots: Dots | undefined): boolean {
+    return dots !== undefined && [dots.column, ...dots.widgets.map(({ actor }) => actor)].some((one) => one.visible && one.hover);
   }
 }

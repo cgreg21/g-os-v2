@@ -470,6 +470,16 @@
         "default": true,
         "summary": "Afficher les applications ouvertes"
       },
+      "dock-file-progress": {
+        "type": "b",
+        "default": true,
+        "summary": "Montrer dans le Dock la progression des copies de Fichiers"
+      },
+      "dock-files-menu": {
+        "type": "b",
+        "default": true,
+        "summary": "Proposer d'ajouter un dossier au Dock dans le menu de Fichiers"
+      },
       "dock-current-workspace": {
         "type": "b",
         "default": false,
@@ -1155,6 +1165,11 @@
         "default": [],
         "summary": "Le widget affiché de chaque pile du bureau"
       },
+      "widget-stack-calls": {
+        "type": "b",
+        "default": true,
+        "summary": "Une pile montre d’elle-même le widget qui a du nouveau"
+      },
       "window-native-blur-customize": {
         "type": "b",
         "default": false,
@@ -1232,6 +1247,11 @@
         "type": "b",
         "default": false,
         "summary": "Ombre sous les icônes du Dock"
+      },
+      "dock-text-shadow": {
+        "type": "b",
+        "default": true,
+        "summary": "Ombre sous les noms des piles du Dock"
       },
       "dock-background-mode": {
         "type": "i",

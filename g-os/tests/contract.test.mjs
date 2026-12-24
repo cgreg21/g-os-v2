@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkCompatibility, dockLength, G_OS_VERSION, validateWidgetManifest } from '../dist/widget-system/models/contract.js';
+import { checkCompatibility, dockLength, G_OS_VERSION, manifestFiles, validateWidgetManifest } from '../dist/widget-system/models/contract.js';
 import { manifest } from './support/widgets.mjs';
 
 test('G_OS_VERSION matches package.json', () => {
@@ -44,4 +44,13 @@ test('a widget chooses its length in the Dock, within limits', () => {
   assert.equal(dockLength({ dockLength: 3.5 }, false), 3.5);
   assert.equal(dockLength({ dockLength: 3.5 }, true), 1);
   assert.deepEqual([1, 40, 'x'].map((value) => dockLength({ dockLength: value }, false)), [2, 5, 2.5]);
+});
+
+test('the choices of an option can be shown as pictures, which belong to the package', () => {
+  const faces = pictures => manifest({ configuration: [{ key: 'face', title: 'Cadran', type: 'select', default: 'a', choices: ['a', 'b'], pictures }] });
+  assert.deepEqual(validateWidgetManifest(faces(['assets/a.png', 'assets/b.png'])), []);
+  for (const wrong of [['assets/a.png'], ['assets/a.png', '../b.png'], 'assets/a.png'])
+    assert.ok(validateWidgetManifest(faces(wrong)).some(error => error.includes('images invalides')), JSON.stringify(wrong));
+  const files = manifestFiles(faces(['assets/a.png', 'assets/b.png']));
+  assert.ok(files.includes('widget.js') && files.includes('assets/a.png') && files.includes('assets/b.png'));
 });

@@ -6,6 +6,7 @@ import type * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import type { ResourceScope, Signal } from 'gnome-extension-framework/runtime';
 import type { NamedWorkspace } from '../../common/models/workspace-names.ts';
 import type {MenuToolkit} from './menu-layout.ts';
+import type {WindowShare} from './workspace-tiles.ts';
 
 export const EXTRA_PANEL_INDICATORS = [
     {id: 'microphone', title: 'Microphone'},
@@ -66,7 +67,12 @@ export interface IndicatorContext extends MenuToolkit {
     workspaceManager: Meta.WorkspaceManager;
     /** The workspaces with a name, the first ones. */
     namedWorkspaces: Signal<readonly NamedWorkspace[]>;
+    /** Where the windows of a workspace are on the screen of the bar, in shares of it. */
+    workspaceWindows(index: number): readonly WindowShare[];
     openPreferences(): void;
+    openApp(id: string): void;
+    /** The icons of the details of a widget. */
+    icon(name: string): Gio.Icon;
     timestamp(): number;
     media: {
         state(): PanelMediaState;

@@ -1,13 +1,18 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
+import {createMenuCard, createMenuHeader, createMenuRow, createMenuSection, createMenuTilesItem} from '../models/menu-layout.ts';
 import { ResourceScope, signal, disconnect } from 'gnome-extension-framework/runtime';
-import {createPowerProfiles, type PowerProfileChoice} from '../components/power-profiles.ts';
+import {createMenuGauge, type GaugeState} from '../components/menu-gauge.ts';
+import type {MenuTile} from '../components/menu-tiles.ts';
+
+/** From thrifty to fast, with names short enough to sit side by side. */
+const PROFILES = {'power-saver': 'Économie', balanced: 'Équilibré', performance: 'Rapide'};
 
 export class BatteryStatusMenu {
     [key: string]: any;
-    readonly profileChoices = signal<readonly PowerProfileChoice[]>([]);
+    readonly profileTiles = signal<readonly MenuTile[]>([]);
+    readonly gauge = signal<GaugeState>({level: null, icon: 'battery-missing-symbolic', warns: 'low'});
     constructor(menu, icon, {powerToggle, profiles, deviceClient, batteryKind, levelLabel, showLevel = false, openSettings}) {
         this.menu = menu; this.icon = icon; this.levelLabel = levelLabel; this.showLevel = showLevel;
         this.powerToggle = powerToggle; this.proxy = powerToggle?._proxy;
@@ -15,30 +20,19 @@ export class BatteryStatusMenu {
         this.devices = []; this.destroyed = false; this.cleanup = new ResourceScope();
         this.deviceConnections = new Map();
         this.toolkit = {St, Clutter, PopupMenu};
-        // The header carries the charge level; the state line under it gives the remaining time.
-        const header = createMenuHeader(this.toolkit, {iconName: 'battery-missing-symbolic', title: 'Batterie'});
-        this.batteryIcon = header.icon;
-        this.percentage = header.detail;
-        this.percentage.text = '—';
+        const header = createMenuHeader(this.toolkit, {picture: createMenuGauge(this.gauge), title: 'Batterie',
+            action: {label: 'Paramètres d’alimentation', activate: openSettings}});
+        this.percentage = header.value;
+        this.state = header.detail;
         menu.addMenuItem(header.item);
-        const stateRow = createMenuRow(this.toolkit, {label: ''});
-        this.state = stateRow.rowLabel;
-        menu.addMenuItem(stateRow);
 
-        this.profileHeading = createMenuSection(this.toolkit, 'Mode d’alimentation');
-        menu.addMenuItem(this.profileHeading);
-        // One row of side-by-side choices: the three power modes are a single setting.
-        const profilesItem = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
-        profilesItem.setOrnament?.(PopupMenu.Ornament?.HIDDEN);
-        profilesItem.add_child(createPowerProfiles(this));
-        this.profilesItem = profilesItem;
-        menu.addMenuItem(profilesItem);
+        this.profilesItem = createMenuTilesItem(this.toolkit, this.profileTiles);
+        menu.addMenuItem(this.profilesItem);
 
-        this.deviceHeading = createMenuSection(this.toolkit, 'Périphériques');
+        this.deviceHeading = createMenuSection(this.toolkit, 'Accessoires');
         menu.addMenuItem(this.deviceHeading);
-        this.deviceItems = new PopupMenu.PopupMenuSection();
+        this.deviceItems = createMenuCard(this.toolkit);
         menu.addMenuItem(this.deviceItems);
-        addMenuFooter(menu, this.toolkit, 'Paramètres d’alimentation', openSettings);
         if (this.proxy)
             this.cleanup.connect(this.proxy, 'g-properties-changed', () => this.refresh());
         if (profiles?._proxy)
@@ -60,17 +54,14 @@ export class BatteryStatusMenu {
     }
     _buildProfiles() {
         if (this.destroyed) return;
-        const proxy = this.profiles?._proxy;
-        // Short names so the three positions fit side by side, ordered from thrifty to fast.
-        const positions = {'power-saver': 'Économie', balanced: 'Équilibré', performance: 'Performance'};
+        const active = this.profiles?._proxy?.ActiveProfile;
         const items = this.profiles?._profileItems;
-        const choices = Object.keys(positions).filter(profile => items?.has?.(profile)).map(profile => ({
-            profile, label: positions[profile], active: proxy?.ActiveProfile === profile,
-            accessibleName: items.get(profile).label?.text || positions[profile],
-        }));
-        this.profileChoices.set(choices);
-        this.profilesItem.visible = choices.length > 0;
-        this.profileHeading.visible = choices.length > 0;
+        this.profileTiles.set(Object.keys(PROFILES).filter(profile => items?.has?.(profile)).map(profile => ({
+            key: profile, label: PROFILES[profile], iconName: `power-profile-${profile}-symbolic`, active: active === profile,
+            accessibleName: `Mode d’alimentation : ${items.get(profile).label?.text || PROFILES[profile]}`,
+            activate: () => this.pickProfile(profile),
+        })));
+        this.profilesItem.visible = this.profileTiles.get().length > 0;
     }
     pickProfile(profile) {
         const proxy = this.profiles?._proxy;
@@ -87,9 +78,11 @@ export class BatteryStatusMenu {
             this.levelLabel.text = Number.isFinite(level) ? `${Math.round(level)}%` : '';
             this.levelLabel.visible = this.showLevel && Number.isFinite(level);
         }
-        this.deviceHeading.visible = batteries.length > 0;
+        // The battery of the computer is the one of the header.
+        const accessories = batteries.filter(device => device !== primary);
+        this.deviceHeading.visible = this.deviceItems.box.visible = accessories.length > 0;
         this.deviceItems.removeAll();
-        for (const device of batteries) {
+        for (const device of accessories) {
             this.deviceItems.addMenuItem(createMenuRow(this.toolkit, {
                 iconName: device.icon_name || 'battery-good-symbolic',
                 label: [device.vendor, device.model].filter(Boolean).join(' ') || 'Périphérique',
@@ -97,9 +90,9 @@ export class BatteryStatusMenu {
             }));
         }
         if (!proxy?.IsPresent) {
-            this.percentage.text = Number.isFinite(level) ? `${Math.round(level)} %` : '—';
+            this.percentage.text = Number.isFinite(level) ? `${Math.round(level)} %` : '';
             this.state.text = Number.isFinite(level) ? 'Batterie' : 'Aucune batterie détectée · sur secteur';
-            this.batteryIcon.icon_name = primary?.icon_name || 'battery-missing-symbolic';
+            this.gauge.set({level: Number.isFinite(level) ? level : null, icon: primary?.icon_name || 'battery-missing-symbolic', warns: 'low'});
             if (!batteries.length) this.icon.icon_name = 'battery-missing-symbolic';
             return;
         }
@@ -115,7 +108,7 @@ export class BatteryStatusMenu {
         const fallback = proxy.State === 4 ? 'battery-full-charged-symbolic'
             : `battery-${levelName}${proxy.State === 1 ? '-charging' : ''}-symbolic`;
         this.icon.icon_name = proxy.IconName || fallback;
-        this.batteryIcon.icon_name = proxy.IconName || fallback;
+        this.gauge.set({level: percentage, icon: proxy.IconName || fallback, warns: proxy.State === 1 ? 'never' : 'low'});
     }
     syncDevices() {
         if (this.destroyed) return [];

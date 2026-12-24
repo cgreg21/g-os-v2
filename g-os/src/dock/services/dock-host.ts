@@ -2,7 +2,6 @@ import Shell from 'gi://Shell';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import {ResourceScope, GOSCache} from 'gnome-extension-framework/runtime';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
-import {appendLayoutActions} from '../../core/services/layout-menu.ts';
 import {openLocation} from '../../core/services/apps.ts';
 import type {DockDependencies} from '../models/dock-dependencies.ts';
 import {withDockVisibility} from './dock-visibility.ts';
@@ -10,6 +9,7 @@ import {withDockMotion} from './dock-motion.ts';
 import {withDockOrder} from './dock-order.ts';
 import {withDockFolders} from './dock-folders.ts';
 import {withDockFolderMenus} from './dock-folder-menus.ts';
+import {withDockPile} from './dock-pile.ts';
 import {withDockAppearance} from './dock-appearance.ts';
 import {withDockMagnification} from './dock-magnification-host.ts';
 import {withDockMenus} from './dock-menus.ts';
@@ -69,20 +69,9 @@ class DockHostBase {
         openLocation(uri);
     }
 
-    _openWidgetManager(target, monitor) {
-        this._manager.open(target, monitor);
-    }
-
-    _openWidgetGallery(target, monitor) {
-        this._manager.openGallery(target, monitor);
-    }
-
-    _appendLayoutActions(menu) {
-        return appendLayoutActions(menu, this._layout);
-    }
 }
 
-const DockHostClass: any = [withDockVisibility, withDockMotion, withDockOrder, withDockFolders, withDockFolderMenus,
+const DockHostClass: any = [withDockVisibility, withDockMotion, withDockOrder, withDockFolders, withDockFolderMenus, withDockPile,
     withDockAppearance, withDockMagnification, withDockMenus, withDockDownloads, withDockActivity, withDockGeometry,
     withDockShortcuts, withDockWidgetInstances, withDockBuild, withDockAppButton, withDockScreens,
     withDockSettings].reduce<any>((base, part: any) => part(base), DockHostBase);

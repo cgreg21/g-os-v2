@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rateText } from '../dist/core/models/rate.js';
+import { gaugeTone } from '../dist/panel/models/gauge-tone.js';
 import { groupApplication } from '../dist/widget-details/models/app-usage.js';
-import { applicationRows, batteryRows, diskRows, durationText, networkRows, processorName, systemRows } from '../dist/widget-details/models/detail-rows.js';
+import { applicationRows, batteryRows, diskRows, durationText, networkRows, processorName, systemRows, temperatureRows } from '../dist/widget-details/models/detail-rows.js';
 
 const GIB = 1024 ** 3;
 
@@ -23,15 +24,27 @@ test('the system tells its processor, its memory, its disk and its versions', ()
   const facts = { processor: 'Intel N150', cores: 4, system: 'Fedora Linux 45', versions: 'GNOME 51.2', cpu: 12, load: 0.875, temperature: 56,
     memoryUsed: 4 * GIB, memoryTotal: 16 * GIB, swapUsed: 0, uptime: 3900, disk: { free: 100 * GIB, total: 400 * GIB } };
   const rows = systemRows(facts);
-  assert.deepEqual(rows.map(({ key, value, level }) => [key, value, level]),
-    [['cpu', '12 %', 12], ['memory', '25 %', 25], ['disk', '75 %', 75], ['system', '', null]]);
-  assert.equal(rows[0].detail, 'Intel N150 · 4 cœurs\n56 °C · Charge 0,88');
-  assert.equal(rows[1].detail, '4,0 Gio sur 16,0 Gio');
-  assert.equal(rows[3].detail, 'GNOME 51.2\nAllumé depuis 1 h 05 min');
+  assert.deepEqual(rows.map(({ key, shape, value, level }) => [key, shape, value, level]), [['cpu', 'gauge', '12 %', 12], ['memory', 'gauge', '25 %', 25],
+    ['disk', 'gauge', '75 %', 75], ['processor', 'line', '', null], ['system', 'line', '', null]]);
+  assert.deepEqual(rows.map(({ detail }) => detail),
+    ['56 °C', '4,0 Gio utilisés', '100,0 Gio libres', '4 cœurs · Charge 0,88', 'GNOME 51.2\nAllumé depuis 1 h 05 min']);
+  assert.equal(rows[3].label, 'Intel N150');
   const first = systemRows({ ...facts, cpu: null, temperature: null, disk: null, swapUsed: GIB });
-  assert.deepEqual(first.map(({ key }) => key), ['cpu', 'memory', 'system']);
+  assert.deepEqual(first.map(({ key }) => key), ['cpu', 'memory', 'processor', 'system']);
   assert.equal(first[0].value, '…');
-  assert.match(first[1].detail, /1,0 Gio d’échange/);
+  assert.match(first[3].detail, /1,0 Gio de mémoire sur le disque/);
+});
+
+test('only the hottest sensor is told, or why there is none', () => {
+  assert.equal(temperatureRows([{ value: 41.2 }, { value: 56.4 }], '')[0].value, '56 °C');
+  assert.equal(temperatureRows([], 'Illisible')[0].detail, 'Illisible');
+  assert.deepEqual(temperatureRows([], ''), []);
+});
+
+test('what runs out warns when it is low, what fills up when it is nearly full', () => {
+  assert.deepEqual([80, 30, 15].map((level) => gaugeTone(level, 'low')), ['normal', 'warning', 'alert']);
+  assert.deepEqual([70, 86, 93].map((level) => gaugeTone(level, 'high')), ['normal', 'warning', 'alert']);
+  assert.deepEqual([gaugeTone(3, 'never'), gaugeTone(null, 'low')], ['normal', 'none']);
 });
 
 const battery = (changes) => ({ path: '/BAT0', kind: 2, model: 'SR', powersComputer: true, present: true, percentage: 59, state: 2,
@@ -39,6 +52,7 @@ const battery = (changes) => ({ path: '/BAT0', kind: 2, model: 'SR', powersCompu
 
 test('each battery has its line, the computer first', () => {
   const mouse = battery({ path: '/mouse', kind: 5, model: 'MX Master', powersComputer: false, percentage: 80, state: 0, timeToEmpty: 0, rate: 0, health: 0 });
+  assert.deepEqual([batteryRows([battery()])[0].warns, batteryRows([battery({ state: 1 })])[0].warns], ['low', 'never']);
   const rows = batteryRows([mouse, battery(), battery({ path: '/org/DisplayDevice' }), battery({ path: '/ADP1', kind: 1 }), battery({ path: '/gone', present: false })]);
   assert.deepEqual(rows.map(({ label, value, level, detail }) => [label, value, level, detail]), [
     ['Ordinateur', '59 %', 59, 'Sur batterie · encore 4 h 30 min\n3,8 W · Santé 96 %'],

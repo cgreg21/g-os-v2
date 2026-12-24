@@ -1,6 +1,9 @@
 /** Geometry and colours of the analog clock, kept apart from Cairo so they can be tested with Node. */
 
 export interface AnalogConfig {
+  /** One of the faces of `faces/index.ts`. */
+  readonly face: string;
+  readonly shape: 'round' | 'square';
   readonly 'show-face': boolean;
   readonly 'show-seconds': boolean;
   readonly color: string;
@@ -28,11 +31,6 @@ export function handAngles(date: { hours: number; minutes: number; seconds: numb
   const minute = ((date.minutes + date.seconds / 60) / 60) * 2 * Math.PI;
   const hour = (((date.hours % 12) + date.minutes / 60) / 12) * 2 * Math.PI;
   return { hour, minute, second };
-}
-
-/** Converts an angle measured clockwise from 12 o'clock into a canvas angle (0 at 3 o'clock, y down). */
-export function canvasAngle(clockwise: number): number {
-  return clockwise - Math.PI / 2;
 }
 
 /** Parses `#rgb`, `#rrggbb` or `#rrggbbaa`; falls back to opaque white. */

@@ -8,6 +8,7 @@ import type {WidgetInstancesService} from '../../widget-system/services/instance
 import type {WidgetCatalogService} from '../../widget-system/services/catalog-service.ts';
 import type {WidgetFactory} from '../../widget-system/services/widget-factory.ts';
 import type {WidgetManagerBridge} from '../../widget-system/models/manager-bridge.ts';
+import type {PanelDataService} from '../../panel/services/panel-data-service.ts';
 import type {WidgetApiExtensions} from '../../widget-system/models/api-extensions.ts';
 
 /** The services the Dock uses. */
@@ -23,4 +24,5 @@ export interface DockDependencies {
     readonly factory: WidgetFactory;
     readonly manager: WidgetManagerBridge;
     readonly extensions: WidgetApiExtensions;
+    readonly data: PanelDataService;
 }

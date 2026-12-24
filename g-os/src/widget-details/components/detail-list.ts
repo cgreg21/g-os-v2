@@ -1,20 +1,29 @@
 import type Gio from 'gi://Gio';
 import { Component, input, type ReadonlySignal } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, registerShellComponent } from 'gnome-extension-framework/ui';
+import { MenuGauge, type GaugeState } from '../../panel/components/menu-gauge.ts';
 import type { DetailRow } from '../models/detail-rows.ts';
 
-/** The width of the lines without their icon, in pixels. */
-const TEXT_WIDTH = 260;
+registerShellComponent(MenuGauge);
 
-/** The lines of the details of a widget: an icon, a name with its value, what is said about it and its level. */
+/** The details of a widget: large rings, wide values, then lines on cards. */
 @Component({ selector: 'g-os-detail-list', templateUrl: './detail-list.gtpl' })
 export class DetailList {
   readonly rows = input.required<ReadonlySignal<readonly DetailRow[]>>();
   readonly icon = input.required<(name: string) => Gio.Icon>();
-  readonly textWidth = TEXT_WIDTH;
 
-  filled(level: number): number {
-    return Math.round(Math.max(0, Math.min(100, level)) / 100 * TEXT_WIDTH);
+  of(shape: DetailRow['shape']): readonly DetailRow[] {
+    return this.rows().get().filter((row) => row.shape === shape);
+  }
+
+  /** The cards, in the order in which their lines come. */
+  groups() {
+    const lines = this.of('line');
+    return [...new Set(lines.map(({ group }) => group))].map((title) => ({ title, rows: lines.filter(({ group }) => group === title) }));
+  }
+
+  gauge({ level, icon, warns }: DetailRow): GaugeState {
+    return { level, warns, icon: this.icon()(icon) };
   }
 }
 

@@ -304,6 +304,14 @@
       <default>true</default>
       <summary>Afficher les applications ouvertes</summary>
     </key>
+    <key name="dock-file-progress" type="b">
+      <default>true</default>
+      <summary>Montrer dans le Dock la progression des copies de Fichiers</summary>
+    </key>
+    <key name="dock-files-menu" type="b">
+      <default>true</default>
+      <summary>Proposer d'ajouter un dossier au Dock dans le menu de Fichiers</summary>
+    </key>
     <key name="dock-current-workspace" type="b">
       <default>false</default>
       <summary>Afficher les applications ouvertes dans l'espace de travail courant</summary>
@@ -773,6 +781,10 @@
       <default>[]</default>
       <summary>Le widget affiché de chaque pile du bureau</summary>
     </key>
+    <key name="widget-stack-calls" type="b">
+      <default>true</default>
+      <summary>Une pile montre d’elle-même le widget qui a du nouveau</summary>
+    </key>
     <key name="window-native-blur-customize" type="b">
       <default>false</default>
       <summary>Personnaliser l'intensite du flou natif des fenetres compatibles</summary>
@@ -830,6 +842,10 @@
     <key name="dock-icons-shadow" type="b">
       <default>false</default>
       <summary>Ombre sous les icônes du Dock</summary>
+    </key>
+    <key name="dock-text-shadow" type="b">
+      <default>true</default>
+      <summary>Ombre sous les noms des piles du Dock</summary>
     </key>
     <key name="dock-background-mode" type="i">
       <range min="0" max="2"/>

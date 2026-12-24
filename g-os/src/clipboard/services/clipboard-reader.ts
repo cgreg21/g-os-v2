@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { call } from '../../common/services/gio-call.ts';
+import { readSelection } from '../../common/services/read-selection.ts';
 import { createThumbnail } from './clipboard-thumbnail.ts';
 import { pngSize, readableType, type CopiedImage } from '../models/clipboard-history.ts';
 
@@ -36,18 +36,9 @@ export class ClipboardReader {
     if (!type) return;
     const cancellable = this.reading = new Gio.Cancellable();
     const limit = type === 'image/png' ? MAX_IMAGE : MAX_TEXT;
-    const output = Gio.MemoryOutputStream.new_resizable();
-    try {
-      // One byte more than the limit tells a copy that is too large from one that just fits.
-      await call((done) => selection.transfer_async(CLIPBOARD, type, limit + 1, output, cancellable, done),
-        (source, result) => source.transfer_finish(result));
-      output.close(null);
-    } catch {
-      return; // The application is gone, or a newer copy replaced this one.
-    }
-    const bytes = output.steal_as_bytes();
-    const size = bytes.get_size();
-    if (cancellable.is_cancelled() || size === 0 || size > limit) return;
+    const bytes = await readSelection(CLIPBOARD, type, limit, cancellable);
+    // The application is gone, or a newer copy replaced this one.
+    if (!bytes) return;
     if (type !== 'image/png') {
       this.copied({ text: new TextDecoder().decode(bytes.toArray()) });
       return;

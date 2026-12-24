@@ -4,6 +4,7 @@ import {Component, input} from 'gnome-extension-framework/runtime';
 import {readAppFolders} from '../../common/models/app-folders.ts';
 import {editAppFolder} from '../services/app-folders.ts';
 import {editFolderViewOptions, viewIndex} from '../services/folder-options.ts';
+import {filesExtensionHelp} from '../services/files-extension.ts';
 import {chooseDockFolder, defaultViewOptions, dissolveAppFolder, dropTargetFor, removeDockFolder, saveDefaultViewOption, setFolderView} from '../services/folders-settings.ts';
 import type {PrefsModel} from '../models/model.ts';
 import type {FolderView} from './view-options.ts';
@@ -12,6 +13,7 @@ import type {FolderView} from './view-options.ts';
 @Component({selector: 'g-os-folders-page', templateUrl: './folders-page.gtpl'})
 export class FoldersPage {
     readonly m = input.required<PrefsModel>();
+    readonly menuHelp = filesExtensionHelp('Par un clic droit sur un dossier.');
     readonly stacks = [
         {key: 'dock-smart-recent', view: 'smart:recent', title: 'Fichiers récemment ouverts',
             viewTitle: 'Affichage des fichiers récents', subtitle: 'D’après l’historique de GNOME, s’il est activé dans Confidentialité.'},

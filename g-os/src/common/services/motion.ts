@@ -10,6 +10,8 @@ const MORPH_MS = 260;
 const PULSE_MS = 180;
 /** Content swapped in place (a filter, a page) fades in over this long. */
 const FADE_MS = 160;
+/** Between two items that appear in turn. */
+const TURN_MS = 45;
 /** A surface starts slightly smaller and transparent, and settles at its own size. */
 const START_SCALE = 0.96;
 
@@ -109,6 +111,26 @@ export function fadeIn(actor: Clutter.Actor): void {
     duration: FADE_MS,
     mode: Clutter.AnimationMode.EASE_OUT_QUAD,
   });
+}
+
+/**
+ * Fades actors in one after the other, in the order given; the first waits for `delay`. They must go away together.
+ * The turns count from the next frame: loading the icons of a list can take longer than all of them.
+ */
+export function appearInTurn(actors: readonly Clutter.Actor[], delay = 0): void {
+  const [first] = actors;
+  if (!first || !animated()) return;
+  for (const actor of actors) actor.opacity = 0;
+  const stop = () => {
+    global.stage.disconnect(painted);
+    first.disconnect(gone);
+  };
+  const painted = global.stage.connect('after-paint', () => {
+    stop();
+    actors.forEach((actor, index) =>
+      actor.ease({ opacity: 255, delay: delay + index * TURN_MS, duration: APPEAR_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD }));
+  });
+  const gone = first.connect('destroy', stop);
 }
 
 /** A short press-and-release on an actor, to confirm an action such as adding a widget. */

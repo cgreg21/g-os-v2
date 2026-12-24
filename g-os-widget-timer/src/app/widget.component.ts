@@ -80,7 +80,8 @@ export default class TimerWidgetComponent extends GosUtilityWidget {
       api.every(1000, () => this.refresh());
     }
     this.refresh();
-    const {compact, compactFormat} = api as unknown as CompactApi;
+    const {compact, compactFormat, setCalling} = api as unknown as CompactApi;
+    effect(() => setCalling?.(this.view.get().running || this.view.get().finished));
     if (compactFormat) effect(() => compact(timerCompact(this.view.get(), this.end.get(), compactFormat, {toggle: () => this.toggle(), reset: () => this.reset()})));
   }
 

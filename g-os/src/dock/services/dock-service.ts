@@ -15,9 +15,11 @@ import type {WidgetCatalogService} from '../../widget-system/services/catalog-se
 import type {WidgetFactory} from '../../widget-system/services/widget-factory.ts';
 import type {WidgetManagerBridge} from '../../widget-system/models/manager-bridge.ts';
 import type {WidgetApiExtensions} from '../../widget-system/models/api-extensions.ts';
+import type {PanelDataService} from '../../panel/services/panel-data-service.ts';
 import type {DockArea} from '../../osd/models/bubble-margins.ts';
 import {launcherIcon} from '../../core/services/apps.ts';
 import {createDockHost, type DockHost} from './dock-host.ts';
+import {DockFolderDrop} from './dock-folder-drop.ts';
 import {patchOverview} from './dock-overview.ts';
 import {desktopFolderIconName} from '../../desktop-icons/services/items.ts';
 import { createDockTooltip } from '../components/dock-tooltip.ts';
@@ -51,12 +53,13 @@ export class DockService implements Service {
         private readonly factory: WidgetFactory,
         private readonly manager: WidgetManagerBridge,
         private readonly extensions: WidgetApiExtensions,
+        private readonly data: PanelDataService,
     ) {}
 
     start(): void {
         const host = createDockHost({extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus,
             desktop: this.desktop, notifications: this.notifications, instances: this.instances, catalog: this.catalog,
-            factory: this.factory, manager: this.manager, extensions: this.extensions});
+            factory: this.factory, manager: this.manager, extensions: this.extensions, data: this.data});
         this.host = host;
         host._locationShortcuts = (screen: unknown, iconSize: number) => this.locationShortcuts?.((name, iconName, open, focusKey) => {
             const button = host._addDockShortcut(screen, name, iconName, iconSize, open, focusKey);
@@ -83,6 +86,8 @@ export class DockService implements Service {
         }));
         const overview = patchOverview(host);
         scope.add(() => overview.dispose());
+        const folderDrop = new DockFolderDrop(host, this.settings);
+        scope.add(() => folderDrop.dispose());
         this.provideWidgetParts(host, scope);
         // Build after GNOME Shell completes the enable/startup layout pass.
         host._tasks.idle('dock-screens', () => this.rebuild());

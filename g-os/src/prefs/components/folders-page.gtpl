@@ -1,5 +1,5 @@
 <AdwPreferencesPage name="folders-page" title="Dossiers">
-  <AdwPreferencesGroup title="Dossiers du Dock" description="Glissez ici un dossier, ou des applications (.desktop) pour les regrouper.">
+  <AdwPreferencesGroup title="Dossiers du Dock" description="Glissez un dossier sur le Dock, ou ici. Des applications (.desktop) glissées ici sont regroupées.">
     <GosButton slot="header-suffix" icon-name="list-add-symbolic" tooltip-text="Ajouter un dossier au Dock" (clicked)="addFolder()" />
     @for (folder of folders(); track folder.uri) {
       <GosChoiceRow [title]="folder.name" [subtitle]="folder.uri" choices="Par défaut|Pile|Grille" [selected]="folder.view"
@@ -11,6 +11,7 @@
     } @empty {
       <AdwActionRow title="Aucun dossier" subtitle="Ajoutez-en un avec le bouton +." />
     }
+    <GosSwitchRow key="dock-files-menu" title="« Ajouter au Dock » dans Fichiers" [subtitle]="menuHelp" />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Dossiers d’applications" [sensitive]="m().writable('dock-app-folders')">

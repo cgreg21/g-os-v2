@@ -32,42 +32,7 @@ export function withDockAppearance(Base) {
                     conceal(screen.tooltip);
                     return;
                 }
-                const tooltipText = typeof text === 'function' ? text() : text;
-                if (screen.tooltip.text !== tooltipText) {
-                    screen.tooltip.text = tooltipText;
-                    screen.tooltipMeasureText = null;
-                }
-                if (!screen.tooltipMeasureSignal) {
-                    screen.tooltipMeasureSignal = screen.tooltip.connect('style-changed', () => {
-                        screen.tooltipMeasureText = null;
-                    });
-                    screen.lifecycle.add(disconnect(screen.tooltip, screen.tooltipMeasureSignal));
-                }
-                reveal(screen.tooltip);
-                const [buttonX, buttonY] = coordinates ?? button.get_transformed_position();
-                const [buttonWidth, buttonHeight] = button.get_transformed_size();
-                if (screen.tooltipMeasureText !== tooltipText) {
-                    const [, width] = screen.tooltip.get_preferred_width(-1);
-                    const [, height] = screen.tooltip.get_preferred_height(width);
-                    screen.tooltipMeasureText = tooltipText;
-                    screen.tooltipMeasureWidth = width;
-                    screen.tooltipMeasureHeight = height;
-                }
-                const width = screen.tooltipMeasureWidth;
-                const height = screen.tooltipMeasureHeight;
-                const {monitor} = screen;
-                let x = buttonX + (buttonWidth - width) / 2;
-                let y = buttonY - height - 8;
-                if (screen.position === 1) {
-                    x = buttonX + buttonWidth + 8;
-                    y = buttonY + (buttonHeight - height) / 2;
-                } else if (screen.position === 2) {
-                    x = buttonX - width - 8;
-                    y = buttonY + (buttonHeight - height) / 2;
-                }
-                screen.tooltip.set_position(
-                    Math.round(Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - width))),
-                    Math.round(Math.max(monitor.y, Math.min(y, monitor.y + monitor.height - height))));
+                this._showTooltip(screen, button, typeof text === 'function' ? text() : text, coordinates);
             };
             const item = DockItem.for(button, screen).setTooltip(update);
             item.configureActions({
@@ -101,6 +66,45 @@ export function withDockAppearance(Base) {
                 const overviewSignal = Main.overview.connect('showing', () => button.windowPreview.close());
                 button.connect('destroy', () => Main.overview.disconnect(overviewSignal));
             }
+        }
+
+        /** Shows the tooltip of a Dock next to an actor: above it, or beside it for a vertical Dock. */
+        _showTooltip(screen, target, text, coordinates: any = null) {
+            if (screen.tooltip.text !== text) {
+                screen.tooltip.text = text;
+                screen.tooltipMeasureText = null;
+            }
+            if (!screen.tooltipMeasureSignal) {
+                screen.tooltipMeasureSignal = screen.tooltip.connect('style-changed', () => {
+                    screen.tooltipMeasureText = null;
+                });
+                screen.lifecycle.add(disconnect(screen.tooltip, screen.tooltipMeasureSignal));
+            }
+            reveal(screen.tooltip);
+            const [targetX, targetY] = coordinates ?? target.get_transformed_position();
+            const [targetWidth, targetHeight] = target.get_transformed_size();
+            if (screen.tooltipMeasureText !== text) {
+                const [, width] = screen.tooltip.get_preferred_width(-1);
+                const [, height] = screen.tooltip.get_preferred_height(width);
+                screen.tooltipMeasureText = text;
+                screen.tooltipMeasureWidth = width;
+                screen.tooltipMeasureHeight = height;
+            }
+            const width = screen.tooltipMeasureWidth;
+            const height = screen.tooltipMeasureHeight;
+            const {monitor} = screen;
+            let x = targetX + (targetWidth - width) / 2;
+            let y = targetY - height - 8;
+            if (screen.position === 1) {
+                x = targetX + targetWidth + 8;
+                y = targetY + (targetHeight - height) / 2;
+            } else if (screen.position === 2) {
+                x = targetX - width - 8;
+                y = targetY + (targetHeight - height) / 2;
+            }
+            screen.tooltip.set_position(
+                Math.round(Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - width))),
+                Math.round(Math.max(monitor.y, Math.min(y, monitor.y + monitor.height - height))));
         }
 
         _scrollDockButtonIntoView(screen, button) {

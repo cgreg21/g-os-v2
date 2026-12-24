@@ -52,3 +52,25 @@ export function turned(present: readonly string[], from: string | undefined, ste
   const { length } = present;
   return present[(((Math.max(0, present.indexOf(from ?? '')) + step) % length) + length) % length];
 }
+
+/**
+ * The widgets that call for attention: music that starts, a timer that runs, a low battery. The latest one is shown,
+ * until its call ends or the user chooses another widget.
+ */
+export class Calls {
+  /** In the order of the calls; false once the user has turned them down. */
+  private readonly calls = new Map<string, boolean>();
+
+  update(id: string, calling: boolean): void {
+    if (!calling) this.calls.delete(id);
+    else if (!this.calls.has(id)) this.calls.set(id, true);
+  }
+
+  turnDown(ids: readonly string[]): void {
+    for (const id of ids) if (this.calls.has(id)) this.calls.set(id, false);
+  }
+
+  latest(present: readonly string[]): string | undefined {
+    return [...this.calls].filter(([id, heard]) => heard && present.includes(id)).at(-1)?.[0];
+  }
+}

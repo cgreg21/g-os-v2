@@ -34,7 +34,9 @@ export default class BatteriesWidgetComponent extends GosUtilityWidget {
   onInit(): void {
     const { api } = this.context();
     api.onCleanup(() => { this.destroyed = true; });
-    effect(() => (api as unknown as CompactApi).setEmpty(this.devices.get().length === 0));
+    const { setEmpty, setCalling } = api as unknown as CompactApi;
+    effect(() => setEmpty(this.devices.get().length === 0));
+    effect(() => setCalling?.(this.devices.get().some(isLow)));
     void this.refresh();
     api.onCleanup(watchDevices(Gio as unknown as GioLike, () => { void this.refresh(); }));
     api.every(REFRESH_SECONDS * 1000, () => { void this.refresh(); });

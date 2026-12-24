@@ -7,6 +7,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DEFAULT_FOLDER_PRESENTATION, readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockButton} from './dock-buttons.ts';
+import {WAIT} from './dock-pile.ts';
 import {createTextButton, mountActor, mountShellView} from 'gnome-extension-framework/ui';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockAppFolderButton} from '../components/dock-app-folder-button.ts';
@@ -74,9 +75,9 @@ export function withDockFolders(Base) {
                 const adapter = {
                     get_uri: () => `smart:${kind}`,
                     sourceUri: kind === 'recent' ? 'recent:///' : reader.source(kind)?.get_uri() ?? null,
-                    openLabel: kind === 'recent' ? 'Ouvrir les fichiers récents' : 'Ouvrir Téléchargements',
+                    openLabel: kind === 'recent' ? 'Ouvrir les fichiers récents' : undefined,
+                    retry: undefined as (() => void) | undefined,
                     preserveOrder: true,
-                    emptyMessage: '',
                 };
                 const stop = () => {
                     request?.cancel();
@@ -129,21 +130,16 @@ export function withDockFolders(Base) {
                     const token = new Gio.Cancellable();
                     request = token;
                     const days = this._settings.get_int('dock-smart-days');
-                    if (!populated) {
-                        menu.removeAll();
-                        if (!this._isDockFolderStack(adapter) && adapter.sourceUri !== null)
-                            this._addOpenFolderAction(menu, adapter);
-                        menu.addMenuItem(new PopupMenu.PopupMenuItem('Chargement…', {reactive: false, can_focus: false}));
-                    }
+                    adapter.retry = undefined;
+                    if (!populated)
+                        this._renderDockFolderMenu(menu, adapter, [], screen, 'Chargement…', WAIT);
                     try {
                         const result = await reader.read(kind, days, token);
                         if (disposed || request !== token || token.is_cancelled() || !menu.isOpen)
                             return;
                         const focused = rememberFocus();
-                        adapter.emptyMessage = result.message || `Aucun fichier au cours des ${days} derniers jours`;
-                        this._renderDockFolderMenu(menu, adapter, result.files, screen);
-                        if (result.files.length && result.message)
-                            menu.addMenuItem(new PopupMenu.PopupMenuItem(result.message, {reactive: false, can_focus: false}));
+                        this._renderDockFolderMenu(menu, adapter, result.files, screen, result.message ||
+                            (result.files.length ? '' : `Aucun fichier au cours des ${days} derniers jours`));
                         if (!this._isDockFolderStack(adapter))
                             addReloadAction(menu, 'Actualiser');
                         populated = true;
@@ -152,9 +148,10 @@ export function withDockFolders(Base) {
                         if (disposed || request !== token || token.is_cancelled() || !menu.isOpen)
                             return;
                         console.warn('G-OS pile intelligente :', error);
-                        adapter.emptyMessage = `Pile indisponible : ${errorMessage(error)}`;
-                        this._renderDockFolderMenu(menu, adapter, [], screen);
-                        addReloadAction(menu, 'Réessayer');
+                        adapter.retry = () => void load();
+                        this._renderDockFolderMenu(menu, adapter, [], screen, `Pile indisponible : ${errorMessage(error)}`);
+                        if (!this._isDockFolderStack(adapter))
+                            addReloadAction(menu, 'Réessayer');
                         populated = true;
                     } finally {
                         if (request === token)

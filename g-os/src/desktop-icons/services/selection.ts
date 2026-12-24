@@ -43,10 +43,6 @@ export class DesktopSelection {
         }
     }
 
-    selectAll(): void {
-        this.set([...this.buttons()].map(button => button.desktopItem.id));
-    }
-
     /** The selected items, once each (an icon is shown on every monitor). */
     items(): DesktopItem[] {
         const items = new Map<string, DesktopItem>();

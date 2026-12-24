@@ -31,6 +31,9 @@
       <GosSpinRow key="widget-grid-size" title="Taille d’une case (px)" range="8 128 8" />
       <GosSwitchRow key="widget-show-grid" title="Afficher la grille sur le bureau" />
     </AdwPreferencesGroup>
+    <AdwPreferencesGroup title="Piles">
+      <GosSwitchRow key="widget-stack-calls" title="Piles intelligentes" subtitle="Une pile montre d’elle-même le widget qui a du nouveau : musique, minuteur, chronomètre ou batterie faible." />
+    </AdwPreferencesGroup>
     <AdwPreferencesGroup title="Flou de l’arrière-plan" description="Peut solliciter le processeur graphique.">
       <GosFeatureRow key="desktop-widget-blur" title="Flou des widgets du bureau" subtitle="Les fonds opaques restent opaques.">
         <GosSpinRow key="desktop-widget-blur-radius" title="Intensité du flou des widgets" range="4 24 1" />

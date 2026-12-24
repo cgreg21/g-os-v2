@@ -3,34 +3,30 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope, removeAction, bindContextMenu, ownPopupMenu } from 'gnome-extension-framework/runtime';
-import { appendCustomizationActions, createMenuAnchor } from 'gnome-extension-framework/ui';
-import { appendLayoutActions } from '../../core/services/layout-menu.js';
+import { createMenuAnchor } from 'gnome-extension-framework/ui';
+import { appendLayoutAction } from '../../core/services/layout-menu.js';
 import type { LayoutService } from '../../core/services/layout-service.js';
 import type { WidgetInstancesService } from './instances-service.js';
 import type { WidgetInstance } from '../models/instances.js';
 import type { WidgetManagerBridge } from '../models/manager-bridge.js';
 
-const MENU_TITLE = 'Configuration des widgets du bureau';
+const ADD_TITLE = 'Ajouter un widget…';
 
-/** Right-click menu of a desktop widget: configure, hide, reset position, lock, layout actions. */
-export function attachWidgetMenu(actor: St.Widget, handle: St.Widget | undefined, instance: WidgetInstance,
-  instances: WidgetInstancesService, manager: WidgetManagerBridge, layout: LayoutService, stack: StackActions, writable: boolean): void {
+/** Right-click menu of a desktop widget: what changes this widget, and nothing about the desktop. */
+export function attachWidgetMenu(actor: St.Widget, instance: WidgetInstance,
+  instances: WidgetInstancesService, manager: WidgetManagerBridge, stack: StackActions, writable: boolean): void {
   const menu = new PopupMenu.PopupMenu(actor, 0.5, St.Side.TOP);
   menu.actor.add_style_class_name('g-os-popup');
-  appendCustomizationActions(menu, {
-    configure: { label: 'Configurer ce widget', activate: () => manager.open(instance.target, instance.monitor, instance.id) },
-    hide: writable ? { label: 'Masquer ce widget', activate: () => instances.update(instance.id, { enabled: false }) } : undefined,
-    reset: writable ? { label: 'Réinitialiser la position', activate: () => instances.update(instance.id, { column: 0, row: 0 }) } : undefined,
-  });
-  const lock = new PopupMenu.PopupSwitchMenuItem('Verrouiller ce widget', instance.locked);
-  lock.setSensitive(writable);
-  lock.connect('toggled', (_item: unknown, checked: boolean) => instances.update(instance.id, { locked: checked }));
-  menu.addMenuItem(lock);
-  if (writable) appendStackActions(menu, stack);
-  appendLayoutActions(menu, layout);
-  const source = handle ?? actor;
-  source.reactive = true;
-  const unbind = bindContextMenu({ actor: source, menu, Clutter, keyboard: false });
+  menu.addAction('Configurer ce widget', () => manager.open(instance.target, instance.monitor, instance.id));
+  if (writable) {
+    const lock = new PopupMenu.PopupSwitchMenuItem('Verrouiller ce widget', instance.locked);
+    lock.connect('toggled', (_item: unknown, checked: boolean) => instances.update(instance.id, { locked: checked }));
+    menu.addMenuItem(lock);
+    appendStackActions(menu, stack);
+    menu.addAction('Masquer ce widget', () => instances.update(instance.id, { enabled: false }));
+  }
+  actor.reactive = true;
+  const unbind = bindContextMenu({ actor, menu, Clutter, keyboard: false });
   // A manager of its own: the one of the panel would open this menu when the pointer passes over the widget while another is open.
   ownPopupMenu({ source: actor, menu, uiGroup: Main.uiGroup, menuManager: new PopupMenu.PopupMenuManager(actor), onDestroy: unbind });
 }
@@ -63,7 +59,7 @@ function appendStackActions(menu: PopupMenu.PopupMenu, stack: StackActions): voi
 type BackgroundManager = { backgroundActor?: { _backgroundMenu?: PopupMenu.PopupMenu }; connect(signal: 'changed', callback: () => void): number; disconnect(id: number): void };
 
 /**
- * Adds "Configuration des widgets du bureau" and the layout actions to the GNOME desktop background menus.
+ * Adds "Ajouter un widget…" and "Modifier la disposition" to the GNOME desktop background menus.
  * When GNOME shows no background menu, a right click on the desktop opens a small menu of our own.
  */
 export class DesktopBackgroundMenu {
@@ -85,16 +81,14 @@ export class DesktopBackgroundMenu {
         if (!menu) return;
         attached = true;
         if (this.added.has(menu)) return;
-        const item = menu.addAction(MENU_TITLE, () => {
-          const monitor = Main.layoutManager.monitors[index] as any;
-          this.manager.open('desktop', monitor?.connector || `monitor-${index}`);
-        });
-        const removeLayoutActions = appendLayoutActions(menu, this.layout);
+        const monitor = () => (Main.layoutManager.monitors[index] as any)?.connector || `monitor-${index}`;
+        const add = menu.addAction(ADD_TITLE, () => this.manager.openGallery('desktop', monitor()));
+        const item = appendLayoutAction(menu, this.layout);
         const gone = item.connect('destroy', () => this.added.delete(menu));
         this.added.set(menu, () => {
           item.disconnect(gone);
+          add.destroy();
           item.destroy();
-          removeLayoutActions();
         });
       };
       attach();
@@ -128,12 +122,13 @@ export class DesktopBackgroundMenu {
     Main.layoutManager.addTopChrome(anchor);
     const menu = new PopupMenu.PopupMenu(anchor, 0.5, St.Side.TOP);
     menu.actor.add_style_class_name('g-os-popup');
-    menu.addAction(MENU_TITLE, () => {
+    const monitor = () => {
       const [x, y] = global.get_pointer();
-      const monitor = Main.layoutManager.monitors.find((value: any) => x >= value.x && x < value.x + value.width && y >= value.y && y < value.y + value.height) as any;
-      this.manager.open('desktop', monitor ? monitor.connector || `monitor-${monitor.index}` : null);
-    });
-    appendLayoutActions(menu, this.layout);
+      const under = Main.layoutManager.monitors.find((value: any) => x >= value.x && x < value.x + value.width && y >= value.y && y < value.y + value.height) as any;
+      return under ? under.connector || `monitor-${under.index}` : null;
+    };
+    menu.addAction(ADD_TITLE, () => this.manager.openGallery('desktop', monitor()));
+    appendLayoutAction(menu, this.layout);
     Main.uiGroup.add_child(menu.actor);
     Main.panel.menuManager.addMenu(menu);
     const gesture = new Clutter.ClickGesture({ required_button: Clutter.BUTTON_SECONDARY, recognize_on_press: true });

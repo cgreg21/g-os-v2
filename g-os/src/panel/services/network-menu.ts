@@ -2,7 +2,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import GLib from 'gi://GLib';
-import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
+import {createMenuHeader, createMenuItem, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
 import {ResourceScope, computed, signal, readTrafficCounters} from 'gnome-extension-framework/runtime';
 import {rateText} from '../../core/models/rate.ts';
 import {expandHorizontally} from '../models/menu-rows.ts';
@@ -16,7 +16,7 @@ const isWifi = (title: string) => /wi-?fi|wifi/i.test(title);
 
 /**
  * The network menu: the active connection, one line per network service (its switch, and a chevron that unfolds
- * the Shell's own device list under it), then the traffic. The body is `network-menu-view.gtpl`.
+ * the Shell's own device list under it), then the traffic of the last seconds. The body is `network-menu-view.gtpl`.
  */
 export class NetworkStatusMenu {
     [key: string]: any;
@@ -24,14 +24,13 @@ export class NetworkStatusMenu {
     /** Whether the Wi-Fi network in use can be shared. */
     readonly shareable = signal(false);
     readonly trafficAvailable = signal(false);
-    readonly trafficExpanded = signal(false);
+    readonly rates = signal({down: '', up: ''});
     readonly trafficSamples = signal<readonly TrafficSample[]>([]);
     readonly trafficDrawing = computed(() => drawTrafficGraph(this.trafficSamples.get()));
 
     constructor(menu, icon, {toggles, openSettings, getClient, shareIcon, decorate}) {
         Object.assign(this, {menu, icon, openSettings, getClient});
         this.lastTraffic = null;
-        this.trafficRates = {rx: 0, tx: 0};
         this.toggles = toggles.filter((entry, index, all) =>
             entry.toggle && all.findIndex(candidate => candidate.toggle === entry.toggle) === index);
         this.destroyed = false;
@@ -39,8 +38,12 @@ export class NetworkStatusMenu {
         this.overviewSignals = new ResourceScope();
         this.toolkit = {St, Clutter, PopupMenu};
 
-        menu.addMenuItem(createMenuHeader(this.toolkit, {iconName: 'network-workgroup-symbolic', title: 'Réseau'}).item);
-        this.connectionCard = createMenuRow(this.toolkit, {iconName: 'network-offline-symbolic', label: 'Aucune connexion active', detail: ''});
+        this.header = createMenuHeader(this.toolkit, {iconName: 'network-offline-symbolic', title: 'Réseau',
+            action: {label: 'Paramètres réseau', activate: () => {
+                if (!this.destroyed)
+                    this.openSettings?.();
+            }}});
+        menu.addMenuItem(this.header.item);
         const share = new WifiShare(decorate);
         this.cleanup.add(() => share.dispose());
         this.shareRow = createMenuRow(this.toolkit, {iconName: 'network-wireless-symbolic', label: 'Partager le Wi-Fi par QR code',
@@ -50,23 +53,12 @@ export class NetworkStatusMenu {
                 if (network) share.open(network);
             }});
         this.shareRow.rowIcon.gicon = shareIcon;
-        // The rates stay readable at a glance; the curve unfolds on demand.
-        this.trafficRow = createMenuRow(this.toolkit, {
-            iconName: 'network-transmit-receive-symbolic', label: 'Débit', trailing: '↓ 0 o/s     ↑ 0 o/s',
-            accessibleName: 'Afficher ou masquer le graphique de débit',
-            onActivate: () => this.trafficExpanded.set(!this.trafficExpanded.get()),
-        });
-        this.rootItem = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+        this.rootItem = createMenuItem(this.toolkit);
         this.rootItem.set_x_expand(true);
         // The body holds complete rows: the wrapper must not indent them a second time.
-        this.rootItem.setOrnament?.(PopupMenu.Ornament?.HIDDEN);
-        this.rootItem.set_style?.('padding: 0;');
+        this.rootItem.set_style('padding: 0;');
         this.rootItem.add_child(createNetworkMenuView(this));
         menu.addMenuItem(this.rootItem);
-        addMenuFooter(menu, this.toolkit, 'Paramètres réseau', () => {
-            if (!this.destroyed)
-                this.openSettings?.();
-        });
         this.showOverview();
         this._sampleTraffic();
         const tasks = createGLibTaskScheduler();
@@ -153,19 +145,19 @@ export class NetworkStatusMenu {
 
     _refreshConnectionCard() {
         this.shareable.set(sharedNetwork(this.getClient()) !== null);
-        const card = this.connectionCard;
+        const {icon, title, detail} = this.header;
         const active = this.toggles.find(({toggle}) => toggle.checked && toggle.visible !== false);
         if (!active) {
-            card.rowLabel.text = 'Aucune connexion active';
-            card.rowDetail.text = this.toggles.some(({toggle}) => toggle.visible !== false)
+            title.text = 'Hors ligne';
+            detail.text = this.toggles.some(({toggle}) => toggle.visible !== false)
                 ? 'Choisissez un réseau ou activez le Wi-Fi' : 'Aucun adaptateur réseau détecté';
-            card.rowIcon.icon_name = 'network-offline-symbolic';
+            icon.icon_name = 'network-offline-symbolic';
             return;
         }
         const wifi = isWifi(active.title);
-        card.rowLabel.text = wifi ? (active.toggle.subtitle || 'Wi-Fi connecté') : active.title;
-        card.rowDetail.text = wifi ? 'Connecté en Wi-Fi' : 'Connecté';
-        card.rowIcon.icon_name = active.toggle.icon_name || this._iconFor(active.title);
+        title.text = wifi ? (active.toggle.subtitle || 'Wi-Fi connecté') : active.title;
+        detail.text = wifi ? 'Connecté en Wi-Fi' : 'Connecté';
+        icon.icon_name = active.toggle.icon_name || this._iconFor(active.title);
         for (const line of this.lines.get()) {
             if (line.wifi)
                 line.icon.icon_name = line.toggle.icon_name || 'network-wireless-signal-none-symbolic';
@@ -177,17 +169,16 @@ export class NetworkStatusMenu {
         this.trafficAvailable.set(Boolean(counters));
         if (!counters) {
             this.lastTraffic = null;
-            this.trafficRates = {rx: 0, tx: 0};
             this.trafficSamples.set([]);
             return;
         }
         const same = this.lastTraffic?.interfaces === counters.interfaces;
-        this.trafficRates = same
+        const rates = same
             ? {rx: Math.max(0, counters.rx - this.lastTraffic.rx), tx: Math.max(0, counters.tx - this.lastTraffic.tx)}
             : {rx: 0, tx: 0};
         this.lastTraffic = counters;
-        this.trafficSamples.set([...(same ? this.trafficSamples.get() : []), this.trafficRates].slice(-36));
-        this.trafficRow.rowTrailing.text = `↓ ${rateText(this.trafficRates.rx)}     ↑ ${rateText(this.trafficRates.tx)}`;
+        this.trafficSamples.set([...(same ? this.trafficSamples.get() : []), rates].slice(-36));
+        this.rates.set({down: rateText(rates.rx), up: rateText(rates.tx)});
     }
 
     _iconFor(title) {

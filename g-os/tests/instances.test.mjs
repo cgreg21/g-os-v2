@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   WIDGET_APPEARANCE_FIELDS, duplicateWidgetInstance, nextWidgetGridCell, readWidgetInstances, readWidgetState, removeWidgetState,
-  widgetConfiguration, widgetGridPlacement, widgetMinimumSize, writeWidgetState,
+  widgetConfiguration, widgetFields, widgetGridPlacement, widgetMinimumSize, withThemeCard, writeWidgetState,
 } from '../dist/widget-system/models/instances.js';
 
 const desktop = (overrides = {}) => ({ id: 'a', widget: 'clock', target: 'desktop', monitor: 'DP-1', column: 0, row: 0,
@@ -30,11 +30,19 @@ test('configuration adds the appearance fields and applies defaults and bounds',
     { key: 'step', title: 'Pas', type: 'number', min: 1, max: 10, default: 1 },
   ];
   assert.deepEqual(widgetConfiguration(fields, { format: '24 h', step: 99 }),
-    { format: '24 h', step: 10, 'background-style': 'theme', 'background-color': '#3978c880', 'adaptive-colors': 'Choisies', shadow: 'soft',
+    { format: '24 h', step: 10, 'background-style': 'theme', 'background-color': '#3978c880', 'adaptive-colors': 'Choisies', border: true, shadow: 'soft',
       'text-shadow': false, 'icon-shadow': false });
   assert.equal(widgetConfiguration([], { 'background-style': 'solid' })['background-style'], 'custom');
   assert.equal(widgetConfiguration([], { 'background-style': 'dynamic' })['background-style'], 'custom');
   assert.equal(widgetConfiguration([], { 'background-style': 'auto' })['background-style'], 'theme');
+});
+
+test('the settings of a widget only hold what has an effect', () => {
+  const keys = (manifest, target) => widgetFields(manifest, target).map(({ key }) => key);
+  assert.ok(keys({ configuration: [{ key: 'format', title: 'Format', type: 'text' }] }, 'desktop').includes('format'));
+  assert.ok(keys(undefined, 'desktop').includes('border'), 'the border of the card, on the desktop');
+  assert.ok(!keys(undefined, 'dock').includes('border'), 'there is none in the Dock');
+  assert.ok(!keys({ border: false }, 'desktop').includes('border'), 'nor on a card without one');
 });
 
 test('state is stored per instance and limited to 16 KiB', () => {
@@ -62,4 +70,14 @@ test('every choice of widget shadow has its style', () => {
   const css = readFileSync(new URL('../stylesheet.css', import.meta.url), 'utf8');
   for (const choice of WIDGET_APPEARANCE_FIELDS.find(({ key }) => key === 'shadow').choices)
     assert.match(css, new RegExp(`\\.g-os-widget-shadow-${choice} \\{ box-shadow: `));
+});
+
+test('the theme draws a card only around the options that ask for one', () => {
+  const clock = { themeCard: { face: 'classic' } };
+  const themed = { face: 'classic', 'background-style': 'theme' };
+  assert.equal(withThemeCard(clock, themed), themed);
+  assert.equal(withThemeCard(undefined, themed), themed);
+  assert.equal(withThemeCard(clock, { face: 'diver', 'background-style': 'theme' })['background-style'], 'transparent');
+  const chosen = { face: 'diver', 'background-style': 'color' };
+  assert.equal(withThemeCard(clock, chosen), chosen);
 });

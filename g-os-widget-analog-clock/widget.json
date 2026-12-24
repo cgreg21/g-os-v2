@@ -6,11 +6,15 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Horloge analogique dessinée avec Cairo : aiguilles, graduations et secondes optionnelles.",
+  "description": "Horloge analogique avec onze cadrans, ronds ou carrés, du plus simple au chronographe.",
   "category": "Horloges",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-4x4.png",
   "css": "widget.css",
+  "border": false,
+  "themeCard": {
+    "face": "classic"
+  },
   "targets": [
     "desktop",
     "topbar"
@@ -26,16 +30,85 @@
   },
   "configuration": [
     {
-      "key": "show-face",
+      "key": "face",
       "title": "Cadran",
+      "type": "select",
+      "section": "appearance",
+      "choices": [
+        "classic",
+        "concentric",
+        "pilot",
+        "field",
+        "diver",
+        "chronograph",
+        "minimal",
+        "arcs",
+        "pebbles",
+        "moon",
+        "dots"
+      ],
+      "labels": [
+        "Classique",
+        "Concentrique",
+        "Pilote",
+        "Terrain",
+        "Plongée",
+        "Chronographe",
+        "Épure",
+        "Anneaux",
+        "Galets",
+        "Lune",
+        "Points"
+      ],
+      "pictures": [
+        "assets/faces/classic.png",
+        "assets/faces/concentric.png",
+        "assets/faces/pilot.png",
+        "assets/faces/field.png",
+        "assets/faces/diver.png",
+        "assets/faces/chronograph.png",
+        "assets/faces/minimal.png",
+        "assets/faces/arcs.png",
+        "assets/faces/pebbles.png",
+        "assets/faces/moon.png",
+        "assets/faces/dots.png"
+      ],
+      "default": "classic",
+      "targets": [
+        "desktop"
+      ]
+    },
+    {
+      "key": "shape",
+      "title": "Forme",
+      "type": "select",
+      "section": "appearance",
+      "choices": [
+        "round",
+        "square"
+      ],
+      "labels": [
+        "Ronde",
+        "Carrée"
+      ],
+      "default": "round",
+      "targets": [
+        "desktop"
+      ]
+    },
+    {
+      "key": "show-face",
+      "title": "Fond du cadran",
       "type": "switch",
-      "default": true
+      "default": true,
+      "section": "appearance"
     },
     {
       "key": "show-seconds",
       "title": "Trotteuse",
       "type": "switch",
-      "default": true
+      "default": true,
+      "section": "appearance"
     },
     {
       "key": "color",
@@ -44,16 +117,15 @@
       "default": "#ffffff",
       "when": {
         "adaptive-colors": "Choisies"
-      }
+      },
+      "subtitle": "En blanc, chaque cadran garde ses couleurs."
     },
     {
       "key": "accent-color",
-      "title": "Couleur de la trotteuse",
+      "title": "Couleur d’accent",
       "type": "color",
       "default": "#ff453a",
-      "when": {
-        "show-seconds": true
-      }
+      "subtitle": "La trotteuse et les repères. En rouge d’origine, chaque cadran garde la sienne."
     }
   ],
   "previews": {

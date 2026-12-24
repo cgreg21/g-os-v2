@@ -9,7 +9,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { WidgetApiExtensions } from '../models/api-extensions.ts';
 import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
-import { widgetConfiguration, type WidgetInstance } from '../models/instances.ts';
+import { widgetConfiguration, withThemeCard, type WidgetInstance } from '../models/instances.ts';
 import { ADAPTIVE, AS_CHOSEN, withoutChosenColors, type ColorMode } from '../models/adaptive-color.ts';
 import { cardColor, cardStyle } from '../models/card-color.ts';
 import { adaptColors } from './adaptive-colors.ts';
@@ -34,6 +34,8 @@ export interface WidgetView {
   readonly destroy?: () => void;
   /** Tells what stands at the place of the widget, now and at each change, until the returned function is called. */
   onPresence(show: (presence: Presence) => void): () => void;
+  /** Tells whether the widget asks to be seen, now and at each change, for as long as it lives. */
+  onCalling(listener: (calling: boolean) => void): void;
   /** The icon that takes its place, `size` pixels large in a card. */
   createStandIn(size: number): St.Widget;
 }
@@ -52,7 +54,7 @@ export interface ViewOptions {
 
 const card = (config: Readonly<Record<string, unknown>>) => {
   const { red, green, blue } = accentColor();
-  return cardStyle(cardColor(config, [red, green, blue]));
+  return `${cardStyle(cardColor(config, [red, green, blue]))}${config.border === false ? ' border: none;' : ''}`;
 };
 
 /** Where the compact view of a widget goes: only a large widget turns with a vertical Dock. */
@@ -97,19 +99,22 @@ export class WidgetFactory implements Service {
     const scope = new ViewScope((error) => this.instances.report(instance.id, error));
     const compact = compactHost(instance, entry?.manifest, options);
     const empty = signal(false);
+    const calling = signal(false);
     let result: any;
     try {
       if (!entry || !create) throw new Error(`Widget non installé : ${instance.widget}`);
       if (!entry.manifest.targets.includes(instance.target)) throw new Error(`Widget indisponible pour cette surface : ${instance.widget}`);
       const fields = entry.manifest.configuration ?? [];
-      const chosen = widgetConfiguration(fields, instance.config);
+      const all = widgetConfiguration(fields, instance.config);
+      const chosen = instance.target === 'desktop' ? withThemeCard(entry.manifest, all) : all;
       const mode = chosen[ADAPTIVE] as ColorMode;
       const adaptive = instance.target === 'desktop' && !options.panel && mode !== AS_CHOSEN && this.extensions.has('backdrop');
       const config = adaptive ? withoutChosenColors(fields, chosen) : chosen;
       let actor: St.Widget | undefined;
       // The card has no animated background any more: widgets that report a level keep their static card.
       const api = createWidgetApi({ fs: this.catalog.fs, settings: this.settings, clock: this.clock, instances: this.instances, extensions: this.extensions },
-        { instance, entry, config, screen: options.screen, compact, setDynamicLevel: () => undefined, setEmpty: (value) => empty.set(value) }, scope);
+        { instance, entry, config, screen: options.screen, compact, setDynamicLevel: () => undefined, setEmpty: (value) => empty.set(value),
+          setCalling: (value) => calling.set(value) }, scope);
       result = create({ api, instance, monitor, target: instance.target, config, ...options, orientation: Clutter.Orientation } as any) as any;
       if (!result?.actor || typeof result.actor.add_child !== 'function') throw new Error('create(context) doit retourner {actor, destroy?}');
       result = withCompact(result, compact.actor);
@@ -143,6 +148,13 @@ export class WidgetFactory implements Service {
         const stop = () => following.destroy();
         view.actor.connect('destroy', stop);
         return stop;
+      },
+      onCalling: (listener) => {
+        const following = effect(() => {
+          const value = calling.get();
+          untracked(() => listener(value));
+        });
+        view.actor.connect('destroy', () => following.destroy());
       },
       createStandIn: (size) => mountShellView(StandIn, {
         surface: instance.target, name: entry?.manifest.name ?? instance.widget, icon: entry?.manifest.icon ?? DEFAULT_ICON, size,

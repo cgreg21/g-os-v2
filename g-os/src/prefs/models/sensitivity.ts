@@ -41,7 +41,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['dock-window-preview-delay', ['show-dock', 'dock-window-previews']],
     ['global-menu-dbus-enabled', ['global-menu-enabled']],
     ['panel-show-battery-level', ['panel-show-battery']],
-    ...withDock(['dock-background-mode', 'dock-icons-shadow', 'dock-hover-highlight', 'dock-window-previews', 'dock-smart-recent', 'dock-smart-downloads', 'dock-smart-days', 'reserve-dock-space',
+    ...withDock(['dock-background-mode', 'dock-icons-shadow', 'dock-text-shadow', 'dock-hover-highlight', 'dock-window-previews', 'dock-smart-recent', 'dock-smart-downloads', 'dock-smart-days', 'reserve-dock-space',
         'dock-position', 'icon-size', 'dock-icon-padding', 'dock-border-radius', 'dock-edge-margin', 'dock-item-spacing',
         'dock-padding-top', 'dock-show-border', 'dock-show-shadow', 'dock-blur', 'dock-padding-horizontal',
         'dock-padding-bottom', 'dock-hover-animation', 'dock-autohide', 'dock-hide-when-covered', 'dock-cycle-windows',

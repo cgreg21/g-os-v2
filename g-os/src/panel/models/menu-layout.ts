@@ -1,15 +1,20 @@
 /**
  * Shared building blocks of the topbar menus.
  *
- * Every menu follows the same skeleton: a header, titled sections of rows and a
- * settings footer. The blocks are native popup-menu items and carry only style
- * classes that GNOME Shell itself defines, so any Shell theme styles them without
- * knowing G-Os. The content of the rows is the `menu-row.gtpl` component.
+ * Every menu starts with what it is about: an icon on a disc, a title, what is going on, then its switch and a round
+ * button to its settings. Under it, tiles for what is done or chosen at a click, wide sliders, and rows on cards. The
+ * blocks sit in native popup-menu items; their colours come from the theme and from the accent colour of GNOME.
  */
 
 import {fillMenuControlRow} from '../components/menu-control-row.ts';
+import {createMenuActionButton} from '../components/menu-action.ts';
+import {createMenuHero} from '../components/menu-hero.ts';
+import {createMenuTiles, type MenuTile} from '../components/menu-tiles.ts';
 import {fillMenuRow} from '../components/menu-row.ts';
+import type {ReadonlySignal} from 'gnome-extension-framework/runtime';
 import {createMenuIcon} from 'gnome-extension-framework/ui';
+
+const SETTINGS_ICON = 'emblem-system-symbolic';
 
 export interface MenuToolkit {
     St: any;
@@ -19,11 +24,15 @@ export interface MenuToolkit {
 
 export interface MenuHeaderOptions {
     iconName?: string;
-    /** Ready-made actor shown in place of the icon, such as the user's avatar. */
-    icon?: any;
+    /** Ready-made actor shown in place of the icon: the user's avatar, a gauge. */
+    picture?: any;
     title: string;
+    /** What is going on, under the title. */
+    detail?: string;
     /** Adds the main switch of the menu, initially in this state. */
     checked?: boolean;
+    /** A round button at the end, to the matching settings unless it has an icon of its own. It closes the menu. */
+    action?: {label: string; activate: () => void; iconName?: string};
 }
 
 export interface MenuRowOptions {
@@ -40,9 +49,10 @@ export interface MenuRowOptions {
     onActivate?: () => void;
 }
 
-/** Non-interactive items are dimmed by themes; information that matters stays readable. */
+/** Items that are not to be chosen are dimmed by the themes; what they say stays readable. */
 function keepReadable(item: any): void {
-    item.remove_style_class_name?.('popup-inactive-menu-item');
+    item.remove_style_class_name('popup-inactive-menu-item');
+    item.remove_style_pseudo_class('insensitive');
 }
 
 function hideOrnament(item: any, {PopupMenu}: MenuToolkit): void {
@@ -64,28 +74,53 @@ export function createMenuSwitchRow(toolkit: MenuToolkit,
     return {item, icon};
 }
 
-/** First row of a menu: icon, title, then either the main switch or a state text. */
-export function createMenuHeader(toolkit: MenuToolkit, {iconName, icon, title, checked}: MenuHeaderOptions) {
-    const {Clutter, PopupMenu} = toolkit;
-    if (checked !== undefined)
-        return {...createMenuSwitchRow(toolkit, {iconName: iconName ?? '', label: title, checked}), title: null, detail: null};
-    const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
-    keepReadable(item);
-    hideOrnament(item, toolkit);
-    const parts = fillMenuRow(item, {iconName: icon ? '' : iconName ?? '', label: title, trailing: '', trailingClass: ''});
-    if (icon) {
-        icon.y_align = Clutter.ActorAlign.CENTER;
-        item.insert_child_below(icon, parts.node);
+/** The top of a menu. `detail` and `value` are texts to update in place; `item` holds the switch, if there is one. */
+export function createMenuHeader(toolkit: MenuToolkit, {iconName = '', picture = null, title, detail = '', checked, action}: MenuHeaderOptions) {
+    const {PopupMenu} = toolkit;
+    const hero = createMenuHero({iconName, picture, title, detail, value: ''});
+    const item = checked === undefined ? createMenuItem(toolkit) : new PopupMenu.PopupSwitchMenuItem(title, checked);
+    item.add_style_class_name('g-os-menu-header');
+    if (checked === undefined) {
+        item.add_child(hero.node);
+    } else {
+        item.insert_child_below(hero.node, item.label);
+        item.label.hide();
+        hideOrnament(item, toolkit);
+        item.activate = () => item.toggle();
+        // The rest of the row is for the title: the switch only takes its own width.
+        item.get_last_child().x_expand = false;
+        const sync = () => hero.badge?.[item.state ? 'remove_style_class_name' : 'add_style_class_name']('g-os-menu-badge-off');
+        item.connect('notify::state', sync);
+        sync();
     }
-    const headerIcon: any = icon ?? parts.icon;
-    const titleLabel: any = parts.label;
-    const detail: any = parts.trailing;
-    return {item, icon: headerIcon, title: titleLabel, detail};
+    if (action)
+        item.add_child(createMenuActionButton({iconName: action.iconName ?? SETTINGS_ICON, label: action.label, activate: () => {
+            item._getTopMenu().close();
+            action.activate();
+        }}));
+    return {item, icon: hero.icon as any, title: hero.title as any, detail: hero.detail as any, value: hero.value as any};
 }
 
-/** Title of a group of rows: the native separator, which draws its label before the line. */
+/** Tiles side by side: what is done at a click, what is turned on, or the choices of one setting. */
+export function createMenuTilesItem(toolkit: MenuToolkit, tiles: ReadonlySignal<readonly MenuTile[]>, columns = 3) {
+    const item = createMenuItem(toolkit);
+    item.add_style_class_name('g-os-menu-tiles-item');
+    item.add_child(createMenuTiles(tiles, columns));
+    return item;
+}
+
+/** A group of rows on a card. */
+export function createMenuCard({PopupMenu}: MenuToolkit) {
+    const section = new PopupMenu.PopupMenuSection();
+    section.box.add_style_class_name('g-os-menu-card');
+    return section;
+}
+
+/** Title of a group of rows: the native separator, without its line. */
 export function createMenuSection(toolkit: MenuToolkit, title: string) {
-    return new toolkit.PopupMenu.PopupSeparatorMenuItem(title);
+    const item = new toolkit.PopupMenu.PopupSeparatorMenuItem(title);
+    item.add_style_class_name('g-os-menu-section');
+    return item;
 }
 
 /**
@@ -131,10 +166,4 @@ export function createMenuControlRow(toolkit: MenuToolkit, {iconName, control, v
     item.controlIcon = parts.icon;
     item.controlValue = parts.value;
     return item;
-}
-
-/** Last entry of a menu: a separator, then the link to the matching system settings. */
-export function addMenuFooter(menu: any, toolkit: MenuToolkit, label: string, callback: () => void) {
-    menu.addMenuItem(new toolkit.PopupMenu.PopupSeparatorMenuItem());
-    return menu.addAction(label, callback);
 }

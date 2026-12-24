@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shownIn, stackOf, stackOnto, turned, unstack, updateInstance } from '../src/widget-system/models/stacks.ts';
+import { Calls, shownIn, stackOf, stackOnto, turned, unstack, updateInstance } from '../src/widget-system/models/stacks.ts';
 import { duplicateWidgetInstance, readWidgetInstances } from '../src/widget-system/models/instances.ts';
 
 const widget = (id, column, more = {}) => ({ id, widget: 'clock', target: 'desktop', monitor: 'monitor-0', column, row: 1, anchor: 'tl',
@@ -56,4 +56,21 @@ test('the chosen widget is shown while it has something to show', () => {
   assert.equal(turned(['a', 'b', 'c'], 'c', 1), 'a');
   assert.equal(turned(['a', 'b', 'c'], 'a', -1), 'c');
   assert.equal(turned([], undefined, 1), undefined);
+});
+
+test('the latest call is heard, until it ends or is turned down', () => {
+  const calls = new Calls();
+  assert.equal(calls.latest(['a', 'b']), undefined);
+  calls.update('a', true);
+  calls.update('b', true);
+  calls.update('a', true);
+  assert.equal(calls.latest(['a', 'b']), 'b');
+  assert.equal(calls.latest(['a']), 'a');
+  calls.turnDown(['a', 'b', 'c']);
+  calls.update('b', true);
+  assert.equal(calls.latest(['a', 'b']), undefined);
+  // It can call again once it has stopped.
+  calls.update('b', false);
+  calls.update('b', true);
+  assert.equal(calls.latest(['a', 'b']), 'b');
 });

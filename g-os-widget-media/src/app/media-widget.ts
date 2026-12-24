@@ -17,20 +17,6 @@ interface MediaApi extends CompactApi {
     every(milliseconds: number, callback: () => void): void;
 }
 
-/** The first actor below `actor` (itself included) that has the style class. */
-function findActor(actor: any, styleClass: string): any {
-    if (!actor)
-        return null;
-    if (actor.has_style_class_name?.(styleClass))
-        return actor;
-    for (const child of actor.get_children?.() ?? []) {
-        const found = findActor(child, styleClass);
-        if (found)
-            return found;
-    }
-    return null;
-}
-
 /** The round corners of the cover. */
 const COVER_RADIUS = 10;
 
@@ -65,20 +51,13 @@ export class MediaWidgetComponent {
         });
     }
 
-    /**
-     * The information box: the widget's drag handle on the desktop. Found in the tree rather than through a
-     * `ref`: a `ref` on an element nested in `@else` reaches St.BoxLayout's set_property and cannot be bound.
-     */
-    get info(): any {
-        return findActor(this.rootActor, 'g-os-media-info');
-    }
-
     onInit(): void {
         const api = this.api();
         const changed = () => {
             const state = api.mediaState();
             // Only a local file: the Shell waits for the picture of a style. g-os brings the ones of the web.
             api.setEmpty(state.player === null);
+            api.setCalling?.(state.playing);
             this.current.set({...state, cover: state.cover.startsWith('file://') ? state.cover : ''});
             if (this.isDock()) void this.follow();
         };
