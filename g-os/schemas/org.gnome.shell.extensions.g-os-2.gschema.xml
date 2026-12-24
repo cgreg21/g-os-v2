@@ -10,12 +10,12 @@
       <summary>Sauvegarde de la disposition précédente des boutons</summary>
     </key>
     <key name="enable-spotlight" type="b">
-      <default>false</default>
-      <summary>Activer le raccourci de recherche</summary>
+      <default>true</default>
+      <summary>Activer la recherche rapide</summary>
     </key>
     <key name="spotlight-search" type="as">
       <default>['&lt;Super&gt;space']</default>
-      <summary>Raccourci de recherche</summary>
+      <summary>Raccourci de la recherche rapide</summary>
     </key>
     <key name="shortcuts-help-enabled" type="b">
       <default>true</default>

@@ -60,10 +60,12 @@ const press = (key, state) => {
     return handled;
 };
 const value = key => settings.get_strv(key).join();
-const [TERMINAL, CLIPBOARD, SEARCH] = ['Terminal déroulant', 'Historique du presse-papiers', 'Recherche'];
+const [TERMINAL, CLIPBOARD, SEARCH] = ['Terminal déroulant', 'Historique du presse-papiers', 'Recherche rapide'];
 
 check(feature(TERMINAL).title === `${TERMINAL} — Super+T` && shown(TERMINAL) === '<Super>t', 'une fonction montre son raccourci');
 check(!undo(TERMINAL).sensitive, 'rien à réinitialiser au départ');
+settings.set_boolean('enable-spotlight', false);
+flush();
 check(!row(SEARCH).sensitive, 'le raccourci d’une fonction éteinte est grisé');
 
 open(TERMINAL);

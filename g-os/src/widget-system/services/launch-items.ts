@@ -55,10 +55,14 @@ function resolve(launcher: Launcher, index: number, launched: () => void): Launc
   }] : [];
 }
 
+/** What the launchers open. `launched` is called before each start. */
+export const launchItems = (launchers: readonly Launcher[], launched: () => void): readonly LaunchItem[] =>
+  launchers.flatMap((launcher, index) => resolve(launcher, index, launched));
+
 /** Gives the things to open of a widget, now and each time an application is installed or removed. */
 export function watchLaunchItems(value: string, callback: (items: readonly LaunchItem[]) => void, launched: () => void, scope: ViewScope): void {
   const launchers = readLaunchers(value);
-  const show = scope.guard(() => callback(launchers.flatMap((launcher, index) => resolve(launcher, index, launched))));
+  const show = scope.guard(() => callback(launchItems(launchers, launched)));
   const system = Shell.AppSystem.get_default();
   const id = system.connect('installed-changed', show);
   scope.add(() => system.disconnect(id));

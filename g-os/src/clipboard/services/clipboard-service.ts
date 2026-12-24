@@ -6,7 +6,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import { readSnippets } from '../../common/models/snippets.ts';
 import { PICKED_COLORS } from '../../common/models/colors.ts';
 import type { RemindersService } from '../../reminders/services/reminders-service.ts';
-import { ClipboardHistory } from '../models/clipboard-history.ts';
+import { ClipboardHistory, type ClipboardEntry } from '../models/clipboard-history.ts';
 import { copyEntry, pasteSoon } from './clipboard-paste.ts';
 import { ClipboardPopup } from './clipboard-popup.ts';
 import { ClipboardReader } from './clipboard-reader.ts';
@@ -26,6 +26,7 @@ export class ClipboardService implements Service {
   private readonly scope = new ResourceScope();
   /** What runs only while the option is on. */
   private active = new ResourceScope();
+  private cancelPaste = () => {};
 
   constructor(private readonly settings: SettingsService, private readonly reminders: RemindersService) {}
 
@@ -51,6 +52,19 @@ export class ClipboardService implements Service {
     if (Main.sessionMode.currentMode !== 'unlock-dialog') this.forget();
   }
 
+  /** The copies and the texts of the user; none while the option is off. */
+  kept(): readonly ClipboardEntry[] {
+    if (!this.settings.bool(ENABLED)) return [];
+    return [...history.entries.get(), ...history.snippets.get().map(({ title, text }) => ({ id: 0, title, text, image: null, pinned: false }))];
+  }
+
+  /** Puts an entry back on the clipboard, and pastes it if the option asks for it. */
+  use(entry: ClipboardEntry): void {
+    copyEntry(entry);
+    this.cancelPaste();
+    if (this.settings.bool(PASTE)) this.cancelPaste = pasteSoon();
+  }
+
   private forget(): void {
     history.entries.set([]);
   }
@@ -64,13 +78,8 @@ export class ClipboardService implements Service {
     }
     const reader = new ClipboardReader((copy) => history.add(copy, this.settings.int(SIZE)));
     this.active.add(() => reader.dispose());
-    let cancelPaste = () => {};
-    this.active.add(() => cancelPaste());
-    const popup = new ClipboardPopup(history, (entry) => {
-      copyEntry(entry);
-      cancelPaste();
-      if (this.settings.bool(PASTE)) cancelPaste = pasteSoon();
-    }, (entry) => this.reminders.writeFrom(entry.text), (panel) => syncGalleryBlur(panel, this.settings));
+    this.active.add(() => this.cancelPaste());
+    const popup = new ClipboardPopup(history, (entry) => this.use(entry), (entry) => this.reminders.writeFrom(entry.text), (panel) => syncGalleryBlur(panel, this.settings));
     this.active.add(() => popup.close());
     this.active.add(bindClipboardShortcut(BINDING, this.settings.settings, () => popup.toggle()));
   }

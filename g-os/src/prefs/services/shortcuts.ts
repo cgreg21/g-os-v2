@@ -8,8 +8,8 @@ const MEDIA_KEYS = 'org.gnome.settings-daemon.plugins.media-keys';
 /** Where GNOME keeps its own shortcuts. */
 const GNOME_SCHEMAS = ['org.gnome.desktop.wm.keybindings', 'org.gnome.shell.keybindings', 'org.gnome.mutter.keybindings',
     'org.gnome.mutter.wayland.keybindings', MEDIA_KEYS];
-/** The clipboard history takes this one over while it is on (clipboard-shortcut.ts). */
-const RELEASED: Readonly<Record<string, string>> = {'clipboard-history': 'toggle-message-tray'};
+/** What g-os takes over from GNOME (clipboard-shortcut.ts, search-shortcut-service.ts). */
+const RELEASED: Readonly<Record<string, string>> = {'clipboard-history': 'toggle-message-tray', 'spotlight-search': 'switch-input-source'};
 const MAIN_MODIFIERS = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK;
 
 /** One form for each shortcut: <Primary> is <Control>, and the order of the keys does not count. */

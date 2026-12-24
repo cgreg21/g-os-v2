@@ -121,7 +121,7 @@ export class PanelBar {
       iconName: 'system-search-symbolic',
       accessibleName: 'Rechercher', visible: settings.bool('panel-show-search'),
     });
-    this.searchButton.connect('clicked', () => Main.overview.focusSearch());
+    this.searchButton.connect('clicked', () => this.deps.search.toggle());
     this.panel.add_child(this.searchButton);
     this.preferencesButton = addButton(this, {
       iconName: 'preferences-system-symbolic',

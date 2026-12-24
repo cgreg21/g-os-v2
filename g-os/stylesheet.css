@@ -438,6 +438,21 @@
 .g-os-clipboard-action:hover { color: #f5f5f7; background-color: rgba(255, 255, 255, 0.12); }
 .g-os-clipboard-pinned { color: -st-accent-color; }
 
+/* The quick search. */
+.g-os-search-field { spacing: 12px; }
+.g-os-search-glass { color: rgba(245, 245, 247, 0.6); }
+.g-os-search-entry, .g-os-search-entry:focus { padding: 2px 0; font-size: 20px; border: none; box-shadow: none; color: #f5f5f7; background-color: transparent; }
+.g-os-search-sections { spacing: 10px; }
+.g-os-search-heading { padding: 0 0 4px 10px; }
+.g-os-search-row { padding: 6px 10px; border: none; border-radius: 10px; font-weight: normal; color: #f5f5f7; background-color: transparent; }
+.g-os-search-row:hover { background-color: rgba(255, 255, 255, 0.06); }
+.g-os-search-row-selected, .g-os-search-row-selected:hover { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.g-os-search-content { spacing: 12px; }
+.g-os-search-icon { width: 32px; height: 32px; }
+.g-os-search-title { font-size: 14px; }
+.g-os-search-detail { font-size: 12px; max-width: 240px; color: rgba(245, 245, 247, 0.6); }
+.g-os-search-row-selected .g-os-search-detail { color: st-transparentize(-st-accent-fg-color, 0.25); }
+
 /* Mini window */
 .g-os-mini-window { border-radius: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
 .g-os-mini-window-close { width: 26px; height: 26px; border-radius: 13px; color: #f5f5f7; background-color: rgba(28, 28, 32, 0.72); }

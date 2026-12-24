@@ -19,6 +19,7 @@ import type { WidgetManagerBridge } from '../../widget-system/models/manager-bri
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.js';
 import { gnomeLogo, launcherIcon } from '../../core/services/apps.js';
 import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
+import type { SearchService } from '../../search/services/search-service.ts';
 import type { RemindersService } from '../../reminders/services/reminders-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import type { WorkspacesService } from '../../workspaces/services/workspaces-service.ts';
@@ -102,6 +103,7 @@ export class PanelService implements Service {
     private readonly reminders: RemindersService,
     private readonly miniWindow: MiniWindowService,
     private readonly workspaces: WorkspacesService,
+    private readonly search: SearchService,
   ) {}
 
   start(): void {
@@ -119,7 +121,7 @@ export class PanelService implements Service {
     const dependencies: PanelDependencies = {
       extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
       desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions,
-      factory: this.factory, instances: this.instances, catalog: this.catalog, manager: this.manager, tiling: this.tiling, reminders: this.reminders,
+      factory: this.factory, instances: this.instances, catalog: this.catalog, manager: this.manager, tiling: this.tiling, reminders: this.reminders, search: this.search,
       miniWindow: this.miniWindow, workspaces: this.workspaces, cache,
       launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
       gnomeLogo: () => gnomeLogo(this.extension.dir),

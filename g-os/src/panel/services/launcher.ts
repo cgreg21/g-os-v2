@@ -41,7 +41,7 @@ function fillLauncherMenu(bar: PanelBar, menu: PopupMenu.PopupMenu): void {
     places.set([
       { key: 'overview', label: 'Vue d’ensemble', iconName: 'focus-windows-symbolic', activate: leaving(() => Main.overview.show()) },
       { key: 'applications', label: 'Applications', iconName: 'view-app-grid-symbolic', activate: leaving(() => Main.overview.showApps()) },
-      { key: 'search', label: 'Rechercher', iconName: 'system-search-symbolic', activate: leaving(() => Main.overview.focusSearch()) },
+      { key: 'search', label: 'Rechercher', iconName: 'system-search-symbolic', activate: leaving(() => deps.search.toggle()) },
     ]);
     tools.set([
       { key: 'desktop', label: 'Bureau', accessibleName: deps.desktop.actionName(), iconName: 'user-desktop-symbolic', activate: leaving(() => deps.desktop.toggle()) },

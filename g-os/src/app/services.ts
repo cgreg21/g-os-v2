@@ -16,7 +16,8 @@ import { DesktopMenuService } from '../core/services/desktop-menu-service.ts';
 import { NotificationSourcesService } from '../core/services/notification-sources-service.ts';
 import { WindowButtonsService } from '../core/services/window-buttons-service.ts';
 import { PipWindowService } from '../core/services/pip-window-service.ts';
-import { SearchShortcutService } from '../core/services/search-shortcut-service.ts';
+import { SearchService } from '../search/services/search-service.ts';
+import { SearchShortcutService } from '../search/services/search-shortcut-service.ts';
 import { DropTerminalService } from '../terminal/services/drop-terminal-service.ts';
 import { ClipboardService } from '../clipboard/services/clipboard-service.ts';
 import { ShortcutsHelpService } from '../shortcuts-help/services/shortcuts-help-service.ts';
@@ -71,7 +72,6 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'notification-sources', provide: NotificationSourcesService, deps: [] },
   { name: 'window-buttons', provide: WindowButtonsService, deps: [SettingsService] },
   { name: 'pip-window', provide: PipWindowService, deps: [SettingsService] },
-  { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService] },
   { name: 'drop-terminal', provide: DropTerminalService, deps: [EXTENSION, SettingsService] },
   { name: 'shortcuts-help', provide: ShortcutsHelpService, deps: [SettingsService] },
   { name: 'wallpaper', provide: WallpaperService, deps: [SettingsService, ClockService] },
@@ -89,6 +89,8 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'app-rules', provide: AppRulesService, deps: [SettingsService, TilingService, HandyWindowService] },
   { name: 'window-memory', provide: WindowMemoryService, deps: [SettingsService, TilingService, AppRulesService, HandyWindowService] },
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
+  { name: 'search', provide: SearchService, deps: [SettingsService, ClipboardService, WidgetInstancesService] },
+  { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService, SearchService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
   { name: 'backdrop', provide: BackdropService, deps: [WidgetApiExtensions] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },
@@ -102,7 +104,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
       NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
-      WidgetCatalogService, TilingService, RemindersService, MiniWindowService, WorkspacesService] },
+      WidgetCatalogService, TilingService, RemindersService, MiniWindowService, WorkspacesService, SearchService] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,

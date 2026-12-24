@@ -25,15 +25,15 @@
       },
       "enable-spotlight": {
         "type": "b",
-        "default": false,
-        "summary": "Activer le raccourci de recherche"
+        "default": true,
+        "summary": "Activer la recherche rapide"
       },
       "spotlight-search": {
         "type": "as",
         "default": [
           "<Super>space"
         ],
-        "summary": "Raccourci de recherche"
+        "summary": "Raccourci de la recherche rapide"
       },
       "shortcuts-help-enabled": {
         "type": "b",
