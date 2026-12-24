@@ -1089,6 +1089,53 @@
         "default": [],
         "summary": "Applications sans flou"
       },
+      "overview-blur": {
+        "type": "b",
+        "default": true,
+        "summary": "Fond d’écran flouté derrière la vue d’ensemble"
+      },
+      "overview-blur-radius": {
+        "type": "i",
+        "default": 60,
+        "summary": "Intensité du flou de la vue d’ensemble",
+        "range": {
+          "min": 10,
+          "max": 100
+        }
+      },
+      "overview-blur-brightness": {
+        "type": "i",
+        "default": 60,
+        "summary": "Luminosité du fond de la vue d’ensemble, en pour cent",
+        "range": {
+          "min": 20,
+          "max": 100
+        }
+      },
+      "osd-custom": {
+        "type": "b",
+        "default": true,
+        "summary": "Bulle de volume et de luminosité au style de g-os"
+      },
+      "osd-position": {
+        "type": "i",
+        "default": 7,
+        "summary": "Position de la bulle de volume et de luminosité",
+        "range": {
+          "min": 0,
+          "max": 8
+        }
+      },
+      "osd-percent": {
+        "type": "b",
+        "default": true,
+        "summary": "Pourcentage dans la bulle de volume et de luminosité"
+      },
+      "osd-blur": {
+        "type": "b",
+        "default": true,
+        "summary": "Flou derrière la bulle de volume et de luminosité"
+      },
       "window-native-blur-customize": {
         "type": "b",
         "default": false,

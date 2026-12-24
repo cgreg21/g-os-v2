@@ -46,6 +46,10 @@
         <GosButton label="Choisir…" (clicked)="chooseIgnored('app-blur-ignored', 'Leurs fenêtres resteront opaques. Utile pour les vidéos, les photos et les jeux.')" />
       </AdwActionRow>
     </GosFeatureRow>
+    <GosFeatureRow key="overview-blur" title="Fond d’écran flouté dans la vue d’ensemble" subtitle="À la place du fond gris, derrière les espaces de travail et la grille d’applications.">
+      <GosSpinRow key="overview-blur-radius" title="Intensité du flou de la vue d’ensemble" range="10 100 5" />
+      <GosSpinRow key="overview-blur-brightness" title="Luminosité du fond" subtitle="En pour cent. À baisser si les textes se lisent mal." range="20 100 5" />
+    </GosFeatureRow>
     <GosFeatureRow key="window-native-blur-customize" title="Régler le flou natif des fenêtres"
       subtitle="Pour les applications Wayland qui demandent elles-mêmes un flou. Ne rend pas les fenêtres transparentes.">
       <GosSpinRow key="window-native-blur-radius" title="Intensité du flou natif" range="4 48 1" />
@@ -67,6 +71,15 @@
       <AdwActionRow title="Aucun espace nommé" subtitle="Par exemple « Travail » et « Perso ». Ajoutez-en un avec le bouton +." />
     }
     <GosSwitchRow key="panel-show-workspaces" title="Afficher dans la barre supérieure" subtitle="L’espace en cours. Un clic montre les autres, la molette en change." />
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Bulle de volume et de luminosité">
+    <GosFeatureRow key="osd-custom" title="Style de g-os" subtitle="S’affiche quand vous réglez le son, le micro ou la luminosité au clavier.">
+      <GosComboRow key="osd-position" title="Position de la bulle"
+        choices="Haut centre|Haut gauche|Haut droite|Milieu gauche|Centre|Milieu droite|Bas gauche|Bas centre|Bas droite" />
+      <GosSwitchRow key="osd-percent" title="Afficher le pourcentage" />
+      <GosSwitchRow key="osd-blur" title="Flou de la bulle" subtitle="Peut solliciter le processeur graphique." />
+    </GosFeatureRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Notifications">

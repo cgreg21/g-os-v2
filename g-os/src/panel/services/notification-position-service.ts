@@ -1,15 +1,11 @@
-import Clutter from 'gi://Clutter';
+import type Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
+import { placeOnScreen } from '../../common/services/screen-position.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { getActorParent, removeActorFromParent, createOverlayHolder } from 'gnome-extension-framework/ui';
-
-const { START, CENTER, END } = Clutter.ActorAlign;
-/** The nine positions of the setting, row by row from the top left. */
-const POSITIONS = [[CENTER, START], [START, START], [END, START], [START, CENTER], [CENTER, CENTER], [END, CENTER],
-  [START, END], [CENTER, END], [END, END]];
 
 type Moved = { banner: Clutter.Actor; parent: Clutter.Actor; index: number; container: St.Widget };
 
@@ -36,9 +32,7 @@ export class NotificationPositionService implements Service {
   private apply(): void {
     this.moved ??= this.move();
     if (!this.moved) return;
-    const [x, y] = POSITIONS[this.settings.settings.get_int('notification-position')] ?? POSITIONS[0];
-    this.moved.container.x_align = x;
-    this.moved.container.y_align = y;
+    placeOnScreen(this.moved.container, this.settings.int('notification-position'));
   }
 
   private move(): Moved | null {

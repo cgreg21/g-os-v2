@@ -39,6 +39,7 @@ import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
 import { PanelService } from '../panel/services/panel-service.ts';
 import { NotificationPositionService } from '../panel/services/notification-position-service.ts';
+import { OsdService } from '../osd/services/osd-service.ts';
 import { DockService } from '../dock/services/dock-service.ts';
 import { MediaService } from '../media/services/media-service.ts';
 import { DesktopIconsService } from '../desktop-icons/services/desktop-icons-service.ts';
@@ -103,6 +104,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,
       WidgetInstancesService, WidgetCatalogService, WidgetFactory, WidgetManagerBridge, WidgetApiExtensions] },
+  { name: 'osd', provide: OsdService, deps: [SettingsService, DockService] },
   { name: 'desktop-widgets', provide: DesktopWidgetsService,
     deps: [SettingsService, ScreensService, LayoutService, ClockService, WidgetCatalogService, WidgetInstancesService, WidgetFactory, WidgetManagerBridge] },
   { name: 'coverflow', provide: CoverflowService, deps: [SettingsService, DockService] },

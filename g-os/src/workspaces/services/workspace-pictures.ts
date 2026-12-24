@@ -5,6 +5,7 @@ import { BackgroundManager } from 'resource:///org/gnome/shell/ui/background.js'
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { Workspace } from 'resource:///org/gnome/shell/ui/workspace.js';
 import * as Animation from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
+import { wallpaperCopies } from '../../common/services/wallpaper-copies.ts';
 
 const SCHEMA = 'org.gnome.desktop.background';
 
@@ -20,7 +21,8 @@ const sources = new Map<string, Source>();
 /** The picture of each wallpaper drawn; none for the ordinary one. */
 const drawn = new WeakMap<object, string>();
 
-const desktops = (): any[] => (Main.layoutManager as any)._bgManagers ?? [];
+/** Those of the desktop first. */
+const desktops = (): any[] => [...((Main.layoutManager as any)._bgManagers ?? []), ...wallpaperCopies.values()];
 
 /**
  * Draws the picture of each workspace in place of the wallpaper: on the desktop, while the workspaces slide, and in the
@@ -67,7 +69,7 @@ export class WorkspacePictures {
       const next = manager._newBackgroundActor ?? before;
       if ((drawn.get(next) ?? '') === this.pictureFor(manager)) continue;
       manager._updateBackgroundActor();
-      if (atOnce && manager.backgroundActor !== before) before.destroy();
+      if (atOnce && manager.backgroundActor !== before && !wallpaperCopies.has(manager._container)) before.destroy();
     }
   }
 
@@ -90,7 +92,7 @@ export class WorkspacePictures {
   }
 
   private pictureFor(manager: any): string {
-    const desktop = manager._container === (Main.layoutManager as any)._backgroundGroup;
+    const desktop = manager._container === (Main.layoutManager as any)._backgroundGroup || wallpaperCopies.has(manager._container);
     // The other screens may not be part of the workspaces.
     if (desktop && Meta.prefs_get_workspaces_only_on_primary() && manager._monitorIndex !== Main.layoutManager.primaryIndex) return '';
     const workspace = desktop ? global.workspace_manager.get_active_workspace() : this.owners.get(manager);

@@ -8,15 +8,16 @@ import {NotificationBlurService} from './notification-blur.js';
 import {NativeWindowBlur} from 'gnome-extension-framework/ui';
 import {BackdropDamage} from './backdrop-damage.js';
 import {syncWidgetBlur} from './widget-blur.js';
+import {OverviewBlur} from './overview-blur.js';
 import {WindowBlurService} from './window-blur.js';
 
 /**
  * Every blur of g-os: notifications, menus (and Dock stack labels), desktop widgets, windows of the applications,
- * and the strength of the blur that GNOME itself puts behind the windows that ask for it. Each part follows its own `*-blur*` keys.
+ * wallpaper of the overview, and the strength of the blur that GNOME itself puts behind the windows that ask for it. Each part follows its own `*-blur*` keys.
  */
 export class BlurService implements Service {
     private scope = new ResourceScope();
-    private parts: {notifications: NotificationBlurService; menus: MenuBlurService; windows: WindowBlurService; native: NativeWindowBlur; damage: BackdropDamage} | undefined;
+    private parts: {notifications: NotificationBlurService; menus: MenuBlurService; windows: WindowBlurService; overview: OverviewBlur; native: NativeWindowBlur; damage: BackdropDamage} | undefined;
 
     constructor(
         private readonly settings: SettingsService,
@@ -29,6 +30,7 @@ export class BlurService implements Service {
             notifications: new NotificationBlurService(Main.messageTray, settings),
             menus: new MenuBlurService(Main.uiGroup, settings),
             windows: new WindowBlurService(this.settings),
+            overview: new OverviewBlur(this.settings),
             native: new NativeWindowBlur(global.compositor, settings),
             damage: new BackdropDamage(global.window_group),
         };
@@ -37,6 +39,7 @@ export class BlurService implements Service {
         this.settings.watch(['notification-blur', 'notification-blur-radius'], () => parts.notifications.sync(), scope);
         this.settings.watch(['menu-blur', 'menu-blur-radius'], () => parts.menus.sync(), scope);
         this.settings.watch(['app-blur', 'app-blur-radius', 'app-blur-opacity', 'app-blur-corners', 'app-blur-ignored'], () => parts.windows.sync(), scope);
+        this.settings.watch(['overview-blur', 'overview-blur-radius', 'overview-blur-brightness'], () => parts.overview.sync(), scope);
         this.settings.watch(['window-native-blur-customize', 'window-native-blur-radius'], () => parts.native.sync(), scope);
         this.settings.watch(['desktop-widget-blur', 'desktop-widget-blur-radius'], () => this.syncWidgets(), scope);
         this.widgets.onActorsChanged(() => this.syncWidgets(), scope);
@@ -57,6 +60,7 @@ export class BlurService implements Service {
         parts?.notifications.destroy();
         parts?.menus.destroy();
         parts?.windows.destroy();
+        parts?.overview.destroy();
         parts?.native.destroy();
         parts?.damage.destroy();
     }

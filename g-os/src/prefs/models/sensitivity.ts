@@ -33,6 +33,8 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['desktop-widget-blur-radius', ['desktop-widget-blur']],
     ['notification-blur-radius', ['notification-blur']],
     ...['radius', 'opacity', 'corners', 'ignored'].map((name): [string, string[]] => [`app-blur-${name}`, ['app-blur']]),
+    ...['radius', 'brightness'].map((name): [string, string[]] => [`overview-blur-${name}`, ['overview-blur']]),
+    ...['position', 'percent', 'blur'].map((name): [string, string[]] => [`osd-${name}`, ['osd-custom']]),
     ['window-native-blur-radius', ['window-native-blur-customize']],
     ['coverflow-current-workspace-only', ['coverflow-enabled']],
     ['coverflow-animation-duration', ['coverflow-enabled']],

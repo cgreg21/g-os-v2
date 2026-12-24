@@ -254,6 +254,16 @@ check(opacity.sensitive && spared.subtitle === 'org.essai.Video' && ignored.subt
 opacity.value = 70;
 check(settings.get_int('app-blur-opacity') === 70, 'l’opacité est enregistrée');
 for (const key of ['app-blur', 'app-blur-ignored', 'app-blur-opacity']) settings.reset(key);
+const [dim, bubble] = ['Luminosité du fond', 'Position de la bulle'].map(title => row(system, title));
+check(dim.sensitive && dim.value === 60 && bubble.sensitive && bubble.selected === 7, 'le fond flouté et la bulle sont réglables, la bulle en bas');
+dim.value = 40;
+bubble.selected = 2;
+settings.set_boolean('overview-blur', false);
+settings.set_boolean('osd-custom', false);
+flush();
+check(settings.get_int('overview-blur-brightness') === 40 && settings.get_int('osd-position') === 2, 'leurs réglages sont enregistrés');
+check(!dim.sensitive && !bubble.sensitive && !row(system, 'Afficher le pourcentage').sensitive, 'coupés, leurs réglages sont grisés');
+for (const key of ['overview-blur', 'overview-blur-brightness', 'osd-custom', 'osd-position']) settings.reset(key);
 settings.set_boolean('window-memory', false);
 flush();
 check(!ignored.sensitive, 'sans la mémoire des fenêtres, la liste est grisée');

@@ -729,6 +729,37 @@
       <default>[]</default>
       <summary>Applications sans flou</summary>
     </key>
+    <key name="overview-blur" type="b">
+      <default>true</default>
+      <summary>Fond d’écran flouté derrière la vue d’ensemble</summary>
+    </key>
+    <key name="overview-blur-radius" type="i">
+      <range min="10" max="100"/>
+      <default>60</default>
+      <summary>Intensité du flou de la vue d’ensemble</summary>
+    </key>
+    <key name="overview-blur-brightness" type="i">
+      <range min="20" max="100"/>
+      <default>60</default>
+      <summary>Luminosité du fond de la vue d’ensemble, en pour cent</summary>
+    </key>
+    <key name="osd-custom" type="b">
+      <default>true</default>
+      <summary>Bulle de volume et de luminosité au style de g-os</summary>
+    </key>
+    <key name="osd-position" type="i">
+      <range min="0" max="8"/>
+      <default>7</default>
+      <summary>Position de la bulle de volume et de luminosité</summary>
+    </key>
+    <key name="osd-percent" type="b">
+      <default>true</default>
+      <summary>Pourcentage dans la bulle de volume et de luminosité</summary>
+    </key>
+    <key name="osd-blur" type="b">
+      <default>true</default>
+      <summary>Flou derrière la bulle de volume et de luminosité</summary>
+    </key>
     <key name="window-native-blur-customize" type="b">
       <default>false</default>
       <summary>Personnaliser l'intensite du flou natif des fenetres compatibles</summary>

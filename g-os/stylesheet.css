@@ -595,3 +595,28 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 .g-os-widget-icon-shadow StIcon { icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
 .g-os-widget-dark-text.g-os-widget-text-shadow { text-shadow: 0 1px 3px rgba(255, 255, 255, 0.75); }
 .g-os-widget-dark-text.g-os-widget-icon-shadow StIcon { icon-shadow: 0 1px 3px rgba(255, 255, 255, 0.75); }
+
+/* The bubble of the volume and of the brightness, over that of GNOME. */
+.osd-window.g-os-osd {
+	margin: 24px;
+	padding: 10px 18px 10px 16px;
+	spacing: 12px;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background-color: rgba(32, 32, 36, 0.62);
+	color: #f5f5f7;
+	font-size: 14px;
+	font-weight: 600;
+	box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.osd-window.g-os-osd StIcon { icon-size: 20px; }
+.osd-window.g-os-osd .level {
+	min-width: 180px;
+	-barlevel-height: 6px;
+	-barlevel-background-color: rgba(255, 255, 255, 0.18);
+	-barlevel-active-background-color: -st-accent-color;
+}
+.g-os-osd-percent {
+	min-width: 44px;
+	text-align: right;
+	font-feature-settings: "tnum";
+}

@@ -15,6 +15,7 @@ import type {WidgetCatalogService} from '../../widget-system/services/catalog-se
 import type {WidgetFactory} from '../../widget-system/services/widget-factory.ts';
 import type {WidgetManagerBridge} from '../../widget-system/models/manager-bridge.ts';
 import type {WidgetApiExtensions} from '../../widget-system/models/api-extensions.ts';
+import type {DockArea} from '../../osd/models/bubble-margins.ts';
 import {launcherIcon} from '../../core/services/apps.ts';
 import {createDockHost, type DockHost} from './dock-host.ts';
 import {patchOverview} from './dock-overview.ts';
@@ -127,6 +128,14 @@ export class DockService implements Service {
             for (const button of screen.appButtons ?? [])
                 button.windowPreview?.close();
         }
+    }
+
+    /** Where the Dock is seen on a screen; null without a Dock there, or while it is hidden. */
+    shownOn(monitor: number): DockArea | null {
+        const screen = this.host?._screens?.find((one: any) => one.monitor.index === monitor);
+        if (!screen?.dockContainer?.visible || screen.dockHiding)
+            return null;
+        return {position: screen.position, ...this.host!._dockSurfaceRectangle(screen, screen.dockContainer)};
     }
 
     /** Rebuilds the Dock content at the next idle (a location appeared or went away). */
