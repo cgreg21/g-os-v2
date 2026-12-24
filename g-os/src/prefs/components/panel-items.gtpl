@@ -21,7 +21,7 @@
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Son et médias">
-    <GosSwitchRow key="panel-show-sound" title="Son" />
+    <GosSwitchRow key="panel-show-sound" title="Son" subtitle="La molette règle le volume." />
     <GosSwitchRow key="panel-show-microphone" title="Microphone" />
     <GosSwitchRow key="panel-show-media" title="Lecteur média" />
   </AdwPreferencesGroup>
@@ -32,7 +32,7 @@
     </GosFeatureRow>
     <GosSwitchRow key="panel-show-power-profile" title="Profil énergétique" />
     <GosSwitchRow key="panel-show-caffeine" title="Anti-veille" />
-    <GosSwitchRow key="panel-show-brightness" title="Luminosité" />
+    <GosSwitchRow key="panel-show-brightness" title="Luminosité" subtitle="La molette la règle aussi." />
     <GosSwitchRow key="panel-show-scale" title="Échelle de l’écran" />
   </AdwPreferencesGroup>
 

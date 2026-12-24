@@ -17,6 +17,8 @@ export class DesktopEditorLayer {
     readonly rect = signal<Rect>({x: 0, y: 0, width: 0, height: 0});
     /** The anchor point, in the widget. */
     readonly anchor = signal<Point>({x: 0, y: 0});
+    /** Whether the widget is over another one, and would be stacked with it. */
+    readonly stacking = signal(false);
     readonly zones = computed(() => resizeZones(this.rect().width, this.rect().height));
     readonly anchorSize = 10;
     readonly closeSize = 22;

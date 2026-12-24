@@ -12,10 +12,10 @@ export function monitorsWithSaved(live: Monitor[], saved: string[], selected: st
     return monitors;
 }
 
-/** Where a widget sits: its size and cell on a desktop, or its Dock size (nothing to say in the top bar). */
-export function placementText(instance: WidgetInstance, target: Target): string {
+/** Where a widget sits: its size and cell on a desktop, or its Dock size (nothing to say in the top bar). `stacked` counts its stack. */
+export function placementText(instance: WidgetInstance, target: Target, stacked = 1): string {
     if (target === 'desktop')
-        return `${instance.columns} × ${instance.rows} cases · colonne ${instance.column}, ligne ${instance.row}`;
+        return `${stacked > 1 ? `Pile de ${stacked} · ` : ''}${instance.columns} × ${instance.rows} cases · colonne ${instance.column}, ligne ${instance.row}`;
     return target === 'topbar' ? '' : instance.dockSize === 1 ? 'Format carré' : 'Format large';
 }
 

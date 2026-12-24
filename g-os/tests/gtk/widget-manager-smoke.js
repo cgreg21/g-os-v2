@@ -6,7 +6,7 @@ import System from 'system';
 
 const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {WidgetManagerModel} = await import(`file://${extension}/prefs/models/widget-manager-model.js`);
-const {addWidget, duplicateWidget, removeWidget, reorderDockWidget} = await import(`file://${extension}/prefs/services/widget-manager.js`);
+const {addWidget, duplicateWidget, leaveStack, removeWidget, reorderDockWidget} = await import(`file://${extension}/prefs/services/widget-manager.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
 const settings = new Gio.Settings({settings_schema: source.lookup('org.gnome.shell.extensions.g-os-2', false)});
 
@@ -50,6 +50,14 @@ const copies = instances().filter(instance => instance.widget === 'clock' && ins
 check(instances().length === before + 1 && copies.length === 2, 'la copie s’ajoute aux instances');
 check(copies[0].id !== copies[1].id, 'la copie a un identifiant propre');
 check(copies[1].locked === false && copies[1].enabled === true, 'la copie n’est ni verrouillée ni désactivée');
+
+const apart = instances();
+model.write(apart.map(one => one.id === copies[1].id ? {...one, column: desktop.column, row: desktop.row, stack: 's'} : one.id === desktop.id ? {...one, stack: 's'} : one));
+leaveStack(model, instances().find(({id}) => id === copies[1].id));
+const [kept, out] = [desktop, copies[1]].map(({id}) => instances().find(one => one.id === id));
+check(out.stack === undefined && (out.column !== kept.column || out.row !== kept.row), 'un widget retiré de sa pile prend une place libre');
+check(kept.column === desktop.column && kept.row === desktop.row, 'celui qui reste ne bouge pas');
+model.write(apart);
 
 const all = JSON.stringify(instances());
 settings.set_string('widget-state', JSON.stringify({[first.id]: {text: 'note'}}));

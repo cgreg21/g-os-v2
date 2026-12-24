@@ -139,3 +139,9 @@ test('widget icons drop the symbolic suffix', () => {
   assert.equal(regular('weather-clear-symbolic'), 'weather-clear');
   assert.equal(regular('folder'), 'folder');
 });
+
+test('the preferences tell which widgets are in a stack', () => {
+  const instance = { columns: 4, rows: 2, column: 1, row: 3 };
+  assert.equal(placementText(instance, 'desktop', 2), 'Pile de 2 · 4 × 2 cases · colonne 1, ligne 3');
+  assert.equal(placementText(instance, 'desktop', 1), '4 × 2 cases · colonne 1, ligne 3');
+});

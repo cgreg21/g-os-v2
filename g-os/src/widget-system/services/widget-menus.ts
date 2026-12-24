@@ -14,7 +14,7 @@ const MENU_TITLE = 'Configuration des widgets du bureau';
 
 /** Right-click menu of a desktop widget: configure, hide, reset position, lock, layout actions. */
 export function attachWidgetMenu(actor: St.Widget, handle: St.Widget | undefined, instance: WidgetInstance,
-  instances: WidgetInstancesService, manager: WidgetManagerBridge, layout: LayoutService, writable: boolean): void {
+  instances: WidgetInstancesService, manager: WidgetManagerBridge, layout: LayoutService, stack: StackActions, writable: boolean): void {
   const menu = new PopupMenu.PopupMenu(actor, 0.5, St.Side.TOP);
   menu.actor.add_style_class_name('g-os-popup');
   appendCustomizationActions(menu, {
@@ -26,12 +26,38 @@ export function attachWidgetMenu(actor: St.Widget, handle: St.Widget | undefined
   lock.setSensitive(writable);
   lock.connect('toggled', (_item: unknown, checked: boolean) => instances.update(instance.id, { locked: checked }));
   menu.addMenuItem(lock);
+  if (writable) appendStackActions(menu, stack);
   appendLayoutActions(menu, layout);
   const source = handle ?? actor;
   source.reactive = true;
   const unbind = bindContextMenu({ actor: source, menu, Clutter, keyboard: false });
   // A manager of its own: the one of the panel would open this menu when the pointer passes over the widget while another is open.
   ownPopupMenu({ source: actor, menu, uiGroup: Main.uiGroup, menuManager: new PopupMenu.PopupMenuManager(actor), onDestroy: unbind });
+}
+
+/** What the menu of a widget does with its stack. */
+export interface StackActions {
+  /** The other widgets of the screen, that can come here. */
+  others(): readonly { id: string; name: string }[];
+  isStacked(): boolean;
+  add(id: string): void;
+  leave(): void;
+}
+
+/** Brings another widget to the place of this one, or takes this one out. Both follow the desktop each time the menu opens. */
+function appendStackActions(menu: PopupMenu.PopupMenu, stack: StackActions): void {
+  const add = new PopupMenu.PopupSubMenuMenuItem('Empiler un widget ici', false);
+  menu.addMenuItem(add);
+  const leave = menu.addAction('Retirer de la pile', () => stack.leave());
+  menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
+    if (!open) return undefined;
+    const others = stack.others();
+    add.menu.removeAll();
+    for (const { id, name } of others) add.menu.addAction(name, () => stack.add(id));
+    add.visible = others.length > 0;
+    leave.visible = stack.isStacked();
+    return undefined;
+  });
 }
 
 type BackgroundManager = { backgroundActor?: { _backgroundMenu?: PopupMenu.PopupMenu }; connect(signal: 'changed', callback: () => void): number; disconnect(id: number): void };

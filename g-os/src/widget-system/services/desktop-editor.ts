@@ -22,6 +22,9 @@ export interface EditedWidget {
   readonly minimum: { width?: number; height?: number } | undefined;
   readonly foreground: boolean;
   readonly commit: (changes: Partial<WidgetInstance>) => boolean;
+  /** The widget under the pointer that this one would be stacked with, and its place; null out of the middle of a widget. */
+  readonly stackTarget: (pointer: Point) => { id: string; placement: Area } | null;
+  readonly stack: (onto: string) => boolean;
   /** Removes the instance from the desktop; returns false when the settings refuse the change. */
   readonly remove: () => boolean;
 }
@@ -155,7 +158,15 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
     }, cell);
     const dims = rectOf(current);
     let changes: Partial<WidgetInstance> = {};
+    let onto: string | null = null;
     cancelTracking = trackPointer((pointer) => {
+      const below = widget.stackTarget(pointer);
+      onto = below?.id ?? null;
+      layer.stacking.set(onto !== null);
+      if (below) {
+        place({ ...below.placement, x: below.placement.x - area.x, y: below.placement.y - area.y });
+        return;
+      }
       const target = relative(pointer);
       const point = fitAnchor(snapAnchor({
         x: origin.x + target.x - start.x,
@@ -163,7 +174,12 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
       }, size, cell), dims.width, dims.height, current.anchor ?? 'tl', size);
       changes = { ...storeAnchorPoint(point, cell) };
       preview(changes);
-    }, (_point, cancelled) => finish(changes, cancelled));
+    }, (_point, cancelled) => {
+      layer.stacking.set(false);
+      if (onto === null || cancelled) finish(changes, cancelled);
+      else if (widget.stack(onto)) cancelTracking = null;
+      else finish({}, true);
+    });
   });
   for (const shape of [actor, standIn]) {
     shape.reactive = true;

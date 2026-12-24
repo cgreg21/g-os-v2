@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
+import { scrollSteps } from '../../common/models/scroll-steps.ts';
 import { openSettingsPanel } from '../../core/services/apps.ts';
 import { SoundStatusMenu } from './sound-menu.ts';
 import { NetworkStatusMenu } from './network-menu.ts';
@@ -16,6 +17,9 @@ import { DisplayScaleMenu } from './display-scale-menu.ts';
 import { DisplayScaleService } from './display-scale-service.ts';
 import { addButton, addPopupMenu } from './buttons.ts';
 import type { PanelBar } from './panel-bar.ts';
+
+/** What one step of the wheel changes in the volume and in the brightness. */
+const SCROLL_STEP = 0.05;
 
 const STATUS_BUTTONS = [
   ['wifi', 'network-wired-symbolic', 'Réseau'],
@@ -60,6 +64,16 @@ export function createStatusButtons(bar: PanelBar): void {
   }
 }
 
+/** Scrolling over a button of the bar changes what it stands for, up with the hand. */
+function adjustByScrolling<T extends { adjust(change: number): void }>(button: St.Widget, controller: T): T {
+  button.connect('scroll-event', (_actor, event) => {
+    const steps = scrollSteps(event, Clutter, true);
+    if (steps) controller.adjust(-steps * SCROLL_STEP);
+    return Clutter.EVENT_STOP;
+  });
+  return controller;
+}
+
 function createController(bar: PanelBar, button: any, menu: PopupMenu.PopupMenu): any {
   const quick = quickSettings();
   const settingsPanel = (panel: string) => () => openSettingsPanel(panel);
@@ -68,8 +82,7 @@ function createController(bar: PanelBar, button: any, menu: PopupMenu.PopupMenu)
     const controller = new SoundStatusMenu(menu, button.statusIcon, {
       control: Volume.getMixerControl(), openSettings: settingsPanel('sound'),
     } as any);
-    button.connect('scroll-event', (_actor: unknown, event: Clutter.Event) => controller.adjustVolume(event.get_scroll_direction()));
-    return controller;
+    return adjustByScrolling(button, controller);
   }
   case 'wifi': {
     const network = quick?._network;
@@ -90,10 +103,10 @@ function createController(bar: PanelBar, button: any, menu: PopupMenu.PopupMenu)
       deviceChangeSignal: 'devices-changed', openSettings: settingsPanel('bluetooth'),
     } as any);
   case 'brightness':
-    return new DisplayStatusMenu(menu, {
+    return adjustByScrolling(button, new DisplayStatusMenu(menu, {
       // Shell's declarations do not yet expose its native brightness manager.
       brightnessManager: (Main as any).brightnessManager, openSettings: settingsPanel('display'),
-    } as any);
+    } as any));
   case 'scale':
     return createScaleController(bar, menu, settingsPanel('display'));
   default:

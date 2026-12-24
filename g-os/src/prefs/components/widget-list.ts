@@ -2,12 +2,13 @@ import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {Component, input, signal} from 'gnome-extension-framework/runtime';
 import type {WidgetInstance} from '../../widget-system/models/instances.ts';
+import {stackOf} from '../../widget-system/models/stacks.ts';
 import {stringList} from '../services/host.ts';
 import {provideRowActions, type RowAction} from '../services/row-menu.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {editInstance} from '../services/instance-dialog.ts';
 import {openCatalog} from '../services/catalog-dialog.ts';
-import {duplicateWidget, monitorsWithSaved, placementText, previewFile, removeWidget, reorderDockWidget} from '../services/widget-manager.ts';
+import {duplicateWidget, leaveStack, monitorsWithSaved, placementText, previewFile, removeWidget, reorderDockWidget} from '../services/widget-manager.ts';
 import type {Monitor, Target} from '../models/widget-manager-model.ts';
 
 const TITLES: Record<Target, string> = {desktop: 'Bureau', dock: 'Dock', topbar: 'Barre supérieure'};
@@ -89,7 +90,17 @@ export class WidgetList {
     }
 
     placement(instance: WidgetInstance): string {
-        return placementText(instance, this.target());
+        return placementText(instance, this.target(), this.stackSize(instance));
+    }
+
+    private stackSize(instance: WidgetInstance): number {
+        return stackOf(this.all(), instance.id).length;
+    }
+
+    /** Tells how to make a stack: it is done on the desktop. */
+    hint(): string {
+        return this.target() === 'desktop' && this.instances().length > 1
+            ? 'Pour empiler deux widgets, modifiez la disposition du bureau et déposez l’un au centre de l’autre. La molette passe ensuite de l’un à l’autre.' : '';
     }
 
     setEnabled(instance: WidgetInstance, enabled: boolean): void {
@@ -124,6 +135,8 @@ export class WidgetList {
             const actions: RowAction[] = [
                 {label: current.locked ? 'Déverrouiller' : 'Verrouiller', run: () => this.toggleLock(current)},
             ];
+            if (this.stackSize(current) > 1)
+                actions.push({label: 'Retirer de la pile', run: () => leaveStack(this.m().widgets, current)});
             if (this.target() === 'desktop')
                 actions.push({label: current.foreground ? 'Retirer du premier plan' : 'Mettre au premier plan', run: () => this.toggleForeground(current)});
             else

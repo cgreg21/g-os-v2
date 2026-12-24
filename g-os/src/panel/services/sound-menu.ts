@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
 import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuItem, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
@@ -154,21 +155,18 @@ export class SoundStatusMenu {
         this.refresh();
     }
 
-    adjustVolume(direction) {
+    /** Raises or lowers the volume by a part of the normal maximum, and shows it in the bubble of GNOME unless the menu does. */
+    adjust(change) {
         if (this.destroyed || !this.stream)
-            return Clutter.EVENT_STOP;
-        const change = direction === Clutter.ScrollDirection.UP ? 1
-            : direction === Clutter.ScrollDirection.DOWN ? -1 : 0;
-        if (change === 0)
-            return Clutter.EVENT_STOP;
+            return;
+        const normal = this.control.get_vol_max_norm() || 1;
         const maximum = this._maximumVolume();
-        const step = 0.05 * (this.control.get_vol_max_norm() || 1) / maximum;
-        const current = Math.max(0, Math.min(1, this.stream.volume / maximum));
         this.syncing = true;
-        this.slider.value = Math.max(0, Math.min(1, current + change * step));
+        this.slider.value = Math.max(0, Math.min(1, (this.stream.volume + change * normal) / maximum));
         this.syncing = false;
         this.changeVolume();
-        return Clutter.EVENT_STOP;
+        if (!this.menu.isOpen)
+            Main.osdWindowManager.showAll(Gio.ThemedIcon.new(this.icon.icon_name), null, this.slider.value * maximum / normal, maximum / normal);
     }
 
     _isMuted() {

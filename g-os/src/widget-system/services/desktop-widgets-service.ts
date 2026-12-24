@@ -11,9 +11,13 @@ import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import type { WidgetFactory, WidgetView } from './widget-factory.ts';
 import type { WidgetManagerBridge } from '../models/manager-bridge.ts';
-import { widgetGridPlacement, widgetMinimumSize, WIDGET_GRID_SIZE, type Area, type WidgetInstance } from '../models/instances.ts';
+import { nextWidgetGridCell, widgetGridPlacement, widgetMinimumSize, WIDGET_GRID_SIZE, type Area, type WidgetInstance } from '../models/instances.ts';
 import { createDesktopGrid } from '../components/desktop-grid.ts';
-import { attachWidgetMenu, DesktopBackgroundMenu } from './widget-menus.ts';
+import { stackOf } from '../models/stacks.ts';
+import type { Presence } from '../models/presence.ts';
+import type { Point } from '../models/desktop-geometry.ts';
+import { WidgetStacks, type StackedWidget } from './widget-stacks.ts';
+import { attachWidgetMenu, DesktopBackgroundMenu, type StackActions } from './widget-menus.ts';
 import { WidgetGallery } from './widget-gallery-service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { attachDesktopEditor, type DesktopEditorHandle } from './desktop-editor.ts';
@@ -48,6 +52,7 @@ interface Mounted {
   /** The position key: anchor and offsets. Changing it re-places the editor, or moves the actor. */
   position: string;
   editor: { handle: DesktopEditorHandle; lifecycle: LifecycleScope } | null;
+  presence: Presence;
 }
 
 /** The icon in place of a widget without data. */
@@ -55,7 +60,7 @@ const STAND_IN_SIZE = 40;
 const DISPLAY_KEYS = ['widget-grid-size', 'widget-show-grid'];
 
 /** The fields that only say where a widget is: changing them moves it, it does not rebuild it. */
-const PLACEMENT_FIELDS = ['column', 'row', 'offsetX', 'offsetY', 'anchor'] as const;
+const PLACEMENT_FIELDS = ['column', 'row', 'offsetX', 'offsetY', 'anchor', 'stack'] as const;
 
 /**
  * Desktop widgets: each enabled desktop instance is placed on the grid of its monitor's work area, in the
@@ -71,6 +76,9 @@ export class DesktopWidgetsService implements Service {
   private readonly scope = new ResourceScope();
   private readonly tasks = createGLibTaskScheduler();
   private backgroundMenu: DesktopBackgroundMenu | undefined;
+  private readonly stacks: WidgetStacks;
+  /** The widgets that are seen: one for each stack, and those out of a stack. */
+  private shown = new Set<string>();
   private readonly gallery = new WidgetGallery({
     entries: () => [...this.catalog.catalog.get().entries.values()],
     screens: () => this.screens.screens.get(),
@@ -91,7 +99,9 @@ export class DesktopWidgetsService implements Service {
     private readonly instances: WidgetInstancesService,
     private readonly factory: WidgetFactory,
     private readonly manager: WidgetManagerBridge,
-  ) {}
+  ) {
+    this.stacks = new WidgetStacks(settings);
+  }
 
   start(): void {
     this.backgroundMenu = new DesktopBackgroundMenu(this.manager, this.layout);
@@ -114,6 +124,10 @@ export class DesktopWidgetsService implements Service {
       this.tasks.idle('sync', () => this.sync());
     }));
     this.settings.watch([...DISPLAY_KEYS], () => this.tasks.idle('sync', () => this.sync(true)), this.scope);
+    this.settings.watch(['widget-stack-shown'], () => {
+      this.syncStacks();
+      this.syncEditors(this.layout.editing.get());
+    }, this.scope);
     const clock = this.clock.full!;
     const id = clock.connect('notify::clock', () => {
       for (const { view } of this.mounted.values()) view.update?.();
@@ -133,6 +147,7 @@ export class DesktopWidgetsService implements Service {
     this.tasks.destroy();
     this.scope.dispose();
     this.clear();
+    this.stacks.destroy();
     this.listeners.clear();
   }
 
@@ -193,6 +208,7 @@ export class DesktopWidgetsService implements Service {
       this.mount(instance, screen, view, { shape, placement, position }, grid);
       changed = true;
     }
+    this.syncStacks();
     this.syncEditors(editing);
     if (changed) for (const listener of [...this.listeners]) listener();
   }
@@ -216,8 +232,8 @@ export class DesktopWidgetsService implements Service {
 
   /** Shows the editing layer of every widget while layout editing is on, and removes it when it is off. */
   private syncEditors(editing: boolean): void {
-    for (const mounted of this.mounted.values()) {
-      const wanted = editing && !mounted.instance.locked;
+    for (const [id, mounted] of this.mounted) {
+      const wanted = editing && !mounted.instance.locked && this.shown.has(id);
       if (wanted && !mounted.editor) this.attachEditor(mounted);
       else if (!wanted && mounted.editor) this.detachEditor(mounted);
     }
@@ -234,6 +250,8 @@ export class DesktopWidgetsService implements Service {
       minimum: mounted.minimum,
       commit: (changes) => this.instances.update(instance.id, changes),
       remove: () => this.instances.remove(instance.id),
+      stackTarget: (pointer) => this.stackTarget(instance.id, pointer),
+      stack: (onto) => this.stack(instance.id, onto),
     }, lifecycle);
     mounted.editor = { handle, lifecycle };
   }
@@ -250,20 +268,88 @@ export class DesktopWidgetsService implements Service {
     const { placement } = built;
     actor.set_size(placement.width, placement.height);
     actor.set_position(placement.x, placement.y);
-    if (instance.foreground) placeForegroundWidget(actor);
+    if (instance.foreground) {
+      placeForegroundWidget(actor);
+      // GNOME shows all of its chrome again when a window leaves the full screen.
+      actor.connect('notify::visible', () => { if (actor.visible && this.mounted.has(instance.id) && !this.isSeen(instance.id)) actor.hide(); });
+    }
     else (Main.layoutManager as any)._backgroundGroup.add_child(actor);
     appear(actor);
-    view.onPresence((presence) => (presence === 'widget' ? reveal(actor) : conceal(actor)));
     this.mounted.set(instance.id, {
       shape: built.shape, view, foreground: instance.foreground, lifecycle: new LifecycleScope(), grid,
       minimum: this.catalog.entry(instance.widget)?.manifest.minimum,
-      instance, area: screen.workArea, placement, position: built.position, editor: null,
+      instance, area: screen.workArea, placement, position: built.position, editor: null, presence: 'widget',
+    });
+    this.stacks.watch(actor, () => this.mounted.get(instance.id)?.instance.stack);
+    view.onPresence((presence) => {
+      const mounted = this.mounted.get(instance.id);
+      if (mounted?.view !== view) return;
+      mounted.presence = presence;
+      this.syncStacks();
     });
     this.attachMenu(actor, view.dragHandle, instance);
   }
 
   private attachMenu(actor: St.Widget, handle: St.Widget | undefined, instance: WidgetInstance): void {
-    attachWidgetMenu(actor, handle, instance, this.instances, this.manager, this.layout, this.settings.settings.is_writable('widget-instances'));
+    attachWidgetMenu(actor, handle, instance, this.instances, this.manager, this.layout, this.stackActions(instance.id), this.settings.settings.is_writable('widget-instances'));
+  }
+
+  /** Shows one widget of each stack, among those that have data, and every widget out of a stack that has some. */
+  private syncStacks(): void {
+    const stacks = new Map<string, StackedWidget[]>();
+    for (const [id, { instance, view, foreground, presence }] of this.mounted) {
+      const stack = instance.stack ?? id;
+      const one = { id, name: this.nameOf(instance), actor: view.actor, foreground, present: presence !== 'absent' };
+      stacks.set(stack, [...stacks.get(stack) ?? [], one]);
+    }
+    this.shown = this.stacks.sync(stacks, this.layout.editing.get());
+    for (const [id, { view: { actor } }] of this.mounted) {
+      if (this.isSeen(id)) reveal(actor);
+      else conceal(actor);
+    }
+  }
+
+  private isSeen(id: string): boolean {
+    return this.shown.has(id) && this.mounted.get(id)?.presence === 'widget';
+  }
+
+  private nameOf({ widget }: WidgetInstance): string {
+    return this.catalog.entry(widget)?.manifest.name ?? widget;
+  }
+
+  /** The widget whose middle is under the pointer, for another one that is dragged over it. */
+  private stackTarget(id: string, { x, y }: Point): { id: string; placement: Area } | null {
+    const own = this.mounted.get(id)?.instance;
+    for (const [other, { instance, placement }] of this.mounted) {
+      if (other === id || !this.shown.has(other) || instance.locked || instance.monitor !== own?.monitor) continue;
+      const near = (at: number, start: number, length: number): boolean => Math.abs(at - start - length / 2) < length / 6;
+      if (near(x, placement.x, placement.width) && near(y, placement.y, placement.height)) return { id: other, placement };
+    }
+    return null;
+  }
+
+  /** Puts a widget on another one, and shows it. */
+  private stack(id: string, onto: string): boolean {
+    this.stacks.choose(id, stackOf(this.instances.instances.get(), onto).map((one) => one.id));
+    return this.instances.stack(id, onto);
+  }
+
+  private stackActions(id: string): StackActions {
+    const all = () => this.instances.instances.get();
+    return {
+      others: () => {
+        const here = stackOf(all(), id);
+        return all().filter((one) => one.enabled && one.target === 'desktop' && one.monitor === here[0]?.monitor && !here.includes(one))
+          .map((one) => ({ id: one.id, name: this.nameOf(one) }));
+      },
+      isStacked: () => stackOf(all(), id).length > 1,
+      add: (other) => this.stack(other, id),
+      leave: () => {
+        const one = this.instances.get(id);
+        const area = this.screens.screens.get().find((screen) => screen.id === one?.monitor)?.workArea;
+        if (one) this.instances.unstack(id, area ? nextWidgetGridCell(all(), one.monitor, one.columns, one.rows, this.grid(), area.width, area.height) : null);
+      },
+    };
   }
 
   /**

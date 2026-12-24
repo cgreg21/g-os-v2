@@ -9,7 +9,7 @@
     <GosChoiceRow title="Écran" [model]="monitorLabels()" [selected]="monitorIndex()" (selectedChange)="selectMonitor($event)" />
   </AdwPreferencesGroup>
 
-  <AdwPreferencesGroup [title]="listTitle()">
+  <AdwPreferencesGroup [title]="listTitle()" [description]="hint()">
     @for (item of instances(); track item.id) {
       <AdwActionRow [title]="name(item)" [subtitle]="placement(item)" [sensitive]="writable()">
         @if (preview(item); as file) {

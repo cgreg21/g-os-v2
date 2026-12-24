@@ -2,6 +2,7 @@ import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {isFirefoxPipWindow} from '../../core/models/pip-window.ts';
+import {backdropsPaused} from '../../core/services/backdrop-registry.ts';
 import type {SettingsService} from '../../core/services/settings-service.ts';
 import {appOf} from '../../core/services/window-app.ts';
 import {blurredWindows} from '../models/window-blur.ts';
@@ -27,7 +28,7 @@ export class WindowBlurService {
     constructor(private readonly settings: SettingsService) {}
 
     sync(): void {
-        if (!this.settings.bool('app-blur')) {
+        if (!this.settings.bool('app-blur') || backdropsPaused()) {
             this.destroy();
             return;
         }

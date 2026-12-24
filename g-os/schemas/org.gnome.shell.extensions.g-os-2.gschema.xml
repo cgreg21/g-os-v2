@@ -760,6 +760,15 @@
       <default>true</default>
       <summary>Flou derrière la bulle de volume et de luminosité</summary>
     </key>
+    <key name="light-effects" type="i">
+      <range min="0" max="2"/>
+      <default>1</default>
+      <summary>Couper les flous : jamais, en économie d’énergie, ou aussi sur batterie</summary>
+    </key>
+    <key name="widget-stack-shown" type="as">
+      <default>[]</default>
+      <summary>Le widget affiché de chaque pile du bureau</summary>
+    </key>
     <key name="window-native-blur-customize" type="b">
       <default>false</default>
       <summary>Personnaliser l'intensite du flou natif des fenetres compatibles</summary>

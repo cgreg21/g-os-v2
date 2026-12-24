@@ -6,6 +6,8 @@ import {WidgetStore} from '../../widget-system/models/store.ts';
 import {bundledWidgetRoot, userWidgetRoot} from '../../widget-system/services/paths.ts';
 import {readWidgetInstances, removeWidgetState, widgetMinimumSize, type Area, type WidgetInstance} from '../../widget-system/models/instances.ts';
 
+import {updateInstance} from '../../widget-system/models/stacks.ts';
+
 export type Target = 'desktop' | 'dock' | 'topbar';
 export interface Monitor {
     id: string;
@@ -84,7 +86,7 @@ export class WidgetManagerModel {
     }
 
     update(id: string, changes: Partial<WidgetInstance>): void {
-        this.write(this.instances().map(instance => instance.id === id ? {...instance, ...changes} : instance));
+        this.write(updateInstance(this.instances(), id, changes));
     }
 
     /** Errors to show: catalog problems and widgets that failed in the Shell. */

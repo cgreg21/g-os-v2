@@ -58,6 +58,8 @@ function sampledArea(backdrop: Backdrop): Area | null {
  * the ones under it, because it keeps its blur.
  */
 function redraw(changed: (backdrop: Backdrop, area: Area) => boolean): void {
+    if (paused)
+        return;
     const areas = new Map<Backdrop, Area>();
     for (const backdrop of backdrops) {
         const area = sampledArea(backdrop);
@@ -104,6 +106,20 @@ export function redrawBackdropsOver(area: Area, above: (actor: Clutter.Actor) =>
     redraw((backdrop, sampled) => intersects(sampled, area) && above(backdrop.get_actor()!));
 }
 
+/** Whether every blur is put aside, to save energy. */
+let paused = false;
+export const backdropsPaused = (): boolean => paused;
+
+export function pauseBackdrops(pause: boolean): void {
+    if (paused === pause)
+        return;
+    paused = pause;
+    if (!paused)
+        redraw(() => true);
+    for (const backdrop of backdrops)
+        backdrop.get_actor()?.queue_redraw();
+}
+
 export function hasBackdrops(): boolean {
-    return backdrops.size > 0;
+    return backdrops.size > 0 && !paused;
 }

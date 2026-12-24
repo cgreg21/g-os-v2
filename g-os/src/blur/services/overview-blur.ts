@@ -3,6 +3,7 @@ import St from 'gi://St';
 import { BackgroundManager } from 'resource:///org/gnome/shell/ui/background.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { backdropsPaused } from '../../core/services/backdrop-registry.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { wallpaperCopies } from '../../common/services/wallpaper-copies.ts';
 
@@ -28,7 +29,7 @@ export class OverviewBlur {
   }
 
   sync(): void {
-    if (!this.settings.bool('overview-blur') || !Main.overview.visible) return this.clear();
+    if (!this.settings.bool('overview-blur') || backdropsPaused() || !Main.overview.visible) return this.clear();
     if (!this.boxes.length) this.boxes = Main.layoutManager.monitors.map((monitor) => this.wallpaperOf(monitor));
     const radius = this.settings.int('overview-blur-radius') * St.ThemeContext.get_for_stage(global.stage).scale_factor;
     const brightness = this.settings.int('overview-blur-brightness') / 100;

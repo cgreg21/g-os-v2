@@ -1,9 +1,11 @@
+import GLib from 'gi://GLib';
 import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import {
   readWidgetInstances, readWidgetState, removeWidgetState, writeWidgetState, type WidgetInstance,
 } from '../models/instances.ts';
+import { stackOnto, unstack, updateInstance } from '../models/stacks.ts';
 
 /**
  * Widget instances and their state, stored in the `widget-instances` and `widget-state` settings so that the
@@ -40,7 +42,17 @@ export class WidgetInstancesService implements Service {
   }
 
   update(id: string, changes: Partial<Omit<WidgetInstance, 'id'>>): boolean {
-    return this.write(this.current.get().map((instance) => (instance.id === id ? { ...instance, ...changes } : instance)));
+    return this.write(updateInstance(this.current.get(), id, changes));
+  }
+
+  /** Puts a widget on another one, in its stack. */
+  stack(id: string, onto: string): boolean {
+    return this.write(stackOnto(this.current.get(), id, onto, GLib.uuid_string_random()));
+  }
+
+  /** Takes a widget out of its stack, to a free cell when the screen has one. */
+  unstack(id: string, cell: { column: number; row: number } | null): boolean {
+    return this.write(unstack(this.current.get(), id, cell));
   }
 
   add(instance: WidgetInstance): boolean {

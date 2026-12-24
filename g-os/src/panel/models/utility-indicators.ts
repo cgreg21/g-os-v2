@@ -1,4 +1,5 @@
 import type {IndicatorContext} from './indicator-types.ts';
+import {scrollSteps} from '../../common/models/scroll-steps.ts';
 import {WORKSPACE_ICON, workspaceTitle} from '../../common/models/workspace-names.ts';
 import {addMenuFooter, createMenuHeader, createMenuRow, createMenuSection} from './menu-layout.ts';
 import { errorMessage as message, formatMinutesSeconds } from 'gnome-extension-framework/runtime';
@@ -149,22 +150,13 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
         /** What a finger has scrolled since the last change of workspace, in steps of a wheel. */
         let scrolled = 0;
         connect(context, handle.button, 'scroll-event', (_actor: any, event: any) => {
-            // A step of the wheel comes twice, once in this form.
-            if (event.get_flags() & context.Clutter.EventFlags.FLAG_POINTER_EMULATED)
+            const steps = scrollSteps(event, context.Clutter);
+            if (steps === null)
                 return context.Clutter.EVENT_STOP;
-            const direction = event.get_scroll_direction();
-            const scroll = context.Clutter.ScrollDirection;
-            let delta = 0;
-            if (direction === scroll.UP || direction === scroll.LEFT)
-                delta = -1;
-            else if (direction === scroll.DOWN || direction === scroll.RIGHT)
-                delta = 1;
-            else if (direction === scroll.SMOOTH) {
-                const [x, y] = event.get_scroll_delta();
-                scrolled += Math.abs(y) >= Math.abs(x) ? y : x;
-                delta = Math.trunc(scrolled);
-                scrolled = x === 0 && y === 0 ? 0 : scrolled - delta;
-            }
+            // A wheel goes one by one, whatever was left by the fingers.
+            scrolled = Number.isInteger(steps) ? steps : scrolled + steps;
+            const delta = Math.trunc(scrolled);
+            scrolled -= delta;
             if (!delta)
                 return context.Clutter.EVENT_STOP;
             switchTo(manager.get_active_workspace_index() + Math.sign(delta));

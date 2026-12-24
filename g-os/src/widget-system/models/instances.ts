@@ -74,6 +74,8 @@ export interface WidgetInstance {
   readonly enabled: boolean;
   /** Dock format: 0 large, 1 square (1x1). */
   readonly dockSize: 0 | 1;
+  /** The stack of a desktop widget, shared with the others at its place (`stacks.ts`). */
+  readonly stack?: string;
   readonly config: Readonly<Record<string, unknown>>;
 }
 
@@ -137,6 +139,7 @@ export function readWidgetInstances(text: string): WidgetInstance[] {
     foreground: Boolean(instance.foreground),
     enabled: instance.enabled !== false,
     dockSize: instance.dockSize === 1 ? 1 : 0,
+    ...(instance.target === 'desktop' && instance.stack && typeof instance.stack === 'string' && { stack: instance.stack.slice(0, 128) }),
     config: instance.config && typeof instance.config === 'object' && !Array.isArray(instance.config) ? instance.config : {},
   }));
 }
@@ -246,7 +249,7 @@ export function nextWidgetGridCell(instances: readonly WidgetInstance[], monitor
 /** Copy of an instance with a new id, unlocked and placed on the first free cell of its monitor. */
 export function duplicateWidgetInstance(instance: WidgetInstance, instances: readonly WidgetInstance[],
   monitors: readonly { id: string; workArea?: Area; width: number; height: number }[], grid: number, id: string): WidgetInstance | null {
-  const copy: WidgetInstance = { ...instance, id, config: JSON.parse(JSON.stringify(instance.config ?? {})), locked: false, enabled: true };
+  const copy: WidgetInstance = { ...instance, id, stack: undefined, config: JSON.parse(JSON.stringify(instance.config ?? {})), locked: false, enabled: true };
   if (copy.target !== 'desktop') return copy;
   // The copy is placed by its top-left cell, which is found below.
   const duplicate: WidgetInstance = {...copy, anchor: 'tl', offsetX: 0, offsetY: 0};

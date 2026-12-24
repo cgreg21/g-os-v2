@@ -6,6 +6,8 @@ import type {DesktopWidgetsService} from '../../widget-system/services/desktop-w
 import {MenuBlurService} from './menu-blur.js';
 import {NotificationBlurService} from './notification-blur.js';
 import {NativeWindowBlur} from 'gnome-extension-framework/ui';
+import {pauseBackdrops} from '../../core/services/backdrop-registry.js';
+import {LightEffects} from './light-effects.js';
 import {BackdropDamage} from './backdrop-damage.js';
 import {syncWidgetBlur} from './widget-blur.js';
 import {OverviewBlur} from './overview-blur.js';
@@ -18,6 +20,7 @@ import {WindowBlurService} from './window-blur.js';
 export class BlurService implements Service {
     private scope = new ResourceScope();
     private parts: {notifications: NotificationBlurService; menus: MenuBlurService; windows: WindowBlurService; overview: OverviewBlur; native: NativeWindowBlur; damage: BackdropDamage} | undefined;
+    private light: LightEffects | undefined;
 
     constructor(
         private readonly settings: SettingsService,
@@ -35,11 +38,13 @@ export class BlurService implements Service {
             damage: new BackdropDamage(global.window_group),
         };
         this.parts = parts;
+        const light = this.light = new LightEffects(this.settings, saving => this.lighten(saving));
         const scope = this.scope;
         this.settings.watch(['notification-blur', 'notification-blur-radius'], () => parts.notifications.sync(), scope);
         this.settings.watch(['menu-blur', 'menu-blur-radius'], () => parts.menus.sync(), scope);
         this.settings.watch(['app-blur', 'app-blur-radius', 'app-blur-opacity', 'app-blur-corners', 'app-blur-ignored'], () => parts.windows.sync(), scope);
         this.settings.watch(['overview-blur', 'overview-blur-radius', 'overview-blur-brightness'], () => parts.overview.sync(), scope);
+        this.settings.watch(['light-effects'], () => light.sync(), scope);
         this.settings.watch(['window-native-blur-customize', 'window-native-blur-radius'], () => parts.native.sync(), scope);
         this.settings.watch(['desktop-widget-blur', 'desktop-widget-blur-radius'], () => this.syncWidgets(), scope);
         this.widgets.onActorsChanged(() => this.syncWidgets(), scope);
@@ -63,6 +68,15 @@ export class BlurService implements Service {
         parts?.overview.destroy();
         parts?.native.destroy();
         parts?.damage.destroy();
+        this.light?.destroy();
+        pauseBackdrops(false);
+    }
+
+    /** Puts every blur aside, or brings them back. The windows of the applications are opaque without theirs. */
+    private lighten(saving: boolean): void {
+        pauseBackdrops(saving);
+        this.parts?.windows.sync();
+        this.parts?.overview.sync();
     }
 
     private syncWidgets(): void {

@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
-import {backdropPadding, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {backdropPadding, backdropsPaused, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {stageViewOf} from './stage-view.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
@@ -188,7 +188,7 @@ class RoundedBackdrop extends Clutter.Effect {
         if (!actor)
             return;
         const continuePainting = () => root.add_child(Clutter.ActorNode.new(actor, -1));
-        if (this.skipOpaque && actor.get_paint_opacity() === 255 || this.skipCopies && actor.is_in_clone_paint()) {
+        if (backdropsPaused() || this.skipOpaque && actor.get_paint_opacity() === 255 || this.skipCopies && actor.is_in_clone_paint()) {
             continuePainting();
             return;
         }

@@ -74,7 +74,7 @@
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Bulle de volume et de luminosité">
-    <GosFeatureRow key="osd-custom" title="Style de g-os" subtitle="S’affiche quand vous réglez le son, le micro ou la luminosité au clavier.">
+    <GosFeatureRow key="osd-custom" title="Style de g-os" subtitle="S’affiche quand vous réglez le son, le micro ou la luminosité, au clavier ou à la molette.">
       <GosComboRow key="osd-position" title="Position de la bulle"
         choices="Haut centre|Haut gauche|Haut droite|Milieu gauche|Centre|Milieu droite|Bas gauche|Bas centre|Bas droite" />
       <GosSwitchRow key="osd-percent" title="Afficher le pourcentage" />
@@ -92,6 +92,11 @@
       subtitle="Souris, clavier, casque… Prévient une fois, avant l’alerte de GNOME à 20 %.">
       <GosSpinRow key="accessory-battery-level" title="Prévenir à partir de (%)" range="25 60 5" />
     </GosFeatureRow>
+  </AdwPreferencesGroup>
+
+  <AdwPreferencesGroup title="Énergie">
+    <GosComboRow key="light-effects" title="Couper les flous" subtitle="Tous ceux de g-os, tant que cela dure. Vos réglages de flou ne changent pas."
+      choices="Jamais|En économie d’énergie|En économie d’énergie ou sur batterie" />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Réinitialisation">

@@ -1136,6 +1136,20 @@
         "default": true,
         "summary": "Flou derrière la bulle de volume et de luminosité"
       },
+      "light-effects": {
+        "type": "i",
+        "default": 1,
+        "summary": "Couper les flous : jamais, en économie d’énergie, ou aussi sur batterie",
+        "range": {
+          "min": 0,
+          "max": 2
+        }
+      },
+      "widget-stack-shown": {
+        "type": "as",
+        "default": [],
+        "summary": "Le widget affiché de chaque pile du bureau"
+      },
       "window-native-blur-customize": {
         "type": "b",
         "default": false,

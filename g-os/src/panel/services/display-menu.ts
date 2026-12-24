@@ -58,6 +58,11 @@ export class DisplayStatusMenu {
             this.cleanup.connect(brightnessManager, 'changed', () => this._syncBrightnessScale());
         this._refreshNightLight(); this._syncBrightnessScale();
     }
+    /** Raises or lowers the brightness by a part of its maximum. GNOME shows it in its bubble. */
+    adjust(change) {
+        if (this.brightnessScale)
+            this.brightnessScale.value = Math.max(0, Math.min(1, this.brightnessScale.value + change));
+    }
     _refreshNightLight() {
         if (this.destroyed) return;
         const enabled = this.nightLight.get_boolean('night-light-enabled');

@@ -620,3 +620,35 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 	text-align: right;
 	font-feature-settings: "tnum";
 }
+
+/* The dots of a stack of widgets, at its right edge. */
+.g-os-stack-dots {
+	margin-right: 12px;
+	padding: 4px 1px;
+	border-radius: 999px;
+	background-color: rgba(20, 20, 24, 0.45);
+}
+.g-os-stack-dot { padding: 3px; }
+.g-os-stack-dot-mark {
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background-color: rgba(255, 255, 255, 0.4);
+}
+.g-os-stack-dot:hover .g-os-stack-dot-mark { background-color: rgba(255, 255, 255, 0.7); }
+.g-os-stack-dot-shown .g-os-stack-dot-mark,
+.g-os-stack-dot-shown:hover .g-os-stack-dot-mark { background-color: #ffffff; }
+
+/* A widget dragged over the middle of another one. */
+.g-os-edit-outline.g-os-edit-stacking {
+	border: 2px solid -st-accent-color;
+	background-color: rgba(20, 20, 24, 0.45);
+}
+.g-os-edit-stack-label {
+	padding: 6px 14px;
+	border-radius: 999px;
+	background-color: -st-accent-color;
+	color: #ffffff;
+	font-size: 13px;
+	font-weight: 600;
+}
