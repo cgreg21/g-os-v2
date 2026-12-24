@@ -32,6 +32,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['dock-blur-radius', ['show-dock', 'dock-blur']],
     ['desktop-widget-blur-radius', ['desktop-widget-blur']],
     ['notification-blur-radius', ['notification-blur']],
+    ...['radius', 'opacity', 'corners', 'ignored'].map((name): [string, string[]] => [`app-blur-${name}`, ['app-blur']]),
     ['window-native-blur-radius', ['window-native-blur-customize']],
     ['coverflow-current-workspace-only', ['coverflow-enabled']],
     ['coverflow-animation-duration', ['coverflow-enabled']],

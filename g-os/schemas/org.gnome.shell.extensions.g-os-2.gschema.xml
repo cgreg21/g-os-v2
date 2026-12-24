@@ -706,6 +706,29 @@
       <default>12</default>
       <summary>Intensite du flou des menus</summary>
     </key>
+    <key name="app-blur" type="b">
+      <default>false</default>
+      <summary>Flou derrière les fenêtres des applications</summary>
+    </key>
+    <key name="app-blur-radius" type="i">
+      <range min="4" max="48"/>
+      <default>24</default>
+      <summary>Intensité du flou derrière les applications</summary>
+    </key>
+    <key name="app-blur-opacity" type="i">
+      <range min="50" max="95"/>
+      <default>85</default>
+      <summary>Opacité des fenêtres devant le flou, en pour cent</summary>
+    </key>
+    <key name="app-blur-corners" type="i">
+      <range min="0" max="32"/>
+      <default>15</default>
+      <summary>Arrondi des fenêtres devant le flou</summary>
+    </key>
+    <key name="app-blur-ignored" type="as">
+      <default>[]</default>
+      <summary>Applications sans flou</summary>
+    </key>
     <key name="window-native-blur-customize" type="b">
       <default>false</default>
       <summary>Personnaliser l'intensite du flou natif des fenetres compatibles</summary>

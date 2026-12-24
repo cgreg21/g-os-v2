@@ -1052,6 +1052,43 @@
           "max": 24
         }
       },
+      "app-blur": {
+        "type": "b",
+        "default": false,
+        "summary": "Flou derrière les fenêtres des applications"
+      },
+      "app-blur-radius": {
+        "type": "i",
+        "default": 24,
+        "summary": "Intensité du flou derrière les applications",
+        "range": {
+          "min": 4,
+          "max": 48
+        }
+      },
+      "app-blur-opacity": {
+        "type": "i",
+        "default": 85,
+        "summary": "Opacité des fenêtres devant le flou, en pour cent",
+        "range": {
+          "min": 50,
+          "max": 95
+        }
+      },
+      "app-blur-corners": {
+        "type": "i",
+        "default": 15,
+        "summary": "Arrondi des fenêtres devant le flou",
+        "range": {
+          "min": 0,
+          "max": 32
+        }
+      },
+      "app-blur-ignored": {
+        "type": "as",
+        "default": [],
+        "summary": "Applications sans flou"
+      },
       "window-native-blur-customize": {
         "type": "b",
         "default": false,

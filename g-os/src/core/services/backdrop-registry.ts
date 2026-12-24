@@ -1,4 +1,5 @@
 import type Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import Mtk from 'gi://Mtk';
 import {intersects, linkedAreas, type Area} from '../models/backdrop-areas.js';
 
@@ -6,10 +7,20 @@ import {intersects, linkedAreas, type Area} from '../models/backdrop-areas.js';
 export interface Backdrop {
     blurRadius: number;
     enabled: boolean;
+    /**
+     * The place of its window in the stack; null out of the windows. The blur of a window is kept while nothing
+     * changes behind it, whatever is painted above.
+     */
+    level: number | null;
+    /** Grows each time what is behind it may have changed. */
+    version: number;
     get_actor(): Clutter.Actor | null;
 }
 
 const backdrops = new Set<Backdrop>();
+/** How long the blurs of windows are kept without looking at what is behind them, in milliseconds. */
+const KEEP = 500;
+let refresh = 0;
 
 /** How far around an element its blur reads pixels, in the element's units. */
 export function backdropPadding(radius: number): number {
@@ -22,6 +33,10 @@ export function registerBackdrop(backdrop: Backdrop): void {
 
 export function unregisterBackdrop(backdrop: Backdrop): void {
     backdrops.delete(backdrop);
+    if (refresh && backdrops.size === 0) {
+        GLib.source_remove(refresh);
+        refresh = 0;
+    }
 }
 
 /** The area a backdrop reads on the stage, a little larger so that a rounded redraw clip still covers it. */
@@ -33,13 +48,14 @@ function sampledArea(backdrop: Backdrop): Area | null {
     const [width, height] = actor.get_transformed_size();
     if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0)
         return null;
-    const padding = backdropPadding(backdrop.blurRadius) + 2;
+    const padding = backdropPadding(backdrop.blurRadius) + 4;
     return {x: x - padding, y: y - padding, width: width + padding * 2, height: height + padding * 2};
 }
 
 /**
  * Redraws whole blurred areas: the changed ones, and every blur that reads the same pixels. Without the latter
- * two blurs near each other would each redraw a part of the other, and never stop.
+ * two blurs near each other would each redraw a part of the other, and never stop. A window is only reached by
+ * the ones under it, because it keeps its blur.
  */
 function redraw(changed: (backdrop: Backdrop, area: Area) => boolean): void {
     const areas = new Map<Backdrop, Area>();
@@ -48,8 +64,9 @@ function redraw(changed: (backdrop: Backdrop, area: Area) => boolean): void {
         if (area)
             areas.set(backdrop, area);
     }
-    for (const [backdrop, area] of linkedAreas(areas, changed)) {
+    for (const [backdrop, area] of linkedAreas(areas, changed, reaches)) {
         const actor = backdrop.get_actor()!;
+        backdrop.version++;
         const [x, y] = actor.get_transformed_position();
         const [width, height] = actor.get_transformed_size();
         const [scaleX, scaleY] = [actor.width / width, actor.height / height];
@@ -63,14 +80,28 @@ function redraw(changed: (backdrop: Backdrop, area: Area) => boolean): void {
     }
 }
 
+const reaches = (from: Backdrop, to: Backdrop): boolean => to.level === null || from.level !== null && from.level < to.level;
+
+/**
+ * A window showed again a blur it had kept: all of them are redrawn a little later, in case something else than a
+ * window changed behind them, such as the wallpaper or a widget. Together: one by one, they would never stop.
+ */
+export function refreshKeptLater(): void {
+    refresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, KEEP, () => {
+        refresh = 0;
+        redraw(backdrop => backdrop.level !== null);
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
 /** Redraws one backdrop with everything its blur reads. */
 export function redrawBackdrop(backdrop: Backdrop): void {
     redraw(candidate => candidate === backdrop);
 }
 
-/** Redraws the backdrops above windows that read pixels of `area` (stage coordinates). */
-export function redrawBackdropsOver(area: Area, windows: Clutter.Actor): void {
-    redraw((backdrop, sampled) => intersects(sampled, area) && !windows.contains(backdrop.get_actor()!));
+/** Redraws the backdrops that read pixels of `area` (stage coordinates), among those that are above what changed. */
+export function redrawBackdropsOver(area: Area, above: (actor: Clutter.Actor) => boolean): void {
+    redraw((backdrop, sampled) => intersects(sampled, area) && above(backdrop.get_actor()!));
 }
 
 export function hasBackdrops(): boolean {

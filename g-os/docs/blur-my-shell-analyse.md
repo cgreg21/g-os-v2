@@ -3,6 +3,12 @@
 > **Décembre 2026 :** le flou de fenêtre décrit ici (`WindowBlurService`) n’a jamais été activé et a été retiré. Seul
 > `NativeWindowBlur` reste pour les fenêtres. Ce document est gardé pour l’historique.
 
+> **24 décembre 2026 :** le flou derrière les applications existe de nouveau, sous une autre forme (`app-blur*`,
+> `src/blur/services/window-blur.ts`). Il ne dépend plus du thème : le contenu de la fenêtre devient un peu translucide,
+> et le moteur de flou commun est posé dessous, comme premier calque de la fenêtre. Le code est écrit pour g-os, sans
+> reprise de Blur my Shell. Restent opaques : le plein écran, les applications ignorées, les copies (vue d’ensemble,
+> Alt+Tab) et les captures d’une fenêtre. Les anciennes clés `window-blur*` ne sont plus lues.
+
 Sources analysées :
 - Blur my Shell, dépôt `aunetx/blur-my-shell`, commit `b497e3e` (19 déc. 2026), cloné en lecture seule.
 - G-OS : `src/blur/`, `schemas/org.gnome.shell.extensions.g-os-2.gschema.xml`.

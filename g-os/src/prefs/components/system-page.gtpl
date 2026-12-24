@@ -31,15 +31,24 @@
       subtitle="Même taille, même endroit et même écran que la dernière fois.">
       <GosSwitchRow key="window-memory-workspace" title="Retrouver aussi l’espace de travail"
         subtitle="GNOME affiche l’espace où l’application s’ouvre." />
-      <AdwActionRow title="Applications à ignorer" [subtitle]="ignored() || 'Aucune'" [subtitleLines]="2" [useMarkup]="false" [sensitive]="m().enabled('window-memory-ignored')">
-        <GosButton label="Choisir…" (clicked)="chooseIgnored()" />
+      <AdwActionRow title="Applications à ignorer" [subtitle]="ignored('window-memory-ignored') || 'Aucune'" [subtitleLines]="2" [useMarkup]="false" [sensitive]="m().enabled('window-memory-ignored')">
+        <GosButton label="Choisir…" (clicked)="chooseIgnored('window-memory-ignored', 'Elles s’ouvriront là où GNOME les place.')" />
       </AdwActionRow>
     </GosFeatureRow>
     <GosSwitchRow key="window-buttons-left" title="Boutons de fenêtre à gauche"
       subtitle="Certaines applications dessinent leurs propres boutons et ignorent ce réglage." />
-    <GosFeatureRow key="window-native-blur-customize" title="Régler le flou des fenêtres"
-      subtitle="Pour les applications Wayland qui demandent un flou. Ne rend pas les fenêtres transparentes.">
-      <GosSpinRow key="window-native-blur-radius" title="Intensité du flou des fenêtres" range="4 48 1" />
+    <GosFeatureRow key="app-blur" title="Flou derrière les applications"
+      subtitle="Rend leurs fenêtres un peu transparentes, texte compris, sauf en plein écran. Peut solliciter le processeur graphique.">
+      <GosSpinRow key="app-blur-opacity" title="Opacité des fenêtres" subtitle="En pour cent. Plus elle est basse, plus le flou se voit." range="50 95 1" />
+      <GosSpinRow key="app-blur-radius" title="Intensité du flou des applications" range="4 48 1" />
+      <GosSpinRow key="app-blur-corners" title="Arrondi des fenêtres" subtitle="À augmenter si le flou dépasse dans les coins." range="0 32 1" />
+      <AdwActionRow title="Applications à ignorer" [subtitle]="ignored('app-blur-ignored') || 'Aucune'" [subtitleLines]="2" [useMarkup]="false" [sensitive]="m().enabled('app-blur-ignored')">
+        <GosButton label="Choisir…" (clicked)="chooseIgnored('app-blur-ignored', 'Leurs fenêtres resteront opaques. Utile pour les vidéos, les photos et les jeux.')" />
+      </AdwActionRow>
+    </GosFeatureRow>
+    <GosFeatureRow key="window-native-blur-customize" title="Régler le flou natif des fenêtres"
+      subtitle="Pour les applications Wayland qui demandent elles-mêmes un flou. Ne rend pas les fenêtres transparentes.">
+      <GosSpinRow key="window-native-blur-radius" title="Intensité du flou natif" range="4 48 1" />
     </GosFeatureRow>
   </AdwPreferencesGroup>
 

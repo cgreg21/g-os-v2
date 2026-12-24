@@ -57,6 +57,9 @@ export type Capture = {
     usedWidth: number;
     usedHeight: number;
     valid: boolean;
+    /** The radius of the blur that `output` holds, 0 while it holds none, and the version of the backdrop it shows. */
+    blurred: number;
+    version: number;
 };
 
 export type PixelRect = {x: number; y: number; width: number; height: number};

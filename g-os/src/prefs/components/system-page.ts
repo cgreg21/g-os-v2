@@ -5,7 +5,7 @@ import {confirmSettingsReset} from '../services/settings-reset.ts';
 import {SHORTCUTS} from '../../core/models/shortcuts.ts';
 import {titleWithShortcut} from '../services/shortcuts.ts';
 import {editWorkspace, raiseWorkspace, removeWorkspace, workspacesOf} from '../services/workspaces.ts';
-import {chooseIgnoredApps, ignoredApps} from '../services/window-memory.ts';
+import {chooseIgnoredApps, ignoredApps} from '../services/ignored-apps.ts';
 
 /** The system page: the shortcut sheet, windows, workspaces, notifications and reset. */
 @Component({selector: 'g-os-system-page', templateUrl: './system-page.gtpl'})
@@ -17,12 +17,12 @@ export class SystemPage {
         return titleWithShortcut(SHORTCUTS[setting]!.name, this.m().s[setting]);
     }
 
-    ignored(): string {
-        return ignoredApps(this.m());
+    ignored(key: string): string {
+        return ignoredApps(this.m(), key);
     }
 
-    chooseIgnored(): void {
-        chooseIgnoredApps(this.m());
+    chooseIgnored(key: string, effect: string): void {
+        chooseIgnoredApps(this.m(), key, effect);
     }
 
     workspaces(): NamedWorkspace[] {

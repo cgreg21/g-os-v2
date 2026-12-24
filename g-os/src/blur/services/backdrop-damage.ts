@@ -34,16 +34,30 @@ export class BackdropDamage {
             const [x, y] = actor.get_transformed_position();
             const [width, height] = actor.get_transformed_size();
             const area = actor.mapped && width > 0 && height > 0 ? {x, y, width, height} : null;
+            const moved = !area || !last || last.x !== x || last.y !== y || last.width !== width || last.height !== height;
+            // What a window shows is above its own blur, but the blur follows the window.
+            const above = (backdrop: Clutter.Actor) => moved && actor.contains(backdrop) || this.isAbove(backdrop, actor);
             // The place that the window leaves changes too.
-            if (last && (!area || last.x !== x || last.y !== y || last.width !== width || last.height !== height))
-                redrawBackdropsOver(last, this.group);
+            if (last && moved)
+                redrawBackdropsOver(last, above);
             if (area)
-                redrawBackdropsOver(area, this.group);
+                redrawBackdropsOver(area, above);
             last = area;
         };
         for (const signal of CHANGES)
             scope.connect(actor, signal as 'notify::allocation', changed);
         this.windows.set(actor, scope);
+    }
+
+    /** Everything out of the group of windows is above them; the blur of a window is above the windows under it. */
+    private isAbove(backdrop: Clutter.Actor, window: Clutter.Actor): boolean {
+        if (!this.group.contains(backdrop))
+            return true;
+        for (let next = window.get_next_sibling(); next; next = next.get_next_sibling()) {
+            if (next.contains(backdrop))
+                return true;
+        }
+        return false;
     }
 
     private unwatch(actor: Clutter.Actor): void {

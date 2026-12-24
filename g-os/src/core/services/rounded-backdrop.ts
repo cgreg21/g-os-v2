@@ -2,7 +2,9 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
-import {backdropPadding, redrawBackdrop, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {backdropPadding, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {logicalArea} from '../models/backdrop-areas.js';
+import {stageViewOf} from './stage-view.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
 
 /** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
@@ -42,6 +44,10 @@ class RoundedBackdrop extends Clutter.Effect {
     cornerRadius = 0;
     cornerRadii: [number, number, number, number] | null = null;
     skipOpaque = false;
+    /** A copy of the actor, as in the overview, is elsewhere on the screen: what is behind the actor is not behind it. */
+    skipCopies = false;
+    level: number | null = null;
+    version = 0;
 
     private readonly look = nativeBlurLook();
 
@@ -86,12 +92,12 @@ class RoundedBackdrop extends Clutter.Effect {
             if (!output.allocate())
                 throw new Error('backdrop output framebuffer allocation failed');
             output.orthographic(0, 0, width, height, -1, 1);
-            capture = {framebuffer, output, width, height, x, y, usedWidth, usedHeight, valid: false};
+            capture = {framebuffer, output, width, height, x, y, usedWidth, usedHeight, valid: false, blurred: 0, version: 0};
             this.captures.set(source, capture);
         }
         if (capture.x !== x || capture.y !== y ||
             capture.usedWidth !== usedWidth || capture.usedHeight !== usedHeight) {
-            Object.assign(capture, {x, y, usedWidth, usedHeight, valid: false});
+            Object.assign(capture, {x, y, usedWidth, usedHeight, valid: false, blurred: 0});
             capture.framebuffer.clear4f(Cogl.BufferBit.COLOR, 0, 0, 0, 0);
         }
         this.input = capture.framebuffer;
@@ -120,45 +126,32 @@ class RoundedBackdrop extends Clutter.Effect {
             x: capture.x, y: capture.y, width: capture.usedWidth, height: capture.usedHeight,
         });
         const remaining = Mtk.Region.create_rectangle(bounds);
-        let affected = false;
-        const copy = (x: number, y: number, right: number, bottom: number) => {
-            if (right <= x || bottom <= y)
-                return;
-            if (!source.blit(capture.framebuffer, x, y, x - capture.x, y - capture.y, right - x, bottom - y))
+        const fresh = Mtk.Region.create_rectangle(bounds);
+        const copy = (region: Mtk.Region) => eachRectangle(region, rect => {
+            if (!source.blit(capture.framebuffer, rect.x, rect.y, rect.x - capture.x, rect.y - capture.y, rect.width, rect.height))
                 throw new Error('backdrop framebuffer copy failed');
-        };
-        const refresh = (x: number, y: number, right: number, bottom: number) => {
-            const left = Math.max(x, bounds.x);
-            const top = Math.max(y, bounds.y);
-            right = Math.min(right, bounds.x + bounds.width);
-            bottom = Math.min(bottom, bounds.y + bounds.height);
-            if (right <= left || bottom <= top)
-                return;
-            copy(left, top, right, bottom);
-            remaining.subtract_rectangle(new Mtk.Rectangle({x: left, y: top, width: right - left, height: bottom - top}));
-        };
-        if (!damage) {
-            affected = true;
-            refresh(bounds.x, bounds.y, bounds.x + bounds.width, bounds.y + bounds.height);
-        } else {
-            // Fractional redraw clips are rounded outwards to logical pixels by Mutter.
-            // Only reuse pixels safely inside an internal clip edge; refresh the rest next frame.
+        });
+        let affected = true;
+        if (damage) {
+            const area = new Mtk.Rectangle(logicalArea(bounds, {width: source.get_width(), height: source.get_height()}, {originX, originY, scale}));
+            affected = damage.contains_rectangle(area) !== Mtk.RegionOverlap.OUT;
+            // Mutter rounds the clip outwards to logical pixels: with a fractional scale, the pixels at its edge may be
+            // old ones. Going from what is outside, the cuts between the rectangles of the clip are not edges.
+            const outside = Mtk.Region.create_rectangle(area);
+            outside.subtract(damage);
             const inset = Number.isInteger(scale) ? 0 : scale;
-            eachRectangle(damage, rect => {
-                const left = (rect.x - originX) * scale;
-                const top = (rect.y - originY) * scale;
-                const right = (rect.x + rect.width - originX) * scale;
-                const bottom = (rect.y + rect.height - originY) * scale;
-                affected ||= Math.floor(left) < bounds.x + bounds.width &&
-                    Math.floor(top) < bounds.y + bounds.height &&
-                    Math.ceil(right) > bounds.x && Math.ceil(bottom) > bounds.y;
-                refresh(
-                    Math.floor(left) <= bounds.x ? bounds.x : Math.ceil(left + inset),
-                    Math.floor(top) <= bounds.y ? bounds.y : Math.ceil(top + inset),
-                    Math.ceil(right) >= bounds.x + bounds.width ? bounds.x + bounds.width : Math.floor(right - inset),
-                    Math.ceil(bottom) >= bounds.y + bounds.height ? bounds.y + bounds.height : Math.floor(bottom - inset));
+            eachRectangle(outside, rect => {
+                const left = Math.floor((rect.x - originX) * scale - inset);
+                const top = Math.floor((rect.y - originY) * scale - inset);
+                fresh.subtract_rectangle(new Mtk.Rectangle({
+                    x: left, y: top,
+                    width: Math.ceil((rect.x + rect.width - originX) * scale + inset) - left,
+                    height: Math.ceil((rect.y + rect.height - originY) * scale + inset) - top,
+                }));
             });
         }
+        copy(fresh);
+        remaining.subtract(fresh);
         if (remaining.is_empty()) {
             capture.valid = true;
             return true;
@@ -175,7 +168,7 @@ class RoundedBackdrop extends Clutter.Effect {
             });
             if (remaining.contains_rectangle(behind) !== Mtk.RegionOverlap.OUT)
                 return false;
-            eachRectangle(remaining, rect => copy(rect.x, rect.y, rect.x + rect.width, rect.y + rect.height));
+            copy(remaining);
             capture.valid = true;
         }
         return true;
@@ -195,7 +188,7 @@ class RoundedBackdrop extends Clutter.Effect {
         if (!actor)
             return;
         const continuePainting = () => root.add_child(Clutter.ActorNode.new(actor, -1));
-        if (this.skipOpaque && actor.get_paint_opacity() === 255) {
+        if (this.skipOpaque && actor.get_paint_opacity() === 255 || this.skipCopies && actor.is_in_clone_paint()) {
             continuePainting();
             return;
         }
@@ -207,34 +200,16 @@ class RoundedBackdrop extends Clutter.Effect {
             return;
         }
         const framebuffer = context.get_framebuffer();
-        const views = actor.peek_stage_views();
-        const [stageWidth, stageHeight] = global.stage.get_size();
-        const screenshotScale = framebuffer.get_width() / stageWidth;
-        const scaledFullStage = views.length > 0 &&
-            !views.some(candidate => candidate.get_framebuffer() === framebuffer) &&
-            [1, 1.25].includes(screenshotScale) &&
-            Math.round(stageHeight * screenshotScale) === framebuffer.get_height();
-        const fullStage = scaledFullStage || views.length > 0 && views.every(candidate =>
-            Math.round(stageWidth * candidate.get_scale()) === framebuffer.get_width() &&
-            Math.round(stageHeight * candidate.get_scale()) === framebuffer.get_height());
-        const compatible = views.filter(candidate =>
-            candidate.get_framebuffer().get_width() === framebuffer.get_width() &&
-            candidate.get_framebuffer().get_height() === framebuffer.get_height());
-        const view = views.find(candidate => candidate.get_framebuffer() === framebuffer) ??
-            (compatible.length === 1 ? compatible[0] : fullStage ? views[0] : undefined);
+        const view = stageViewOf(actor, framebuffer);
         if (!view) {
             if (!this.reportedView) {
                 this.reportedView = true;
-                console.warn(`G-OS blur: no matching view, framebuffer=${framebuffer.get_width()}x${framebuffer.get_height()}, views=${views.map(candidate => `${candidate.get_framebuffer().get_width()}x${candidate.get_framebuffer().get_height()}`)}`);
+                console.warn(`G-OS blur: no matching view, framebuffer=${framebuffer.get_width()}x${framebuffer.get_height()}, views=${actor.peek_stage_views().map(candidate => `${candidate.get_framebuffer().get_width()}x${candidate.get_framebuffer().get_height()}`)}`);
             }
             continuePainting();
             return;
         }
-        const layout = Mtk.Rectangle.new_empty();
-        view.get_layout(layout);
-        const scale = scaledFullStage ? screenshotScale : view.get_scale();
-        const originX = fullStage ? 0 : layout.x;
-        const originY = fullStage ? 0 : layout.y;
+        const {scale, originX, originY} = view;
         const x1 = Math.max(0, Math.floor((x - originX) * scale));
         const y1 = Math.max(0, Math.floor((y - originY) * scale));
         const x2 = Math.min(framebuffer.get_width(), Math.ceil((x + width - originX) * scale));
@@ -255,11 +230,18 @@ class RoundedBackdrop extends Clutter.Effect {
         const clipX = (originX - x) * localWidth / width + sourceX * unitX;
         const clipY = (originY - y) * localHeight / height + sourceY * unitY;
         const inner = {x: x1, y: y1, width: x2 - x1, height: y2 - y1};
+        let kept = false;
         try {
             const capture = this.prepare(textureWidth, textureHeight, framebuffer, sourceX, sourceY);
-            if (!this.captureBackground(capture, inner, context, originX, originY, scale)) {
-                continuePainting();
-                return;
+            kept = this.level !== null && capture.valid && capture.blurred === radius && capture.version === this.version;
+            if (kept) {
+                refreshKeptLater();
+            } else {
+                Object.assign(capture, {blurred: radius, version: this.version});
+                if (!this.captureBackground(capture, inner, context, originX, originY, scale)) {
+                    continuePainting();
+                    return;
+                }
             }
         } catch (error) {
             this.captures.delete(framebuffer);
@@ -293,10 +275,15 @@ class RoundedBackdrop extends Clutter.Effect {
             x2: clipX + (left + inner.width) * unitX, y2: clipY + (top + inner.height) * unitY,
         });
         const textureBox = new Clutter.ActorBox({x1: 0, y1: 0, x2: textureWidth, y2: textureHeight});
-        const output = Clutter.LayerNode.new_to_framebuffer(this.output!, this.outputPipeline!);
+        const output = kept ? Clutter.PipelineNode.new(this.outputPipeline!)
+            : Clutter.LayerNode.new_to_framebuffer(this.output!, this.outputPipeline!);
         root.add_child(output);
         output.add_texture_rectangle(outputBox, left / this.textureWidth, top / this.textureHeight,
             (left + inner.width) / this.textureWidth, (top + inner.height) / this.textureHeight);
+        if (kept) {
+            continuePainting();
+            return;
+        }
         const blur = Clutter.BlurNode.new(textureWidth, textureHeight, radius);
         output.add_child(blur);
         blur.add_rectangle(textureBox);
