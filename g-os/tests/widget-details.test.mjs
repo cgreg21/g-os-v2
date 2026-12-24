@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rateText } from '../dist/core/models/rate.js';
 import { gaugeTone } from '../dist/panel/models/gauge-tone.js';
 import { groupApplication } from '../dist/widget-details/models/app-usage.js';
 import { applicationRows, batteryRows, diskRows, durationText, networkRows, processorName, systemRows, temperatureRows } from '../dist/widget-details/models/detail-rows.js';
@@ -102,9 +101,4 @@ test('each disk that tells its capacity has its line', () => {
     ['Ordinateur', '75 %', 75, '100,0 Gio libres sur 400,0 Gio'], ['Clé', '100 %', 100, '0 o libres sur 400,0 Gio'],
   ]);
   assert.equal(diskRows([])[0].label, 'Aucun disque');
-});
-
-test('a rate has three digits at most and French units', () => {
-  assert.deepEqual([0, 805, 1000, 12 * 1024, 999.6 * 1024, 3 * 1024 ** 3].map(rateText),
-    ['0 o/s', '805 o/s', '1,0 Kio/s', '12 Kio/s', '1,0 Mio/s', '3,0 Gio/s']);
 });

@@ -1,5 +1,5 @@
 import type GioAPI from 'gi://Gio';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
 
 export const GAME_MODE_NAME = 'com.feralinteractive.GameMode';
 export const GAME_MODE_PATH = '/com/feralinteractive/GameMode';
@@ -20,31 +20,18 @@ export class GameModeMonitor {
             return;
         this.started = true;
         const {Gio} = this;
-        const cancellable = new Gio.Cancellable();
-        this.cleanup.add(() => cancellable.cancel());
-        const info = Gio.DBusNodeInfo.new_for_xml(GAME_MODE_XML).interfaces[0];
-        Gio.DBusProxy.new(Gio.DBus.session,
-            Gio.DBusProxyFlags.DO_NOT_AUTO_START | Gio.DBusProxyFlags.GET_INVALIDATED_PROPERTIES,
-            info, GAME_MODE_NAME, GAME_MODE_PATH, GAME_MODE_NAME, cancellable,
-            (_source, result) => {
-                let proxy: GioAPI.DBusProxy;
-                try {
-                    proxy = Gio.DBusProxy.new_finish(result);
-                } catch (error) {
-                    if (!this.disposed && !cancellable.is_cancelled())
-                        console.error('G-OS GameMode monitor:', error);
-                    return;
-                }
-                if (this.disposed) {
-                    proxy.run_dispose();
-                    return;
-                }
-                this.proxy = proxy;
-                this.cleanup.add(() => proxy.run_dispose());
-                for (const signal of ['g-properties-changed', 'notify::g-name-owner'] as const)
-                    this.cleanup.connect(proxy, signal, () => this.onChanged());
-                this.onChanged();
-            });
+        dbusProxy<GioAPI.DBusProxy>(Gio, {
+            name: GAME_MODE_NAME, path: GAME_MODE_PATH, xml: GAME_MODE_XML,
+            flags: Gio.DBusProxyFlags.DO_NOT_AUTO_START | Gio.DBusProxyFlags.GET_INVALIDATED_PROPERTIES,
+        }, this.cleanup).then(proxy => {
+            this.proxy = proxy;
+            for (const signal of ['g-properties-changed', 'notify::g-name-owner'])
+                this.cleanup.connect(proxy, signal, () => this.onChanged());
+            this.onChanged();
+        }).catch(error => {
+            if (!this.disposed)
+                console.error('G-OS GameMode monitor:', error);
+        });
     }
 
     clientCount(): number {

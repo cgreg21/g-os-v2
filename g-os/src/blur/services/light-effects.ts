@@ -1,8 +1,7 @@
 import Gio from 'gi://Gio';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 
-const UPOWER = 'org.freedesktop.UPower';
 /** The choices of `light-effects`; 1 is the power saver mode alone. */
 const NEVER = 0;
 const ON_BATTERY = 2;
@@ -15,18 +14,11 @@ export class LightEffects {
 
   constructor(private readonly settings: SettingsService, private readonly changed: (light: boolean) => void) {
     this.scope.connect(this.profiles, 'notify::power-saver-enabled', () => this.sync());
-    const cancellable = new Gio.Cancellable();
-    this.scope.add(() => cancellable.cancel());
-    Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, null, UPOWER, '/org/freedesktop/UPower', UPOWER, cancellable, (_source, result) => {
-      try {
-        this.power = Gio.DBusProxy.new_for_bus_finish(result);
-      } catch {
-        // Stopped, or a computer without UPower: it is never on battery.
-        return;
-      }
-      this.scope.connect(this.power, 'g-properties-changed', () => this.sync());
+    dbusProxy<Gio.DBusProxy>(Gio, { bus: 'system', name: 'org.freedesktop.UPower', path: '/org/freedesktop/UPower' }, this.scope).then((power) => {
+      this.power = power;
+      this.scope.connect(power, 'g-properties-changed', () => this.sync());
       this.sync();
-    });
+    }).catch(() => { /* Stopped, or a computer without UPower: it is never on battery. */ });
     this.sync();
   }
 

@@ -8,7 +8,7 @@ import {DEFAULT_FOLDER_PRESENTATION, readAppFolders, writeAppFolders} from '../.
 import {DockItem} from '../models/dock-item.ts';
 import {createDockButton} from './dock-buttons.ts';
 import {WAIT} from './dock-pile.ts';
-import {createTextButton, mountActor, mountShellView} from 'gnome-extension-framework/ui';
+import {createTextButton, mountActor, mountShellView, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockAppFolderButton} from '../components/dock-app-folder-button.ts';
 import {folderPreviewLayout} from '../models/folder-preview.ts';
@@ -17,7 +17,6 @@ import {stackButtonContent} from '../components/button-stack.ts';
 import {decorateAppFolder} from './app-folder-presentation.ts';
 import {SmartStackReader, type SmartStackKind} from './smart-stacks.ts';
 import {errorMessage} from 'gnome-extension-framework/runtime';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 type DockFolderButton = St.Button & {
     dockFocusKey: string;
@@ -69,7 +68,7 @@ export function withDockFolders(Base) {
                 let monitor: Gio.FileMonitor | null = null;
                 let monitorSignal = 0;
                 let stopPrivacy: (() => void) | null = null;
-                const tasks = createGLibTaskScheduler();
+                const tasks = createTaskScheduler();
                 let populated = false;
                 let disposed = false;
                 const adapter = {

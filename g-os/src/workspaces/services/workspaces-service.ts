@@ -5,10 +5,9 @@ import type { MonitorConstraint } from 'resource:///org/gnome/shell/ui/layout.js
 import { InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { MonitorWorkspaceSwitcherPopup, WorkspaceSwitcherPopup } from 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js';
 import { ResourceScope, signal } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, createTaskScheduler } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { WORKSPACE_NAMES, readWorkspaces, withWorkspace, type NamedWorkspace } from '../../common/models/workspace-names.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { WorkspaceStrip } from '../components/workspace-strip.ts';
 import { nameThumbnails } from './thumbnail-names.ts';
@@ -36,7 +35,7 @@ export class WorkspacesService implements Service {
   /** Whether the workspace in use asks for the concentration mode. */
   readonly concentration = signal(false);
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private readonly injections = new InjectionManager();
   /** The workspace of each name, by identifier. */
   private places: Places = new Map();

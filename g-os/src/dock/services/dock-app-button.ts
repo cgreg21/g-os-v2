@@ -4,10 +4,9 @@ import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DockItem} from '../models/dock-item.ts';
 import type St from 'gi://St';
-import {mountActor, mountShellView, conceal} from 'gnome-extension-framework/ui';
+import {mountActor, mountShellView, conceal, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockTransferProgress} from '../components/dock-transfer-progress.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** The Dock button of one application: the Shell AppIcon with its badge, progress bar, tooltip and menu. */
 export function withDockAppButton(Base) {
@@ -64,7 +63,7 @@ export function withDockAppButton(Base) {
             button.notificationBadge.set_pivot_point(0.5, 0.5);
             this._attachDockDot(button, button._dot);
             button.get_child().add_child(button.notificationBadge);
-            const tasks = createGLibTaskScheduler();
+            const tasks = createTaskScheduler();
             const placeIndicators = () => {
                 this._positionNotificationBadge(button);
                 this._positionTransferProgress(button);

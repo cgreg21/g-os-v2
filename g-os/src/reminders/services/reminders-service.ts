@@ -1,5 +1,5 @@
+import { createTaskScheduler, addShortcut } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
@@ -7,7 +7,6 @@ import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import {
   atLastTime, lateText, momentText, readReminders, ReminderList, snoozes, withoutReminder, withReminder, type Reminder,
@@ -31,7 +30,7 @@ interface Shown {
 /** Reminders written in a sentence. One is kept until its notification is closed, whatever happens to the session. */
 export class RemindersService implements Service {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private readonly list = new ReminderList();
   /** The reminders already shown, and for which of their times. */
   private readonly shown = new Map<number, Shown>();
@@ -44,8 +43,7 @@ export class RemindersService implements Service {
     const { settings, scope } = this;
     settings.watch([REMINDERS], () => this.read(), scope);
     scope.connect(this.clock.time!, 'notify::clock', () => this.check());
-    Main.wm.addKeybinding(BINDING, settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => this.toggle());
-    scope.add(() => Main.wm.removeKeybinding(BINDING));
+    addShortcut(scope, settings.settings, BINDING, MODES, () => this.toggle());
     this.read();
   }
 

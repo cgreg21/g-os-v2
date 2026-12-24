@@ -1,6 +1,5 @@
-import {Component, effect, input, signal} from 'gnome-extension-framework/runtime';
+import {Component, effect, input, signal, coverStyle} from 'gnome-extension-framework/runtime';
 import {mediaViewMetrics} from '../services/media-metrics.ts';
-import {coverStyle} from '../services/media-drawing.ts';
 import {EMPTY, mediaCompact, mediaControls, type MediaState} from '../services/media-view.ts';
 import type {CompactApi} from '../../../g-os/types/compact-view.js';
 export type {MediaState} from '../services/media-view.ts';

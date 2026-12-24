@@ -1,4 +1,4 @@
-import {registerUniqueClass} from '../../common/models/register-unique-class.ts';
+import { registerUniqueClass } from 'gnome-extension-framework/runtime';
 import { animationsEnabled } from 'gnome-extension-framework/ui';
 
 const switcherClasses = new WeakMap();

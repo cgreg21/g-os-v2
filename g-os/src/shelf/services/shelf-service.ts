@@ -4,10 +4,9 @@ import type St from 'gi://St';
 import type { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { effect, ResourceScope } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, createTaskScheduler, addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { onTurnedAway } from '../../common/services/turned-away.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { ShelfTab } from '../components/shelf-tab.ts';
 import { atEdge, isOver, RIGHT, shelfFrame } from '../models/shelf-place.ts';
@@ -32,7 +31,7 @@ let shelf: ShelfWindow | null = null;
  */
 export class ShelfService implements Service {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   /** What runs only while the option is on. */
   private active = new ResourceScope();
   /** What follows the shelf while its program runs. */
@@ -77,8 +76,7 @@ export class ShelfService implements Service {
     this.release();
     const active = this.active = new ResourceScope();
     if (!this.settings.bool(ENABLED)) return this.end();
-    Main.wm.addKeybinding(BINDING, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL, () => this.toggle());
-    active.add(() => Main.wm.removeKeybinding(BINDING));
+    addShortcut(active, this.settings.settings, BINDING, Shell.ActionMode.NORMAL, () => this.toggle());
     active.connect(global.display, 'window-created', (_display: unknown, window: unknown) => shelf?.adopt(window as Meta.Window));
     // An application that starts a drag owns this selection until it ends.
     active.connect(global.display.get_selection(), 'owner-changed', (_selection: unknown, type: unknown, owner: unknown) => {

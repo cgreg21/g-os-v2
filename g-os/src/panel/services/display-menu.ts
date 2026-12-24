@@ -1,12 +1,12 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
 import {createMenuCard, createMenuControlRow, createMenuHeader, createMenuItem, createMenuSwitchRow} from '../models/menu-layout.ts';
-import { ResourceScope, effect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, effect, clamp } from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 import {createScreenBrightnessList} from '../components/screen-brightness-list.ts';
 import {ScreenBrightness, type BrightnessScale} from './screen-brightness.ts';
 
@@ -14,7 +14,7 @@ export class DisplayStatusMenu {
     [key: string]: any;
     constructor(menu, { brightnessManager, openSettings}) {
         this.syncingBrightness = false; this.syncingNightLight = false; this.destroyed = false;
-        this.tasks = createGLibTaskScheduler();
+        this.tasks = createTaskScheduler();
         this.cleanup = new ResourceScope();
         this.brightnessCleanup = new ResourceScope();
         this.brightnessManager = brightnessManager;
@@ -68,7 +68,7 @@ export class DisplayStatusMenu {
         const screen = global.backend.get_current_logical_monitor();
         const scale = this.brightnessManager?.scales.find(({monitor}) => monitor === screen);
         if (scale)
-            scale.value = Math.max(0, Math.min(1, scale.value + change));
+            scale.value = clamp(scale.value + change, 0, 1);
     }
     _refreshNightLight() {
         if (this.destroyed) return;
@@ -76,7 +76,7 @@ export class DisplayStatusMenu {
         const temperature = this.nightLight.get_uint('night-light-temperature');
         this.syncingNightLight = true;
         this.nightLightItem.setToggleState(enabled);
-        this.temperatureSlider.value = Math.max(0, Math.min(1, (temperature - 1000) / 9000));
+        this.temperatureSlider.value = clamp((temperature - 1000) / 9000, 0, 1);
         this.syncingNightLight = false;
         this.temperatureRow.update({value: `${temperature.toLocaleString()} K`});
         this.temperatureRow.visible = enabled;
@@ -84,7 +84,7 @@ export class DisplayStatusMenu {
     _writeTemperature() {
         if (this.syncingNightLight || this.destroyed) return;
         this.nightLight.set_uint('night-light-temperature',
-            Math.round(1000 + Math.max(0, Math.min(1, this.temperatureSlider.value)) * 9000));
+            Math.round(1000 + clamp(this.temperatureSlider.value, 0, 1) * 9000));
     }
     _syncBrightnessScale() {
         if (this.destroyed) return;
@@ -118,7 +118,7 @@ export class DisplayStatusMenu {
     }
     _writeBrightness() {
         if (this.syncingBrightness || this.destroyed || this.brightness === null || !this.brightnessScale) return;
-        this.brightness = Math.round(Math.max(0, Math.min(1, this.brightnessSlider.value)) * 100);
+        this.brightness = Math.round(clamp(this.brightnessSlider.value, 0, 1) * 100);
         this.brightnessRow.update({value: `${this.brightness} %`});
         const scale: BrightnessScale = this.brightnessScale;
         const value = this.brightness / 100;

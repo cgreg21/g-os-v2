@@ -1,10 +1,10 @@
 import Gio from 'gi://Gio';
 import {
-  Component, effect, createUPowerDisplayDeviceProxy, fitOnResize, input, readUPowerBatteryInfo, signal, type GosWidgetContext,
+  Component, effect, createUPowerDisplayDeviceProxy, fitOnResize, input, readUPowerBatteryInfo, signal, type GosWidgetContext, textStyle,
 } from 'gnome-extension-framework/runtime';
 import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  batteryCompact, isLow, levelColor, remainingText, stateLabel, textStyle, type BatteryConfig, type BatteryState,
+  batteryCompact, isLow, levelColor, remainingText, stateLabel, type BatteryConfig, type BatteryState,
 } from './battery-format.ts';
 
 /** The UPower proxy: its cached properties are updated by UPower, which emits `g-properties-changed`. */

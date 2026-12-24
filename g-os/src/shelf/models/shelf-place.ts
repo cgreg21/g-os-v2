@@ -1,5 +1,7 @@
 /** Where the shelf is on the screen. Plain data, so it can be tested with Node. */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 export interface Rect {
   readonly x: number;
   readonly y: number;
@@ -22,7 +24,7 @@ export function shelfFrame(area: Rect, side: number, y: number): Rect {
   const height = Math.min(SHELF_HEIGHT, area.height - 2 * MARGIN);
   return {
     x: side === RIGHT ? area.x + area.width - SHELF_WIDTH - MARGIN : area.x + MARGIN,
-    y: Math.round(Math.max(area.y + MARGIN, Math.min(y - height / 2, area.y + area.height - height - MARGIN))),
+    y: Math.round(clamp(y - height / 2, area.y + MARGIN, area.y + area.height - height - MARGIN)),
     width: SHELF_WIDTH,
     height,
   };

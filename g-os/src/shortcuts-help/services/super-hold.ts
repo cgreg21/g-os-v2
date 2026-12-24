@@ -1,7 +1,7 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 
 const HOLD = 1000;
 /** The part of the hold during which the keyboard and the mouse must have been left alone. */
@@ -21,7 +21,7 @@ const WATCHED = ModifierType.MOD4_MASK | ModifierType.SHIFT_MASK | ModifierType.
  */
 export class SuperHold {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private isHeld = false;
   private muted = false;
 

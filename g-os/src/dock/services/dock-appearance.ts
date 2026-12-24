@@ -8,7 +8,7 @@ import {DockWindowPreview} from './window-previews.ts';
 import {DockItem} from '../models/dock-item.ts';
 import {DOCK_BACKGROUND_CUSTOM, DOCK_BACKGROUND_TRANSPARENT, dockBackgroundHasColor, dockBackgroundStyle, dockBadgeStyle} from '../models/dock-background.ts';
 import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
-import {disconnect} from 'gnome-extension-framework/runtime';
+import {disconnect, clamp} from 'gnome-extension-framework/runtime';
 import {createDockBackground} from '../components/dock-frame.ts';
 import {colorRunningDot} from './running-dot.ts';
 import {setIconShadows} from '../../common/services/icon-shadow.ts';
@@ -103,8 +103,8 @@ export function withDockAppearance(Base) {
                 y = targetY + (targetHeight - height) / 2;
             }
             screen.tooltip.set_position(
-                Math.round(Math.max(monitor.x, Math.min(x, monitor.x + monitor.width - width))),
-                Math.round(Math.max(monitor.y, Math.min(y, monitor.y + monitor.height - height))));
+                Math.round(clamp(x, monitor.x, monitor.x + monitor.width - width)),
+                Math.round(clamp(y, monitor.y, monitor.y + monitor.height - height)));
         }
 
         _scrollDockButtonIntoView(screen, button) {
@@ -120,8 +120,7 @@ export function withDockAppearance(Base) {
             const delta = begin < 0 || extent > adjustment.page_size
                 ? begin : Math.max(0, begin + extent - adjustment.page_size);
             const previous = adjustment.value;
-            adjustment.value = Math.max(adjustment.lower,
-                Math.min(adjustment.upper - adjustment.page_size, previous + delta));
+            adjustment.value = clamp(previous + delta, adjustment.lower, adjustment.upper - adjustment.page_size);
             const shift = adjustment.value - previous;
             return horizontal ? [buttonX - shift, buttonY] : [buttonX, buttonY - shift];
         }

@@ -1,9 +1,8 @@
+import { scrollSteps } from 'gnome-extension-framework/runtime';
 import type St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { mountShellView, conceal, reveal } from 'gnome-extension-framework/ui';
-import { scrollSteps } from '../../common/models/scroll-steps.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import { mountShellView, conceal, reveal, createTaskScheduler } from 'gnome-extension-framework/ui';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { StackDots } from '../components/stack-dots.ts';
 import { Calls, shownIn, turned } from '../models/stacks.ts';
@@ -43,7 +42,7 @@ interface Dots {
 /** Shows one widget of each stack (`models/stacks.ts`), and lets the wheel and the dots change it. */
 export class WidgetStacks {
   private readonly stacks = new Map<string, Dots>();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private editing = false;
   private lastTurn = 0;
   private readonly calls = new Calls();

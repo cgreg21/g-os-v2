@@ -1,6 +1,6 @@
+import { every } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { every } from '../../common/services/every.ts';
 import { diskRows, type DiskFacts } from '../models/detail-rows.ts';
 import type { DetailSource } from './detail-sources.ts';
 import { diskCapacity } from './disk-capacity.ts';

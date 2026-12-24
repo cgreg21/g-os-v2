@@ -1,4 +1,5 @@
-import { parseColor, type HandAngles, type Rgba } from './analog-format.ts';
+import { parseColor, type Rgba } from 'gnome-extension-framework/runtime';
+import type { HandAngles } from './analog-format.ts';
 import { turn, type Point } from './dial-geometry.ts';
 import type { Reading } from './infos/readings.ts';
 import type { Pen } from './pen.ts';

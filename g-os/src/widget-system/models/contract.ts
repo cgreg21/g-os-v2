@@ -1,4 +1,4 @@
-import { validateGosWidgetManifest, parseRange, parseVersion, satisfies } from 'gnome-extension-framework/runtime';
+import { validateGosWidgetManifest, parseRange, parseVersion, satisfies, clamp } from 'gnome-extension-framework/runtime';
 import { WIDGET_APPEARANCE_FIELDS, type ConfigurationField } from './instances.ts';
 import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { validateSimpleWidget } from './simple-widget.ts';
@@ -58,7 +58,7 @@ export const newDockSize = (manifest: Pick<WidgetManifest, 'dockFormat'> | undef
 
 /** Length of a widget in the Dock, in icons. */
 export const dockLength = (manifest: Pick<WidgetManifest, 'dockLength'> | undefined, square: boolean): number =>
-  square ? 1 : Math.min(5, Math.max(2, Number(manifest?.dockLength) || 2.5));
+  square ? 1 : clamp(Number(manifest?.dockLength) || 2.5, 2, 5);
 
 const ID = /^[a-z][a-z0-9-]{0,63}$/;
 const ICON = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;

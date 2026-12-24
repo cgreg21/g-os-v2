@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { disconnect, formatBytes, formatDuration } from 'gnome-extension-framework/runtime';
+import { disconnect, formatBytes, formatDuration, clamp } from 'gnome-extension-framework/runtime';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { WidgetApiExtensions } from '../models/api-extensions.ts';
@@ -113,7 +113,7 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
         id = 0;
       });
     },
-    setDynamicLevel: (value: number) => !scope.disposed && target.setDynamicLevel(Math.max(0, Math.min(1, Number(value) || 0))),
+    setDynamicLevel: (value: number) => !scope.disposed && target.setDynamicLevel(clamp(Number(value) || 0, 0, 1)),
     saveConfig: (changes: Record<string, unknown>) => {
       if (!scope.disposed) instances.update(instance.id, { config: { ...instance.config, ...changes } });
     },

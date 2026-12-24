@@ -1,14 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dockScale, levelHeight, memoryUsage, monitorSizes } from '../dist/app/monitor-layout.js';
-
-test('the filled part of a bar follows the level and stays in the bar', () => {
-  assert.equal(levelHeight(0, 200), 0);
-  assert.equal(levelHeight(42, 200), 84);
-  assert.equal(levelHeight(100, 200), 200);
-  assert.equal(levelHeight(130, 200), 200);
-  assert.equal(levelHeight(-5, 200), 0);
-});
+import { dockScale, memoryUsage, monitorSizes } from '../dist/app/monitor-layout.js';
 
 test('the memory in use is a share of its total', () => {
   assert.equal(memoryUsage(4, 16), 25);

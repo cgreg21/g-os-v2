@@ -1,4 +1,5 @@
 /** Rates and scale of the network widget, kept apart from GJS so they can be tested with Node. */
+import { rateText } from 'gnome-extension-framework/runtime';
 import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
 import type { TrafficCounters } from './traffic-counters.ts';
 
@@ -33,20 +34,6 @@ export function ratesBetween(previous: TrafficCounters | null, current: TrafficC
 
 /** Without a connection. */
 export const OFFLINE = 'Hors ligne';
-
-const UNITS = ['o/s', 'Kio/s', 'Mio/s', 'Gio/s'] as const;
-
-/** Bytes per second as « 805 o/s », « 1,6 Kio/s » or « 12 Mio/s »: three digits at most, so that the width stays steady. */
-export function formatRate(bytes: number): string {
-  let value = Math.max(0, bytes);
-  let unit = 0;
-  while (Math.round(value) >= 1000 && unit < UNITS.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  const text = unit > 0 && value < 9.95 ? value.toFixed(1).replace('.', ',') : String(Math.round(value));
-  return `${text} ${UNITS[unit]}`;
-}
 
 /** The rates the curves keep: g-os draws as many. */
 const KEPT_RATES = 32;
@@ -92,7 +79,7 @@ export function textStyle(size: number, color: string, bold: boolean): string {
 }
 
 /** « 2,8M » for « 2,8 Mio/s », where there is no room. */
-const shortRate = (bytes: number): string => formatRate(bytes).replace(/ (o)?(.)?.*$/, (_all, byte: string | undefined, unit: string) => byte ?? unit);
+const shortRate = (bytes: number): string => rateText(bytes).replace(/ (o)?(.)?.*$/, (_all, byte: string | undefined, unit: string) => byte ?? unit);
 
 /** What g-os shows in the bar and in the Dock. Without rates, `status` tells why. */
 export function networkCompact(rates: Rates | null, status: string, color: string, format: CompactFormat): CompactView {
@@ -100,7 +87,7 @@ export function networkCompact(rates: Rates | null, status: string, color: strin
     const icon = status === OFFLINE ? 'network-offline-symbolic' : 'network-transmit-receive-symbolic';
     return format === 'square' ? { pictures: [{ icon }], name: status, color } : { pictures: [{ icon }], title: status, color };
   }
-  const [title, detail] = [`↓ ${formatRate(rates.down)}`, `↑ ${formatRate(rates.up)}`];
+  const [title, detail] = [`↓ ${rateText(rates.down)}`, `↑ ${rateText(rates.up)}`];
   if (format === 'square') return { pictures: [{ text: `↓${shortRate(rates.down)}\n↑${shortRate(rates.up)}` }], name: `${title}  ${detail}`, color };
   return { pictures: format === 'large' ? [{ icon: 'network-transmit-receive-symbolic' }] : [], title, detail, name: `${title}  ${detail}`, color, textWidth: 78 };
 }

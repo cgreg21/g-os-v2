@@ -1,3 +1,4 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -7,7 +8,6 @@ import type {SettingsService} from '../../core/services/settings-service.ts';
 import type {ScreensService} from '../../core/services/screens-service.ts';
 import type {LayoutService} from '../../core/services/layout-service.ts';
 import type {DesktopMenuService} from '../../core/services/desktop-menu-service.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 import type {DockService} from '../../dock/services/dock-service.ts';
 import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.ts';
 import {desktopFolder, locationItems, readDesktopFolder, type DesktopItem} from './items.ts';
@@ -28,7 +28,7 @@ export class DesktopIconsService implements Service {
     private scope = new ResourceScope();
     /** Exists while icons are shown: folder and volume monitors, selection, background menu items. */
     private tracking: ResourceScope | undefined;
-    private readonly tasks = createGLibTaskScheduler();
+    private readonly tasks = createTaskScheduler();
     private readonly volumes = Gio.VolumeMonitor.get();
     private views: DesktopIconViews | undefined;
     private selection: DesktopSelection | undefined;

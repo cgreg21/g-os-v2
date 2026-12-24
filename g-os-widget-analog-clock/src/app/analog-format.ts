@@ -11,13 +11,6 @@ export interface AnalogConfig {
   readonly [key: string]: string | number | boolean;
 }
 
-export interface Rgba {
-  readonly red: number;
-  readonly green: number;
-  readonly blue: number;
-  readonly alpha: number;
-}
-
 /** Hands as angles in radians, measured clockwise from 12 o'clock. */
 export interface HandAngles {
   readonly hour: number;
@@ -31,27 +24,6 @@ export function handAngles(date: { hours: number; minutes: number; seconds: numb
   const minute = ((date.minutes + date.seconds / 60) / 60) * 2 * Math.PI;
   const hour = (((date.hours % 12) + date.minutes / 60) / 12) * 2 * Math.PI;
   return { hour, minute, second };
-}
-
-/** Parses `#rgb`, `#rrggbb` or `#rrggbbaa`; falls back to opaque white. */
-export function parseColor(value: string): Rgba {
-  const fallback = { red: 1, green: 1, blue: 1, alpha: 1 };
-  const hex = value.trim().replace(/^#/, '');
-  if (!/^([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) return fallback;
-  const full = hex.length === 3 ? hex.split('').map((digit) => digit + digit).join('') : hex;
-  const channel = (index: number): number => parseInt(full.slice(index, index + 2), 16) / 255;
-  return {
-    red: channel(0),
-    green: channel(2),
-    blue: channel(4),
-    alpha: full.length === 8 ? channel(6) : 1,
-  };
-}
-
-/** A colour of the configuration, as the style of what is drawn with it. */
-export function inkStyle(value: string): string {
-  const { red, green, blue, alpha } = parseColor(value);
-  return `color: rgba(${[red, green, blue].map((channel) => Math.round(channel * 255)).join(', ')}, ${alpha});`;
 }
 
 /** Radius of the face from the drawing size: fills the smaller side, minus a margin for the stroke. */

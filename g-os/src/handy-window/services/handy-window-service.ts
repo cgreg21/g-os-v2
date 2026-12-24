@@ -1,3 +1,4 @@
+import { createTaskScheduler, addShortcut } from 'gnome-extension-framework/ui';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -5,7 +6,6 @@ import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { HANDY_APP, HANDY_AUTOHIDE, HANDY_WINDOW } from '../../common/models/handy-window.ts';
 import { onTurnedAway } from '../../common/services/turned-away.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { appOf } from '../../core/services/window-app.ts';
 
@@ -36,7 +36,7 @@ function toMonitor(window: Meta.Window, monitor: number): void {
 /** Brings the window of a chosen application over the others, wherever the user is, and puts it away with the same shortcut. */
 export class HandyWindowService implements Service {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   /** What follows the window while it is out. */
   private following = new ResourceScope();
   private away = new ResourceScope();
@@ -65,9 +65,7 @@ export class HandyWindowService implements Service {
         if (window.get_compositor_private()) this.bring(window);
       });
     });
-    Main.wm.addKeybinding(HANDY_WINDOW, settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
-      Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this.toggle());
-    scope.add(() => Main.wm.removeKeybinding(HANDY_WINDOW));
+    addShortcut(scope, settings.settings, HANDY_WINDOW, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this.toggle());
     const back = kept;
     kept = null;
     if (back?.window.get_compositor_private() && !back.window.minimized) this.follow(back);

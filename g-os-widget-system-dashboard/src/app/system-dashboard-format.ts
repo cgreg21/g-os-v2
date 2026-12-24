@@ -1,4 +1,5 @@
 /** Formats of the system dashboard, kept apart from GJS so they can be tested with Node. */
+import { clamp } from 'gnome-extension-framework/runtime';
 import type { CompactFormat, CompactView } from '../../../g-os/types/compact-view.js';
 
 export interface TemperatureSensor {
@@ -34,7 +35,7 @@ const HOT = 85;
 /** From this share in use, a disk is shown in orange. */
 const NEARLY_FULL = 90;
 
-const percent = (part: number, total: number): number => (total > 0 ? Math.max(0, Math.min(100, Math.round(part / total * 100))) : 0);
+const percent = (part: number, total: number): number => (total > 0 ? clamp(Math.round(part / total * 100), 0, 100) : 0);
 
 /** « 8,9 Gio », and « 310 Gio » without its decimal: little room is left under a ring. */
 export function shortBytes(bytes: number, format: FormatBytes): string {

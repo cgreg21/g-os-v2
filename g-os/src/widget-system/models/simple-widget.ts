@@ -1,3 +1,5 @@
+import { clamp } from 'gnome-extension-framework/runtime';
+
 export interface SimpleWidgetElement {
     type: 'text' | 'clock' | 'button';
     text?: string;
@@ -113,7 +115,7 @@ export function createSimpleWidget(description: SimpleWidgetDescription, context
                 let next: string | number | boolean;
                 if (action.type === 'increment') {
                     const count = typeof current === 'number' && Number.isFinite(current) ? current : 0;
-                    next = Math.max(-1e9, Math.min(1e9, count + (action.amount ?? 1)));
+                    next = clamp(count + (action.amount ?? 1), -1e9, 1e9);
                 } else if (action.type === 'toggle') {
                     next = !current;
                 } else {

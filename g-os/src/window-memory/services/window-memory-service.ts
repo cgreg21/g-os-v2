@@ -1,9 +1,9 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import type Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { showOnWorkspace } from '../../core/services/window-workspace.ts';
 import type { AppRulesService } from '../../app-rules/services/app-rules-service.ts';
@@ -49,7 +49,7 @@ export class WindowMemoryService implements Service {
     }
     const forget = () => this.settings.setString(WINDOW_PLACES, JSON.stringify(withoutPlaces(readPlaces(this.settings.string(WINDOW_PLACES)), this.settings.strv(IGNORED))));
     this.settings.watch([IGNORED], forget, active);
-    const tasks = createGLibTaskScheduler();
+    const tasks = createTaskScheduler();
     const followed = new Map<Meta.Window, ResourceScope>();
     const changed = new Set<Meta.Window>();
     const save = () => {

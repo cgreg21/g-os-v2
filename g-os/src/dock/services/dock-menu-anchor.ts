@@ -2,8 +2,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {createMenuAnchor} from 'gnome-extension-framework/ui';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
+import {createMenuAnchor, createTaskScheduler} from 'gnome-extension-framework/ui';
 
 /**
  * Keeps a dock popup's arrow centred on its button while the dock is magnified: the arrow follows an anchor placed
@@ -22,7 +21,7 @@ export function anchorDockMenu(menu: PopupMenu.PopupMenu & {_dockPositionAnchor?
     // The first open happens while the dock is still being revealed: its position is not settled yet, and the
     // button may not be mapped. Placing the anchor then would leave the popup at the top left corner, so the
     // anchor is placed whenever a position can be read, and retried on idle until then.
-    const tasks = createGLibTaskScheduler();
+    const tasks = createTaskScheduler();
     cleanup.add(() => tasks.destroy());
     // Places the anchor at the button's resting centre. Returns false while no position can be trusted yet.
     const placeAnchor = (): boolean => {

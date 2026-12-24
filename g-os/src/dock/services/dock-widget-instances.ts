@@ -1,16 +1,16 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
 import {fillWidgetDetails} from '../../widget-details/services/widget-details-menu.ts';
 import {widgetConfiguration} from '../../widget-system/models/instances.ts';
 import {dockLength} from '../../widget-system/models/contract.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** Widgets of the catalog placed in the Dock: one button per enabled dock instance, kept while its layout holds. */
 export function withDockWidgetInstances(Base) {
     return class extends Base {
         /** Scales a widget body down until it fits the Dock cell, and again when its style changes. */
         _fitDockContent(body, width, height, x, y) {
-            const tasks = createGLibTaskScheduler();
+            const tasks = createTaskScheduler();
             const fit = () => {
                 body.scale_x = 1;
                 body.scale_y = 1;

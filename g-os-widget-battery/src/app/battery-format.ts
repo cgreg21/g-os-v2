@@ -1,4 +1,5 @@
 /** Texts, colours and scale of the battery widget, kept apart from GJS so they can be tested with Node. */
+import { batteryIcon } from 'gnome-extension-framework/runtime';
 import type { CompactView } from '../../../g-os/types/compact-view.js';
 
 /** The UPower battery states, in the order of the `State` property. */
@@ -54,16 +55,6 @@ export function levelColor(percentage: number, state: BatteryState, base: string
   if (percentage <= CRITICAL_LEVEL) return CRITICAL_COLOR;
   if (percentage <= LOW_LEVEL) return WARNING_COLOR;
   return base;
-}
-
-export function textStyle(size: number, color: string, bold: boolean): string {
-  return `font-size: ${Math.max(1, Math.round(size))}px; color: ${color}; font-weight: ${bold ? 'bold' : 'normal'};`;
-}
-
-/** The icon of the level, in steps of ten. */
-export function batteryIcon(percentage: number, charging: boolean): string {
-  const step = Math.max(0, Math.min(100, Math.round(percentage / 10) * 10));
-  return `battery-level-${step}${charging ? step === 100 ? '-charged' : '-charging' : ''}-symbolic`;
 }
 
 /** What g-os shows in the bar; `percentage` is null without a battery. */

@@ -1,4 +1,4 @@
-import {rectangleContains, type Rectangle} from 'gnome-extension-framework/runtime';
+import {rectangleContains, type Rectangle, clamp} from 'gnome-extension-framework/runtime';
 import {approachIntensity, computeMagnificationWave, wavePace, type MagnificationWave} from './magnification-wave.ts';
 
 /** Actor surface the magnification needs; satisfied by Clutter actors and by test doubles. */
@@ -143,7 +143,7 @@ export class DockMagnification {
         }
         const now = this.clock.now();
         const elapsed = this.lastTick === null
-            ? FIRST_STEP_MS : Math.min(LONGEST_STEP_MS, Math.max(0, now - this.lastTick));
+            ? FIRST_STEP_MS : clamp(now - this.lastTick, 0, LONGEST_STEP_MS);
         this.lastTick = now;
 
         const axis = this.vertical ? 1 : 0;
@@ -167,7 +167,7 @@ export class DockMagnification {
             this.pointerOnDock(layout, items, pointer[0]!, pointer[1]!);
         // The wave deflates where the pointer left it instead of chasing a pointer that is gone.
         if (this.active)
-            this.anchor = Math.max(surfaceStart, Math.min(surfaceEnd, pointer[axis]!));
+            this.anchor = clamp(pointer[axis]!, surfaceStart, surfaceEnd);
         this.level = approachIntensity(this.level, this.active ? 1 : 0, elapsed, wavePace(this.active, layout.duration));
 
         const changed = this.apply(items, this.level > 0 ? computeMagnificationWave({

@@ -13,6 +13,8 @@
  * move with their neighbours but nothing around them changes size.
  */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 export interface MagnificationItem {
     /** Rest position of the leading edge along the dock axis. */
     start: number;
@@ -72,7 +74,7 @@ const SETTLE_RATE = -Math.log(SETTLED);
 
 /** Integral of the raised-cosine bump between 0 and `ratio`, clamped to the wave. */
 function bumpIntegral(ratio: number): number {
-    const clamped = Math.max(-1, Math.min(1, ratio));
+    const clamped = clamp(ratio, -1, 1);
     return (clamped + Math.sin(Math.PI * clamped) / Math.PI) / 2;
 }
 

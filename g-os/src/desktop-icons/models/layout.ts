@@ -1,3 +1,4 @@
+import { clamp } from 'gnome-extension-framework/runtime';
 import {WIDGET_GRID_SIZE} from '../../widget-system/models/instances.ts';
 
 export function desktopIconLayoutKey(monitor, itemId) {
@@ -10,7 +11,7 @@ export function desktopSpecialFolderIcon(uri, specialFolders) {
 
 export function desktopIconGridPosition(index, monitor, cellSize, savedPosition: any = null, columnSpan = 1, alignment = 0,
     rowHeight = cellSize, gridSize = WIDGET_GRID_SIZE, occupied: any[] = []) {
-    const grid = Math.max(8, Math.min(128, Math.round(Number(gridSize) || WIDGET_GRID_SIZE)));
+    const grid = clamp(Math.round(Number(gridSize) || WIDGET_GRID_SIZE), 8, 128);
     const cell = Math.ceil(Math.max(64, cellSize) / grid) * grid;
     const rowStep = Math.ceil(Math.max(cell, rowHeight) / grid) * grid;
     const span = Math.max(1, columnSpan);
@@ -35,8 +36,8 @@ export function desktopIconGridPosition(index, monitor, cellSize, savedPosition:
     };
     let position = alignment === 2 && savedPosition &&
         Number.isFinite(savedPosition.x) && Number.isFinite(savedPosition.y)
-        ? {x: Math.max(marginX, Math.min(maxX, Math.round(savedPosition.x / grid) * grid)),
-            y: Math.max(marginY, Math.min(maxY, Math.round(savedPosition.y / grid) * grid))}
+        ? {x: clamp(Math.round(savedPosition.x / grid) * grid, marginX, maxX),
+            y: clamp(Math.round(savedPosition.y / grid) * grid, marginY, maxY)}
         : defaultPosition(index);
     let candidate = 0;
     while (occupied.some(rect => position.x < rect.x + rect.width && position.x + tileWidth > rect.x &&

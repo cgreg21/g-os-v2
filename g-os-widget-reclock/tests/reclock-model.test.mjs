@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULTS, elementStyle, fontFamily, layoutSettings, visibleElements } from '../dist/services/reclock-config.js';
 import { applyCase, reclockTexts, separated, timePattern } from '../dist/services/reclock-texts.js';
-import { cssColor, fitScale, fixedSize, parseColor, rootStyle, SCALE_MAX, SCALE_MIN, textStyle } from '../dist/services/reclock-style.js';
+import { fitScale, fixedSize, rootStyle, SCALE_MAX, SCALE_MIN, textStyle } from '../dist/services/reclock-style.js';
 
 const manifest = JSON.parse(readFileSync(new URL('../widget.json', import.meta.url), 'utf8'));
 
@@ -22,7 +22,7 @@ test('every choice of a select is one the code understands', () => {
   const weights = manifest.configuration.find((field) => field.key === 'day-weight').choices;
   assert.equal(weights.length, 7);
   for (const field of manifest.configuration.filter((item) => item.type === 'color')) {
-    assert.ok(parseColor(field.default), `${field.key} default is a colour`);
+    assert.match(field.default, /^#[0-9a-f]{6}([0-9a-f]{2})?$/i, `${field.key} default is a colour`);
   }
 });
 
@@ -92,13 +92,6 @@ test('an element reads its own options, with the theme font for "Systeme"', () =
   assert.equal(style.italic, true);
   assert.equal(elementStyle({ ...DEFAULTS, 'day-opacity': 250 }, 'day').opacity, 100);
   assert.equal(fontFamily('  Noto Serif  '), 'Noto Serif');
-});
-
-test('a colour with an alpha channel keeps it, and the opacity multiplies it', () => {
-  assert.deepEqual(parseColor('#ff453a'), { red: 255, green: 69, blue: 58, alpha: 1 });
-  assert.equal(parseColor('#00000080').alpha, 128 / 255);
-  assert.equal(cssColor('#ffffff', 50), 'rgba(255, 255, 255, 0.5)');
-  assert.equal(cssColor('nope', 100), 'rgba(255, 255, 255, 1)');
 });
 
 test('the element style carries size, spacing, italic, shadow and font, scaled with the text', () => {

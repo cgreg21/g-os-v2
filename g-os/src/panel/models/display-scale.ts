@@ -1,3 +1,5 @@
+import { clamp } from 'gnome-extension-framework/runtime';
+
 export function scaleLabel(scale: number): string {
     return `${Math.round(scale * 100)} %`;
 }
@@ -107,13 +109,11 @@ export function displayScaleApplyPayload(state: any, connector: string, scale: n
                 if (overlapsY && (other[0] === old[0] + size.oldWidth || old[0] === other[0] + otherSize.oldWidth)) {
                     target[0] = other[0] > old[0] ? next[0] + size.width : next[0] - otherSize.width;
                     const offset = other[1] - old[1];
-                    target[1] = next[1] + Math.max(1 - otherSize.height,
-                        Math.min(size.height - 1, offset));
+                    target[1] = next[1] + clamp(offset, 1 - otherSize.height, size.height - 1);
                 } else if (overlapsX && (other[1] === old[1] + size.oldHeight || old[1] === other[1] + otherSize.oldHeight)) {
                     target[1] = other[1] > old[1] ? next[1] + size.height : next[1] - otherSize.height;
                     const offset = other[0] - old[0];
-                    target[0] = next[0] + Math.max(1 - otherSize.width,
-                        Math.min(size.width - 1, offset));
+                    target[0] = next[0] + clamp(offset, 1 - otherSize.width, size.width - 1);
                 } else {
                     continue;
                 }

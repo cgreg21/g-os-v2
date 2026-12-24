@@ -1,11 +1,10 @@
+import { every } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import NM from 'gi://NM';
 import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { readTrafficCounters, type ResourceScope, type TrafficCounters } from 'gnome-extension-framework/runtime';
-import { every } from '../../common/services/every.ts';
-import { createPowerDeviceClient } from '../../common/services/power-devices.ts';
+import { PowerDevices, readTrafficCounters, type ResourceScope, type TrafficCounters } from 'gnome-extension-framework/runtime';
 import type { DataIndicatorService } from '../../panel/services/data-indicators.ts';
 import {
   applicationRows, batteryRows, networkRows, processorName, systemRows, type ConnectionFacts, type DetailRow, type SystemFacts,
@@ -17,7 +16,6 @@ import { readText } from './read-text.ts';
 /** Gives lines, again each time they change, until the scope is disposed. */
 export type DetailSource = (show: (rows: readonly DetailRow[]) => void, scope: ResourceScope) => void;
 
-const BATTERY_SECONDS = 5;
 const NETWORK_SECONDS = 2;
 const APPLICATION_SECONDS = 2;
 
@@ -68,16 +66,18 @@ export const systemDetails = (data: DataIndicatorService): DetailSource => (show
 };
 
 export const batteryDetails: DetailSource = (show, scope) => {
-  const client = createPowerDeviceClient(Gio);
-  scope.add(() => client.dispose());
-  const refresh = () => show(batteryRows(client.get_devices2().map((device: any) => ({
-    path: device.get_object_path(), kind: device.kind, model: device.model ?? '', powersComputer: device.power_supply,
+  const devices = new PowerDevices(Gio);
+  scope.add(() => devices.dispose());
+  const refresh = () => show(batteryRows(devices.list.map((device) => ({
+    path: device.path, kind: device.kind, model: device.model ?? '', powersComputer: device.power_supply,
     present: device.is_present, percentage: device.percentage, state: device.state, timeToEmpty: device.time_to_empty ?? 0,
     timeToFull: device.time_to_full ?? 0, rate: device.energy_rate ?? 0, health: device.capacity ?? 0,
   }))));
-  for (const signal of ['device-added', 'device-removed']) scope.connect(client, signal, refresh);
-  every(BATTERY_SECONDS, refresh, scope);
-  refresh();
+  void devices.ready.then(() => {
+    if (scope.disposed) return;
+    devices.connect('changed', refresh);
+    refresh();
+  });
 };
 
 /** The connections in use, from the client GNOME already has. */

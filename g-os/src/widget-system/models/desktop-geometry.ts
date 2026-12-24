@@ -3,6 +3,8 @@
  * Pure functions: no GNOME Shell import, so they run under `node --test`.
  */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 /** Point of a widget that its position is measured from: the 4 corners, the 4 side centres and the centre. */
 export type Anchor = 'tl' | 'tc' | 'tr' | 'ml' | 'mc' | 'mr' | 'bl' | 'bc' | 'br';
 
@@ -64,10 +66,6 @@ export function storeAnchorPoint(point: Point, cell: number): StoredAnchor {
 /** The anchor point of a stored position. */
 export function storedAnchorPoint(stored: StoredAnchor, cell: number): Point {
   return {x: stored.column * cell + stored.offsetX, y: stored.row * cell + stored.offsetY};
-}
-
-function clamp(value: number, low: number, high: number): number {
-  return Math.max(low, Math.min(high, value));
 }
 
 /**

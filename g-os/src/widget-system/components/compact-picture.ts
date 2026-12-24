@@ -3,10 +3,9 @@ import Gio from 'gi://Gio';
 import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
-import {Component, computed, input, type DrawFunction} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, type DrawFunction, coverStyle} from 'gnome-extension-framework/runtime';
 import type {CompactPicture} from '../../../types/compact-view.js';
 import {drawRing} from '../services/chart-drawing.ts';
-import {coverStyle} from '../services/cover-style.ts';
 import {glyphSize, pictureTextSize, type PicturePlace} from '../models/compact-view.ts';
 
 /** The picture of a widget in the bar or in the Dock: a cover, a ring, a page or an icon. */

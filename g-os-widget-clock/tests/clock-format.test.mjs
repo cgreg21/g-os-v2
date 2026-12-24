@@ -16,11 +16,6 @@ test('every format choice of widget.json is handled', () => {
   assert.deepEqual(field.choices, ['Systeme', '24 h', '12 h']);
 });
 
-test('package.json and widget.json have the same version', () => {
-  const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
-  assert.equal(read('widget.json').version, read('package.json').version);
-});
-
 test('clockTexts uses the format pattern, or the system clock text for the system format', () => {
   const now = { format: (pattern) => `[${pattern}]` };
   assert.deepEqual(clockTexts(now, '24 h', 'sys'), { time: '[%H:%M]', date: `[${DATE_PATTERN}]` });

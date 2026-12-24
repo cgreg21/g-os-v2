@@ -1,7 +1,7 @@
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { WORKSPACE_NAMES, readWorkspaces } from '../../common/models/workspace-names.ts';
@@ -115,10 +115,9 @@ export class TilingService implements Service {
       if (!starting) Main.notify(`Disposition « ${wanted.map(({ name }) => name).join(' » et « ')} »`, autoText(wanted[0]!, readWorkspaces(this.settings.string(WORKSPACE_NAMES))));
     });
     active.add(() => screens.dispose(stopping()));
-    Main.wm.addKeybinding(LAYOUTS, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => layouts.toggle());
-    active.add(() => Main.wm.removeKeybinding(LAYOUTS));
+    addShortcut(active, this.settings.settings, LAYOUTS, MODES, () => layouts.toggle());
     for (const direction of DIRECTIONS) {
-      Main.wm.addKeybinding(`tiling-${direction}`, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => {
+      addShortcut(active, this.settings.settings, `tiling-${direction}`, MODES, () => {
         const window = global.display.focus_window;
         if (!canTile(window)) return;
         assist.cancel();
@@ -129,7 +128,6 @@ export class TilingService implements Service {
         tiles.place(window, monitor, place);
         if (typeof place !== 'string') offer(monitor);
       });
-      active.add(() => Main.wm.removeKeybinding(`tiling-${direction}`));
     }
   }
 }

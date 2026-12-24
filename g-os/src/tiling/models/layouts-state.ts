@@ -1,4 +1,4 @@
-import { computed, signal } from 'gnome-extension-framework/runtime';
+import { computed, signal, clamp } from 'gnome-extension-framework/runtime';
 import { cardGrid } from './tiles.ts';
 import { toggleAuto, toggleStartup, turnWorkspace, type LayoutScreen, type WindowLayout } from './window-layouts.ts';
 
@@ -39,7 +39,7 @@ export class LayoutsState {
   /** Moves by a number of cards, and stays at the ends of the list. */
   move(step: number): void {
     this.removing.set(null);
-    this.index.set(Math.max(0, Math.min(this.layouts.get().length - 1, this.index.get() + step)));
+    this.index.set(clamp(this.index.get() + step, 0, this.layouts.get().length - 1));
   }
 
   remove(layout: WindowLayout): void {

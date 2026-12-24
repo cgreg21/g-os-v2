@@ -1,10 +1,10 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { busOf, CableBacklight, screenTool } from './cable-backlight.ts';
 
@@ -23,7 +23,7 @@ const keyOf = (monitor: Meta.Monitor): string =>
  */
 export class ExternalBrightnessService implements Service {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private readonly injections = new InjectionManager();
   private readonly backlights = new Map<string, CableBacklight>();
   private search = new Gio.Cancellable();

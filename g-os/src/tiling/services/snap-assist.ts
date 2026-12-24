@@ -1,8 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
+import { mountShellView, ShellModal, createTaskScheduler } from 'gnome-extension-framework/ui';
 import { SnapAssistView } from '../components/snap-assist-view.ts';
 import { AssistState } from '../models/assist-state.ts';
 import { cellsFrame, freeCells, type Cells } from '../models/tiles.ts';
@@ -18,7 +17,7 @@ const PADDING = 19;
 
 /** Once a window is in a zone, offers the other ones for the space left free, until the screen is full. */
 export class SnapAssist {
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private readonly modal = new ShellModal((event) => this.key(event));
   private state: AssistState<AssistWindow> | null = null;
   private pick: (item: AssistWindow) => void = () => {};

@@ -1,9 +1,9 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import { accentColor, onAccentColor } from '../../common/services/accent-color.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { Rgb } from '../../wallpaper/models/backdrop.ts';
 import { adaptedColor, isDarkText, type ColorMode } from '../models/adaptive-color.ts';
 import type { WidgetApiExtensionMap } from '../models/api-extensions.ts';
@@ -27,7 +27,7 @@ interface Part {
 export function adaptColors(root: St.Widget, mode: ColorMode, config: Readonly<Record<string, unknown>>, scope: ViewScope,
   backdrop: WidgetApiExtensionMap['backdrop']): void {
   const parts = new Map<Clutter.Actor, Part>();
-  const tasks = createGLibTaskScheduler();
+  const tasks = createTaskScheduler();
   /** The average colour under the whole widget; none while it is not known. */
   let around: Rgb | null = null;
   let turn = 0;

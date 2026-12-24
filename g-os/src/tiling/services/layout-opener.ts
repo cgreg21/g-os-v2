@@ -1,8 +1,8 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import { appOf } from '../../core/services/window-app.ts';
 import { fromFraction, matchWindows, type LayoutWindow, type WindowLayout } from '../models/window-layouts.ts';
 import { connectedScreens } from './connected-screens.ts';
@@ -24,7 +24,7 @@ interface Place {
 
 /** Puts the windows of layouts back in their places, and opens those that are missing. */
 export class LayoutOpener {
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private places: Place[] = [];
   private scope = new ResourceScope();
 

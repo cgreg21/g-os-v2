@@ -1,7 +1,7 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
-import { createGLibTaskScheduler } from './glib-task-scheduler.ts';
 
 export interface Screen {
   /** Connector name when GNOME exposes it (`DP-1`), otherwise `monitor-<index>` (same ids as g-os 1). */
@@ -27,7 +27,7 @@ export function screenId(monitor: { index: number; connector?: string | null }):
 export class ScreensService implements Service {
   private readonly current = signal<readonly Screen[]>([]);
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   readonly screens: ReadonlySignal<readonly Screen[]> = this.current;
 
   start(): void {

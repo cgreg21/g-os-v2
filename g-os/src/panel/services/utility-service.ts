@@ -1,6 +1,6 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import GLib from 'gi://GLib';
 import { errorMessage as message } from 'gnome-extension-framework/runtime';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 import {SleepInhibitor} from '../../core/services/sleep-inhibitor.ts';
 
 export type TimerPhase = 'work' | 'break' | null;
@@ -19,7 +19,7 @@ export class UtilityIndicatorService {
         else
             this.notifyError('Anti-veille', body);
     });
-    private readonly tasks = createGLibTaskScheduler();
+    private readonly tasks = createTaskScheduler();
     private inhibitPending = false;
     private inhibitMinutes = 0;
     private deadline = 0;

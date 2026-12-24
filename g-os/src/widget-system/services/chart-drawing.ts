@@ -1,3 +1,4 @@
+import { clamp } from 'gnome-extension-framework/runtime';
 import type St from 'gi://St';
 import type {DrawFunction} from 'gnome-extension-framework/runtime';
 
@@ -58,7 +59,7 @@ export function drawSparkline(values: readonly number[]): DrawFunction {
         const [red, green, blue, alpha] = foreground(area);
         const points = values.map((value, index) => [
             values.length === 1 ? 0 : index * width / (values.length - 1),
-            height - Math.max(0, Math.min(100, value)) / 100 * (height - 4) - 2,
+            height - clamp(value, 0, 100) / 100 * (height - 4) - 2,
         ] as const);
         const first = points[0]!;
         context.moveTo(first[0], height);

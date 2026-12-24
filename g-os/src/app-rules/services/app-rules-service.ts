@@ -1,10 +1,10 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { APP_RULES, readRules, wantedNow, type AppRule } from '../../common/models/app-rules.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { SleepInhibitor } from '../../core/services/sleep-inhibitor.ts';
 import { showOnWorkspace } from '../../core/services/window-workspace.ts';
@@ -61,7 +61,7 @@ export class AppRulesService implements Service {
       this.apply({ concentration: false, awake: false });
       return;
     }
-    const tasks = createGLibTaskScheduler();
+    const tasks = createTaskScheduler();
     active.add(() => tasks.destroy());
     const check = () => {
       const wanted = this.wanted();

@@ -1,7 +1,7 @@
-import { Component, computed, effect, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
+import { Component, computed, effect, input, signal, type GosWidgetContext, cssColor } from 'gnome-extension-framework/runtime';
 import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import { drawClock } from './analog-face.ts';
-import { inkStyle, type AnalogConfig } from './analog-format.ts';
+import type { AnalogConfig } from './analog-format.ts';
 import { chosenInfos, clockCompact, neededInfos } from './infos/chosen.ts';
 import { emptyReading, type InfoKind, type Reading } from './infos/readings.ts';
 import { watchInfo } from './infos/sources.ts';
@@ -22,7 +22,7 @@ export default class AnalogClockWidgetComponent {
 
   /** The colour of the hands and of the marks: g-os can replace it to follow the wallpaper. */
   inkStyle(): string {
-    return inkStyle(this.context().config.color);
+    return `color: ${cssColor(this.context().config.color)};`;
   }
 
   onInit(): void {

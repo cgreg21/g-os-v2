@@ -1,7 +1,7 @@
+import { registerUniqueClass } from 'gnome-extension-framework/runtime';
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
-import {registerUniqueClass} from './register-unique-class.ts';
 
 // `cogl_sampler` is only declared in the texture lookup hook, not in the fragment hook where this runs: the shader
 // then fails to compile and the icon disappears. The icon's own texture is bound to unit 0, so `icon_tex` reads it.

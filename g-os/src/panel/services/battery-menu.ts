@@ -2,23 +2,24 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {createMenuCard, createMenuHeader, createMenuRow, createMenuSection, createMenuTilesItem} from '../models/menu-layout.ts';
-import { ResourceScope, signal, disconnect } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import {createMenuGauge, type GaugeState} from '../components/menu-gauge.ts';
 import type {MenuTile} from '../components/menu-tiles.ts';
 
 /** From thrifty to fast, with names short enough to sit side by side. */
 const PROFILES = {'power-saver': 'Économie', balanced: 'Équilibré', performance: 'Rapide'};
 
+/** The kind of a battery, for UPower. */
+const BATTERY = 2;
+
 export class BatteryStatusMenu {
     [key: string]: any;
     readonly profileTiles = signal<readonly MenuTile[]>([]);
     readonly gauge = signal<GaugeState>({level: null, icon: 'battery-missing-symbolic', warns: 'low'});
-    constructor(menu, icon, {powerToggle, profiles, deviceClient, batteryKind, levelLabel, showLevel = false, openSettings}) {
+    constructor(menu, icon, {powerToggle, profiles, devices, levelLabel, showLevel = false, openSettings}) {
         this.menu = menu; this.icon = icon; this.levelLabel = levelLabel; this.showLevel = showLevel;
         this.powerToggle = powerToggle; this.proxy = powerToggle?._proxy;
-        this.profiles = profiles; this.deviceClient = deviceClient; this.batteryKind = batteryKind;
-        this.devices = []; this.destroyed = false; this.cleanup = new ResourceScope();
-        this.deviceConnections = new Map();
+        this.profiles = profiles; this.devices = devices; this.destroyed = false; this.cleanup = new ResourceScope();
         this.toolkit = {St, Clutter, PopupMenu};
         this.header = createMenuHeader(this.toolkit, {picture: createMenuGauge(this.gauge), title: 'Batterie',
             action: {label: 'Paramètres d’alimentation', activate: openSettings}});
@@ -35,18 +36,8 @@ export class BatteryStatusMenu {
             this.cleanup.connect(this.proxy, 'g-properties-changed', () => this.refresh());
         if (profiles?._proxy)
             this.cleanup.connect(profiles._proxy, 'g-properties-changed', () => this._buildProfiles());
-        if (deviceClient) {
-            try { this.devices = deviceClient.get_devices2() ?? []; } catch { this.devices = []; }
-            this.cleanup.connect(deviceClient, 'device-added', (_client, device) => {
-                if (!this.destroyed && !this.devices.includes(device)) this.devices.push(device);
-                this.refresh();
-            });
-            this.cleanup.connect(deviceClient, 'device-removed', (_client, path) => {
-                if (this.destroyed) return;
-                this.devices = this.devices.filter(device => device.get_object_path() !== path);
-                this.refresh();
-            });
-        }
+        this.cleanup.add(() => devices.dispose());
+        devices.connect('changed', () => this.refresh());
         this.cleanup.connect(menu, 'open-state-changed', () => this.refresh());
         this._buildProfiles(); this.refresh();
     }
@@ -67,7 +58,7 @@ export class BatteryStatusMenu {
     }
     refresh() {
         if (this.destroyed) return;
-        const batteries = this.syncDevices();
+        const batteries = this.devices.list.filter(device => device.is_present && (device.kind === BATTERY || device.is_rechargeable));
         const primary = batteries.find(device => device.power_supply) ?? batteries[0];
         const proxy = this.proxy;
         const proxyLevel = proxy?.IsPresent ? Number(proxy.Percentage) : Number.NaN;
@@ -107,30 +98,8 @@ export class BatteryStatusMenu {
         this.icon.icon_name = proxy.IconName || fallback;
         this.gauge.set({level: percentage, icon: proxy.IconName || fallback, warns: proxy.State === 1 ? 'never' : 'low'});
     }
-    syncDevices() {
-        if (this.destroyed) return [];
-        const candidates = this.devices.filter(device => device.kind === this.batteryKind || device.is_rechargeable);
-        const batteries = candidates.filter(device => device.is_present);
-        const current = new Set(candidates);
-        for (const [device, cleanup] of this.deviceConnections) {
-            if (current.has(device)) continue;
-            cleanup.dispose(); this.deviceConnections.delete(device);
-        }
-        for (const device of batteries) {
-            if (this.deviceConnections.has(device)) continue;
-            const cleanup = new ResourceScope();
-            for (const signal of ['notify::percentage', 'notify::state', 'notify::is-present', 'notify::kind',
-                'notify::model', 'notify::vendor', 'notify::icon-name', 'notify::time-to-empty', 'notify::time-to-full'])
-                cleanup.connect(device, signal, () => this.refresh());
-            this.deviceConnections.set(device, cleanup);
-        }
-        return batteries;
-    }
     destroy() {
         if (this.destroyed) return;
         this.destroyed = true; this.cleanup.dispose();
-        for (const cleanup of this.deviceConnections.values()) cleanup.dispose();
-        this.deviceConnections.clear(); this.devices = [];
-        this.deviceClient?.dispose?.();
     }
 }

@@ -1,11 +1,10 @@
 import type {IndicatorContext} from './indicator-types.ts';
-import {scrollSteps} from '../../common/models/scroll-steps.ts';
 import {WORKSPACE_ICON, workspaceTitle} from '../../common/models/workspace-names.ts';
 import {createMenuCard, createMenuHeader, createMenuRow, createMenuSection, createMenuTilesItem, type MenuHeaderOptions} from './menu-layout.ts';
 import type {MenuTile} from '../components/menu-tiles.ts';
 import {workspaceTiles} from './workspace-tiles.ts';
 import {drawWindows} from '../../widget-system/services/chart-drawing.ts';
-import { errorMessage as message, formatMinutesSeconds, signal } from 'gnome-extension-framework/runtime';
+import { errorMessage as message, formatMinutesSeconds, signal, scrollSteps } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
 /** Adds the top of a menu; returns its item and what updates it. */

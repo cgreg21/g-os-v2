@@ -1,7 +1,7 @@
+import { registerUniqueClass } from 'gnome-extension-framework/runtime';
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
-import {registerUniqueClass} from '../../common/models/register-unique-class.ts';
 
 const declarations = `
 uniform float pip_width;

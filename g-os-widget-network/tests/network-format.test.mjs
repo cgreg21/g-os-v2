@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { curves, formatRate, networkCompact, networkSizes, OFFLINE, ratesBetween, textStyle, withRates } from '../dist/app/network-format.js';
+import { rateText } from 'gnome-extension-framework/runtime';
+import { curves, networkCompact, networkSizes, OFFLINE, ratesBetween, textStyle, withRates } from '../dist/app/network-format.js';
 import { readTrafficCounters } from '../dist/app/traffic-counters.js';
 
 const counters = (rx, tx, interfaces = 'wlan0') => ({ rx, tx, interfaces });
@@ -15,12 +15,6 @@ test('no rate without a baseline, or when the interfaces changed or a counter re
   assert.equal(ratesBetween(counters(1, 1), counters(2, 2), 0), null);
   assert.equal(ratesBetween(counters(1000, 500, 'wlan0'), counters(2000, 900, 'eth0'), 2), null);
   assert.equal(ratesBetween(counters(1000, 500), counters(10, 900), 2), null);
-});
-
-test('rates have three digits at most', () => {
-  const rates = { 0: '0 o/s', 512: '512 o/s', 999.4: '999 o/s', 1000: '1,0 Kio/s', 10189: '10 Kio/s', [12.3 * 1024]: '12 Kio/s',
-    [999.6 * 1024]: '1,0 Mio/s', [4.5 * 1024 * 1024]: '4,5 Mio/s', [2 * 1024 ** 3]: '2,0 Gio/s' };
-  for (const [bytes, text] of Object.entries(rates)) assert.equal(formatRate(Number(bytes)), text);
 });
 
 test('the curves keep 32 rates on one scale, and an idle network stays low', () => {
@@ -73,15 +67,10 @@ test('textStyle keeps the decimals of a fitted size, never above it', () => {
   assert.match(textStyle(23.579, '#fff', true), /^font-size: 23\.57px;/);
 });
 
-test('package.json and widget.json have the same version', () => {
-  const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
-  assert.equal(read('widget.json').version, read('package.json').version);
-});
-
 test('the bar and the Dock show both rates, or why there are none', () => {
   const rates = { down: 3 * 1024 * 1024, up: 2048 };
   const line = networkCompact(rates, '', '#fff', 'line');
-  assert.deepEqual([line.title, line.detail, line.pictures], [`↓ ${formatRate(rates.down)}`, `↑ ${formatRate(rates.up)}`, []]);
+  assert.deepEqual([line.title, line.detail, line.pictures], [`↓ ${rateText(rates.down)}`, `↑ ${rateText(rates.up)}`, []]);
   // The same width for every rate, so that the bar does not move.
   assert.ok(line.textWidth > 0);
   assert.match(networkCompact(rates, '', '#fff', 'square').pictures[0].text, /^↓[\d,]+M\n↑[\d,]+K$/);

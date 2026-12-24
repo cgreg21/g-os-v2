@@ -1,8 +1,8 @@
 import Gio from 'gi://Gio';
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { inPeriod } from '../../common/models/day-time.ts';
 import { CONCENTRATION } from '../models/concentration.ts';
@@ -54,9 +54,8 @@ export class ConcentrationService implements Service {
       this.follow();
       this.entering = false;
     }));
-    Main.wm.addKeybinding(BINDING, settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
+    addShortcut(scope, settings.settings, BINDING, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
       () => settings.setBool(CONCENTRATION, !settings.bool(CONCENTRATION)));
-    scope.add(() => Main.wm.removeKeybinding(BINDING));
     this.sync();
     this.follow();
   }

@@ -1,4 +1,4 @@
-import { computed, signal } from 'gnome-extension-framework/runtime';
+import { computed, signal, clamp } from 'gnome-extension-framework/runtime';
 import { cardGrid } from './tiles.ts';
 
 /** The windows offered for a free zone, in rows of cards, and the one the keyboard is on. */
@@ -19,6 +19,6 @@ export class AssistState<Item extends { readonly id: number }> {
 
   /** Moves by a number of cards, and stays at the ends of the list. */
   move(step: number): void {
-    this.index.set(Math.max(0, Math.min(this.items.length - 1, this.index.get() + step)));
+    this.index.set(clamp(this.index.get() + step, 0, this.items.length - 1));
   }
 }

@@ -1,5 +1,7 @@
 /** Devices, texts and colours of the batteries widget, kept apart from GJS so they can be tested with Node. */
 
+import { clamp, type PowerDevice } from 'gnome-extension-framework/runtime';
+
 /** Kinds of device shown with an icon and a name. */
 export type DeviceKind =
   | 'laptop' | 'headset' | 'headphones' | 'speakers' | 'phone' | 'tablet' | 'mouse' | 'touchpad' | 'keyboard' | 'gamepad' | 'pen' | 'other';
@@ -13,19 +15,6 @@ export interface BatteryDevice {
   readonly percentage: number;
   readonly charging: boolean;
   readonly fullyCharged: boolean;
-}
-
-/** The raw properties read from a UPower device. */
-export interface RawDevice {
-  readonly path: string;
-  readonly type: number;
-  readonly isPresent: boolean;
-  readonly isRechargeable: boolean;
-  readonly percentage: number;
-  readonly state: number;
-  readonly model: string;
-  /** Whether the battery powers the computer itself. */
-  readonly powerSupply: boolean;
 }
 
 /** Values of the `configuration` fields declared in widget.json. */
@@ -99,24 +88,24 @@ const NOT_SHOWN = [1, 3, 4];
  * Whether a UPower device is a battery to show: present, and not the display device, which sums up the others.
  * An accessory may have batteries to replace rather than to charge.
  */
-export function isBatteryDevice(device: RawDevice): boolean {
-  return device.isPresent && (device.isRechargeable || !device.powerSupply) && !NOT_SHOWN.includes(device.type)
+export function isBatteryDevice(device: PowerDevice): boolean {
+  return device.is_present && (device.is_rechargeable || !device.power_supply) && !NOT_SHOWN.includes(device.kind)
     && !device.path.endsWith('/DisplayDevice');
 }
 
-export function kindOf(device: RawDevice): DeviceKind {
-  if (device.powerSupply) return 'laptop';
-  return KIND_OF_TYPE[device.type] ?? 'other';
+export function kindOf(device: PowerDevice): DeviceKind {
+  if (device.power_supply) return 'laptop';
+  return KIND_OF_TYPE[device.kind] ?? 'other';
 }
 
 /** The name of a device: its model when UPower gives one, else its kind. */
-export function nameOf(device: RawDevice, kind: DeviceKind): string {
-  const model = device.model.trim();
+export function nameOf(device: PowerDevice, kind: DeviceKind): string {
+  const model = (device.model ?? '').trim();
   return model || LABEL_OF_KIND[kind];
 }
 
-/** Converts the raw devices into the shown batteries: the laptop first when it is wanted, then the others by kind and name. */
-export function batteriesOf(devices: readonly RawDevice[], computer = true): BatteryDevice[] {
+/** Converts the devices of UPower into the shown batteries: the laptop first when it is wanted, then the others by kind and name. */
+export function batteriesOf(devices: readonly PowerDevice[], computer = true): BatteryDevice[] {
   return devices
     .filter(isBatteryDevice)
     .map((device) => {
@@ -126,7 +115,7 @@ export function batteriesOf(devices: readonly RawDevice[], computer = true): Bat
         name: nameOf(device, kind),
         kind,
         icon: ICON_OF_KIND[kind],
-        percentage: Math.max(0, Math.min(100, Math.round(device.percentage))),
+        percentage: clamp(Math.round(device.percentage), 0, 100),
         charging: device.state === STATE_CHARGING,
         fullyCharged: device.state === STATE_FULLY_CHARGED,
       };
@@ -148,8 +137,4 @@ export function chargeColor(battery: BatteryDevice, accent: string, low: string)
 export function percentText(battery: BatteryDevice): string {
   const prefix = battery.charging ? '⚡ ' : '';
   return `${prefix}${battery.percentage} %`;
-}
-
-export function textStyle(size: number, color: string, bold: boolean): string {
-  return `font-size: ${Math.max(1, Math.round(size))}px; color: ${color}; font-weight: ${bold ? 'bold' : 'normal'};`;
 }

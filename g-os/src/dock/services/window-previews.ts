@@ -1,10 +1,9 @@
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, clamp } from 'gnome-extension-framework/runtime';
 import {createWindowPreviewList} from '../components/window-preview-list.ts';
 import {previewRow} from './window-preview-rows.ts';
-import {createScrollBox} from 'gnome-extension-framework/ui';
+import {createScrollBox, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {anchorDockMenu} from './dock-menu-anchor.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 export class DockWindowPreview {
     [key: string]: any;
@@ -12,7 +11,7 @@ export class DockWindowPreview {
         getWindows, getDelay, allowed, activate, timestamp, onOpen, onClose}) {
         Object.assign(this, {button, screen, uiGroup,
             getWindows, getDelay, allowed, activate, timestamp, onOpen, onClose});
-        this.tasks = createGLibTaskScheduler();
+        this.tasks = createTaskScheduler();
         this.menu = null;
         this.list = null;
         this.windowCleanup = new ResourceScope();
@@ -104,7 +103,7 @@ export class DockWindowPreview {
         const horizontal = this.screen.position === 0;
         const availableWidth = Math.max(120, this.screen.monitor.width - 56);
         const width = Math.min(220, availableWidth);
-        const height = Math.min(140, Math.max(60, this.screen.monitor.height - 150));
+        const height = clamp(this.screen.monitor.height - 150, 60, 140);
         const rows = windows.map((window, id) => previewRow(id, window, width, height));
         this.list = createWindowPreviewList({
             rows, horizontal, width, height,

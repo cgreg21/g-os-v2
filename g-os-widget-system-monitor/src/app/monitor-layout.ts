@@ -1,5 +1,7 @@
 /** Sizes and levels of the monitor, kept apart from GJS so they can be tested with Node. */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 /** `tile` is the 1x1 Dock format. */
 export type MonitorSurface = 'desktop' | 'dock' | 'tile' | 'topbar';
 
@@ -40,10 +42,5 @@ export function monitorSizes(surface: MonitorSurface, scale: number): MonitorSiz
 
 /** The memory in use, from 0 to 100. */
 export function memoryUsage(used: number, total: number): number {
-  return total > 0 ? Math.max(0, Math.min(100, used / total * 100)) : 0;
-}
-
-/** The height of the filled part of a bar, for a level from 0 to 100. */
-export function levelHeight(percent: number, barHeight: number): number {
-  return Math.round(Math.max(0, Math.min(100, percent)) / 100 * barHeight);
+  return total > 0 ? clamp(used / total * 100, 0, 100) : 0;
 }

@@ -132,11 +132,6 @@ export function itemStyle(width: number, spacing: number, index: number): string
   return `width: ${width}px; margin-left: ${index > 0 ? spacing : 0}px;`;
 }
 
-/** The height of the filled part of a bar, for a level from 0 to 100. */
-export function levelHeight(percent: number, barHeight: number): number {
-  return Math.round(Math.max(0, Math.min(100, percent)) / 100 * barHeight);
-}
-
 /** The devices there is room for: those that need charging first, in their usual order. */
 export function lowestOf(devices: readonly BatteryDevice[], count: number): readonly BatteryDevice[] {
   if (devices.length <= count) return devices;

@@ -1,7 +1,7 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Shell from 'gi://Shell';
 import * as AppFavorites from 'resource:///org/gnome/shell/ui/appFavorites.js';
 import {ResourceScope, GOSCache} from 'gnome-extension-framework/runtime';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 import {openLocation} from '../../core/services/apps.ts';
 import type {DockDependencies} from '../models/dock-dependencies.ts';
 import {withDockVisibility} from './dock-visibility.ts';
@@ -30,7 +30,7 @@ import {withDockSettings} from '../models/dock-settings.ts';
 class DockHostBase {
     [key: string]: any;
     readonly _scope = new ResourceScope();
-    readonly _tasks = createGLibTaskScheduler();
+    readonly _tasks = createTaskScheduler();
     _screens: any[] = [];
     readonly _appSystem = Shell.AppSystem.get_default();
     readonly _favorites = AppFavorites.getAppFavorites();

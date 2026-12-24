@@ -1,6 +1,6 @@
+import { every } from 'gnome-extension-framework/ui';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import { signal } from 'gnome-extension-framework/runtime';
-import { every } from '../../common/services/every.ts';
 import { createMediaProgressView } from '../components/media-progress.ts';
 import { trackTime } from '../models/track-time.ts';
 import type { MediaState } from './media-service.ts';

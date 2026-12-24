@@ -1,5 +1,5 @@
 import type Gio from 'gi://Gio';
-import {Component, computed, input, output} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, output, clamp} from 'gnome-extension-framework/runtime';
 import type {NamedWorkspace} from '../../common/models/workspace-names.ts';
 import type {Rect} from '../models/tiles.ts';
 import {autoText, layoutPicture, type WindowLayout} from '../models/window-layouts.ts';
@@ -27,6 +27,6 @@ export class LayoutCard {
     readonly autoText = autoText;
 
     iconSize({width, height}: Rect): number {
-        return Math.max(8, Math.min(36, Math.round(Math.min(width, height) * 0.5)));
+        return clamp(Math.round(Math.min(width, height) * 0.5), 8, 36);
     }
 }

@@ -1,4 +1,4 @@
-import { parseColor } from '../analog-format.ts';
+import { parseColor } from 'gnome-extension-framework/runtime';
 import { moonOutline, moonPhase, pointAt, type Point } from '../dial-geometry.ts';
 import { fade, HOURS, MINUTES, secondHand, slotsAt, type Face } from '../dial.ts';
 import { drawInfos } from '../infos/small-dial.ts';

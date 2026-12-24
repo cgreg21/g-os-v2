@@ -1,6 +1,5 @@
-import { Component, computed, input, type DrawFunction } from 'gnome-extension-framework/runtime';
+import { Component, computed, input, type DrawFunction, clamp, cssColor, parseColor, type Rgba } from 'gnome-extension-framework/runtime';
 import { sizeStyle } from './meter-layout.ts';
-import { colorStyle, parseColor, type Rgba } from './ring-colors.ts';
 
 /** A circle of charge from 0 to 100 %, drawn on a St drawing area. */
 @Component({ selector: 'g-os-battery-ring', templateUrl: './battery-ring.component.gtpl' })
@@ -11,7 +10,7 @@ export class BatteryRingComponent {
   readonly track = input('#ffffff');
 
   sizeStyle(): string {
-    return `${sizeStyle(this.size(), this.size())} ${colorStyle(this.track())}`;
+    return `${sizeStyle(this.size(), this.size())} color: ${cssColor(this.track())};`;
   }
 
   readonly draw = computed(() => drawRing(Number(this.value()) || 0, parseColor(this.tint())));
@@ -30,7 +29,7 @@ function drawRing(value: number, tint: Rgba): DrawFunction {
     const radius = Math.max(1, Math.min(width, height) / 2 - 4);
     const lineWidth = Math.max(2, radius * 0.16);
     const start = -Math.PI / 2;
-    const fraction = Math.max(0, Math.min(100, value)) / 100;
+    const fraction = clamp(value, 0, 100) / 100;
 
     context.save();
     context.setLineWidth(lineWidth);

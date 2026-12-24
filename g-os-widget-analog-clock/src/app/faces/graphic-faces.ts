@@ -1,4 +1,4 @@
-import { parseColor } from '../analog-format.ts';
+import { parseColor } from 'gnome-extension-framework/runtime';
 import { pointAt, turn, type Point } from '../dial-geometry.ts';
 import { fade, HOURS, MINUTES, over, slotsAt, two, type Face } from '../dial.ts';
 import { drawInfos } from '../infos/small-dial.ts';

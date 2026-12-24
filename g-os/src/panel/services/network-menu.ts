@@ -3,14 +3,12 @@ import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import GLib from 'gi://GLib';
 import {createMenuHeader, createMenuItem, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
-import {ResourceScope, computed, signal, readTrafficCounters} from 'gnome-extension-framework/runtime';
-import {rateText} from '../../core/models/rate.ts';
+import {ResourceScope, computed, signal, readTrafficCounters, rateText} from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {NativeMenuContent} from './native-menu-content.ts';
-import {drawTrafficGraph, type TrafficSample} from 'gnome-extension-framework/ui';
+import {drawTrafficGraph, type TrafficSample, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {createNetworkMenuView} from '../components/network-menu-view.ts';
 import {sharedNetwork, WifiShare} from './wifi-share.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 const isWifi = (title: string) => /wi-?fi|wifi/i.test(title);
 
@@ -60,7 +58,7 @@ export class NetworkStatusMenu {
         menu.addMenuItem(this.rootItem);
         this.showOverview();
         this._sampleTraffic();
-        const tasks = createGLibTaskScheduler();
+        const tasks = createTaskScheduler();
         tasks.interval('traffic', 1000, () => this._sampleTraffic());
         this.cleanup.add(() => tasks.destroy());
         this.cleanup.connect(menu, 'open-state-changed', (_actor, open) => {

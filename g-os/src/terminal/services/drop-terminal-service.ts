@@ -6,6 +6,7 @@ import Shell from 'gi://Shell';
 import type { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { tuckAway } from '../../common/services/tuck-away.ts';
@@ -38,7 +39,8 @@ let terminal: Terminal | null = null;
  */
 export class DropTerminalService implements Service {
   private readonly scope = new ResourceScope();
-  private bound = false;
+  /** What runs only while the option is on. */
+  private active = new ResourceScope();
   /** What watches for a click elsewhere, only while the terminal is on screen. */
   private away = new ResourceScope();
 
@@ -60,24 +62,18 @@ export class DropTerminalService implements Service {
   stop(): void {
     this.scope.dispose();
     this.away.dispose();
-    this.unbind();
+    this.active.dispose();
     if (Main.sessionMode.currentMode !== 'unlock-dialog') this.close();
   }
 
   private sync(): void {
-    this.unbind();
+    this.active.dispose();
+    this.active = new ResourceScope();
     if (!this.settings.bool(ENABLED)) {
       this.close();
       return;
     }
-    const action = Main.wm.addKeybinding(BINDING, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
-      Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this.toggle());
-    this.bound = action !== Meta.KeyBindingAction.NONE;
-  }
-
-  private unbind(): void {
-    if (this.bound) Main.wm.removeKeybinding(BINDING);
-    this.bound = false;
+    addShortcut(this.active, this.settings.settings, BINDING, Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW, () => this.toggle());
   }
 
   private close(): void {

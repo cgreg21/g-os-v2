@@ -1,10 +1,10 @@
 import GLib from 'gi://GLib';
 import {
-  Component, effect, fitOnResize, GosUtilityWidget, input, signal, type GosWidgetContext,
+  Component, effect, fitOnResize, GosUtilityWidget, input, signal, type GosWidgetContext, rateText,
 } from 'gnome-extension-framework/runtime';
 import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  curves, formatRate, networkCompact, networkSizes, OFFLINE, ratesBetween, textStyle, withRates, type NetworkConfig, type NetworkSizes, type Rates,
+  curves, networkCompact, networkSizes, OFFLINE, ratesBetween, textStyle, withRates, type NetworkConfig, type NetworkSizes, type Rates,
 } from './network-format.ts';
 import { readTrafficCounters, type TrafficCounters } from './traffic-counters.ts';
 
@@ -102,8 +102,8 @@ export default class NetworkWidgetComponent extends GosUtilityWidget {
     this.previous = counters;
     this.previousTime = now;
     if (rates) {
-      this.down.set(`↓ ${formatRate(rates.down)}`);
-      this.up.set(`↑ ${formatRate(rates.up)}`);
+      this.down.set(`↓ ${rateText(rates.down)}`);
+      this.up.set(`↑ ${rateText(rates.up)}`);
       this.history.set(withRates(this.history.get(), rates));
     } else {
       // Offline, or the first sample of a connection: no rate yet.

@@ -1,3 +1,4 @@
+import { clamp } from 'gnome-extension-framework/runtime';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import {mountActor, conceal, reveal} from 'gnome-extension-framework/ui';
@@ -63,7 +64,7 @@ export function attachGridTooltip(item: St.Button, screen: any, name: string): v
         const [, width] = tooltip.get_preferred_width(-1);
         const [, height] = tooltip.get_preferred_height(width);
         const monitor = screen.monitor;
-        const x = Math.max(monitor.x, Math.min(itemX + (itemWidth - width) / 2, monitor.x + monitor.width - width));
+        const x = clamp(itemX + (itemWidth - width) / 2, monitor.x, monitor.x + monitor.width - width);
         const y = Math.max(monitor.y, itemY - height - 8);
         tooltip.set_position(Math.round(x), Math.round(y));
     });

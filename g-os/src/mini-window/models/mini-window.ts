@@ -1,4 +1,4 @@
-import { signal } from 'gnome-extension-framework/runtime';
+import { signal, clamp } from 'gnome-extension-framework/runtime';
 import { PIP_CORNERS, pipCornerPosition, type PipRect } from '../../core/models/pip-window.ts';
 
 /** The size of the small view is that of its longest side, so that a tall window is not cut down to a strip. */
@@ -22,7 +22,7 @@ export function miniLayout(frame: PipRect, surface: PipRect, size: number): Mini
   };
 }
 
-export const clampSize = (size: number): number => Math.round(Math.min(MAX_SIZE, Math.max(MIN_SIZE, size)));
+export const clampSize = (size: number): number => Math.round(clamp(size, MIN_SIZE, MAX_SIZE));
 
 /** The number of the corner of `area` that is the nearest to the middle of `view`, as in the settings. */
 export function nearestCorner(area: PipRect, view: PipRect): number {

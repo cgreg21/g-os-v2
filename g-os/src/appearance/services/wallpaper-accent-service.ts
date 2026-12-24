@@ -1,9 +1,9 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { accentOf } from '../../common/models/accents.ts';
 import { readPicture } from '../../common/services/read-picture.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 
 const ENABLED = 'accent-auto';
@@ -47,7 +47,7 @@ export class WallpaperAccentService implements Service {
       this.giveBack();
       return;
     }
-    const tasks = createGLibTaskScheduler();
+    const tasks = createTaskScheduler();
     let monitor: Gio.FileMonitor | null = null;
     let reading = new Gio.Cancellable();
     const follow = () => {

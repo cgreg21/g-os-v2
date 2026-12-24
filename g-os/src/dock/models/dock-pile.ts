@@ -1,5 +1,7 @@
 /** The measures of the pile of a Dock folder. Plain data, so they can be tested with Node. */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 /** The widest name, and the narrowest one kept when the Dock icon is close to the edge of the screen. */
 const NAME_MAX = 260;
 const NAME_MIN = 80;
@@ -22,7 +24,7 @@ export interface PileOptions {
 
 /** The room of a name left of an icon centred at `centre`, on a screen that starts at `left`. */
 export function nameRoom(centre: number, left: number, iconSize: number): number {
-  return Math.round(Math.max(NAME_MIN, Math.min(NAME_MAX, centre - left - iconSize / 2 - NAME_GAP - 2 * PILE_MARGIN)));
+  return Math.round(clamp(centre - left - iconSize / 2 - NAME_GAP - 2 * PILE_MARGIN, NAME_MIN, NAME_MAX));
 }
 
 export function rowHeight(options: PileOptions): number {

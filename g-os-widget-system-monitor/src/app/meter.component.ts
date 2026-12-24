@@ -1,5 +1,5 @@
-import { Component, input } from 'gnome-extension-framework/runtime';
-import { levelHeight, type MonitorSizes } from './monitor-layout.ts';
+import { Component, input, percentOf } from 'gnome-extension-framework/runtime';
+import type { MonitorSizes } from './monitor-layout.ts';
 
 /** An icon and a vertical bar filled from the bottom, up to a level from 0 to 100. */
 @Component({ selector: 'g-os-monitor-meter', templateUrl: './meter.component.gtpl' })
@@ -11,6 +11,6 @@ export class MeterComponent {
   readonly stacked = input(false);
 
   filled(): number {
-    return levelHeight(this.level(), this.sizes().barHeight);
+    return percentOf(this.level(), this.sizes().barHeight);
   }
 }

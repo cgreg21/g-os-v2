@@ -1,5 +1,7 @@
 /** What is asked to Tesseract, and what it answers. Plain data, so it can be tested with Node. */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 /** Tesseract reads letters of about 30 pixels: those of a screen are two or three times smaller. */
 const ENLARGED = 3;
 const MAX_PIXELS = 12_000_000;
@@ -8,7 +10,7 @@ const OTHERS = ['osd', 'equ'];
 
 /** How much to enlarge a picture of the screen, without making a huge one. */
 export const enlargement = (width: number, height: number): number =>
-  Math.max(1, Math.min(ENLARGED, Math.sqrt(MAX_PIXELS / (width * height))));
+  clamp(Math.sqrt(MAX_PIXELS / (width * height)), 1, ENLARGED);
 
 /** The installed languages, from the answer to `--list-langs`: a title, then one by line. */
 export const installedLanguages = (answer: string): string[] =>

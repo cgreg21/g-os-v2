@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import {resolveActiveTransfers} from '../models/transfer-progress.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, clamp } from 'gnome-extension-framework/runtime';
 
 export function withDockActivity(Base) {
     return class extends Base {
@@ -53,7 +53,7 @@ export function withDockActivity(Base) {
             const previousProgress = entry.progress;
             const previousVisible = entry.visible;
             if (typeof progress === 'number' && Number.isFinite(progress))
-                entry.progress = Math.max(0, Math.min(1, progress));
+                entry.progress = clamp(progress, 0, 1);
             if (typeof visible === 'boolean')
                 entry.visible = visible;
             if (entry.progress === previousProgress && entry.visible === previousVisible)

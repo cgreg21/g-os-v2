@@ -1,7 +1,7 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import { screensKey } from '../models/window-layouts.ts';
 import { connectedScreens, type ConnectedScreen } from './connected-screens.ts';
 
@@ -23,7 +23,7 @@ const sessionStarts = (): boolean =>
 /** Tells which screens are in use when the session starts, then when they are no longer the same, whatever their size and their order. */
 export class LayoutScreens {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
 
   /** Whether the session is starting: not when the extension is only turned on again. */
   private readonly starting = !started && sessionStarts();

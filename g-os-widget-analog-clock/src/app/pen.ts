@@ -1,5 +1,4 @@
-import type { CairoContext } from 'gnome-extension-framework/runtime';
-import type { Rgba } from './analog-format.ts';
+import type { CairoContext, Rgba } from 'gnome-extension-framework/runtime';
 import { cornerRadius, edgeDistance, pointAt, type Point } from './dial-geometry.ts';
 
 /** What the dials use of Cairo, beyond what the framework declares. */

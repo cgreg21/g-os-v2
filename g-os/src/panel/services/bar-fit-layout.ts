@@ -1,6 +1,6 @@
+import { registerUniqueClass } from 'gnome-extension-framework/runtime';
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
-import { registerUniqueClass } from '../../common/models/register-unique-class.ts';
 import { barFit, type BarFit } from '../models/bar-fit.ts';
 
 /**

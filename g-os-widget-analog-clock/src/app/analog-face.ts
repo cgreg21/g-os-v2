@@ -1,5 +1,6 @@
+import { parseColor, type Rgba } from 'gnome-extension-framework/runtime';
 import type { DrawFunction } from 'gnome-extension-framework/runtime';
-import { faceRadius, handAngles, parseColor, type AnalogConfig, type Rgba } from './analog-format.ts';
+import { faceRadius, handAngles, type AnalogConfig } from './analog-format.ts';
 import { fade, type Dial } from './dial.ts';
 import { FACES } from './faces/index.ts';
 import { Pen } from './pen.ts';

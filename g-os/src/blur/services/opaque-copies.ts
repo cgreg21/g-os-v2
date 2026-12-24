@@ -1,6 +1,6 @@
+import { registerUniqueClass } from 'gnome-extension-framework/runtime';
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
-import {registerUniqueClass} from '../../common/models/register-unique-class.ts';
 import {stageViewOf} from '../../core/services/stage-view.ts';
 
 /**

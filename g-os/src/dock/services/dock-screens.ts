@@ -1,4 +1,4 @@
-import { conceal } from 'gnome-extension-framework/ui';
+import { conceal, createTaskScheduler } from 'gnome-extension-framework/ui';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
@@ -7,7 +7,6 @@ import {ResourceScope, ChromeActorManager, LifecycleScope} from 'gnome-extension
 import {screenId} from '../../core/services/screens-service.ts';
 import {createDockTooltip} from '../components/dock-tooltip.ts';
 import {createDockBox, createDockContainer, createDockStrip, createDockViewport} from '../components/dock-frame.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 /** One Dock per monitor: its actors, created from the settings and destroyed before every full rebuild. */
 export function withDockScreens(Base) {
@@ -36,7 +35,7 @@ export function withDockScreens(Base) {
                 // The side of a popup's arrow: the bottom dock's popups open above it, so their arrow is on the bottom.
                 popupSide: [St.Side.BOTTOM, St.Side.LEFT, St.Side.RIGHT][position],
                 hoverAnimationUpdates: new Set(),
-                lifecycle: new LifecycleScope(createGLibTaskScheduler(), chrome),
+                lifecycle: new LifecycleScope(createTaskScheduler(), chrome),
                 dockAdjustmentCleanup: new ResourceScope(),
                 interactionDnd: this._layout.dnd(screenId(monitor)),
                 appButtons: [], shortcutMenus: [], folderButtons: []};

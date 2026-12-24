@@ -1,9 +1,8 @@
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { mountShellView, appear, disappear, ShellModal } from 'gnome-extension-framework/ui';
+import { mountShellView, appear, disappear, ShellModal, addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
@@ -44,9 +43,8 @@ export class ShortcutsHelpService implements Service {
     this.active.dispose();
     const active = this.active = new ResourceScope();
     if (!this.settings.bool(ENABLED)) return;
-    Main.wm.addKeybinding(BINDING, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => this.toggle());
+    addShortcut(active, this.settings.settings, BINDING, MODES, () => this.toggle());
     active.add(() => {
-      Main.wm.removeKeybinding(BINDING);
       this.modal.close();
       this.hideGlance();
     });

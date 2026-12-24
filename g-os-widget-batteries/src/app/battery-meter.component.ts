@@ -1,5 +1,5 @@
-import { Component, input } from 'gnome-extension-framework/runtime';
-import { itemStyle, levelHeight, sizeStyle, type MeterSizes } from './meter-layout.ts';
+import { Component, input, percentOf } from 'gnome-extension-framework/runtime';
+import { itemStyle, sizeStyle, type MeterSizes } from './meter-layout.ts';
 
 /** The icon of a device and a vertical bar filled from the bottom, up to its level from 0 to 100. */
 @Component({ selector: 'g-os-battery-meter', templateUrl: './battery-meter.component.gtpl' })
@@ -32,6 +32,6 @@ export class BatteryMeterComponent {
   }
 
   filled(): number {
-    return levelHeight(this.level(), this.sizes().barHeight);
+    return percentOf(this.level(), this.sizes().barHeight);
   }
 }

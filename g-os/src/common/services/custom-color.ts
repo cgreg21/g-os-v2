@@ -1,3 +1,5 @@
+import { clamp } from 'gnome-extension-framework/runtime';
+
 export interface CustomColor {
   red: number;
   green: number;
@@ -23,7 +25,7 @@ export function parseCustomColor(value: unknown): CustomColor | null {
 /** Formats a colour as "#rrggbbaa", the representation stored in GSettings. */
 export function formatCustomColor(color: CustomColor): string {
   return `#${[color.red, color.green, color.blue, color.alpha]
-    .map((channel) => Math.round(Math.max(0, Math.min(255, channel))).toString(16).padStart(2, '0'))
+    .map((channel) => Math.round(clamp(channel, 0, 255)).toString(16).padStart(2, '0'))
     .join('')}`;
 }
 

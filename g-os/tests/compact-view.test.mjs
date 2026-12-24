@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compactName, compactSizes, glyphSize, pictureTextSize, primaryControl } from '../dist/widget-system/models/compact-view.js';
 import { presenceOf } from '../dist/widget-system/models/presence.js';
-import { coverStyle } from '../dist/widget-system/services/cover-style.js';
 
 test('a picture fills the square format, and leaves a margin in the large one', () => {
   assert.deepEqual([compactSizes(48, true, 1, 0).picture, compactSizes(48, false, 3, 0).picture], [48, 40]);
@@ -56,9 +55,4 @@ test('the only button of the bar is the primary one, when it can be used', () =>
 test('a widget without data leaves its place, or its icon while the layout is edited', () => {
   assert.deepEqual([presenceOf(false, false), presenceOf(false, true)], ['widget', 'widget']);
   assert.deepEqual([presenceOf(true, false), presenceOf(true, true)], ['absent', 'icon']);
-});
-
-test('the address of a cover cannot end its style', () => {
-  assert.equal(coverStyle('', 40, 8), 'width: 40px; height: 40px; border-radius: 8px;');
-  assert.match(coverStyle('file:///a"); color: red; (\'b', 40, 8), /url\("file:\/\/\/a%22%29;%20color:%20red;%20%28%27b"\)/);
 });

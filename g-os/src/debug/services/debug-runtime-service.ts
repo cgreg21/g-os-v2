@@ -1,9 +1,9 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {Service} from '../../app/service.js';
 import { gioCall } from 'gnome-extension-framework/runtime';
 import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.js';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 type DebugRuntimeDescriptor = {
     version: number;
@@ -18,7 +18,7 @@ type DebugRuntimeDescriptor = {
 export class DebugRuntimeService implements Service {
     private monitor: any = null;
     private file: any = null;
-    private readonly tasks = createGLibTaskScheduler();
+    private readonly tasks = createTaskScheduler();
     private generation = 0;
     private runtime: DebugRuntime | null = null;
 

@@ -3,6 +3,7 @@ import Mtk from 'gi://Mtk';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { isFirefoxPipWindow } from '../../core/models/pip-window.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
@@ -48,8 +49,7 @@ export class MiniWindowService implements Service {
     // The overview shows the window itself.
     scope.connect(Main.overview, 'showing', () => this.view?.setShown(false));
     scope.connect(Main.overview, 'hidden', () => this.view?.setShown(true));
-    Main.wm.addKeybinding(BINDING, settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, Shell.ActionMode.NORMAL, () => this.toggle());
-    scope.add(() => Main.wm.removeKeybinding(BINDING));
+    addShortcut(scope, settings.settings, BINDING, Shell.ActionMode.NORMAL, () => this.toggle());
     const back = kept;
     kept = null;
     if (back?.window.minimized && back.window.get_compositor_private()) this.show(back.window, back.monitor);

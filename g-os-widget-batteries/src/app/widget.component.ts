@@ -1,18 +1,15 @@
 import Gio from 'gi://Gio';
-import { Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
+import { Component, effect, GosUtilityWidget, input, signal, type GosWidgetContext, PowerDevices, textStyle } from 'gnome-extension-framework/runtime';
 import type { CompactApi } from '../../../g-os/types/compact-view.js';
 import {
-  batteriesOf, chargeColor, isLow, percentText, textStyle, type BatteriesConfig, type BatteryDevice,
+  batteriesOf, chargeColor, isLow, percentText, type BatteriesConfig, type BatteryDevice,
 } from './batteries-format.ts';
 import { BatteryMeterComponent } from './battery-meter.component.ts';
 import { BatteryRingComponent } from './battery-ring.component.ts';
 import {
   desktopRoom, dockRoom, itemStyle, lowestOf, meterSizes, ringSizes, rowSizes, sizeStyle, type MeterSizes, type RingSizes, type Room, type RowSizes,
 } from './meter-layout.ts';
-import { readAllDevices, watchDevices, type GioLike } from './upower.ts';
 
-/** How often the levels are read again. */
-const REFRESH_SECONDS = 30;
 /** How many bars a Dock widget has room for. */
 const DOCK_DEVICES = 4;
 const TILE_DEVICES = 2;
@@ -28,34 +25,15 @@ export default class BatteriesWidgetComponent extends GosUtilityWidget {
   readonly context = input.required<GosWidgetContext<BatteriesConfig>>();
   readonly devices = signal<readonly BatteryDevice[]>([]);
   readonly topbarText = 13;
-  private destroyed = false;
-  private reading = false;
 
   onInit(): void {
     const { api } = this.context();
-    api.onCleanup(() => { this.destroyed = true; });
     const { setEmpty, setCalling } = api as unknown as CompactApi;
     effect(() => setEmpty(this.devices.get().length === 0));
     effect(() => setCalling?.(this.devices.get().some(isLow)));
-    void this.refresh();
-    api.onCleanup(watchDevices(Gio as unknown as GioLike, () => { void this.refresh(); }));
-    api.every(REFRESH_SECONDS * 1000, () => { void this.refresh(); });
-  }
-
-  private async refresh(): Promise<void> {
-    if (this.reading || this.destroyed) return;
-    this.reading = true;
-    try {
-      const batteries = batteriesOf(await readAllDevices(Gio as unknown as GioLike), this.context().config.computer);
-      if (!this.destroyed) this.devices.set(batteries);
-    }
-    catch {
-      // Without UPower, there is no battery to show.
-      if (!this.destroyed) this.devices.set([]);
-    }
-    finally {
-      this.reading = false;
-    }
+    const power = new PowerDevices(Gio);
+    api.onCleanup(() => power.dispose());
+    power.connect('changed', () => this.devices.set(batteriesOf(power.list, this.context().config.computer)));
   }
 
   isBars(): boolean {

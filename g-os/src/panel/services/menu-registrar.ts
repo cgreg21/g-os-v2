@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import {MenuSignals} from './menu-signals.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
 
 export const REGISTRAR_NAME = 'com.canonical.AppMenu.Registrar';
 export const REGISTRAR_PATH = '/com/canonical/AppMenu/Registrar';
@@ -25,8 +25,6 @@ export class DbusMenuRegistrar extends MenuSignals {
         this.externalCleanup = new ResourceScope();
         this.exported = null;
         this.external = null;
-        this.externalSignal = 0;
-        this.externalGeneration = 0;
         this.externalPending = false;
         this.ownerGeneration = 0;
         this.token = new Gio.Cancellable();
@@ -185,77 +183,66 @@ export class DbusMenuRegistrar extends MenuSignals {
     _followExternal() {
         if (this.disposed || this.ownsName || this.external || this.externalPending)
             return;
-        const generation = this.externalGeneration;
+        const scope = this.externalCleanup;
         this.externalPending = true;
-        const info = Gio.DBusNodeInfo.new_for_xml(REGISTRAR_XML).interfaces[0];
-        Gio.DBusProxy.new(Gio.DBus.session, Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, info, REGISTRAR_NAME,
-            REGISTRAR_PATH, REGISTRAR_NAME, this.token, (_source, result) => {
+        dbusProxy(Gio, {
+            name: REGISTRAR_NAME, path: REGISTRAR_PATH, xml: REGISTRAR_XML, flags: Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES,
+        }, scope).then(proxy => {
+            this.externalPending = false;
+            this.external = proxy;
+            const changedDuringSnapshot = new Set<number>();
+            let snapshotPending = true;
+            scope.connect(proxy, 'g-signal', (_proxy, _sender, name, parameters) => {
+                if (this.disposed || this.ownsName || this.external !== proxy)
+                    return;
+                const values = parameters.deep_unpack();
                 try {
-                    const proxy = Gio.DBusProxy.new_finish(result);
-                    if (this.disposed || this.ownsName || generation !== this.externalGeneration) {
-                        proxy.run_dispose?.();
-                        return;
+                    if (snapshotPending && (name === 'WindowRegistered' || name === 'WindowUnregistered'))
+                        changedDuringSnapshot.add(values[0]);
+                    if (name === 'WindowRegistered')
+                        this.register(values[0], values[1], values[2], true);
+                    else if (name === 'WindowUnregistered') {
+                        const entry = this.entries.get(values[0]);
+                        if (entry)
+                            this.unregister(values[0], entry.bus);
                     }
-                    this.externalPending = false;
-                    this.external = proxy;
-                    const changedDuringSnapshot = new Set<number>();
-                    let snapshotPending = true;
-                    this.externalSignal = proxy.connect('g-signal', (_proxy, _sender, name, parameters) => {
-                        if (this.disposed || this.ownsName || this.external !== proxy)
-                            return;
-                        const values = parameters.deep_unpack<any>();
-                        try {
-                            if (snapshotPending && (name === 'WindowRegistered' || name === 'WindowUnregistered'))
-                                changedDuringSnapshot.add(values[0]);
-                            if (name === 'WindowRegistered')
-                                this.register(values[0], values[1], values[2], true);
-                            else if (name === 'WindowUnregistered') {
-                                const entry = this.entries.get(values[0]);
-                                if (entry)
-                                    this.unregister(values[0], entry.bus);
-                            }
-                        } catch (error) {
-                            console.error('G-OS AppMenu registrar signal:', error);
-                        }
-                    });
-                    this.externalCleanup.add(disconnect(proxy, this.externalSignal));
-                    proxy.call('GetMenus', null, Gio.DBusCallFlags.NONE, 3000, this.token, (source, reply) => {
-                        try {
-                            const [entries] = source!.call_finish(reply).deep_unpack<any>();
-                            if (!this.disposed && !this.ownsName && this.external === proxy) {
-                                for (const [windowId, bus, path] of entries.slice(0, 512)) {
-                                    if (changedDuringSnapshot.has(windowId))
-                                        continue;
-                                    try {
-                                        this.register(windowId, bus, path, true);
-                                    } catch (error) {
-                                        console.error('G-OS AppMenu registrar entry:', error);
-                                    }
-                                }
-                            }
-                        } catch (error) {
-                            if (!this.disposed && this.external === proxy)
-                                console.error('G-OS AppMenu registrar menus:', error);
-                        } finally {
-                            snapshotPending = false;
-                        }
-                    });
                 } catch (error) {
-                    if (!this.disposed && generation === this.externalGeneration) {
-                        this.externalPending = false;
-                        console.error('G-OS AppMenu registrar proxy:', error);
-                    }
+                    console.error('G-OS AppMenu registrar signal:', error);
                 }
             });
+            proxy.call('GetMenus', null, Gio.DBusCallFlags.NONE, 3000, this.token, (source, reply) => {
+                try {
+                    const [entries] = source.call_finish(reply).deep_unpack();
+                    if (!this.disposed && !this.ownsName && this.external === proxy) {
+                        for (const [windowId, bus, path] of entries.slice(0, 512)) {
+                            if (changedDuringSnapshot.has(windowId))
+                                continue;
+                            try {
+                                this.register(windowId, bus, path, true);
+                            } catch (error) {
+                                console.error('G-OS AppMenu registrar entry:', error);
+                            }
+                        }
+                    }
+                } catch (error) {
+                    if (!this.disposed && this.external === proxy)
+                        console.error('G-OS AppMenu registrar menus:', error);
+                } finally {
+                    snapshotPending = false;
+                }
+            });
+        }).catch(error => {
+            if (!scope.disposed) {
+                this.externalPending = false;
+                console.error('G-OS AppMenu registrar proxy:', error);
+            }
+        });
     }
 
     _stopExternal() {
-        this.externalGeneration++;
         this.externalPending = false;
         this.externalCleanup.dispose();
         this.externalCleanup = new ResourceScope();
-        this.externalSignal = 0;
-        this.external?.run_dispose?.();
         this.external = null;
     }
 

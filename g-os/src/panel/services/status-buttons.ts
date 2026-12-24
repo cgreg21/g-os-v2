@@ -1,3 +1,4 @@
+import { scrollSteps, PowerDevices } from 'gnome-extension-framework/runtime';
 import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
@@ -5,13 +6,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
-import { scrollSteps } from '../../common/models/scroll-steps.ts';
 import { openSettingsPanel } from '../../core/services/apps.ts';
 import { SoundStatusMenu } from './sound-menu.ts';
 import { NetworkStatusMenu } from './network-menu.ts';
 import { RadioStatusMenu } from './radio-menu.ts';
 import { DisplayStatusMenu } from './display-menu.ts';
-import { createPowerDeviceClient } from '../../common/services/power-devices.ts';
 import { BatteryStatusMenu } from './battery-menu.ts';
 import { DisplayScaleMenu } from './display-scale-menu.ts';
 import { DisplayScaleService } from './display-scale-service.ts';
@@ -113,7 +112,7 @@ function createController(bar: PanelBar, button: any, menu: PopupMenu.PopupMenu)
     return new BatteryStatusMenu(menu, button.statusIcon, {
       powerToggle: quick?._system?._systemItem?.powerToggle ?? quick?._system?._systemItem?._powerToggle ??
         quick?._system?.quickSettingsItems?.[0]?.powerToggle,
-      deviceClient: createPowerDeviceClient(Gio), batteryKind: 2, levelLabel: button.batteryLevelLabel,
+      devices: new PowerDevices(Gio), levelLabel: button.batteryLevelLabel,
       showLevel: bar.deps.settings.bool('panel-show-battery-level'), profiles: quick?._powerProfiles?._powerProfilesToggle,
       openSettings: settingsPanel('power'),
     } as any);

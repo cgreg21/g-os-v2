@@ -6,7 +6,6 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { ScreensService, Screen } from '../../core/services/screens-service.ts';
 import type { LayoutService } from '../../core/services/layout-service.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import type { WidgetFactory, WidgetView } from './widget-factory.ts';
@@ -21,7 +20,7 @@ import { attachWidgetMenu, DesktopBackgroundMenu, type StackActions } from './wi
 import { WidgetGallery } from './widget-gallery-service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { attachDesktopEditor, type DesktopEditorHandle } from './desktop-editor.ts';
-import { appear, conceal, disappear, morph, reveal } from 'gnome-extension-framework/ui';
+import { appear, conceal, disappear, morph, reveal, createTaskScheduler } from 'gnome-extension-framework/ui';
 
 /**
  * A foreground widget is chrome (full-screen tracking, struts) placed directly above the windows, so that every
@@ -76,7 +75,7 @@ export class DesktopWidgetsService implements Service {
   private grids: St.DrawingArea[] = [];
   private gridKey = '';
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private backgroundMenu: DesktopBackgroundMenu | undefined;
   private readonly stacks: WidgetStacks;
   /** The widgets that are seen: one for each stack, and those out of a stack. */

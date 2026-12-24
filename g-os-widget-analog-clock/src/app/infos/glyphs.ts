@@ -1,4 +1,4 @@
-import type { Rgba } from '../analog-format.ts';
+import type { Rgba } from 'gnome-extension-framework/runtime';
 import { moonOutline, turn, type Point } from '../dial-geometry.ts';
 import type { Pen } from '../pen.ts';
 import type { GlyphName } from './readings.ts';

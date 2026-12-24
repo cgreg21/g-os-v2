@@ -1,3 +1,4 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import St from 'gi://St';
 import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
@@ -7,7 +8,6 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {errorMessage, folderBatches} from 'gnome-extension-framework/runtime';
 import {fillDownloadRow} from '../components/download-row.ts';
 import {isPartialDownloadName} from './smart-stacks.ts';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
 
 export function withDockDownloads(Base) {
@@ -19,7 +19,7 @@ export function withDockDownloads(Base) {
             let loading = false;
             let populated = false;
             let dirty = false;
-            const tasks = createGLibTaskScheduler();
+            const tasks = createTaskScheduler();
             let monitor: any = null;
             let monitorSignal = 0;
             const items = new Map();

@@ -1,5 +1,5 @@
 import Gio from 'gi://Gio';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
 
 /**
  * Applications running in the background without a window, as GNOME lists them
@@ -63,30 +63,15 @@ export class BackgroundAppsMonitor {
         if (this.started || this.disposed)
             return;
         this.started = true;
-        const cancellable = new Gio.Cancellable();
-        this.cleanup.add(() => cancellable.cancel());
-        const info = Gio.DBusNodeInfo.new_for_xml(BACKGROUND_MONITOR_XML).interfaces[0];
-        // The portal is not started for this: without it there are simply no background apps.
-        Gio.DBusProxy.new(Gio.DBus.session, Gio.DBusProxyFlags.DO_NOT_AUTO_START, info,
-            BACKGROUND_MONITOR_NAME, BACKGROUND_MONITOR_PATH, BACKGROUND_MONITOR_NAME, cancellable,
-            (_source: unknown, result: unknown) => {
-                let proxy;
-                try {
-                    proxy = Gio.DBusProxy.new_finish(result as Gio.AsyncResult);
-                } catch {
-                    return;
-                }
-                if (this.disposed) {
-                    proxy.run_dispose?.();
-                    return;
-                }
-                this.proxy = proxy;
-                // Cleanups run last-in first-out: the signals are disconnected before the dispose.
-                this.cleanup.add(() => proxy.run_dispose?.());
-                for (const signal of ['g-properties-changed', 'notify::g-name-owner'])
-                    this.cleanup.connect(proxy, signal, () => this.onChanged());
-                this.onChanged();
-            });
+        dbusProxy(Gio, {
+            name: BACKGROUND_MONITOR_NAME, path: BACKGROUND_MONITOR_PATH, xml: BACKGROUND_MONITOR_XML,
+            flags: Gio.DBusProxyFlags.DO_NOT_AUTO_START,
+        }, this.cleanup).then(proxy => {
+            this.proxy = proxy;
+            for (const signal of ['g-properties-changed', 'notify::g-name-owner'])
+                this.cleanup.connect(proxy, signal, () => this.onChanged());
+            this.onChanged();
+        }).catch(() => { /* The portal is not started for this: without it there are simply no background apps. */ });
     }
 
     /** Applications in the background right now. */

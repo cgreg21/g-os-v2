@@ -1,36 +1,9 @@
 /** The inline St style of each element, and the fit of the text to the widget. Pure TypeScript for Node tests. */
+import { clamp, cssColor } from 'gnome-extension-framework/runtime';
 import type { ElementStyle, LayoutSettings } from './reclock-config.ts';
 
 export const SCALE_MIN = 0.1;
 export const SCALE_MAX = 8;
-
-export interface Rgba {
-  readonly red: number;
-  readonly green: number;
-  readonly blue: number;
-  /** 0 to 1. */
-  readonly alpha: number;
-}
-
-/** A #rrggbb or #rrggbbaa colour; null when the value is not one. */
-export function parseColor(value: string): Rgba | null {
-  const match = /^#([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(value.trim());
-  if (!match) return null;
-  const hex = match[1]!;
-  return {
-    red: Number.parseInt(hex.slice(0, 2), 16),
-    green: Number.parseInt(hex.slice(2, 4), 16),
-    blue: Number.parseInt(hex.slice(4, 6), 16),
-    alpha: match[2] ? Number.parseInt(match[2], 16) / 255 : 1,
-  };
-}
-
-/** A CSS rgba() colour, its alpha multiplied by `opacity` (0 to 100). White when the colour is invalid. */
-export function cssColor(value: string, opacity = 100): string {
-  const color = parseColor(value) ?? { red: 255, green: 255, blue: 255, alpha: 1 };
-  const alpha = Math.round(color.alpha * Math.min(100, Math.max(0, opacity))) / 100;
-  return `rgba(${color.red}, ${color.green}, ${color.blue}, ${alpha})`;
-}
 
 const px = (value: number): string => `${Math.round(value * 100) / 100}px`;
 
@@ -85,7 +58,7 @@ export function fitScale(
   const availH = allocated.height - fixed.height;
   if (contentW <= 0 || contentH <= 0 || availW <= 0 || availH <= 0) return null;
   const fitted = Math.min(availW / contentW, availH / contentH);
-  return Math.min(SCALE_MAX, Math.max(SCALE_MIN, fitted));
+  return clamp(fitted, SCALE_MIN, SCALE_MAX);
 }
 
 /**

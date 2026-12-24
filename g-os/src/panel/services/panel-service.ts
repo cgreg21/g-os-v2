@@ -1,3 +1,4 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import GLib from 'gi://GLib';
 import GnomeDesktop from 'gi://GnomeDesktop';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -16,7 +17,6 @@ import type { WidgetFactory } from '../../widget-system/services/widget-factory.
 import type { WidgetCatalogService } from '../../widget-system/services/catalog-service.js';
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.js';
 import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.js';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.js';
 import { gnomeLogo, launcherIcon } from '../../core/services/apps.js';
 import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
 import type { SearchService } from '../../search/services/search-service.ts';
@@ -73,7 +73,7 @@ const geometry = (screens: readonly Screen[]) => JSON.stringify(screens.map(({ i
  */
 export class PanelService implements Service {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private bars: PanelBar[] = [];
   private wallClock: any;
   private invalidFormat: string | null = null;

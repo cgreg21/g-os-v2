@@ -1,8 +1,8 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { isFirefoxPipWindow } from '../../core/models/pip-window.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import { fitZone } from '../models/fit-zone.ts';
 import { cellsFrame, overlaps, type Cells, type Place, type Rect } from '../models/tiles.ts';
 
@@ -35,7 +35,7 @@ export function canTile(window: Meta.Window | null): window is Meta.Window {
 /** The windows put in zones. They follow the free area of their screen, which changes with the Dock and the bar. */
 export class WindowTiles {
   private readonly scope = new ResourceScope();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private readonly watched = new Map<Meta.Window, ResourceScope>();
 
   constructor(private readonly gap: () => number) {

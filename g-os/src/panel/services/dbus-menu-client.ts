@@ -1,6 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
 import { DBUS_MENU_XML, decodeDbusMenuLayout } from './dbus-menu.ts';
 import { DbusMenuModel } from './dbus-menu-model.ts';
 import { DbusMenuActions } from './dbus-menu-actions.ts';
@@ -17,32 +17,23 @@ export class DbusMenuClient {
         this.pending = false;
         this.dirty = false;
         this.proxy = null;
-        this.signal = 0;
         this.cleanup = new ResourceScope();
         this.signature = '';
-        const info = Gio.DBusNodeInfo.new_for_xml(DBUS_MENU_XML).interfaces[0];
-        Gio.DBusProxy.new(Gio.DBus.session, Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES, info,
-            bus, path, 'com.canonical.dbusmenu', this.token, (_source, result) => {
-                try {
-                    const proxy = Gio.DBusProxy.new_finish(result);
-                    if (this.disposed) {
-                        proxy.run_dispose?.();
-                        return;
-                    }
-                    this.proxy = proxy;
-                    this.signal = proxy.connect('g-signal', (_proxy, _sender, name) => {
-                        if (['LayoutUpdated', 'ItemsPropertiesUpdated'].includes(name))
-                            this.refresh();
-                    });
-                    this.cleanup.add(disconnect(proxy, this.signal));
+        dbusProxy(Gio, {
+            name: bus, path, interface: 'com.canonical.dbusmenu', xml: DBUS_MENU_XML, flags: Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES,
+        }, this.cleanup).then(proxy => {
+            this.proxy = proxy;
+            this.cleanup.connect(proxy, 'g-signal', (_proxy, _sender, name) => {
+                if (['LayoutUpdated', 'ItemsPropertiesUpdated'].includes(name))
                     this.refresh();
-                } catch (error) {
-                    if (!this.disposed) {
-                        this.error = String(error);
-                        console.error('G-OS DBusMenu proxy:', error);
-                    }
-                }
             });
+            this.refresh();
+        }).catch(error => {
+            if (!this.disposed) {
+                this.error = String(error);
+                console.error('G-OS DBusMenu proxy:', error);
+            }
+        });
     }
 
     refresh() {
@@ -144,8 +135,6 @@ export class DbusMenuClient {
         this.disposed = true;
         this.token.cancel();
         this.cleanup.dispose();
-        this.signal = 0;
-        this.proxy?.run_dispose?.();
         this.proxy = null;
         this._clearNodeModels();
         this.nodes.clear();

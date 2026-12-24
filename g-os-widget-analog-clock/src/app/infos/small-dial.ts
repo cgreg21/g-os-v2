@@ -1,4 +1,4 @@
-import { parseColor, type Rgba } from '../analog-format.ts';
+import { parseColor, type Rgba } from 'gnome-extension-framework/runtime';
 import { turn, type Point } from '../dial-geometry.ts';
 import { fade, SLOTS, type Dial, type Slot } from '../dial.ts';
 import { drawGlyph } from './glyphs.ts';

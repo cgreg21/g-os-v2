@@ -1,3 +1,4 @@
+import { clamp } from 'gnome-extension-framework/runtime';
 import {workspaceTitle, type NamedWorkspace} from '../../common/models/workspace-names.ts';
 
 interface Area {
@@ -12,7 +13,7 @@ export type WindowShare = Area;
 
 /** Where a window is on a screen, without what goes past its edges; null when none of it is there. */
 export function windowShare(window: Area, screen: Area): WindowShare | null {
-    const share = (value: number, start: number, size: number) => Math.max(0, Math.min(1, (value - start) / size));
+    const share = (value: number, start: number, size: number) => clamp((value - start) / size, 0, 1);
     const [left, right] = [window.x, window.x + window.width].map(value => share(value, screen.x, screen.width));
     const [top, bottom] = [window.y, window.y + window.height].map(value => share(value, screen.y, screen.height));
     return right! > left! && bottom! > top! ? {x: left!, y: top!, width: right! - left!, height: bottom! - top!} : null;

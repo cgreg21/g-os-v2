@@ -1,3 +1,4 @@
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Cogl from 'gi://Cogl';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
@@ -6,7 +7,6 @@ import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { Pixels } from '../../common/models/accents.ts';
 import { readPicture } from '../../common/services/read-picture.ts';
-import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
 import { colorUnder, STYLE, type Backdrop, type Rect, type Rgb } from '../models/backdrop.ts';
 
@@ -29,7 +29,7 @@ export class BackdropService implements Service {
   private readonly pictures = new Map<string, Promise<Picture | null>>();
   private readonly listeners = new Set<() => void>();
   private readonly followed = new Map<any, number>();
-  private readonly tasks = createGLibTaskScheduler();
+  private readonly tasks = createTaskScheduler();
   private readonly cancellable = new Gio.Cancellable();
 
   constructor(private readonly extensions: WidgetApiExtensions) {}

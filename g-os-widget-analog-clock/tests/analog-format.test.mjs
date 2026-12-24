@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { faceRadius, handAngles, parseColor } from '../dist/app/analog-format.js';
+import { parseColor } from 'gnome-extension-framework/runtime';
+import { faceRadius, handAngles } from '../dist/app/analog-format.js';
 import { over } from '../dist/app/dial.js';
 import { edgeDistance, moonOutline, moonPhase, pointAt, turn } from '../dist/app/dial-geometry.js';
 import { FACES } from '../dist/app/faces/index.js';
@@ -21,23 +22,9 @@ test('the hour hand moves with the minutes and the hour is read modulo 12', () =
   close(handAngles({ hours: 12, minutes: 0, seconds: 30 }).minute, Math.PI / 60);
 });
 
-test('colours parse as 3, 6 or 8 digit hex, with white as the fallback', () => {
-  assert.deepEqual(parseColor('#ff0000'), { red: 1, green: 0, blue: 0, alpha: 1 });
-  const short = parseColor('#f00');
-  assert.equal(short.red, 1);
-  assert.equal(short.green, 0);
-  assert.equal(parseColor('#00000080').alpha, 128 / 255);
-  assert.deepEqual(parseColor('nope'), { red: 1, green: 1, blue: 1, alpha: 1 });
-});
-
 test('the face fills the smaller side with a margin', () => {
   assert.equal(faceRadius(200, 100), 48);
   assert.equal(faceRadius(1, 1), 1);
-});
-
-test('package.json and widget.json have the same version', () => {
-  const read = (name) => JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'));
-  assert.equal(read('widget.json').version, read('package.json').version);
 });
 
 const near = (actual, expected, margin) => assert.ok(Math.abs(actual - expected) < margin, `${actual} != ${expected}`);

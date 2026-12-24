@@ -3,6 +3,8 @@
  * tested with Node. The defaults must match the `default` values of widget.json (checked by the tests).
  */
 
+import { clamp } from 'gnome-extension-framework/runtime';
+
 export type Config = Readonly<Record<string, string | number | boolean>>;
 export type ElementId = 'day' | 'date' | 'time' | 'secondary';
 export type Target = 'desktop' | 'dock' | 'topbar';
@@ -130,7 +132,7 @@ export function elementStyle(config: Config, id: ElementId): ElementStyle {
     weight: WEIGHTS[text(config, key('weight'))] ?? 400,
     italic: flag(config, key('italic')),
     spacing: num(config, key('spacing')),
-    opacity: Math.min(100, Math.max(0, num(config, key('opacity')))),
+    opacity: clamp(num(config, key('opacity')), 0, 100),
     shadow: flag(config, key('shadow')),
     shadowColor: text(config, key('shadow-color')),
     shadowBlur: Math.max(0, num(config, key('shadow-blur'))),

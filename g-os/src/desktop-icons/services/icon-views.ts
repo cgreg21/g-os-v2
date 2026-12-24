@@ -1,13 +1,12 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.js';
 import {LifecycleScope, PositionDragSession} from 'gnome-extension-framework/runtime';
 import {screenId} from '../../core/services/screens-service.js';
 import type {SettingsService} from '../../core/services/settings-service.js';
 import type {LayoutService} from '../../core/services/layout-service.js';
 import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.js';
-import {createFixedBox, createScrollBox, registerShadowDragSource} from 'gnome-extension-framework/ui';
+import {createFixedBox, createScrollBox, registerShadowDragSource, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {desktopIconGridPosition, desktopIconLayoutKey} from '../models/layout.js';
 import {createDesktopIcon} from '../components/desktop-icon.js';
 import type {DesktopItem} from './items.js';
@@ -33,7 +32,7 @@ export const backgroundManagers = (): any[] => (Main.layoutManager as any)._bgMa
 export class DesktopIconViews {
     readonly buttons = new Map<string, IconButton>();
     private readonly views = new Map<number, View>();
-    private readonly tasks = createGLibTaskScheduler();
+    private readonly tasks = createTaskScheduler();
 
     constructor(
         private readonly settings: SettingsService,

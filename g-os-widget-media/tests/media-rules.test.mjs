@@ -1,7 +1,6 @@
 // Pure rules of the media widget: they run here, without GNOME Shell.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coverStyle } from '../dist/services/media-drawing.js';
 import { mediaViewMetrics } from '../dist/services/media-metrics.js';
 import { EMPTY, mediaCompact, mediaControls } from '../dist/services/media-view.js';
 
@@ -33,12 +32,6 @@ test('a large card has a larger cover, and four controls always fit in the width
     const { control } = mediaViewMetrics({ ...desktop, width, constrainedHeight: true });
     assert.ok(4 * (control + 8) <= width - 24, `${width}: ${control}`);
   }
-});
-
-test('the style of the cover has its address, without what could end it', () => {
-  assert.equal(coverStyle('', 40, 8), 'width: 40px; height: 40px; border-radius: 8px;');
-  assert.match(coverStyle('file:///tmp/a.png', 40, 8), /background-image: url\("file:\/\/\/tmp\/a\.png"\); background-size: cover;$/);
-  assert.match(coverStyle('file:///a"); color: red; (\'b', 40, 8), /url\("file:\/\/\/a%22%29;%20color:%20red;%20%28%27b"\)/);
 });
 
 test('with no player, the controls are disabled and the cycle button hidden', () => {

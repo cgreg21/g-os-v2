@@ -1,6 +1,7 @@
 {
   "name": "g-os-widget-notes",
   "version": "1.0.0",
+  "repository": "github:cgreg21/g-os-widget-notes",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +9,7 @@
     "check": "gef widget-check",
     "test": "npm run build && node --test tests/*.test.mjs",
     "package": "gef package",
-    "release": "npm run check && npm test && npm run package && node scripts/release.mjs"
+    "release": "npm run check && npm test && npm run package && gef widget-release"
   },
   "dependencies": {
     "gnome-extension-framework": "file:../../gef"

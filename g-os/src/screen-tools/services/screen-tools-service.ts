@@ -1,10 +1,10 @@
 import Gio from 'gi://Gio';
-import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { PickPixel, SelectArea } from 'resource:///org/gnome/shell/ui/screenshot.js';
 import { ResourceScope, errorMessage } from 'gnome-extension-framework/runtime';
+import { addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { hexColor, PICKED_COLORS, withColor } from '../../common/models/colors.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
@@ -28,8 +28,7 @@ export class ScreenToolsService implements Service {
   start(): void {
     const { scope } = this;
     for (const [name, taken] of [[COLOR, 'color'], [TEXT, 'text']] as const) {
-      Main.wm.addKeybinding(name, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => this.take(taken));
-      scope.add(() => Main.wm.removeKeybinding(name));
+      addShortcut(scope, this.settings.settings, name, MODES, () => this.take(taken));
     }
     scope.add(() => {
       if (this.aim?._grabHelper.grabbed) this.aim._grabHelper.ungrab();

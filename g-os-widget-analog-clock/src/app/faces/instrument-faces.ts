@@ -1,4 +1,4 @@
-import { parseColor, type Rgba } from '../analog-format.ts';
+import { parseColor, type Rgba } from 'gnome-extension-framework/runtime';
 import { pointAt, turn, type Point } from '../dial-geometry.ts';
 import { fade, HOURS, MINUTES, over, secondHand, slotsAt, sword, type Dial, type Face } from '../dial.ts';
 import { drawInfos, isCovered } from '../infos/small-dial.ts';

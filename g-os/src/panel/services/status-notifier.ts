@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {GOSCache} from 'gnome-extension-framework/runtime';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, dbusProxy } from 'gnome-extension-framework/runtime';
 
 export const STATUS_NOTIFIER_NAME = 'org.kde.StatusNotifierWatcher';
 export const STATUS_NOTIFIER_PATH = '/StatusNotifierWatcher';
@@ -218,27 +218,18 @@ export class StatusNotifierHost {
     }
 
     _watchItem(item) {
-        const info = Gio.DBusNodeInfo.new_for_xml(ITEM_XML).interfaces[0];
-        Gio.DBusProxy.new(Gio.DBus.session,
-            Gio.DBusProxyFlags.GET_INVALIDATED_PROPERTIES ?? Gio.DBusProxyFlags.NONE, info,
-            item.bus, item.path, 'org.kde.StatusNotifierItem', this.token, (_source, result) => {
-                try {
-                    const proxy = Gio.DBusProxy.new_finish(result);
-                    if (this.disposed || this.items.get(item.key) !== item) {
-                        proxy.run_dispose?.();
-                        return;
-                    }
-                    item.proxy = proxy;
-                    item.cleanup.connect(proxy, 'g-properties-changed', (_proxy, _changed, invalidated = []) => {
-                            for (const name of invalidated ?? [])
-                                delete item.properties[name];
-                            this._refreshItem(item);
-                        });
-                    this._refreshItem(item);
-                } catch {
-                    this._removeItem(item);
-                }
+        dbusProxy(Gio, {
+            name: item.bus, path: item.path, interface: 'org.kde.StatusNotifierItem', xml: ITEM_XML,
+            flags: Gio.DBusProxyFlags.GET_INVALIDATED_PROPERTIES,
+        }, item.cleanup).then(proxy => {
+            item.proxy = proxy;
+            item.cleanup.connect(proxy, 'g-properties-changed', (_proxy, _changed, invalidated) => {
+                for (const name of invalidated ?? [])
+                    delete item.properties[name];
+                this._refreshItem(item);
             });
+            this._refreshItem(item);
+        }).catch(() => this._removeItem(item));
         const watcher = Gio.bus_watch_name_on_connection(Gio.DBus.session, item.bus,
             Gio.BusNameWatcherFlags.NONE, null, () => this._removeItem(item));
         item.cleanup.add(() => Gio.bus_unwatch_name(watcher));
@@ -275,7 +266,6 @@ export class StatusNotifierHost {
             return;
         this.items.delete(item.key);
         item.cleanup.dispose();
-        item.proxy?.run_dispose?.();
         item.proxy = null;
         if (this.ownsName)
             this.exported?.emit_signal('StatusNotifierItemUnregistered',
@@ -291,42 +281,35 @@ export class StatusNotifierHost {
     _followExternal() {
         if (this.disposed || this.ownsName || this.external)
             return;
-        const info = Gio.DBusNodeInfo.new_for_xml(STATUS_NOTIFIER_WATCHER_XML).interfaces[0];
-        Gio.DBusProxy.new(Gio.DBus.session, Gio.DBusProxyFlags.NONE, info,
-            STATUS_NOTIFIER_NAME, STATUS_NOTIFIER_PATH, STATUS_NOTIFIER_NAME, this.token, (_source, result) => {
-                try {
-                    const proxy = Gio.DBusProxy.new_finish(result);
-                    if (this.disposed || this.ownsName) {
-                        proxy.run_dispose?.();
-                        return;
-                    }
-                    this.external = proxy;
-                    this.externalCleanup.connect(proxy, 'g-signal', (_proxy, _sender, name, parameters) => {
-                        const [address] = parameters.deep_unpack();
-                        if (name === 'StatusNotifierItemRegistered')
-                            this._addExternalItem(address);
-                        else if (name === 'StatusNotifierItemUnregistered')
-                            this._removeExternalItem(address);
-                    });
-                    const watcher = Gio.bus_watch_name_on_connection(Gio.DBus.session,
-                        STATUS_NOTIFIER_NAME, Gio.BusNameWatcherFlags.NONE, null, () => {
-                            this._stopExternal();
-                            this._clearItems();
-                            if (!this.disposed)
-                                this._own();
-                        });
-                    this.externalCleanup.add(() => Gio.bus_unwatch_name(watcher));
-                    const registered = proxy.get_cached_property('RegisteredStatusNotifierItems');
-                    for (const address of registered?.deep_unpack<any>() ?? [])
-                        this._addExternalItem(address);
-                    const uniqueName = Gio.DBus.session.get_unique_name();
-                    if (uniqueName)
-                        proxy.call('RegisterStatusNotifierHost', new GLib.Variant('(s)', [uniqueName]),
-                            Gio.DBusCallFlags.NONE, 3000, this.token, () => {});
-                } catch {
-                    this._stopExternal();
-                }
+        const scope = this.externalCleanup;
+        dbusProxy(Gio, {name: STATUS_NOTIFIER_NAME, path: STATUS_NOTIFIER_PATH, xml: STATUS_NOTIFIER_WATCHER_XML}, scope).then(proxy => {
+            this.external = proxy;
+            scope.connect(proxy, 'g-signal', (_proxy, _sender, name, parameters) => {
+                const [address] = parameters.deep_unpack();
+                if (name === 'StatusNotifierItemRegistered')
+                    this._addExternalItem(address);
+                else if (name === 'StatusNotifierItemUnregistered')
+                    this._removeExternalItem(address);
             });
+            const watcher = Gio.bus_watch_name_on_connection(Gio.DBus.session,
+                STATUS_NOTIFIER_NAME, Gio.BusNameWatcherFlags.NONE, null, () => {
+                    this._stopExternal();
+                    this._clearItems();
+                    if (!this.disposed)
+                        this._own();
+                });
+            scope.add(() => Gio.bus_unwatch_name(watcher));
+            const registered = proxy.get_cached_property('RegisteredStatusNotifierItems');
+            for (const address of registered?.deep_unpack() ?? [])
+                this._addExternalItem(address);
+            const uniqueName = Gio.DBus.session.get_unique_name();
+            if (uniqueName)
+                proxy.call('RegisterStatusNotifierHost', new GLib.Variant('(s)', [uniqueName]),
+                    Gio.DBusCallFlags.NONE, 3000, this.token, () => {});
+        }).catch(() => {
+            if (!scope.disposed)
+                this._stopExternal();
+        });
     }
 
     _addExternalItem(address) {
@@ -352,7 +335,6 @@ export class StatusNotifierHost {
     _stopExternal() {
         this.externalCleanup.dispose();
         this.externalCleanup = new ResourceScope();
-        this.external?.run_dispose?.();
         this.external = null;
     }
 

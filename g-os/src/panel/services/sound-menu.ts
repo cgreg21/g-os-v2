@@ -5,7 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
 import {createMenuCard, createMenuControlRow, createMenuHeader, createMenuItem, createMenuRow, createMenuSection} from '../models/menu-layout.ts';
-import { effect, ResourceScope } from 'gnome-extension-framework/runtime';
+import { effect, ResourceScope, clamp } from 'gnome-extension-framework/runtime';
 import {createAppVolumeList} from '../components/app-volume-list.ts';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {AppVolumes} from './app-volumes.ts';
@@ -102,7 +102,7 @@ export class SoundStatusMenu {
         const normalMaximum = this.control.get_vol_max_norm() || 1;
         const maximum = this._maximumVolume();
         const level = this.stream ? Math.max(0, this.stream.volume / normalMaximum) : 0;
-        const volume = this.stream ? Math.max(0, Math.min(1, this.stream.volume / maximum)) : 0;
+        const volume = this.stream ? clamp(this.stream.volume / maximum, 0, 1) : 0;
         const muted = pendingMute ?? (!this.stream || this.stream.is_muted || volume === 0);
         this.syncing = true;
         this.slider.value = volume;
@@ -122,7 +122,7 @@ export class SoundStatusMenu {
     changeVolume() {
         if (this.destroyed || this.syncing || !this.stream)
             return;
-        const volume = Math.round(Math.max(0, Math.min(1, this.slider.value)) * this._maximumVolume());
+        const volume = Math.round(clamp(this.slider.value, 0, 1) * this._maximumVolume());
         this.stream.set_volume(volume);
         this.stream.push_volume();
         this.stream.change_is_muted(volume === 0);
@@ -155,7 +155,7 @@ export class SoundStatusMenu {
         const normal = this.control.get_vol_max_norm() || 1;
         const maximum = this._maximumVolume();
         this.syncing = true;
-        this.slider.value = Math.max(0, Math.min(1, (this.stream.volume + change * normal) / maximum));
+        this.slider.value = clamp((this.stream.volume + change * normal) / maximum, 0, 1);
         this.syncing = false;
         this.changeVolume();
         if (!this.menu.isOpen)

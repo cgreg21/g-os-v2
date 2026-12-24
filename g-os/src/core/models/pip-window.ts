@@ -1,4 +1,6 @@
 /** Firefox's Picture-in-Picture window, identified by its WM class (or Wayland app id) and its localized title. */
+import { clamp } from 'gnome-extension-framework/runtime';
+
 const FIREFOX_CLASSES = ['firefox', 'org.mozilla.firefox'];
 const PIP_TITLES = /^(picture-in-picture|image dans l['’]image|incrustation vid[ée]o)$/i;
 
@@ -45,7 +47,7 @@ export function pipCornerRadius(radius: number, width: number, height: number): 
 
 /** The CSS of the shadow: `strength` is a percentage (0 to 100), the shadow follows the window's corners. */
 export function pipShadowStyle(strength: number, radius: number): string {
-  const percent = Number.isFinite(strength) ? Math.min(100, Math.max(0, strength)) : 0;
+  const percent = Number.isFinite(strength) ? clamp(strength, 0, 100) : 0;
   const alpha = (percent / 100).toFixed(2);
   return `background-color: transparent; border-radius: ${radius}px; box-shadow: 0px 8px 28px rgba(0, 0, 0, ${alpha});`;
 }

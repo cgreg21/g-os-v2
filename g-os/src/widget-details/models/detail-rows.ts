@@ -1,5 +1,4 @@
-import { formatBytes } from 'gnome-extension-framework/runtime';
-import { rateText } from '../../core/models/rate.ts';
+import { formatBytes, rateText, clamp } from 'gnome-extension-framework/runtime';
 import { heaviestApps, type AppUsage } from './app-usage.ts';
 import { accessoryKind, isAccessory } from '../../accessories/models/accessory-battery.ts';
 
@@ -30,7 +29,7 @@ const filling = (level: number, shape: DetailRow['shape']) => ({ level, shape, w
 const together = (...parts: readonly string[]): string => parts.filter(Boolean).join(' · ');
 const size = (bytes: number): string => formatBytes(bytes).replace('.', ',');
 const decimal = (value: number, digits: number): string => value.toFixed(digits).replace('.', ',');
-const percent = (part: number, total: number): number => (total > 0 ? Math.max(0, Math.min(100, Math.round((part / total) * 100))) : 0);
+const percent = (part: number, total: number): number => (total > 0 ? clamp(Math.round((part / total) * 100), 0, 100) : 0);
 
 /** « 2 j 5 h », « 1 h 05 min » or « 35 min ». */
 export function durationText(seconds: number): string {
@@ -154,7 +153,7 @@ export function batteryRows(devices: readonly BatteryFacts[]): DetailRow[] {
       const label = device.powersComputer ? name : device.model.trim() || name;
       const left = device.state === 1 && device.timeToFull > 0 ? `pleine dans ${durationText(device.timeToFull)}`
         : device.state === 2 && device.timeToEmpty > 0 ? `encore ${durationText(device.timeToEmpty)}` : '';
-      const level = Math.max(0, Math.min(100, Math.round(device.percentage)));
+      const level = clamp(Math.round(device.percentage), 0, 100);
       return row(device.path, icon, label, `${level} %`, [
         together(label === name ? '' : name, STATES[device.state] ?? '', left),
         together(device.rate > 0 ? `${decimal(device.rate, 1)} W` : '',

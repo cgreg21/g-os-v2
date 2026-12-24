@@ -1,4 +1,4 @@
-import {Component, computed, input, signal} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, signal, clamp} from 'gnome-extension-framework/runtime';
 import {drawRing} from '../services/chart-drawing.ts';
 
 /** Circular progress from 0 to 100 % with a text in the middle: its percentage, unless another one is given. */
@@ -10,7 +10,7 @@ export class ProgressRing {
     readonly draw = computed(() => drawRing(this.value.get()));
 
     setValue(next: number, text?: string): void {
-        this.value.set(Math.max(0, Math.min(100, Number(next) || 0)));
+        this.value.set(clamp(Number(next) || 0, 0, 100));
         this.text.set(text ?? `${Math.round(this.value.get())} %`);
     }
 }

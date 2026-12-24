@@ -4,6 +4,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Keyboard from 'resource:///org/gnome/shell/ui/status/keyboard.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { addShortcut } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { SearchService } from './search-service.ts';
@@ -73,7 +74,6 @@ export class SearchShortcutService implements Service {
       binding.set_strv(BINDING, available);
     }
     if (taken) this.bound.add(takeKeyboardShortcut(this.system));
-    if (Main.wm.addKeybinding(BINDING, binding, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => this.search.toggle()) !== Meta.KeyBindingAction.NONE)
-      this.bound.add(() => Main.wm.removeKeybinding(BINDING));
+    addShortcut(this.bound, binding, BINDING, MODES, () => this.search.toggle());
   }
 }
