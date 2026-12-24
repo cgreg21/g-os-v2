@@ -1136,6 +1136,11 @@
         "default": true,
         "summary": "Flou derrière la bulle de volume et de luminosité"
       },
+      "external-brightness": {
+        "type": "b",
+        "default": true,
+        "summary": "Régler la luminosité des écrans externes par leur câble (DDC/CI)"
+      },
       "light-effects": {
         "type": "i",
         "default": 1,

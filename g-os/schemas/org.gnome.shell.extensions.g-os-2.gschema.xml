@@ -760,6 +760,10 @@
       <default>true</default>
       <summary>Flou derrière la bulle de volume et de luminosité</summary>
     </key>
+    <key name="external-brightness" type="b">
+      <default>true</default>
+      <summary>Régler la luminosité des écrans externes par leur câble (DDC/CI)</summary>
+    </key>
     <key name="light-effects" type="i">
       <range min="0" max="2"/>
       <default>1</default>

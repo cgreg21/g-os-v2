@@ -32,7 +32,7 @@
     </GosFeatureRow>
     <GosSwitchRow key="panel-show-power-profile" title="Profil énergétique" />
     <GosSwitchRow key="panel-show-caffeine" title="Anti-veille" />
-    <GosSwitchRow key="panel-show-brightness" title="Luminosité" subtitle="La molette la règle aussi." />
+    <GosSwitchRow key="panel-show-brightness" title="Luminosité" subtitle="La molette règle celle de l’écran où se trouve la souris." />
     <GosSwitchRow key="panel-show-scale" title="Échelle de l’écran" />
   </AdwPreferencesGroup>
 

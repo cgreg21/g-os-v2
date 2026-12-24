@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import { call } from '../../common/services/gio-call.ts';
+import { runProgram } from '../../common/services/run-program.ts';
 import { cleanText, enlargement, installedLanguages } from '../models/screen-text.ts';
 
 interface Area { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
@@ -11,20 +12,8 @@ interface Area { readonly x: number; readonly y: number; readonly width: number;
 export const textReader = (): string | null => GLib.find_program_in_path('tesseract');
 
 /** Runs Tesseract with this input, and returns what it wrote. */
-async function run(options: readonly string[], input: GLib.Bytes | null, cancellable: Gio.Cancellable): Promise<string> {
-  const flags = Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE | (input ? Gio.SubprocessFlags.STDIN_PIPE : 0);
-  const process = Gio.Subprocess.new([textReader()!, ...options], flags);
-  const id = cancellable.connect(() => process.force_exit());
-  try {
-    const [, output, errors] = await call<[boolean, GLib.Bytes | null, GLib.Bytes | null]>(
-      (done) => process.communicate_async(input, null, done), (_source, result) => process.communicate_finish(result) as any);
-    const text = (bytes: GLib.Bytes | null) => new TextDecoder().decode(bytes?.toArray() ?? new Uint8Array());
-    if (!process.get_successful() && !cancellable.is_cancelled()) throw new Error(text(errors).trim() || 'Tesseract a échoué');
-    return text(output);
-  } finally {
-    cancellable.disconnect(id);
-  }
-}
+const run = (options: readonly string[], input: GLib.Bytes | null, cancellable: Gio.Cancellable): Promise<string> =>
+  runProgram([textReader()!, ...options], cancellable, input);
 
 /** The text in an area of the screen, in any of the languages installed for Tesseract. */
 export async function readScreenText({ x, y, width, height }: Area, cancellable: Gio.Cancellable): Promise<string> {

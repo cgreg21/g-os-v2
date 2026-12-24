@@ -73,6 +73,10 @@
     <GosSwitchRow key="panel-show-workspaces" title="Afficher dans la barre supérieure" subtitle="L’espace en cours. Un clic montre les autres, la molette en change." />
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Écrans externes">
+    <GosSwitchRow key="external-brightness" title="Régler leur luminosité" [subtitle]="screenHelp" />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Bulle de volume et de luminosité">
     <GosFeatureRow key="osd-custom" title="Style de g-os" subtitle="S’affiche quand vous réglez le son, le micro ou la luminosité, au clavier ou à la molette.">
       <GosComboRow key="osd-position" title="Position de la bulle"

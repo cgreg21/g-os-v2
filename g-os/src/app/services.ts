@@ -44,6 +44,7 @@ import { DockService } from '../dock/services/dock-service.ts';
 import { MediaService } from '../media/services/media-service.ts';
 import { DesktopIconsService } from '../desktop-icons/services/desktop-icons-service.ts';
 import { CoverflowService } from '../switcher/services/coverflow-service.ts';
+import { ExternalBrightnessService } from '../brightness/services/external-brightness-service.ts';
 import { BlurService } from '../blur/services/blur-service.ts';
 import { DebugRuntimeService } from '../debug/services/debug-runtime-service.ts';
 import type { Service } from './service.ts';
@@ -95,6 +96,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'media', provide: MediaService, deps: [SettingsService, WidgetInstancesService, WidgetApiExtensions] },
   { name: 'panel-data', provide: PanelDataService, deps: [SettingsService, WidgetApiExtensions] },
   { name: 'concentration', provide: ConcentrationService, deps: [SettingsService, ClockService, PanelDataService, AppRulesService, WorkspacesService] },
+  { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
   { name: 'tray', provide: TrayService, deps: [SettingsService] },
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,

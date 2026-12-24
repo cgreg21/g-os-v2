@@ -3,16 +3,12 @@ import St from 'gi://St';
 import * as Slider from 'resource:///org/gnome/shell/ui/slider.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import Clutter from 'gi://Clutter';
-import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuSwitchRow} from '../models/menu-layout.ts';
-import { ResourceScope, disconnect } from 'gnome-extension-framework/runtime';
+import {addMenuFooter, createMenuControlRow, createMenuHeader, createMenuItem, createMenuSwitchRow} from '../models/menu-layout.ts';
+import { ResourceScope, effect } from 'gnome-extension-framework/runtime';
 import {expandHorizontally} from '../models/menu-rows.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
-
-interface BrightnessScale {
-    value: number;
-    connect(signal: string, callback: () => void): number;
-    disconnect(id: number): void;
-}
+import {createScreenBrightnessList} from '../components/screen-brightness-list.ts';
+import {ScreenBrightness, type BrightnessScale} from './screen-brightness.ts';
 
 export class DisplayStatusMenu {
     [key: string]: any;
@@ -33,6 +29,7 @@ export class DisplayStatusMenu {
         this.brightnessValue = brightnessRow.controlValue;
         menu.addMenuItem(brightnessRow);
         this.cleanup.connect(this.brightnessSlider, 'notify::value', () => this._writeBrightness());
+        this._addScreens(menu, toolkit);
 
         this.nightLightItem = createMenuSwitchRow(toolkit, {iconName: 'night-light-symbolic', label: 'Mode nuit',
             checked: this.nightLight.get_boolean('night-light-enabled')}).item;
@@ -58,10 +55,21 @@ export class DisplayStatusMenu {
             this.cleanup.connect(brightnessManager, 'changed', () => this._syncBrightnessScale());
         this._refreshNightLight(); this._syncBrightnessScale();
     }
-    /** Raises or lowers the brightness by a part of its maximum. GNOME shows it in its bubble. */
+    /** The brightness of each screen, under the slider that sets them together. Hidden when there is only one. */
+    _addScreens(menu, toolkit) {
+        this.screens = new ScreenBrightness();
+        this.cleanup.add(() => this.screens.stop());
+        const list = createMenuItem(toolkit);
+        list.add_child(createScreenBrightnessList(this.screens));
+        menu.addMenuItem(list);
+        this.cleanup.add(effect(() => { list.visible = this.screens.entries.get().length > 0; }));
+    }
+    /** Raises or lowers the brightness of the screen under the pointer by a part of its maximum. GNOME shows it in its bubble. */
     adjust(change) {
-        if (this.brightnessScale)
-            this.brightnessScale.value = Math.max(0, Math.min(1, this.brightnessScale.value + change));
+        const screen = global.backend.get_current_logical_monitor();
+        const scale = this.brightnessManager?.scales.find(({monitor}) => monitor === screen);
+        if (scale)
+            scale.value = Math.max(0, Math.min(1, scale.value + change));
     }
     _refreshNightLight() {
         if (this.destroyed) return;
@@ -85,6 +93,7 @@ export class DisplayStatusMenu {
         this.brightnessCleanup.dispose();
         this.brightnessCleanup = new ResourceScope();
         this.brightnessScale = this.brightnessManager?.globalScale ?? null;
+        this.screens.show(this.brightnessManager?.scales ?? []);
         if (!this.brightnessScale) {
             this._disableBrightness();
             return;
