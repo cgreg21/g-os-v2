@@ -279,11 +279,21 @@ for (const [title, key] of [['Progression des copies', 'dock-file-progress'], ['
     check(!settings.get_boolean(key), `« ${title} » se coupe`);
     settings.reset(key);
 }
+const quality = row(system, 'Qualité des flous');
+check(quality.selected === 1, 'la qualité des flous est équilibrée au départ');
+quality.selected = 0;
+check(settings.get_int('blur-quality') === 0, 'elle se baisse pour tous les flous à la fois');
+settings.reset('blur-quality');
 const saving = row(system, 'Couper les flous');
 check(saving.selected === 1, 'les flous se coupent en économie d’énergie');
 saving.selected = 2;
 check(settings.get_int('light-effects') === 2, 'ou aussi sur batterie');
 settings.reset('light-effects');
+const games = row(system, 'Alléger g-os pendant un jeu');
+check(games.active, 'g-os s’allège pendant un jeu');
+games.active = false;
+check(!settings.get_boolean('game-mode-light'), 'sauf si on le refuse');
+settings.reset('game-mode-light');
 settings.set_boolean('window-memory', false);
 flush();
 check(!ignored.sensitive, 'sans la mémoire des fenêtres, la liste est grisée');

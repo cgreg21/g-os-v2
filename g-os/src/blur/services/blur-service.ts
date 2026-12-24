@@ -1,12 +1,13 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {Service} from '../../app/service.js';
+import type {GameModeService} from '../../core/services/game-mode-service.js';
 import type {SettingsService} from '../../core/services/settings-service.js';
 import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.js';
 import {MenuBlurService} from './menu-blur.js';
 import {NotificationBlurService} from './notification-blur.js';
 import {NativeWindowBlur} from 'gnome-extension-framework/ui';
-import {pauseBackdrops} from '../../core/services/backdrop-registry.js';
+import {pauseBackdrops, setBackdropQuality} from '../../core/services/backdrop-registry.js';
 import {LightEffects} from './light-effects.js';
 import {BackdropDamage} from './backdrop-damage.js';
 import {syncWidgetBlur} from './widget-blur.js';
@@ -25,6 +26,7 @@ export class BlurService implements Service {
     constructor(
         private readonly settings: SettingsService,
         private readonly widgets: DesktopWidgetsService,
+        private readonly games: GameModeService,
     ) {}
 
     start(): void {
@@ -38,12 +40,14 @@ export class BlurService implements Service {
             damage: new BackdropDamage(global.window_group),
         };
         this.parts = parts;
-        const light = this.light = new LightEffects(this.settings, saving => this.lighten(saving));
+        const light = this.light = new LightEffects(this.settings, this.games, saving => this.lighten(saving));
         const scope = this.scope;
         this.settings.watch(['notification-blur', 'notification-blur-radius'], () => parts.notifications.sync(), scope);
         this.settings.watch(['menu-blur', 'menu-blur-radius'], () => parts.menus.sync(), scope);
         this.settings.watch(['app-blur', 'app-blur-radius', 'app-blur-opacity', 'app-blur-corners', 'app-blur-ignored'], () => parts.windows.sync(), scope);
         this.settings.watch(['overview-blur', 'overview-blur-radius', 'overview-blur-brightness'], () => parts.overview.sync(), scope);
+        this.settings.watch(['blur-quality'], () => setBackdropQuality(this.settings.int('blur-quality')), scope);
+        setBackdropQuality(this.settings.int('blur-quality'));
         this.settings.watch(['light-effects'], () => light.sync(), scope);
         this.settings.watch(['window-native-blur-customize', 'window-native-blur-radius'], () => parts.native.sync(), scope);
         this.settings.watch(['desktop-widget-blur', 'desktop-widget-blur-radius'], () => this.syncWidgets(), scope);

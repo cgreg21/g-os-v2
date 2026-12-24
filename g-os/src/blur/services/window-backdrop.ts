@@ -31,6 +31,9 @@ export class WindowBackdrop {
         // GNOME greys the first child of a window that does not answer: this is still the content.
         actor.get_first_child = () => content;
         this.copies.content = content;
+        const {backdrop, blur} = this;
+        this.copies.painted = screen => { blur.screen = screen; };
+        blur.place = () => ({x: actor.x + backdrop.x, y: actor.y + backdrop.y, width: backdrop.width, height: backdrop.height});
         actor.add_effect(this.copies);
     }
 

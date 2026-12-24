@@ -1,10 +1,9 @@
-import Gio from 'gi://Gio';
 import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
+import type { GameModeService } from '../../core/services/game-mode-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { StatusNotifierHost } from './status-notifier.ts';
 import { BackgroundAppsMonitor } from './background-apps.ts';
-import { GameModeMonitor } from './game-mode.ts';
 import { DbusMenuRegistrar } from './menu-registrar.ts';
 
 /**
@@ -16,25 +15,25 @@ export class TrayService implements Service {
   private readonly scope = new ResourceScope();
   private readonly trayRevision = signal(0);
   private readonly backgroundRevision = signal(0);
-  private readonly gameModeRevision = signal(0);
   private readonly registrarSignal = signal<DbusMenuRegistrar | null>(null);
   readonly tray: ReadonlySignal<number> = this.trayRevision;
   readonly background: ReadonlySignal<number> = this.backgroundRevision;
-  readonly gameMode: ReadonlySignal<number> = this.gameModeRevision;
+  /** How many games asked for GameMode. */
+  readonly gameMode: ReadonlySignal<number>;
   /** Present while the global menu reads application menus over D-Bus. */
   readonly registrar: ReadonlySignal<DbusMenuRegistrar | null> = this.registrarSignal;
   host!: StatusNotifierHost;
   backgroundApps!: BackgroundAppsMonitor;
-  gameModeMonitor!: GameModeMonitor;
 
-  constructor(private readonly settings: SettingsService) {}
+  constructor(private readonly settings: SettingsService, games: GameModeService) {
+    this.gameMode = games.count;
+  }
 
   start(): void {
     const bump = (revision: typeof this.trayRevision) => () => revision.set(revision.get() + 1);
     this.host = new StatusNotifierHost({ onChanged: bump(this.trayRevision) });
     this.backgroundApps = new BackgroundAppsMonitor({ onChanged: bump(this.backgroundRevision) });
-    this.gameModeMonitor = new GameModeMonitor(Gio, bump(this.gameModeRevision));
-    for (const source of [this.host, this.backgroundApps, this.gameModeMonitor]) {
+    for (const source of [this.host, this.backgroundApps]) {
       source.start();
       this.scope.add(() => source.destroy());
     }

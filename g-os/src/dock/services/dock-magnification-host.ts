@@ -244,8 +244,8 @@ export function withDockMagnification(Base) {
             for (const button of screen.dock.get_children()) {
                 if (!button.dockFocusKey)
                     continue;
-                button._dockMagnifiedIcons = [];
-                this._prepareMagnificationIcon(button.icon?.icon ?? button.get_child(), peakScale, button._dockMagnifiedIcons);
+                button._dockMagnifiedIcons = new Set();
+                this._prepareMagnificationIcon(button.icon?.icon ?? button.get_child(), peakScale, button);
                 this._filterMagnifiedIcons(screen, button);
             }
         }
@@ -259,19 +259,24 @@ export function withDockMagnification(Base) {
             for (const icon of button._dockMagnifiedIcons ?? []) {
                 const filter = icon.icon_size * icon.get_resource_scale() > 2 * icon.width * scale
                     ? Clutter.ScalingFilter.TRILINEAR : Clutter.ScalingFilter.LINEAR;
+                if (icon.minification_filter === filter)
+                    continue;
                 for (const texture of [icon, ...icon.get_children()])
                     texture.set_content_scaling_filters(filter, Clutter.ScalingFilter.LINEAR);
             }
         }
 
-        _prepareMagnificationIcon(actor, peakScale, icons) {
+        _prepareMagnificationIcon(actor, peakScale, button) {
             if (actor instanceof St.Icon && actor.icon_size > 0) {
                 const icon = actor as St.Icon & {
                     _dockMagnificationBaseSize?: number;
                     _dockMagnificationAppliedSize?: number;
                     _dockSmoothingSignal?: number;
                 };
-                icons.push(icon);
+                button._dockMagnifiedIcons.add(icon);
+                // A button may replace its icon, as a folder or the trash does.
+                if (!icon._dockSmoothingSignal)
+                    icon.connect('destroy', () => button._dockMagnifiedIcons.delete(icon));
                 icon._dockSmoothingSignal ??= icon.connect('child-added', (_icon, child) =>
                     child.set_content_scaling_filters(icon.minification_filter, Clutter.ScalingFilter.LINEAR));
                 if (icon.icon_size !== icon._dockMagnificationAppliedSize)
@@ -286,7 +291,7 @@ export function withDockMagnification(Base) {
                 icon.set_size(size, size);
             } else {
                 for (const child of actor.get_children())
-                    this._prepareMagnificationIcon(child, peakScale, icons);
+                    this._prepareMagnificationIcon(child, peakScale, button);
             }
         }
 

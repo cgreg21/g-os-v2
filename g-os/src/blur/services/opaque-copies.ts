@@ -1,5 +1,6 @@
 import { registerUniqueClass } from 'gnome-extension-framework/runtime';
 import Clutter from 'gi://Clutter';
+import type Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import {stageViewOf} from '../../core/services/stage-view.ts';
 
@@ -10,11 +11,16 @@ import {stageViewOf} from '../../core/services/stage-view.ts';
 export const OpaqueCopies = registerUniqueClass(GObject, 'OpaqueCopies',
 class OpaqueCopies extends Clutter.Effect {
     content: Clutter.Actor | null = null;
+    /** Told the screen that the window is painted on, before its other effects; null for a copy or a recording. */
+    painted: ((screen: Cogl.Framebuffer | null) => void) | null = null;
 
     vfunc_paint(node: Clutter.PaintNode, context: Clutter.PaintContext, flags: Clutter.EffectPaintFlags): void {
         const {content} = this;
         const actor = this.get_actor();
-        if (!content || !actor.is_in_clone_paint() && stageViewOf(actor, context.get_framebuffer())) {
+        const framebuffer = context.get_framebuffer();
+        const onScreen = !actor.is_in_clone_paint() && stageViewOf(actor, framebuffer) !== null;
+        this.painted?.(onScreen ? framebuffer : null);
+        if (!content || onScreen) {
             super.vfunc_paint(node, context, flags);
             return;
         }

@@ -1151,6 +1151,20 @@
         "default": true,
         "summary": "Régler la luminosité des écrans externes par leur câble (DDC/CI)"
       },
+      "blur-quality": {
+        "type": "i",
+        "default": 1,
+        "summary": "Qualité de tous les flous : légère, équilibrée ou élevée",
+        "range": {
+          "min": 0,
+          "max": 2
+        }
+      },
+      "game-mode-light": {
+        "type": "b",
+        "default": true,
+        "summary": "Pendant un jeu lancé avec GameMode : flous coupés, fond d’écran suivant reporté"
+      },
       "light-effects": {
         "type": "i",
         "default": 1,

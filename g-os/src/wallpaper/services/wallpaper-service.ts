@@ -3,6 +3,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope, folderBatches } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
+import type { GameModeService } from '../../core/services/game-mode-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { nextPicture, wallpaperPeriod, type WallpaperInterval } from '../models/wallpaper-rotation.ts';
 
@@ -23,7 +24,7 @@ export class WallpaperService implements Service {
   /** Stops reading a folder that is no longer the one to read. */
   private reading: Gio.Cancellable | null = null;
 
-  constructor(private readonly settings: SettingsService, private readonly clock: ClockService) {}
+  constructor(private readonly settings: SettingsService, private readonly clock: ClockService, private readonly games: GameModeService) {}
 
   start(): void {
     this.settings.watch([ENABLED, FOLDER, INTERVAL, PERIOD], (key) => this.changed(key), this.scope);
@@ -51,6 +52,8 @@ export class WallpaperService implements Service {
   }
 
   private check(): void {
+    // During a game, it waits for the first minute after it.
+    if (this.games.light.get()) return;
     if (this.settings.bool(ENABLED) && this.settings.string(PERIOD) !== this.period()) void this.change();
   }
 

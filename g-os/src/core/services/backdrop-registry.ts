@@ -2,6 +2,7 @@ import type Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Mtk from 'gi://Mtk';
 import System from 'system';
+import {backdropQuality, type BackdropQuality} from '../models/backdrop-quality.js';
 import {intersects, linkedAreas, type Area} from '../models/backdrop-areas.js';
 
 /** What the registry needs from a blur effect. */
@@ -9,8 +10,8 @@ export interface Backdrop {
     blurRadius: number;
     enabled: boolean;
     /**
-     * The place of its window in the stack; null out of the windows. The blur of a window is kept while nothing
-     * changes behind it, whatever is painted above.
+     * The place of its window in the stack; null out of the windows. A blur is kept while nothing changes behind it,
+     * whatever is painted above.
      */
     level: number | null;
     /** Grows each time what is behind it may have changed. */
@@ -22,6 +23,12 @@ const backdrops = new Set<Backdrop>();
 /** How long the blurs of windows are kept without looking at what is behind them, in milliseconds. */
 const KEEP = 500;
 let refresh = 0;
+let shortRefresh = 0;
+/**
+ * The blurs out of the windows that wait for their refresh, with the version they showed: a newer one needs nothing
+ * more. Theirs comes sooner: the wallpaper or another surface often changes behind them.
+ */
+const stale = new Map<Backdrop, number>();
 /** How many bytes of textures the blurs create before those they no longer use are given back. */
 const TEXTURE_BUDGET = 256 * 1024 * 1024;
 let created = 0;
@@ -38,13 +45,16 @@ export function registerBackdrop(backdrop: Backdrop): void {
 
 export function unregisterBackdrop(backdrop: Backdrop): void {
     backdrops.delete(backdrop);
+    stale.delete(backdrop);
     if (backdrops.size > 0)
         return;
     if (refresh)
         GLib.source_remove(refresh);
+    if (shortRefresh)
+        GLib.source_remove(shortRefresh);
     if (collection)
         GLib.source_remove(collection);
-    refresh = collection = 0;
+    refresh = shortRefresh = collection = 0;
 }
 
 /**
@@ -108,10 +118,21 @@ function redraw(changed: (backdrop: Backdrop, area: Area) => boolean): void {
 const reaches = (from: Backdrop, to: Backdrop): boolean => to.level === null || from.level !== null && from.level < to.level;
 
 /**
- * A window showed again a blur it had kept: all of them are redrawn a little later, in case something else than a
- * window changed behind them, such as the wallpaper or a widget. Together: one by one, they would never stop.
+ * A backdrop showed again a blur it had kept: it is redrawn a little later, in case something else than a window
+ * changed behind it, such as the wallpaper or a widget. Those of the windows go together: one by one, they would
+ * never stop.
  */
-export function refreshKeptLater(): void {
+export function refreshKeptLater(backdrop: Backdrop): void {
+    if (backdrop.level === null) {
+        stale.set(backdrop, backdrop.version);
+        shortRefresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, quality.keep, () => {
+            shortRefresh = 0;
+            redraw(candidate => stale.get(candidate) === candidate.version);
+            stale.clear();
+            return GLib.SOURCE_REMOVE;
+        });
+        return;
+    }
     refresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, KEEP, () => {
         refresh = 0;
         redraw(backdrop => backdrop.level !== null);
@@ -127,6 +148,15 @@ export function redrawBackdrop(backdrop: Backdrop): void {
 /** Redraws the backdrops that read pixels of `area` (stage coordinates), among those that are above what changed. */
 export function redrawBackdropsOver(area: Area, above: (actor: Clutter.Actor) => boolean): void {
     redraw((backdrop, sampled) => intersects(sampled, area) && above(backdrop.get_actor()!));
+}
+
+/** The quality of every blur (`blur-quality`). */
+let quality = backdropQuality(1);
+export const currentQuality = (): BackdropQuality => quality;
+
+export function setBackdropQuality(choice: number): void {
+    quality = backdropQuality(choice);
+    redraw(() => true);
 }
 
 /** Whether every blur is put aside, to save energy. */

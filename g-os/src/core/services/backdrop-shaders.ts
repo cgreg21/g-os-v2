@@ -51,6 +51,8 @@ cogl_color_out *= surface_opacity * (1.0 - smoothstep(-edge, edge, distance));
 export type Capture = {
     framebuffer: Cogl.Offscreen;
     output: Cogl.Offscreen;
+    /** How many pixels of the capture make one of `output`, along each side. */
+    reduction: number;
     width: number;
     height: number;
     x: number;

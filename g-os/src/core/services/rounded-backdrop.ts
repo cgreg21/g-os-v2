@@ -2,7 +2,8 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
-import {backdropPadding, backdropsPaused, countTextures, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {backdropPadding, backdropsPaused, countTextures, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {reducedSize} from '../models/backdrop-quality.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {stageViewOf} from './stage-view.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
@@ -45,6 +46,12 @@ class RoundedBackdrop extends Clutter.Effect {
     skipCopies = false;
     level: number | null = null;
     version = 0;
+    /**
+     * Another extension may animate a whole window through a shader (Burn My Windows): the window is then painted into
+     * a picture of its own, often enlarged. The blur still reads the screen, `screen`, at the `place` of the actor.
+     */
+    screen: Cogl.Framebuffer | null = null;
+    place: (() => PixelRect) | null = null;
 
     private readonly look = nativeBlurLook();
 
@@ -76,22 +83,26 @@ class RoundedBackdrop extends Clutter.Effect {
         width = Math.ceil(width / 32) * 32;
         height = Math.ceil(height / 32) * 32;
         const cogl = global.stage.get_context().get_backend().get_cogl_context();
+        const {reduction} = currentQuality();
         let capture = this.captures.get(source);
-        if (!capture || capture.width !== width || capture.height !== height) {
+        if (!capture || capture.width !== width || capture.height !== height || capture.reduction !== reduction) {
             const texture = Cogl.Texture2D.new_with_size(cogl, width, height);
             texture.set_auto_mipmap(false);
             const framebuffer = Cogl.Offscreen.new_with_texture(texture);
             if (!framebuffer.allocate())
                 throw new Error('backdrop capture framebuffer allocation failed');
             framebuffer.clear4f(Cogl.BufferBit.COLOR, 0, 0, 0, 0);
-            const outputTexture = Cogl.Texture2D.new_with_size(cogl, width, height);
+            const [outputWidth, outputHeight] = [reducedSize(width, reduction), reducedSize(height, reduction)];
+            const outputTexture = Cogl.Texture2D.new_with_size(cogl, outputWidth, outputHeight);
             const output = Cogl.Offscreen.new_with_texture(outputTexture);
             if (!output.allocate())
                 throw new Error('backdrop output framebuffer allocation failed');
+            // In pixels of the capture, whatever the size of the texture.
             output.orthographic(0, 0, width, height, -1, 1);
-            capture = {framebuffer, output, width, height, x, y, usedWidth, usedHeight, valid: false, blurred: 0, version: 0, blur: null};
+            capture = {framebuffer, output, reduction, width, height, x, y, usedWidth, usedHeight, valid: false, blurred: 0, version: 0, blur: null};
             this.captures.set(source, capture);
-            countTextures(width, height, 2);
+            countTextures(width, height, 1);
+            countTextures(outputWidth, outputHeight, 1);
         }
         if (capture.x !== x || capture.y !== y ||
             capture.usedWidth !== usedWidth || capture.usedHeight !== usedHeight) {
@@ -112,9 +123,8 @@ class RoundedBackdrop extends Clutter.Effect {
      * Copies the pixels behind the actor. Damaged ones have just been painted, without the actor. The others
      * come from the previous captures or, around the actor, from what the screen shows until the next frame.
      */
-    private captureBackground(capture: Capture, inner: PixelRect, context: Clutter.PaintContext,
+    private captureBackground(capture: Capture, inner: PixelRect, source: Cogl.Framebuffer, context: Clutter.PaintContext,
         originX: number, originY: number, scale: number) {
-        const source = context.get_framebuffer();
         const damage = context.get_redraw_clip();
         const bounds = new Mtk.Rectangle({
             x: capture.x, y: capture.y, width: capture.usedWidth, height: capture.usedHeight,
@@ -173,22 +183,24 @@ class RoundedBackdrop extends Clutter.Effect {
      * itself, which JavaScript only gives back when it collects its garbage. One for each frame fills the memory.
      */
     private blurCapture(capture: Capture, radius: number, context: Clutter.PaintContext) {
-        const {usedWidth, usedHeight, width, height} = capture;
+        const {usedWidth, usedHeight, width, height, reduction} = capture;
         let {blur} = capture;
         if (blur?.width !== usedWidth || blur.height !== usedHeight || blur.radius !== radius) {
             const pipeline = Cogl.Pipeline.new(global.stage.get_context().get_backend().get_cogl_context());
             pipeline.set_layer_texture(0, capture.framebuffer.get_texture());
-            const box = new Clutter.ActorBox({x1: 0, y1: 0, x2: usedWidth, y2: usedHeight});
+            const [blurWidth, blurHeight] = [reducedSize(usedWidth, reduction), reducedSize(usedHeight, reduction)];
             const input = Clutter.PipelineNode.new(pipeline);
-            input.add_texture_rectangle(box, 0, 0, usedWidth / width, usedHeight / height);
-            const blurred = Clutter.BlurNode.new(usedWidth, usedHeight, radius);
-            blurred.add_rectangle(box);
+            input.add_texture_rectangle(new Clutter.ActorBox({x1: 0, y1: 0, x2: blurWidth, y2: blurHeight}), 0, 0, usedWidth / width, usedHeight / height);
+            const blurred = Clutter.BlurNode.new(blurWidth, blurHeight, radius / reduction);
+            // Enlarged, the last pixels mix with those after them: the first rectangle puts nearly the same there.
+            for (const spill of reduction > 1 ? [reduction, 0] : [0])
+                blurred.add_rectangle(new Clutter.ActorBox({x1: 0, y1: 0, x2: usedWidth + spill, y2: usedHeight + spill}));
             blurred.add_child(input);
             // Without a rectangle of its own, this node only paints into the output.
             const node = Clutter.LayerNode.new_to_framebuffer(capture.output, pipeline);
             node.add_child(blurred);
             blur = capture.blur = {node, width: usedWidth, height: usedHeight, radius};
-            countTextures(usedWidth, usedHeight, 2);
+            countTextures(blurWidth, blurHeight, 2);
         }
         blur.node.paint(context);
     }
@@ -211,15 +223,20 @@ class RoundedBackdrop extends Clutter.Effect {
             continuePainting();
             return;
         }
-        const [x, y] = actor.get_transformed_position();
-        const [width, height] = actor.get_transformed_size();
+        let [x, y] = actor.get_transformed_position();
+        let [width, height] = actor.get_transformed_size();
         const [localWidth, localHeight] = actor.get_size();
         if (width <= 0 || height <= 0 || localWidth <= 0 || localHeight <= 0) {
             continuePainting();
             return;
         }
-        const framebuffer = context.get_framebuffer();
-        const view = stageViewOf(actor, framebuffer);
+        let framebuffer = context.get_framebuffer();
+        let view = stageViewOf(actor, framebuffer);
+        if (!view && this.screen && this.place) {
+            framebuffer = this.screen;
+            view = stageViewOf(actor, framebuffer);
+            ({x, y, width, height} = this.place());
+        }
         if (!view) {
             if (!this.reportedView) {
                 this.reportedView = true;
@@ -251,12 +268,12 @@ class RoundedBackdrop extends Clutter.Effect {
         const inner = {x: x1, y: y1, width: x2 - x1, height: y2 - y1};
         try {
             const capture = this.prepare(textureWidth, textureHeight, framebuffer, sourceX, sourceY);
-            const kept = this.level !== null && capture.valid && capture.blurred === radius && capture.version === this.version;
+            const kept = capture.valid && capture.blurred === radius && capture.version === this.version;
             if (kept) {
-                refreshKeptLater();
+                refreshKeptLater(this);
             } else {
                 Object.assign(capture, {blurred: radius, version: this.version});
-                if (!this.captureBackground(capture, inner, context, originX, originY, scale)) {
+                if (!this.captureBackground(capture, inner, framebuffer, context, originX, originY, scale)) {
                     continuePainting();
                     return;
                 }

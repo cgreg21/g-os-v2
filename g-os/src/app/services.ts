@@ -23,6 +23,7 @@ import { DropTerminalService } from '../terminal/services/drop-terminal-service.
 import { ClipboardService } from '../clipboard/services/clipboard-service.ts';
 import { ShortcutsHelpService } from '../shortcuts-help/services/shortcuts-help-service.ts';
 import { BackdropService } from '../wallpaper/services/backdrop-service.ts';
+import { GameModeService } from '../core/services/game-mode-service.ts';
 import { WallpaperService } from '../wallpaper/services/wallpaper-service.ts';
 import { AccessoryBatteryService } from '../accessories/services/accessory-battery-service.ts';
 import { ConcentrationService } from '../concentration/services/concentration-service.ts';
@@ -75,7 +76,8 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'pip-window', provide: PipWindowService, deps: [SettingsService] },
   { name: 'drop-terminal', provide: DropTerminalService, deps: [EXTENSION, SettingsService] },
   { name: 'shortcuts-help', provide: ShortcutsHelpService, deps: [SettingsService] },
-  { name: 'wallpaper', provide: WallpaperService, deps: [SettingsService, ClockService] },
+  { name: 'game-mode', provide: GameModeService, deps: [SettingsService] },
+  { name: 'wallpaper', provide: WallpaperService, deps: [SettingsService, ClockService, GameModeService] },
   { name: 'theme-schedule', provide: ThemeScheduleService, deps: [SettingsService, ClockService] },
   { name: 'wallpaper-accent', provide: WallpaperAccentService, deps: [SettingsService] },
   { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
@@ -103,7 +105,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'search', provide: SearchService, deps: [SettingsService, ClipboardService, WidgetInstancesService, SearchActions] },
   { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService, SearchService] },
   { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
-  { name: 'tray', provide: TrayService, deps: [SettingsService] },
+  { name: 'tray', provide: TrayService, deps: [SettingsService, GameModeService] },
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
       NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
@@ -120,7 +122,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'desktop-icons', provide: DesktopIconsService,
     deps: [SettingsService, ScreensService, LayoutService, DesktopMenuService, DockService, DesktopWidgetsService] },
   { name: 'debug-runtime', provide: DebugRuntimeService, deps: [] },
-  { name: 'blur', provide: BlurService, deps: [SettingsService, DesktopWidgetsService] },
+  { name: 'blur', provide: BlurService, deps: [SettingsService, DesktopWidgetsService, GameModeService] },
 ];
 
 export function serviceProviders(): Provider[] {

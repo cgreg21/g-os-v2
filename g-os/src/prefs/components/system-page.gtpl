@@ -98,9 +98,12 @@
     </GosFeatureRow>
   </AdwPreferencesGroup>
 
-  <AdwPreferencesGroup title="Énergie">
+  <AdwPreferencesGroup title="Performances">
+    <GosComboRow key="blur-quality" title="Qualité des flous" subtitle="Pour tous ceux de g-os. Plus elle est basse, moins ils demandent au processeur et à la mémoire, et moins souvent ils suivent les vidéos."
+      choices="Légère|Équilibrée|Élevée" />
     <GosComboRow key="light-effects" title="Couper les flous" subtitle="Tous ceux de g-os, tant que cela dure. Vos réglages de flou ne changent pas."
       choices="Jamais|En économie d’énergie|En économie d’énergie ou sur batterie" />
+    <GosSwitchRow key="game-mode-light" title="Alléger g-os pendant un jeu" subtitle="Dès qu’un jeu utilise GameMode : les flous se coupent, le fond d’écran suivant attend. Tout revient à la fin." />
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Réinitialisation">

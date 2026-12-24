@@ -251,7 +251,7 @@ export class PanelBar {
   }
 
   updateGameMode(): void {
-    const count = this.deps.tray.gameModeMonitor?.clientCount() ?? 0;
+    const count = this.deps.tray.gameMode.get();
     this.gameModeButton.visible = count > 0;
     const label = count === 1 ? 'GameMode actif — 1 jeu' : `GameMode actif — ${count} jeux`;
     this.gameModeButton.accessible_name = label;
