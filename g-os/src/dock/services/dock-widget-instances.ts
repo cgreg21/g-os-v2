@@ -58,7 +58,10 @@ export function withDockWidgetInstances(Base) {
                 }
                 if (actor) {
                     screen.shortcutMenus.push(actor.shortcutMenu, ...actor.detailsMenu ? [actor.detailsMenu] : []);
+                    // Clutter shows what is added: a widget without data would take its place again, empty.
+                    const {visible} = actor;
                     screen.dock.add_child(actor);
+                    actor.visible = visible;
                 } else {
                     const result = this._factory.create(instance, screen.monitor,
                         {screen, iconSize, iconPadding, square: instance.dockSize === 1});

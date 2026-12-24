@@ -151,6 +151,7 @@ export function withDockMagnification(Base) {
                 },
                 itemsChanged: () => {
                     for (const {actor} of this._dockMagnificationItems(screen)) {
+                        this._filterMagnifiedIcons(screen, actor);
                         this._syncDockMagnificationDecorations(actor);
                         if (actor.hover || actor.has_key_focus())
                             actor.updateDockTooltip?.();
@@ -241,24 +242,38 @@ export function withDockMagnification(Base) {
 
         _prepareMagnificationIcons(screen, peakScale) {
             for (const button of screen.dock.get_children()) {
-                if (button.dockFocusKey)
-                    this._prepareMagnificationIcon(button.icon?.icon ?? button.get_child(), peakScale);
+                if (!button.dockFocusKey)
+                    continue;
+                button._dockMagnifiedIcons = [];
+                this._prepareMagnificationIcon(button.icon?.icon ?? button.get_child(), peakScale, button._dockMagnifiedIcons);
+                this._filterMagnifiedIcons(screen, button);
             }
         }
 
-        _prepareMagnificationIcon(actor, peakScale) {
+        /**
+         * Smooths the icons of a button for the size they are drawn at. Below half of the size of their texture, they
+         * need its smaller copies; above, these copies would blur them.
+         */
+        _filterMagnifiedIcons(screen, button) {
+            const scale = button.scale_x * global.display.get_monitor_scale(screen.monitor.index);
+            for (const icon of button._dockMagnifiedIcons ?? []) {
+                const filter = icon.icon_size * icon.get_resource_scale() > 2 * icon.width * scale
+                    ? Clutter.ScalingFilter.TRILINEAR : Clutter.ScalingFilter.LINEAR;
+                for (const texture of [icon, ...icon.get_children()])
+                    texture.set_content_scaling_filters(filter, Clutter.ScalingFilter.LINEAR);
+            }
+        }
+
+        _prepareMagnificationIcon(actor, peakScale, icons) {
             if (actor instanceof St.Icon && actor.icon_size > 0) {
                 const icon = actor as St.Icon & {
                     _dockMagnificationBaseSize?: number;
                     _dockMagnificationAppliedSize?: number;
                     _dockSmoothingSignal?: number;
                 };
-                const smooth = texture => texture.set_content_scaling_filters(
-                    Clutter.ScalingFilter.TRILINEAR, Clutter.ScalingFilter.LINEAR);
-                smooth(icon);
-                for (const child of icon.get_children())
-                    smooth(child);
-                icon._dockSmoothingSignal ??= icon.connect('child-added', (_icon, child) => smooth(child));
+                icons.push(icon);
+                icon._dockSmoothingSignal ??= icon.connect('child-added', (_icon, child) =>
+                    child.set_content_scaling_filters(icon.minification_filter, Clutter.ScalingFilter.LINEAR));
                 if (icon.icon_size !== icon._dockMagnificationAppliedSize)
                     icon._dockMagnificationBaseSize = icon.icon_size;
                 const size = icon._dockMagnificationBaseSize ?? icon.icon_size;
@@ -271,7 +286,7 @@ export function withDockMagnification(Base) {
                 icon.set_size(size, size);
             } else {
                 for (const child of actor.get_children())
-                    this._prepareMagnificationIcon(child, peakScale);
+                    this._prepareMagnificationIcon(child, peakScale, icons);
             }
         }
 

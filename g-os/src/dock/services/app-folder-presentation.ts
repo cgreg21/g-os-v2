@@ -30,7 +30,7 @@ export function decorateAppFolder(button: St.Button, {stack, content: preview}: 
     {presentation, apps, isRunning}: AppFolderPresentationOptions): FolderActivity {
     if (presentation.shadow && preview.has_style_class_name('g-os-dock-app-folder-preview')) {
         for (const icon of preview.get_children())
-            setIconShadow(icon, true);
+            setIconShadow(icon as St.Icon, true);
     }
     if (presentation.badge) {
         stack.add_child(new St.Label({style_class: 'g-os-dock-app-folder-badge', text: String(apps.length),
