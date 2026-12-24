@@ -1,8 +1,7 @@
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, folderBatches } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
-import { folderBatches } from '../../common/services/gio-call.ts';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { nextPicture, wallpaperPeriod, type WallpaperInterval } from '../models/wallpaper-rotation.ts';

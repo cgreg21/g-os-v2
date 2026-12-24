@@ -35,8 +35,6 @@ export class SoundStatusMenu {
         this.cleanup.connect(this.slider, 'notify::value', () => this.changeVolume());
         this.volumeRow = createMenuControlRow(this.toolkit,
             {iconName: 'audio-volume-high-symbolic', control: this.slider, value: 'Volume indisponible'});
-        this.volumeIcon = this.volumeRow.controlIcon;
-        this.percentage = this.volumeRow.controlValue;
         menu.addMenuItem(this.volumeRow);
 
         this.addApplications(menu);
@@ -117,9 +115,8 @@ export class SoundStatusMenu {
         const icon = muted ? 'audio-volume-muted-symbolic' : volume < 0.34 ? 'audio-volume-low-symbolic'
             : volume < 0.67 ? 'audio-volume-medium-symbolic' : 'audio-volume-high-symbolic';
         this.icon.icon_name = icon;
-        this.header.icon.icon_name = icon;
-        this.volumeIcon.icon_name = icon;
-        this.percentage.text = muted ? 'Muet' : `${Math.round(level * 100)} %`;
+        this.header.update({iconName: icon});
+        this.volumeRow.update({iconName: icon, value: muted ? 'Muet' : `${Math.round(level * 100)} %`});
     }
 
     changeVolume() {
@@ -203,7 +200,7 @@ export class SoundStatusMenu {
         }
         // One output leaves nothing to choose: its name, under the title, is enough.
         this.outputTitle.visible = this.devices.box.visible = available.length > 1;
-        this.header.detail.text = available.find(entry => entry.stream === this.stream)?.label ?? 'Aucune sortie audio';
+        this.header.update({detail: available.find(entry => entry.stream === this.stream)?.label ?? 'Aucune sortie audio'});
     }
 
     destroy() {

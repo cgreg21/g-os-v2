@@ -46,13 +46,12 @@ export class NetworkStatusMenu {
         menu.addMenuItem(this.header.item);
         const share = new WifiShare(decorate);
         this.cleanup.add(() => share.dispose());
-        this.shareRow = createMenuRow(this.toolkit, {iconName: 'network-wireless-symbolic', label: 'Partager le Wi-Fi par QR code',
+        this.shareRow = createMenuRow(this.toolkit, {gicon: shareIcon, label: 'Partager le Wi-Fi par QR code',
             onActivate: () => {
                 const network = sharedNetwork(this.getClient());
                 this.menu.close();
                 if (network) share.open(network);
             }});
-        this.shareRow.rowIcon.gicon = shareIcon;
         this.rootItem = createMenuItem(this.toolkit);
         this.rootItem.set_x_expand(true);
         // The body holds complete rows: the wrapper must not indent them a second time.
@@ -145,19 +144,16 @@ export class NetworkStatusMenu {
 
     _refreshConnectionCard() {
         this.shareable.set(sharedNetwork(this.getClient()) !== null);
-        const {icon, title, detail} = this.header;
         const active = this.toggles.find(({toggle}) => toggle.checked && toggle.visible !== false);
         if (!active) {
-            title.text = 'Hors ligne';
-            detail.text = this.toggles.some(({toggle}) => toggle.visible !== false)
-                ? 'Choisissez un réseau ou activez le Wi-Fi' : 'Aucun adaptateur réseau détecté';
-            icon.icon_name = 'network-offline-symbolic';
+            this.header.update({title: 'Hors ligne', iconName: 'network-offline-symbolic',
+                detail: this.toggles.some(({toggle}) => toggle.visible !== false)
+                    ? 'Choisissez un réseau ou activez le Wi-Fi' : 'Aucun adaptateur réseau détecté'});
             return;
         }
         const wifi = isWifi(active.title);
-        title.text = wifi ? (active.toggle.subtitle || 'Wi-Fi connecté') : active.title;
-        detail.text = wifi ? 'Connecté en Wi-Fi' : 'Connecté';
-        icon.icon_name = active.toggle.icon_name || this._iconFor(active.title);
+        this.header.update({title: wifi ? (active.toggle.subtitle || 'Wi-Fi connecté') : active.title,
+            detail: wifi ? 'Connecté en Wi-Fi' : 'Connecté', iconName: active.toggle.icon_name || this._iconFor(active.title)});
         for (const line of this.lines.get()) {
             if (line.wifi)
                 line.icon.icon_name = line.toggle.icon_name || 'network-wireless-signal-none-symbolic';

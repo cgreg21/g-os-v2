@@ -25,10 +25,9 @@ export class DisplayStatusMenu {
             action: {label: 'Paramètres d’affichage', activate: openSettings}}).item);
         this.brightnessSlider = expandHorizontally(new Slider.Slider(0));
         this.brightnessSlider.accessible_name = 'Luminosité de l’écran';
-        const brightnessRow = createMenuControlRow(toolkit,
+        this.brightnessRow = createMenuControlRow(toolkit,
             {iconName: 'display-brightness-symbolic', control: this.brightnessSlider, value: '—'});
-        this.brightnessValue = brightnessRow.controlValue;
-        menu.addMenuItem(brightnessRow);
+        menu.addMenuItem(this.brightnessRow);
         this.cleanup.connect(this.brightnessSlider, 'notify::value', () => this._writeBrightness());
         this._addScreens(menu, toolkit);
 
@@ -46,7 +45,6 @@ export class DisplayStatusMenu {
         this.temperatureSlider.accessible_name = 'Température du mode nuit';
         this.temperatureRow = createMenuControlRow(toolkit,
             {iconName: 'thermometer-sun-symbolic', control: this.temperatureSlider});
-        this.temperatureValue = this.temperatureRow.controlValue;
         night.addMenuItem(this.temperatureRow);
         this.cleanup.connect(this.temperatureSlider, 'notify::value', () => this._writeTemperature());
         for (const signal of ['changed::night-light-enabled', 'changed::night-light-temperature'])
@@ -80,7 +78,7 @@ export class DisplayStatusMenu {
         this.nightLightItem.setToggleState(enabled);
         this.temperatureSlider.value = Math.max(0, Math.min(1, (temperature - 1000) / 9000));
         this.syncingNightLight = false;
-        this.temperatureValue.text = `${temperature.toLocaleString()} K`;
+        this.temperatureRow.update({value: `${temperature.toLocaleString()} K`});
         this.temperatureRow.visible = enabled;
     }
     _writeTemperature() {
@@ -110,18 +108,18 @@ export class DisplayStatusMenu {
         this.brightness = Math.round(value);
         this.syncingBrightness = true; this.brightnessSlider.value = this.brightness / 100;
         this.syncingBrightness = false; this.brightnessSlider.reactive = true;
-        this.brightnessSlider.can_focus = true; this.brightnessValue.text = `${this.brightness} %`;
+        this.brightnessSlider.can_focus = true; this.brightnessRow.update({value: `${this.brightness} %`});
     }
     _disableBrightness(message = 'Indisponible') {
         if (this.destroyed) return;
         this.tasks.cancel('brightness');
         this.brightness = null; this.brightnessSlider.reactive = false;
-        this.brightnessSlider.can_focus = false; this.brightnessValue.text = message;
+        this.brightnessSlider.can_focus = false; this.brightnessRow.update({value: message});
     }
     _writeBrightness() {
         if (this.syncingBrightness || this.destroyed || this.brightness === null || !this.brightnessScale) return;
         this.brightness = Math.round(Math.max(0, Math.min(1, this.brightnessSlider.value)) * 100);
-        this.brightnessValue.text = `${this.brightness} %`;
+        this.brightnessRow.update({value: `${this.brightness} %`});
         const scale: BrightnessScale = this.brightnessScale;
         const value = this.brightness / 100;
         this.tasks.timeout('brightness', 80, () => {

@@ -49,12 +49,6 @@ export function anchorPoint(rect: Rect, anchor: Anchor): Point {
   return {x: rect.x + fx * rect.width, y: rect.y + fy * rect.height};
 }
 
-/** The rectangle whose anchor point is `point`, for a widget of the given size. */
-export function rectFromAnchor(point: Point, width: number, height: number, anchor: Anchor): Rect {
-  const [fx, fy] = anchorFraction(anchor);
-  return {x: point.x - fx * width, y: point.y - fy * height, width, height};
-}
-
 /** Stored form of an anchor point (relative to the work area) on a grid of `cell` pixels. */
 export function storeAnchorPoint(point: Point, cell: number): StoredAnchor {
   const column = Math.max(0, Math.round(point.x / cell));

@@ -1,4 +1,4 @@
-<StBoxLayout class="g-os-snap-card" [class.g-os-snap-card-selected]="selected()" [orientation]="1" [width]="width()" #actor>
+<StBoxLayout class="g-os-snap-card" [class.g-os-snap-card-selected]="selected()" [orientation]="1" [width]="width()" [scrollIntoView]="selected()">
   <StButton class="g-os-layout-open" [reactive]="true" [trackHover]="true" [accessibleName]="'Ouvrir ' + layout().name" (clicked)="picked.emit()">
     <StWidget [width]="pictureWidth()" [height]="pictureHeight()">
       <!-- A repeated block puts its items side by side: each one is in a holder without any size, and can go where it wants. -->

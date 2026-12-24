@@ -1,11 +1,7 @@
 import type GioAPI from 'gi://Gio';
 import type GLibAPI from 'gi://GLib';
-import {
-    type JsonHttpRequest, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot,
-    errorMessage, signal,
-} from 'gnome-extension-framework/runtime';
+import { type JsonHttpRequest, parseSystemStats, SystemDataService, type SystemRequest, type SystemSnapshot, errorMessage, signal, gioCall } from 'gnome-extension-framework/runtime';
 export type {SystemSnapshot} from 'gnome-extension-framework/runtime';
-import {call} from '../../common/services/gio-call.ts';
 import {createMenuCard, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
 import {createDetailList} from '../../widget-details/components/detail-list.ts';
 import {temperatureRows, usageRows, type DetailRow} from '../../widget-details/models/detail-rows.ts';
@@ -21,7 +17,7 @@ interface DataEnvironment {
 
 export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): SystemRequest {
     const cancellable = new Gio.Cancellable();
-    const read = (path: string) => call<string>(done => Gio.File.new_for_path(path).load_contents_async(cancellable, done),
+    const read = (path: string) => gioCall<string>(done => Gio.File.new_for_path(path).load_contents_async(cancellable, done),
         (file, result) => {
             const [ok, contents] = file.load_contents_finish(result);
             if (!ok)
@@ -30,10 +26,10 @@ export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): Syst
         });
     const sensors = async () => {
         const directory = Gio.File.new_for_path('/sys/class/thermal');
-        const enumerator = await call<GioAPI.FileEnumerator>(done => directory.enumerate_children_async('standard::name',
+        const enumerator = await gioCall<GioAPI.FileEnumerator>(done => directory.enumerate_children_async('standard::name',
             Gio.FileQueryInfoFlags.NONE, priority, cancellable, done), (file, result) => file.enumerate_children_finish(result));
         try {
-            const entries = await call<GioAPI.FileInfo[]>(done => enumerator.next_files_async(32, priority, cancellable, done),
+            const entries = await gioCall<GioAPI.FileInfo[]>(done => enumerator.next_files_async(32, priority, cancellable, done),
                 (sender, result) => sender.next_files_finish(result));
             const paths = entries.map(entry => entry.get_name()).filter(name => /^thermal_zone\d+$/.test(name))
                 .sort((a, b) => a.localeCompare(b, undefined, {numeric: true})).slice(0, 8);
@@ -53,7 +49,7 @@ export function readPanelSystemStats(Gio: typeof GioAPI, priority: number): Syst
             }
             return {temperatures, sensorError: errors.join('; ')};
         } finally {
-            await call(done => enumerator.close_async(priority, null, done), (sender, result) => sender.close_finish(result));
+            await gioCall(done => enumerator.close_async(priority, null, done), (sender, result) => sender.close_finish(result));
         }
     };
     const promise = (async () => {
@@ -216,7 +212,7 @@ export function createDataIndicators(context: IndicatorContext, service: DataInd
             handle.setLabel(service.systemError ? '!' : cpu);
             handle.setAccessibleName(service.systemError ? `Système : ${service.systemError}` : `CPU ${cpu}`);
             handle.setVisible(true);
-            header.detail.text = service.systemError || (stats ? `Charge ${stats.load.toFixed(2).replace('.', ',')}` : 'Lecture des compteurs…');
+            header.update({detail: service.systemError || (stats ? `Charge ${stats.load.toFixed(2).replace('.', ',')}` : 'Lecture des compteurs…')});
             rows.set(stats ? [...usageRows({...stats, cpu: service.cpu}), ...temperatureRows(stats.temperatures, stats.sensorError)] : []);
         };
         context.cleanup.add(service.subscribeSystem(refresh));
@@ -249,13 +245,11 @@ export function createDataIndicators(context: IndicatorContext, service: DataInd
             handle.setLabel(weather ? `${Math.round(weather.temperature)} °C` : '…');
             const description = weather ? `${weather.location} : ${weather.temperature} °C, ${weather.condition}` : 'Météo';
             handle.setAccessibleName(service.weatherError ? `${description} — ${service.weatherError}` : description);
-            header.icon.icon_name = weather?.icon ?? 'weather-clear-symbolic';
-            header.title.text = weather?.location || city || 'Météo';
-            header.value.text = weather ? `${Math.round(weather.temperature)}°` : '';
-            header.detail.text = weather ? weather.condition : !city.trim() ? 'Choisissez une ville dans les préférences' :
-                service.weatherError || 'Chargement…';
-            measure.rowLabel.text = service.weatherError ? 'Météo indisponible' : 'Actualiser';
-            measure.rowDetail.text = service.weatherError || (weather ? `Mesure de ${weather.time.replace(/^.*T/, '')}` : '');
+            header.update({iconName: weather?.icon ?? 'weather-clear-symbolic', title: weather?.location || city || 'Météo',
+                value: weather ? `${Math.round(weather.temperature)}°` : '',
+                detail: weather ? weather.condition : !city.trim() ? 'Choisissez une ville dans les préférences' : service.weatherError || 'Chargement…'});
+            measure.update({label: service.weatherError ? 'Météo indisponible' : 'Actualiser',
+                detail: service.weatherError || (weather ? `Mesure de ${weather.time.replace(/^.*T/, '')}` : '')});
         };
         context.cleanup.add(service.subscribeWeather(city, refresh));
     }

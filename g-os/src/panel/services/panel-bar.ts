@@ -3,6 +3,7 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { animationsEnabled } from 'gnome-extension-framework/ui';
 import type { Screen } from '../../core/services/screens-service.ts';
 import { PanelCollapse } from '../models/panel-collapse.ts';
 import type { PanelDependencies } from './context.ts';
@@ -177,7 +178,7 @@ export class PanelBar {
     const offsetX = from.x - to.x;
     const offsetY = from.y - to.y;
     const duration = this.deps.settings.int('dock-maximize-slide-duration') || 240;
-    if (!St.Settings.get().enable_animations || duration <= 0 || (offsetX === 0 && offsetY === 0)) {
+    if (!animationsEnabled() || duration <= 0 || (offsetX === 0 && offsetY === 0)) {
       this.panel.translation_x = 0;
       this.panel.translation_y = 0;
       return;

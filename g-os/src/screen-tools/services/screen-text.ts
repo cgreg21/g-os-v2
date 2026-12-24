@@ -2,7 +2,7 @@ import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
-import { call } from '../../common/services/gio-call.ts';
+import { gioCall } from 'gnome-extension-framework/runtime';
 import { runProgram } from '../../common/services/run-program.ts';
 import { cleanText, enlargement, installedLanguages } from '../models/screen-text.ts';
 
@@ -19,7 +19,7 @@ const run = (options: readonly string[], input: GLib.Bytes | null, cancellable: 
 export async function readScreenText({ x, y, width, height }: Area, cancellable: Gio.Cancellable): Promise<string> {
   const stream = Gio.MemoryOutputStream.new_resizable();
   const shot = new Shell.Screenshot();
-  await call((done) => shot.screenshot_area(x, y, width, height, stream, done), (_source, result) => shot.screenshot_area_finish(result));
+  await gioCall((done) => shot.screenshot_area(x, y, width, height, stream, done), (_source, result) => shot.screenshot_area_finish(result));
   stream.close(null);
   const picture = GdkPixbuf.Pixbuf.new_from_stream(Gio.MemoryInputStream.new_from_bytes(stream.steal_as_bytes()), null)!;
   const scale = enlargement(picture.width, picture.height);

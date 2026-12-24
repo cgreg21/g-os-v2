@@ -3,8 +3,8 @@ import NM from 'gi://NM';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {QrCode} from 'resource:///org/gnome/shell/ui/qrCode.js';
-import {mountShellView} from 'gnome-extension-framework/ui';
-import {ModalLayer} from '../../common/services/modal-layer.ts';
+import {gioCall} from 'gnome-extension-framework/runtime';
+import {mountShellView, ShellModal} from 'gnome-extension-framework/ui';
 import {WifiCodeView} from '../components/wifi-code-view.ts';
 import {wifiCode, wifiSecurity} from '../models/wifi-code.ts';
 
@@ -25,30 +25,25 @@ export function sharedNetwork(client: NM.Client | null | undefined): NM.RemoteCo
 }
 
 /** The password is asked to NetworkManager when it is needed, and kept nowhere. */
-function readPassword(connection: NM.RemoteConnection): Promise<string> {
-    return new Promise((resolve, reject) => connection.get_secrets_async(SECURITY, null, (_source, result) => {
-        try {
-            const secrets = ((connection.get_secrets_finish(result) as GLib.Variant).recursiveUnpack() as Secrets)[SECURITY] ?? {};
-            const wepIndex = connection.get_setting_wireless_security()?.get_wep_tx_keyidx() ?? 0;
-            const password = secrets.psk ?? secrets[`wep-key${wepIndex}`];
-            if (typeof password !== 'string' || !password) throw new Error('No password');
-            resolve(password);
-        } catch (error) {
-            reject(error);
-        }
-    }));
+async function readPassword(connection: NM.RemoteConnection): Promise<string> {
+    const found = await gioCall(done => connection.get_secrets_async(SECURITY, null, done), (_source, result) => connection.get_secrets_finish(result) as GLib.Variant);
+    const secrets = (found.recursiveUnpack() as Secrets)[SECURITY] ?? {};
+    const wepIndex = connection.get_setting_wireless_security()?.get_wep_tx_keyidx() ?? 0;
+    const password = secrets.psk ?? secrets[`wep-key${wepIndex}`];
+    if (typeof password !== 'string' || !password) throw new Error('No password');
+    return password;
 }
 
 /** Shows the QR code of a network in the middle of the screen. */
 export class WifiShare {
-    private readonly layer = new ModalLayer(() => false);
+    private readonly modal = new ShellModal();
     private disposed = false;
 
     constructor(private readonly decorate: (actor: St.Widget) => void) {}
 
     dispose(): void {
         this.disposed = true;
-        this.layer.close();
+        this.modal.close();
     }
 
     async open(connection: NM.RemoteConnection): Promise<void> {
@@ -67,10 +62,7 @@ export class WifiShare {
     private show(name: string, text: string): void {
         const code = new QrCode({width: CODE_SIZE, height: CODE_SIZE, text});
         const panel = mountShellView(WifiCodeView, {name, code}).view.node as St.Widget;
-        this.layer.open(panel);
-        const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
-        const [, , width, height] = panel.get_preferred_size();
-        panel.set_position(Math.round(area.x + (area.width - width!) / 2), Math.round(area.y + (area.height - height!) / 2));
+        this.modal.open(panel);
         this.decorate(panel);
     }
 }

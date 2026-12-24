@@ -1,8 +1,7 @@
 import type St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { mountShellView } from 'gnome-extension-framework/ui';
-import { conceal, reveal } from '../../common/services/motion.ts';
+import { mountShellView, conceal, reveal } from 'gnome-extension-framework/ui';
 import { scrollSteps } from '../../common/models/scroll-steps.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';

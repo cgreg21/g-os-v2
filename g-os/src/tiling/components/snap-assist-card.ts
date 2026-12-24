@@ -1,5 +1,4 @@
-import type St from 'gi://St';
-import {Component, computed, input, output, viewChild} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, output} from 'gnome-extension-framework/runtime';
 import type {AssistWindow} from '../services/assist-windows.ts';
 
 /** A window offered for the free zone: a live picture of it, the icon of its application and its title. */
@@ -9,7 +8,6 @@ export class SnapAssistCard {
     readonly width = input(200);
     readonly selected = input(false);
     readonly picked = output<void>();
-    readonly actor = viewChild.required<St.Button>('actor');
     /** Inside the padding and the border of the card. */
     readonly pictureWidth = computed(() => this.width() - 18);
     readonly pictureHeight = computed(() => Math.round(this.pictureWidth() * 0.6));

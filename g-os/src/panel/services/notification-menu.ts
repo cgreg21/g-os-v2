@@ -32,7 +32,7 @@ export class NotificationMenu {
     readonly entries = signal<readonly NotificationEntry[]>([]);
     private nextKey = 0;
     private readonly tiles = signal<readonly MenuTile[]>([]);
-    private readonly count: any;
+    private readonly header: ReturnType<typeof createMenuHeader>;
     private readonly listItem: any;
     private destroyed = false;
 
@@ -42,10 +42,9 @@ export class NotificationMenu {
         private readonly options: NotificationMenuOptions) {
         const {settings, openSettings} = options;
 
-        const header = createMenuHeader(this.toolkit, {iconName: 'preferences-system-notifications-symbolic', title: 'Notifications',
+        this.header = createMenuHeader(this.toolkit, {iconName: 'preferences-system-notifications-symbolic', title: 'Notifications',
             action: {label: 'Paramètres des notifications', activate: openSettings}});
-        this.count = header.detail;
-        menu.addMenuItem(header.item);
+        menu.addMenuItem(this.header.item);
         menu.addMenuItem(createMenuTilesItem(this.toolkit, this.tiles, 2));
         this.cleanup.connect(settings, `changed::${SHOW_BANNERS}`, () => this.syncTiles());
 
@@ -63,8 +62,7 @@ export class NotificationMenu {
         this.entries.set(notifications.map(notification =>
             ({key: this.nextKey++, actor: this.createEntry(notification)})));
         this.listItem.visible = notifications.length > 0;
-        this.count.text = notifications.length > 1 ? `${notifications.length} en attente` : notifications.length === 1 ? '1 en attente'
-            : 'Aucune notification';
+        this.header.update({detail: notifications.length ? `${notifications.length} en attente` : 'Aucune notification'});
         this.syncTiles();
     }
 

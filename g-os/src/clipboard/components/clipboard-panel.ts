@@ -1,10 +1,7 @@
-import {Component, computed, input, output, viewChildren} from 'gnome-extension-framework/runtime';
+import {Component, input, output} from 'gnome-extension-framework/runtime';
 import {registerShellComponent} from 'gnome-extension-framework/ui';
 import {TABS, type ClipboardEntry, type ClipboardHistory, type ClipboardTab} from '../models/clipboard-history.ts';
 import {ClipboardRow} from './clipboard-row.ts';
-
-export const CLIPBOARD_WIDTH = 480;
-export const CLIPBOARD_HEIGHT = 520;
 
 registerShellComponent(ClipboardRow);
 
@@ -27,11 +24,9 @@ export class ClipboardPanel {
     readonly history = input.required<ClipboardHistory>();
     readonly picked = output<ClipboardEntry>();
     readonly reminded = output<ClipboardEntry>();
-    readonly width = CLIPBOARD_WIDTH;
-    readonly height = CLIPBOARD_HEIGHT;
+    readonly width = 480;
+    readonly height = 520;
     readonly tabs = TABS;
-    private readonly rows = viewChildren<ClipboardRow>('row');
-    readonly selectedRow = computed(() => this.rows().find(row => row.selected())?.actor());
 
     emptyHint(): string {
         return EMPTY[this.history().tab()];

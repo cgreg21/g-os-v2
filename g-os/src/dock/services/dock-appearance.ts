@@ -1,4 +1,4 @@
-import {conceal, reveal} from '../../common/services/motion.ts';
+import { conceal, reveal, animationsEnabled } from 'gnome-extension-framework/ui';
 import {parseCustomColor} from '../../common/services/custom-color.ts';
 import {edgeBorderStyle} from '../../common/models/edge-border.ts';
 import St from 'gi://St';
@@ -174,9 +174,7 @@ export function withDockAppearance(Base) {
                 const animation = this._settings.get_int('dock-hover-animation');
                 const hoverDuration = this._settings.get_int('dock-hover-duration');
                 const strength = this._settings.get_int('dock-hover-strength') / 100;
-                const reduced = 'ReducedMotion' in St &&
-                    (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
-                const animated = motion.enable_animations && !reduced;
+                const animated = animationsEnabled();
                 if (button.dockLaunchAnimating)
                     return;
                 const engaged = animated && (button.hover || button.has_key_focus());

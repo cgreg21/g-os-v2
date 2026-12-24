@@ -1,9 +1,8 @@
 import type Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {errorMessage} from 'gnome-extension-framework/runtime';
+import {errorMessage, gioCall} from 'gnome-extension-framework/runtime';
 import {snapshotStage} from 'gnome-extension-framework/ui';
-import {call} from '../../common/services/gio-call.ts';
 import {highlightActor} from '../components/debug-highlight.ts';
 
 const PROTOCOL_VERSION = 1;
@@ -41,7 +40,7 @@ export class DebugRuntime {
     async connect(): Promise<Message> {
         const client = new Gio.SocketClient();
         const address = Gio.UnixSocketAddress.new(this.socketPath);
-        this.connection = await call<Gio.SocketConnection>(done => client.connect_async(address, this.cancellable, done),
+        this.connection = await gioCall<Gio.SocketConnection>(done => client.connect_async(address, this.cancellable, done),
             (source, result) => source.connect_finish(result));
         this.input = new Gio.DataInputStream({base_stream: this.connection.get_input_stream()});
         this.output = this.connection.get_output_stream();
@@ -69,12 +68,12 @@ export class DebugRuntime {
 
     private write(message: Record<string, unknown>): Promise<void> {
         const bytes = new TextEncoder().encode(JSON.stringify(message) + '\n');
-        return call(done => this.output!.write_all_async(bytes, GLib.PRIORITY_DEFAULT, this.cancellable, done),
+        return gioCall(done => this.output!.write_all_async(bytes, GLib.PRIORITY_DEFAULT, this.cancellable, done),
             (stream, result) => { stream.write_all_finish(result); });
     }
 
     private async read(): Promise<Message | null> {
-        const [line] = await call<[string | null, number]>(
+        const [line] = await gioCall<[string | null, number]>(
             done => this.input!.read_line_async(GLib.PRIORITY_DEFAULT, this.cancellable, done),
             (stream, result) => stream.read_line_finish_utf8(result));
         if (line === null) return null;

@@ -1,11 +1,10 @@
-import {conceal} from '../../common/services/motion.ts';
 import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DockItem} from '../models/dock-item.ts';
 import type St from 'gi://St';
-import {mountActor, mountShellView} from 'gnome-extension-framework/ui';
+import {mountActor, mountShellView, conceal} from 'gnome-extension-framework/ui';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
 import {DockTransferProgress} from '../components/dock-transfer-progress.ts';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';

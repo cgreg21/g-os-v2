@@ -61,10 +61,3 @@ export function syncBlurSurface(actor: St.Widget, options: BlurSurfaceOptions): 
     effect.queue_repaint();
     return effect;
 }
-
-/** Removes the blur effect `name` from `actor`, if it has one. */
-export function removeBlurSurface(actor: St.Widget, name: string): void {
-    const effect = actor.get_effect(name);
-    if (effect)
-        actor.remove_effect(effect);
-}

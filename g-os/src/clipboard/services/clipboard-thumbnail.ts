@@ -4,7 +4,7 @@ import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import type GLib from 'gi://GLib';
 import St from 'gi://St';
-import { call } from '../../common/services/gio-call.ts';
+import { gioCall } from 'gnome-extension-framework/runtime';
 import { thumbnailSize } from '../models/clipboard-history.ts';
 
 /** Stays sharp on a screen at 200 %. */
@@ -14,7 +14,7 @@ const DENSITY = 2;
 export async function createThumbnail(bytes: GLib.Bytes, size: { width: number; height: number },
   cancellable: Gio.Cancellable): Promise<Clutter.Content> {
   const { width, height } = thumbnailSize(size.width, size.height);
-  const pixbuf = await call<GdkPixbuf.Pixbuf>((done) => GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(
+  const pixbuf = await gioCall<GdkPixbuf.Pixbuf>((done) => GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(
     Gio.MemoryInputStream.new_from_bytes(bytes), width * DENSITY, height * DENSITY, false, cancellable, done),
   (_source, result) => GdkPixbuf.Pixbuf.new_from_stream_finish(result));
   const content = St.ImageContent.new_with_preferred_size(width, height) as St.ImageContent;

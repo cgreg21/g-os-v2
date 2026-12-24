@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import type St from 'gi://St';
 import {Component, input, output, viewChild} from 'gnome-extension-framework/runtime';
-import {pulse} from '../../common/services/motion.ts';
+import { pulse } from 'gnome-extension-framework/ui';
 
 /** A widget of the gallery: its capture (an icon when it has none), its name and its description. */
 @Component({selector: 'g-os-gallery-tile', templateUrl: './gallery-tile.gtpl'})

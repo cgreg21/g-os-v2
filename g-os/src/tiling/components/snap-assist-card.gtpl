@@ -1,5 +1,5 @@
 <StButton class="g-os-snap-card" [class.g-os-snap-card-selected]="selected()" [reactive]="true" [trackHover]="true" [width]="width()"
-  [accessibleName]="item().title" (clicked)="picked.emit()" #actor>
+  [accessibleName]="item().title" (clicked)="picked.emit()" [scrollIntoView]="selected()">
   <StBoxLayout class="g-os-snap-card-content" [orientation]="1">
     <StWidget [width]="pictureWidth()" [height]="pictureHeight()" [clipToAllocation]="true">
       <ClutterClone [source]="item().source" [reactive]="false" [width]="item().width" [height]="item().height"

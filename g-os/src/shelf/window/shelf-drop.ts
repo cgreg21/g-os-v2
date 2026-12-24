@@ -3,14 +3,14 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk?version=4.0';
-import { call } from '../../common/services/gio-call.ts';
+import { gioCall } from 'gnome-extension-framework/runtime';
 import type { ShelfList } from '../models/shelf-list.ts';
 import { isDraggingOut } from './shelf-drag.ts';
 
 /** Where the pictures dragged without a file are written, until the shelf starts again. */
 const FOLDER = GLib.build_filenamev([GLib.get_user_cache_dir(), 'g-os', 'shelf']);
 
-const read = <Value>(drop: Gdk.Drop, type: GObject.GType): Promise<Value> => call<Value>(
+const read = <Value>(drop: Gdk.Drop, type: GObject.GType): Promise<Value> => gioCall<Value>(
   (done) => drop.read_value_async(type, GLib.PRIORITY_DEFAULT, null, done), (source, result) => source.read_value_finish(result) as Value);
 
 /** Forgets the pictures of the last session. */

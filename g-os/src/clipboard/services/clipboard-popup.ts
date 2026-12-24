@@ -1,16 +1,12 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
-import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc/animationUtils.js';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { effect } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
-import { ModalLayer } from '../../common/services/modal-layer.ts';
-import { CLIPBOARD_HEIGHT, CLIPBOARD_WIDTH, ClipboardPanel } from '../components/clipboard-panel.ts';
+import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
+import { ClipboardPanel } from '../components/clipboard-panel.ts';
 import type { ClipboardEntry, ClipboardHistory } from '../models/clipboard-history.ts';
 
 /** The copies, the texts and the colours, in the middle of the screen in use. */
 export class ClipboardPopup {
-  private readonly layer = new ModalLayer((event) => this.key(event));
+  private readonly modal = new ShellModal((event) => this.key(event));
 
   constructor(
     private readonly history: ClipboardHistory,
@@ -20,12 +16,12 @@ export class ClipboardPopup {
   ) {}
 
   toggle(): void {
-    if (this.layer.isOpen) this.close();
+    if (this.modal.isOpen) this.close();
     else this.open();
   }
 
   close(): void {
-    this.layer.close();
+    this.modal.close();
   }
 
   private open(): void {
@@ -34,16 +30,8 @@ export class ClipboardPopup {
     view.instance.picked.subscribe((entry) => this.pick(entry));
     view.instance.reminded.subscribe((entry) => this.remind(entry));
     const panel = view.view.node as St.BoxLayout;
-    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
-    panel.set_position(Math.round(area.x + (area.width - CLIPBOARD_WIDTH) / 2), Math.round(area.y + (area.height - CLIPBOARD_HEIGHT) / 2));
-    this.layer.open(panel);
+    this.modal.open(panel);
     this.decorate(panel);
-    const { search, scroll } = view.refs<{ search: St.Entry; scroll: St.ScrollView }>();
-    search.grab_key_focus();
-    view.onDestroy(effect(() => {
-      const row = view.instance.selectedRow();
-      if (row?.has_allocation()) ensureActorVisibleInScrollView(scroll, row);
-    }));
   }
 
   private pick(entry: ClipboardEntry): void {

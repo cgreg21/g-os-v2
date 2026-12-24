@@ -1,5 +1,4 @@
-import type St from 'gi://St';
-import {Component, computed, input, output, viewChild} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, output} from 'gnome-extension-framework/runtime';
 import {colorOf} from '../../common/models/colors.ts';
 import {previewText, thumbnailSize, type ClipboardEntry} from '../models/clipboard-history.ts';
 
@@ -19,7 +18,6 @@ export class ClipboardRow {
     readonly removed = output<void>();
     readonly color = computed(() => colorOf(this.entry().text));
     readonly preview = previewText;
-    readonly actor = viewChild.required<St.BoxLayout>('actor');
 
     pictureSize(): {width: number; height: number} {
         const {width, height} = this.entry().image!;

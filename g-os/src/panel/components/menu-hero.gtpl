@@ -2,13 +2,13 @@
   @if (picture()) {
     <GosActor [actor]="picture()" [yAlign]="2" />
   } @else {
-    <StBin class="g-os-menu-badge" [yAlign]="2" #badge>
-      <StIcon [iconName]="iconName()" [iconSize]="18" [xAlign]="2" [yAlign]="2" #icon />
+    <StBin class="g-os-menu-badge" [class.g-os-menu-badge-off]="off()" [yAlign]="2">
+      <StIcon [iconName]="iconName()" [iconSize]="18" [xAlign]="2" [yAlign]="2" />
     </StBin>
   }
   <StBoxLayout [orientation]="1" [xExpand]="true" [yAlign]="2">
-    <StLabel class="g-os-menu-title" [text]="title()" ellipsize="end" #title />
-    <StLabel class="device-subtitle" [text]="detail()" ellipsize="end" #detail />
+    <StLabel class="g-os-menu-title" [text]="title()" ellipsize="end" />
+    <StLabel class="device-subtitle" [text]="detail()" [visible]="detail() !== ''" ellipsize="end" />
   </StBoxLayout>
-  <StLabel class="g-os-menu-value" [text]="value()" [yAlign]="2" #value />
+  <StLabel class="g-os-menu-value" [text]="value()" [visible]="value() !== ''" [yAlign]="2" />
 </StBoxLayout>

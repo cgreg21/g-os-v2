@@ -3,11 +3,9 @@ import Shell from 'gi://Shell';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, appear, disappear, ShellModal } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
-import { ModalLayer } from '../../common/services/modal-layer.ts';
-import { appear, disappear } from '../../common/services/motion.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { COLUMN_WIDTH, ShortcutsSheet } from '../components/shortcuts-sheet.ts';
 import { inColumns } from '../models/shortcut-list.ts';
@@ -26,7 +24,7 @@ export class ShortcutsHelpService implements Service {
   private readonly scope = new ResourceScope();
   /** What runs only while the option is on. */
   private active = new ResourceScope();
-  private readonly layer = new ModalLayer(() => false);
+  private readonly modal = new ShellModal();
   /** The sheet shown while Super is held. It takes neither the keyboard nor the pointer. */
   private glance: St.Widget | null = null;
 
@@ -49,7 +47,7 @@ export class ShortcutsHelpService implements Service {
     Main.wm.addKeybinding(BINDING, this.settings.settings, Meta.KeyBindingFlags.IGNORE_AUTOREPEAT, MODES, () => this.toggle());
     active.add(() => {
       Main.wm.removeKeybinding(BINDING);
-      this.layer.close();
+      this.modal.close();
       this.hideGlance();
     });
     if (!this.settings.bool(HOLD)) return;
@@ -59,13 +57,13 @@ export class ShortcutsHelpService implements Service {
 
   private toggle(): void {
     this.hideGlance();
-    if (this.layer.isOpen) {
-      this.layer.close();
+    if (this.modal.isOpen) {
+      this.modal.close();
       return;
     }
     const sheet = this.createSheet();
-    this.layer.open(sheet);
-    this.place(sheet);
+    this.modal.open(sheet);
+    syncGalleryBlur(sheet, this.settings);
   }
 
   /** Returns false where the sheet would be in the way. */

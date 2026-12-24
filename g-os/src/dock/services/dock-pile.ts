@@ -3,7 +3,7 @@ import type Gio from 'gi://Gio';
 import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {setIconShadow} from '../../common/services/icon-shadow.ts';
-import {appearInTurn} from '../../common/services/motion.ts';
+import { appearInTurn } from 'gnome-extension-framework/ui';
 import {cornersOf, syncBlurSurface} from '../../blur/services/blur-surface.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {createDockPileRow} from '../components/dock-pile-row.ts';

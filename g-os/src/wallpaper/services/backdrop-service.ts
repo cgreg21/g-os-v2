@@ -2,10 +2,9 @@ import Cogl from 'gi://Cogl';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { Pixels } from '../../common/models/accents.ts';
-import { call } from '../../common/services/gio-call.ts';
 import { readPicture } from '../../common/services/read-picture.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
@@ -116,7 +115,7 @@ export class BackdropService implements Service {
   /** Read once, until the file changes: GNOME Settings writes every wallpaper in the same one. */
   private async picture(file: Gio.File): Promise<Picture | null> {
     try {
-      const info = await call<Gio.FileInfo>((done) => file.query_info_async('time::changed', Gio.FileQueryInfoFlags.NONE, 0, this.cancellable, done),
+      const info = await gioCall<Gio.FileInfo>((done) => file.query_info_async('time::changed', Gio.FileQueryInfoFlags.NONE, 0, this.cancellable, done),
         (source, result) => source.query_info_finish(result));
       const key = `${file.get_uri()} ${info.get_attribute_uint64('time::changed')}`;
       const reading = this.pictures.get(key) ?? this.read(file);
@@ -133,7 +132,7 @@ export class BackdropService implements Service {
   private async read(file: Gio.File): Promise<Picture | null> {
     try {
       const pixbuf = await readPicture(file, SIZE, SIZE, this.cancellable);
-      const [, width, height] = await call<[unknown, number, number]>(
+      const [, width, height] = await gioCall<[unknown, number, number]>(
         (done) => GdkPixbuf.Pixbuf.get_file_info_async(file.get_path()!, this.cancellable, done),
         (_source, result) => GdkPixbuf.Pixbuf.get_file_info_finish(result) as [unknown, number, number]);
       return {

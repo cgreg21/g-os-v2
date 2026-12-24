@@ -20,11 +20,9 @@ export class BatteryStatusMenu {
         this.devices = []; this.destroyed = false; this.cleanup = new ResourceScope();
         this.deviceConnections = new Map();
         this.toolkit = {St, Clutter, PopupMenu};
-        const header = createMenuHeader(this.toolkit, {picture: createMenuGauge(this.gauge), title: 'Batterie',
+        this.header = createMenuHeader(this.toolkit, {picture: createMenuGauge(this.gauge), title: 'Batterie',
             action: {label: 'Paramètres d’alimentation', activate: openSettings}});
-        this.percentage = header.value;
-        this.state = header.detail;
-        menu.addMenuItem(header.item);
+        menu.addMenuItem(this.header.item);
 
         this.profilesItem = createMenuTilesItem(this.toolkit, this.profileTiles);
         menu.addMenuItem(this.profilesItem);
@@ -90,18 +88,17 @@ export class BatteryStatusMenu {
             }));
         }
         if (!proxy?.IsPresent) {
-            this.percentage.text = Number.isFinite(level) ? `${Math.round(level)} %` : '';
-            this.state.text = Number.isFinite(level) ? 'Batterie' : 'Aucune batterie détectée · sur secteur';
+            this.header.update(Number.isFinite(level) ? {value: `${Math.round(level)} %`, detail: 'Batterie'}
+                : {value: '', detail: 'Aucune batterie détectée · sur secteur'});
             this.gauge.set({level: Number.isFinite(level) ? level : null, icon: primary?.icon_name || 'battery-missing-symbolic', warns: 'low'});
             if (!batteries.length) this.icon.icon_name = 'battery-missing-symbolic';
             return;
         }
-        this.percentage.text = `${Math.round(proxy.Percentage)} %`;
         const states = ['État inconnu', 'En charge', 'Sur batterie', 'Batterie vide', 'Charge complète', 'Charge en attente', 'Décharge en attente'];
         const seconds = proxy.State === 1 ? proxy.TimeToFull : proxy.State === 2 ? proxy.TimeToEmpty : 0;
         const minutes = Math.max(0, Math.round(Number(seconds) / 60));
         const time = minutes > 0 ? ` · ${Math.floor(minutes / 60)} h ${minutes % 60} min` : '';
-        this.state.text = `${states[proxy.State] ?? states[0]}${time}`;
+        this.header.update({value: `${Math.round(proxy.Percentage)} %`, detail: `${states[proxy.State] ?? states[0]}${time}`});
         const percentage = Number(proxy.Percentage);
         const levelName = proxy.State === 3 ? 'empty' : percentage >= 95 ? 'full' : percentage >= 60 ? 'good'
             : percentage >= 20 ? 'caution' : percentage > 0 ? 'low' : 'empty';

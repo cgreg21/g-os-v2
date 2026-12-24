@@ -21,7 +21,7 @@ import { attachWidgetMenu, DesktopBackgroundMenu, type StackActions } from './wi
 import { WidgetGallery } from './widget-gallery-service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
 import { attachDesktopEditor, type DesktopEditorHandle } from './desktop-editor.ts';
-import { appear, conceal, disappear, morph, reveal } from '../../common/services/motion.ts';
+import { appear, conceal, disappear, morph, reveal } from 'gnome-extension-framework/ui';
 
 /**
  * A foreground widget is chrome (full-screen tracking, struts) placed directly above the windows, so that every

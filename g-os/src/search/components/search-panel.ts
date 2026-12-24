@@ -1,9 +1,7 @@
-import {Component, computed, input, output, viewChildren} from 'gnome-extension-framework/runtime';
+import {Component, input, output} from 'gnome-extension-framework/runtime';
 import {registerShellComponent} from 'gnome-extension-framework/ui';
 import type {SearchList, SearchResult} from '../models/search-list.ts';
 import {SearchRow} from './search-row.ts';
-
-export const SEARCH_WIDTH = 640;
 
 registerShellComponent(SearchRow);
 
@@ -12,7 +10,5 @@ registerShellComponent(SearchRow);
 export class SearchPanel {
     readonly list = input.required<SearchList>();
     readonly picked = output<SearchResult>();
-    readonly width = SEARCH_WIDTH;
-    private readonly rows = viewChildren<SearchRow>('row');
-    readonly selectedRow = computed(() => this.rows().find(row => row.selected())?.actor());
+    readonly width = 640;
 }

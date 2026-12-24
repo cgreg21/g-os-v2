@@ -1,4 +1,5 @@
 import {registerUniqueClass} from '../../common/models/register-unique-class.ts';
+import { animationsEnabled } from 'gnome-extension-framework/ui';
 
 const switcherClasses = new WeakMap();
 
@@ -91,9 +92,7 @@ export function createCoverflowSwitcher({GObject, AltTab, St, Clutter, Meta, Mai
             const height = this._scene.height;
             const cardWidth = Math.min(600, width * 0.47);
             const cardHeight = Math.min(400, height * 0.55);
-            const motion = St.Settings.get();
-            const reduced = 'ReducedMotion' in St && (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
-            const duration = animate && motion.enable_animations && !reduced
+            const duration = animate && animationsEnabled()
                 ? this._coverflowSettings.get_int('coverflow-animation-duration') : 0;
             const layout = coverflowLayout(this._cards.length, this._selectedIndex, width, height, cardWidth, cardHeight);
             this._cards.forEach((card, index) => {

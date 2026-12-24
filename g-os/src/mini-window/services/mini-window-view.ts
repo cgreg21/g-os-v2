@@ -3,8 +3,7 @@ import type Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
-import { disappear } from '../../common/services/motion.ts';
+import { animationsEnabled, disappear, mountShellView } from 'gnome-extension-framework/ui';
 import { PipCornerEffect } from '../../core/models/pip-corner-effect.ts';
 import type { PipRect } from '../../core/models/pip-window.ts';
 import { MiniWindow } from '../components/mini-window.ts';
@@ -14,7 +13,7 @@ const FLY_MS = 260;
 const RADIUS = 10;
 
 /** Nothing when the animations are turned off. */
-const animationTime = (): number => St.Settings.get().enable_animations ? FLY_MS : 0;
+const animationTime = (): number => animationsEnabled() ? FLY_MS : 0;
 
 interface Actions {
   /** A click: back to the window. */

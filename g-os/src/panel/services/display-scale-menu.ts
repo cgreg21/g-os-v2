@@ -8,6 +8,8 @@ import {availableDisplayScales, connectorAtPosition, currentLogicalMonitor, scal
 
 export interface DisplayScaleControllerOptions {
     monitor: {x: number; y: number};
+    /** Shown until the state is read. */
+    scale: number;
     getState: () => any;
     refreshState?: () => Promise<any>;
     applyScale: (connector: string, scale: number) => Promise<boolean>;
@@ -16,23 +18,22 @@ export interface DisplayScaleControllerOptions {
 
 export class DisplayScaleMenu {
     private destroyed = false;
-    /** What is said under the title: the scale in use. */
-    readonly detail: any;
+    private readonly header: ReturnType<typeof createMenuHeader>;
     private readonly scales = signal<readonly MenuTile[]>([]);
 
     private readonly toolkit = {St, Clutter, PopupMenu} as unknown as MenuToolkit;
 
     constructor(menu: any,
         private readonly options: DisplayScaleControllerOptions) {
-        const header = createMenuHeader(this.toolkit, {
+        this.header = createMenuHeader(this.toolkit, {
             iconName: 'video-display-symbolic',
             title: 'Taille de l’affichage',
             action: {label: 'Paramètres d’affichage', activate: options.openSettings},
         });
-        this.detail = header.detail;
-        menu.addMenuItem(header.item);
+        menu.addMenuItem(this.header.item);
         menu.addMenuItem(createMenuTilesItem(this.toolkit, this.scales, 4));
         this.refresh();
+        this.header.update({detail: scaleLabel(options.scale)});
         menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
             if (open) {
                 this.refresh();
@@ -48,7 +49,7 @@ export class DisplayScaleMenu {
         const connector = connectorAtPosition(state, this.options.monitor);
         const logical = connector ? currentLogicalMonitor(state, connector) : null;
         const current = logical ? Number(logical[2]) : null;
-        this.detail.text = current === null ? 'Indisponible' : scaleLabel(current);
+        this.header.update({detail: current === null ? 'Indisponible' : scaleLabel(current)});
         this.scales.set(!connector || current === null ? [] : availableDisplayScales(state, connector).map(scale => ({
             key: String(scale), label: scaleLabel(scale), active: Math.abs(scale - current) < 0.001,
             activate: () => {
@@ -56,7 +57,7 @@ export class DisplayScaleMenu {
                     return;
                 void this.options.applyScale(connector, scale).then(success => {
                     if (!success && !this.destroyed)
-                        this.detail.text = 'Échec du changement';
+                        this.header.update({detail: 'Échec du changement'});
                 });
             },
         })));

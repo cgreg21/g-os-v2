@@ -5,8 +5,7 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 import {openLocation} from '../../core/services/apps.ts';
-import {errorMessage} from 'gnome-extension-framework/runtime';
-import {call, folderBatches} from '../../common/services/gio-call.ts';
+import {errorMessage, gioCall, folderBatches} from 'gnome-extension-framework/runtime';
 import type {DesktopItem} from './items.ts';
 import {fillFileNameForm} from '../components/file-name-form.ts';
 
@@ -46,14 +45,14 @@ export function copyDesktopItems(items: DesktopItem[], cut: boolean): void {
 }
 
 async function copyFile(source: Gio.File, target: Gio.File): Promise<void> {
-    const info = await call<Gio.FileInfo>(done => source.query_info_async('standard::type',
+    const info = await gioCall<Gio.FileInfo>(done => source.query_info_async('standard::type',
         Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, null, done), (file, result) => file.query_info_finish(result));
     if (info.get_file_type() !== Gio.FileType.DIRECTORY) {
-        await call(done => source.copy_async(target, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, null, null, done),
+        await gioCall(done => source.copy_async(target, Gio.FileCopyFlags.NOFOLLOW_SYMLINKS, GLib.PRIORITY_DEFAULT, null, null, done),
             (file, result) => file.copy_finish(result));
         return;
     }
-    await call(done => target.make_directory_async(GLib.PRIORITY_DEFAULT, null, done), (file, result) => file.make_directory_finish(result));
+    await gioCall(done => target.make_directory_async(GLib.PRIORITY_DEFAULT, null, done), (file, result) => file.make_directory_finish(result));
     for await (const entries of folderBatches(source, 'standard::name')) {
         for (const entry of entries)
             await copyFile(source.get_child(entry.get_name()), target.get_child(entry.get_name()));
@@ -79,7 +78,7 @@ export async function pasteDesktopItems(uri: string, onChanged: () => void): Pro
             if (target.equal(source) || folder.has_prefix(source))
                 throw new Error('Impossible de coller un dossier à l’intérieur de lui-même');
             if (cut)
-                await call(done => source.move_async(target, Gio.FileCopyFlags.NONE, GLib.PRIORITY_DEFAULT, null, null, done),
+                await gioCall(done => source.move_async(target, Gio.FileCopyFlags.NONE, GLib.PRIORITY_DEFAULT, null, null, done),
                     (file, result) => file.move_finish(result));
             else
                 await copyFile(source, target);
@@ -93,7 +92,7 @@ export async function pasteDesktopItems(uri: string, onChanged: () => void): Pro
 export async function trashDesktopItems(items: DesktopItem[], onChanged: () => void): Promise<void> {
     try {
         for (const item of items)
-            await call(done => Gio.File.new_for_uri(item.uri!).trash_async(GLib.PRIORITY_DEFAULT, null, done),
+            await gioCall(done => Gio.File.new_for_uri(item.uri!).trash_async(GLib.PRIORITY_DEFAULT, null, done),
                 (file, result) => file.trash_finish(result));
         onChanged();
     } catch (error) { Main.notifyError('Impossible de déplacer vers la corbeille', errorMessage(error)); }

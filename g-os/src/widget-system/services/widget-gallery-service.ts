@@ -3,14 +3,13 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { effect } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, appear, disappear, fadeIn } from 'gnome-extension-framework/ui';
 import type { CatalogEntry } from '../models/catalog.ts';
 import { nextWidgetGridCell, widgetMinimumSize, type WidgetInstance } from '../models/instances.ts';
 import type { Screen } from '../../core/services/screens-service.ts';
 import { newDockSize } from '../models/contract.ts';
 import { GalleryState } from '../models/gallery-state.ts';
 import type { WidgetTarget } from '../models/targets.ts';
-import { appear, disappear, fadeIn } from '../../common/services/motion.ts';
 import { GALLERY_HEIGHT, GALLERY_WIDTH, WidgetGalleryView } from '../components/widget-gallery.ts';
 
 /** What the gallery reads and writes: the catalog, the screens, the instances and the grid size. */
@@ -58,13 +57,11 @@ export class WidgetGallery {
     Main.layoutManager.addChrome(actor);
     this.host.decorate?.(actor);
     appear(actor);
-    const { grid, search } = view.refs<{ grid: St.BoxLayout; search: St.Entry }>();
+    const { grid } = view.refs<{ grid: St.BoxLayout }>();
     view.onDestroy(effect(() => {
       state.rows();
       fadeIn(grid);
     }));
-    // The search field has the keyboard, so Escape reaches the gallery at once.
-    search.grab_key_focus();
   }
 
   /** Closes the gallery: it fades out, then leaves the stage. A new gallery may open during the fade. */

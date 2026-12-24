@@ -1,8 +1,7 @@
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
-import {mountActor} from 'gnome-extension-framework/ui';
+import {mountActor, conceal, reveal} from 'gnome-extension-framework/ui';
 import {DockAppBadge} from '../components/dock-app-badge.ts';
-import {conceal, reveal} from '../../common/services/motion.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
 
 /** Scale of a folder item's icon under the pointer: a small growth, as the Dock's own hover. */

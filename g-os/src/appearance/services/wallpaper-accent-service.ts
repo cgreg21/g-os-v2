@@ -1,8 +1,7 @@
 import Gio from 'gi://Gio';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
+import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import { accentOf } from '../../common/models/accents.ts';
-import { call } from '../../common/services/gio-call.ts';
 import { readPicture } from '../../common/services/read-picture.ts';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
@@ -76,7 +75,7 @@ export class WallpaperAccentService implements Service {
   private async follow(file: Gio.File, reading: Gio.Cancellable): Promise<void> {
     try {
       // Not the date of the picture: a copy of it can keep the one of the original.
-      const info = await call<Gio.FileInfo>((done) => file.query_info_async('time::changed', Gio.FileQueryInfoFlags.NONE, 0, reading, done),
+      const info = await gioCall<Gio.FileInfo>((done) => file.query_info_async('time::changed', Gio.FileQueryInfoFlags.NONE, 0, reading, done),
         (source, result) => source.query_info_finish(result));
       const picture = `${file.get_uri()} ${info.get_attribute_uint64('time::changed')}`;
       const [last, given, own] = this.settings.strv(STATE);

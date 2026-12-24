@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import type {Service} from '../../app/service.js';
-import {call} from '../../common/services/gio-call.ts';
+import { gioCall } from 'gnome-extension-framework/runtime';
 import {connectDebugRuntime, type DebugRuntime} from './debug-runtime.js';
 import {createGLibTaskScheduler} from '../../core/services/glib-task-scheduler.ts';
 
@@ -66,7 +66,7 @@ export class DebugRuntimeService implements Service {
             const info = this.file.query_info('unix::mode', Gio.FileQueryInfoFlags.NONE, null);
             if ((info.get_attribute_uint32('unix::mode') & 0o077) !== 0)
                 throw new Error('Debug session descriptor permissions must be 0600');
-            const contents = await call<Uint8Array>(done => this.file.load_contents_async(null, done), (file, result) => {
+            const contents = await gioCall<Uint8Array>(done => this.file.load_contents_async(null, done), (file, result) => {
                 const [success, bytes] = file.load_contents_finish(result);
                 if (!success)
                     throw new Error('Could not read debug session descriptor');

@@ -1,7 +1,6 @@
 import Gdk from 'gi://Gdk?version=4.0';
 import Gio from 'gi://Gio';
-import { signal, type Signal } from 'gnome-extension-framework/runtime';
-import { call } from '../../common/services/gio-call.ts';
+import { signal, type Signal, gioCall } from 'gnome-extension-framework/runtime';
 import { readPicture } from '../../common/services/read-picture.ts';
 import type { ItemLook } from '../components/shelf-panel.ts';
 import type { ShelfItem } from '../models/shelf-list.ts';
@@ -14,7 +13,7 @@ const ATTRIBUTES = 'standard::icon,standard::content-type';
 /** The icon of a file, then the picture in it if there is one. */
 async function* read(uri: string): AsyncGenerator<ItemLook> {
   const file = Gio.File.new_for_uri(uri);
-  const info = await call<Gio.FileInfo>((done) => file.query_info_async(ATTRIBUTES, 0, 0, null, done), (source, result) => source.query_info_finish(result));
+  const info = await gioCall<Gio.FileInfo>((done) => file.query_info_async(ATTRIBUTES, 0, 0, null, done), (source, result) => source.query_info_finish(result));
   const icon = info.get_icon() ?? FILE;
   yield { icon, preview: null };
   if (info.get_content_type()?.startsWith('image/')) {

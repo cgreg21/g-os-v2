@@ -9,7 +9,7 @@
     </StBoxLayout>
     <StButton class="g-os-gallery-done" label="Terminé" [reactive]="true" [canFocus]="true" [trackHover]="true" (clicked)="closed.emit()" />
   </StBoxLayout>
-  <StEntry class="g-os-gallery-search" hint-text="Rechercher des widgets" [canFocus]="true" #search
+  <StEntry class="g-os-gallery-search" hint-text="Rechercher des widgets" [canFocus]="true" [autofocus]="true"
     (textChange)="state().query.set($event)" />
   <StBoxLayout class="g-os-gallery-body" [xExpand]="true" [yExpand]="true">
     <StBoxLayout class="g-os-gallery-sidebar" [orientation]="1" [width]="150" [xExpand]="false" [yExpand]="true">

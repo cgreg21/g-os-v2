@@ -1,19 +1,16 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { mountShellView } from 'gnome-extension-framework/ui';
-import { ModalLayer } from '../../common/services/modal-layer.ts';
-import { REMINDERS_WIDTH, RemindersPanel } from '../components/reminders-panel.ts';
+import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
+import { RemindersPanel } from '../components/reminders-panel.ts';
 import type { ReminderList } from '../models/reminder-list.ts';
 import type { ReadReminder } from '../models/reminder-text.ts';
 
-/** The most of the free height the window takes, and where it starts: it grows down as the reminders do. */
-const HEIGHT = 0.6;
-const TOP = 0.2;
+/** Where the window starts, and the most it takes of the free height: it grows down as the reminders do. */
+const PLACE = { top: 0.2, height: 0.6 };
 
 /** The window of the reminders, on the screen in use. */
 export class RemindersPopup {
-  private readonly layer = new ModalLayer((event) => this.key(event));
+  private readonly modal = new ShellModal((event) => this.key(event));
 
   constructor(
     private readonly list: ReminderList,
@@ -23,29 +20,22 @@ export class RemindersPopup {
   ) {}
 
   toggle(): void {
-    if (this.layer.isOpen) this.close();
+    if (this.modal.isOpen) this.close();
     else this.open();
   }
 
   close(): void {
-    this.layer.close();
+    this.modal.close();
   }
 
   /** Opens the window, on a sentence already begun if there is one. */
   open(sentence = ''): void {
-    this.list.open();
-    const view = mountShellView(RemindersPanel, { list: this.list });
+    this.list.open(sentence);
+    const view = mountShellView(RemindersPanel, { list: this.list, sentence });
     view.instance.removed.subscribe((id) => this.removed(id));
     const panel = view.view.node as St.BoxLayout;
-    const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.currentMonitor!.index);
-    this.layer.open(panel);
-    panel.height = Math.min(panel.get_preferred_height(REMINDERS_WIDTH)[1]!, Math.round(area.height * HEIGHT));
-    panel.set_position(Math.round(area.x + (area.width - REMINDERS_WIDTH) / 2), Math.round(area.y + area.height * TOP));
+    this.modal.open(panel, PLACE);
     this.decorate(panel);
-    const { entry } = view.refs<{ entry: St.Entry }>();
-    entry.text = sentence;
-    entry.grab_key_focus();
-    entry.clutter_text.set_selection(-1, -1);
   }
 
   private key(event: Clutter.Event): boolean {

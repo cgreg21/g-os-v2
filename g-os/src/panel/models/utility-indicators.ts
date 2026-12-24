@@ -8,7 +8,7 @@ import {drawWindows} from '../../widget-system/services/chart-drawing.ts';
 import { errorMessage as message, formatMinutesSeconds, signal } from 'gnome-extension-framework/runtime';
 import type { UtilityIndicatorService } from '../services/utility-service.ts';
 
-/** Adds the top of a menu; returns its texts, its icon and its item. */
+/** Adds the top of a menu; returns its item and what updates it. */
 function addHeader(context: IndicatorContext, menu: any, options: MenuHeaderOptions) {
     const header = createMenuHeader(context, options);
     menu.addMenuItem(header.item);
@@ -45,7 +45,7 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
                 `Anti-veille : activée pour ${state.minutes} minutes` : 'Anti-veille : désactivée');
             current = {on: state.active || state.pending, minutes: state.minutes};
             header.item.setToggleState(current.on);
-            header.detail.text = current.on ? 'Veille empêchée' : 'Veille permise';
+            header.update({detail: current.on ? 'Veille empêchée' : 'Veille permise'});
             durations.set([15, 30, 60, 120].map(minutes => ({key: String(minutes), label: minutesText(minutes),
                 accessibleName: `Rester allumé ${minutes} minutes`, active: state.active && state.minutes === minutes,
                 activate: () => service.setCaffeine(minutes)})));
@@ -114,8 +114,7 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             handle.setVisible(state.playerCount > 0 && (state.canPlay || state.playing));
             handle.setIcon(state.playing ? 'media-playback-start-symbolic' : 'media-playback-pause-symbolic');
             handle.setAccessibleName(state.title ? `Médias : ${state.title}` : 'Médias');
-            header.title.text = state.title || 'Titre inconnu';
-            header.detail.text = state.artist || 'Artiste inconnu';
+            header.update({title: state.title || 'Titre inconnu', detail: state.artist || 'Artiste inconnu'});
             controls.set([
                 {key: 'previous', label: 'Précédent', iconOnly: true, iconName: 'media-skip-backward-symbolic', sensitive: state.canPrevious,
                     activate: () => context.media.action('previous')},
@@ -148,7 +147,7 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             handle.setIcon(named[current]?.icon ?? WORKSPACE_ICON);
             handle.setLabel(named[current]?.name ?? `${current + 1}/${count}`);
             handle.setAccessibleName(`Espace de travail ${current + 1} sur ${count}${named[current] ? ` : ${named[current].name}` : ''}`);
-            header.detail.text = workspaceTitle(named, current + 1);
+            header.update({detail: workspaceTitle(named, current + 1)});
             // The windows only matter while they are seen.
             const windows = (index: number) => handle.menu.isOpen ? context.workspaceWindows(index) : [];
             spaces.set(workspaceTiles(named, count, current).map(tile => ({...tile, picture: drawWindows(windows(tile.index)), activate: () => switchTo(tile.index)})));
@@ -192,9 +191,9 @@ export function createUtilityIndicators(context: IndicatorContext, service: Util
             handle.setAccessibleName(state.running || state.paused ?
                 `Minuteur ${state.paused ? 'en pause' : 'en cours'} : ${formatMinutesSeconds(state.seconds)}` : 'Minuteur : inactif');
             const counting = state.running || state.paused;
-            header.value.text = counting ? formatMinutesSeconds(state.seconds) : '';
-            header.detail.text = !counting ? '' : state.paused ? 'En pause' :
-                state.phase === 'work' ? 'Travail' : state.phase === 'break' ? 'Pause du pomodoro' : 'En cours';
+            header.update({value: counting ? formatMinutesSeconds(state.seconds) : '',
+                detail: !counting ? '' : state.paused ? 'En pause' :
+                    state.phase === 'work' ? 'Travail' : state.phase === 'break' ? 'Pause du pomodoro' : 'En cours'});
             actions.item.visible = counting || Boolean(state.nextPhase);
             actions.set([
                 ...(counting ? [state.running ?

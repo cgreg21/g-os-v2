@@ -1,4 +1,4 @@
-import {conceal} from '../../common/services/motion.ts';
+import { conceal, animationsEnabled } from 'gnome-extension-framework/ui';
 import {panelInset} from '../../panel/models/panel-placement.ts';
 import {dockGap, dockReservation} from '../models/dock-reservation.ts';
 import Clutter from 'gi://Clutter';
@@ -31,10 +31,7 @@ export function withDockMotion(Base) {
         }
 
         _dockSlideDuration() {
-            const motion = St.Settings.get();
-            const reduced = 'ReducedMotion' in St &&
-                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
-            return motion.enable_animations && !reduced ? this._settings.get_int('dock-slide-duration') : 0;
+            return animationsEnabled() ? this._settings.get_int('dock-slide-duration') : 0;
         }
 
         _dockSlideMode(fallback) {
@@ -191,11 +188,8 @@ export function withDockMotion(Base) {
         _setDockPosition(screen, x, y, animate) {
             const dock = screen.dockContainer;
             const [currentX, currentY] = dock.get_position();
-            const motion = St.Settings.get();
-            const reduced = 'ReducedMotion' in St &&
-                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
             const duration = this._settings.get_int('dock-maximize-slide-duration') || 240;
-            if (animate && dock.visible !== false && !screen.dockHiding && motion.enable_animations && !reduced &&
+            if (animate && dock.visible !== false && !screen.dockHiding && animationsEnabled() &&
                 duration > 0 && (currentX !== x || currentY !== y)) {
                 dock.ease({x, y, duration, mode: this._dockSlideMode(Clutter.AnimationMode.EASE_IN_OUT_QUAD)});
             } else {

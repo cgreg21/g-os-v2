@@ -1,11 +1,8 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
-import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { effect } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
 import { WORKSPACE_NAMES, readWorkspaces } from '../../common/models/workspace-names.ts';
-import { ModalLayer } from '../../common/services/modal-layer.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { LayoutsView } from '../components/layouts-view.ts';
 import { LayoutsState } from '../models/layouts-state.ts';
@@ -22,7 +19,7 @@ const FIRST_DIGIT = 10;
 
 /** The saved layouts, in the middle of the screen in use. */
 export class LayoutsPopup {
-  private readonly layer = new ModalLayer((event) => this.key(event));
+  private readonly modal = new ShellModal((event) => this.key(event));
   private state: LayoutsState | null = null;
   private name: St.Entry | null = null;
 
@@ -33,12 +30,12 @@ export class LayoutsPopup {
   ) {}
 
   toggle(): void {
-    if (this.layer.isOpen) this.close();
+    if (this.modal.isOpen) this.close();
     else this.open();
   }
 
   close(): void {
-    this.layer.close();
+    this.modal.close();
   }
 
   private open(): void {
@@ -50,18 +47,9 @@ export class LayoutsPopup {
     view.instance.picked.subscribe((layout) => this.pick(layout));
     view.instance.saved.subscribe(() => this.save());
     const panel = view.view.node as St.BoxLayout;
-    this.layer.open(panel);
-    const height = Math.min(panel.get_preferred_height(width)[1]!, area.height);
-    panel.height = height;
-    panel.set_position(Math.round(area.x + (area.width - width) / 2), Math.round(area.y + (area.height - height) / 2));
+    this.modal.open(panel);
     this.decorate(panel);
-    const { name, scroll } = view.refs<{ name: St.Entry; scroll: St.ScrollView }>();
-    this.name = name;
-    if (layouts.length === 0) name.grab_key_focus();
-    view.onDestroy(effect(() => {
-      const card = view.instance.selectedCard();
-      if (card?.has_allocation()) ensureActorVisibleInScrollView(scroll, card);
-    }));
+    this.name = view.refs<{ name: St.Entry }>().name;
   }
 
   private write(layouts: readonly WindowLayout[]): void {

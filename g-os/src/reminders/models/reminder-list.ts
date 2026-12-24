@@ -96,9 +96,8 @@ export class ReminderList {
     });
   });
 
-  open(): void {
-    this.typed.set('');
-    this.now.set(new Date());
+  open(sentence = ''): void {
+    this.type(sentence);
   }
 
   type(text: string): void {

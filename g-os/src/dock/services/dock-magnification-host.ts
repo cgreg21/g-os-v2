@@ -6,6 +6,7 @@ import {DockMagnification} from '../models/dock-magnification.ts';
 import {fitMagnificationWave} from '../models/magnification-wave.ts';
 import {fittedIconSize} from '../models/dock-fit.ts';
 import {colorRunningDot, runningDotOffset} from './running-dot.ts';
+import { animationsEnabled } from 'gnome-extension-framework/ui';
 
 const laters = global.compositor.get_laters();
 
@@ -213,10 +214,7 @@ export function withDockMagnification(Base) {
             if (![x, y, width, height, ...origin].every(Number.isFinite))
                 return null;
             const bounds = {x, y, width, height};
-            const motion = St.Settings.get();
-            const reduced = 'ReducedMotion' in St &&
-                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
-            const animated = motion.enable_animations && !reduced;
+            const animated = animationsEnabled();
             return {
                 bounds,
                 surface: this._dockSurfaceRectangle(screen, bounds),
@@ -310,10 +308,7 @@ export function withDockMagnification(Base) {
             if (!this._settings.get_boolean('dock-launch-animation'))
                 return;
             const icon = button.icon?.icon ?? button.get_child();
-            const motion = St.Settings.get();
-            const reduced = 'ReducedMotion' in St &&
-                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
-            if (!motion.enable_animations || reduced) {
+            if (!animationsEnabled()) {
                 button.dockLaunchAnimating = false;
                 icon.ease({
                     scale_x: 1,

@@ -1,6 +1,5 @@
 import type Gio from 'gi://Gio';
-import type St from 'gi://St';
-import {Component, computed, input, output, viewChild} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, output} from 'gnome-extension-framework/runtime';
 import type {NamedWorkspace} from '../../common/models/workspace-names.ts';
 import type {Rect} from '../models/tiles.ts';
 import {autoText, layoutPicture, type WindowLayout} from '../models/window-layouts.ts';
@@ -20,7 +19,6 @@ export class LayoutCard {
     readonly autoToggled = output<void>();
     readonly startupToggled = output<void>();
     readonly workspaceTurned = output<void>();
-    readonly actor = viewChild.required<St.BoxLayout>('actor');
     /** Inside the padding and the border of the card. */
     readonly pictureWidth = computed(() => this.width() - 18);
     readonly pictureHeight = computed(() => Math.round(this.pictureWidth() * 0.58));

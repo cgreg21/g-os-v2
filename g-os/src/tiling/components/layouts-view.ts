@@ -1,5 +1,5 @@
 import type Gio from 'gi://Gio';
-import {Component, computed, input, output, viewChildren} from 'gnome-extension-framework/runtime';
+import {Component, input, output} from 'gnome-extension-framework/runtime';
 import {registerShellComponent} from 'gnome-extension-framework/ui';
 import type {NamedWorkspace} from '../../common/models/workspace-names.ts';
 import type {LayoutsState} from '../models/layouts-state.ts';
@@ -19,8 +19,6 @@ export class LayoutsView {
     readonly iconOf = input.required<(app: string) => Gio.Icon>();
     readonly picked = output<WindowLayout>();
     readonly saved = output<void>();
-    private readonly cards = viewChildren<LayoutCard>('card');
-    readonly selectedCard = computed(() => this.cards().find(card => card.selected())?.actor());
 
     hint(): string {
         if (this.state().layouts.get().length === 0)

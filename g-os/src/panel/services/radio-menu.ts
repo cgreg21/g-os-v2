@@ -9,12 +9,10 @@ export class RadioStatusMenu {
     constructor(menu, icon, {toggle, title, openSettings, deviceChangeSignal = null}) {
         this.menu = menu; this.icon = icon; this.toggle = toggle; this.destroyed = false; this.cleanup = new ResourceScope(); this.client = toggle?._client;
         this.toolkit = {St, Clutter, PopupMenu};
-        const header = createMenuHeader(this.toolkit,
+        this.top = createMenuHeader(this.toolkit,
             {iconName: 'bluetooth-active-symbolic', title, checked: Boolean(toggle?.checked),
                 action: {label: 'Paramètres Bluetooth', activate: openSettings}});
-        this.header = header.item;
-        this.headerIcon = header.icon;
-        this.state = header.detail;
+        this.header = this.top.item;
         this.header.setSensitive(Boolean(toggle) && toggle.visible !== false && toggle.reactive !== false);
         this.cleanup.connect(this.header, 'toggled', (_actor, checked) => {
             if (!this.destroyed && toggle && checked !== Boolean(toggle.checked)) toggle.emit('clicked', 1);
@@ -56,7 +54,7 @@ export class RadioStatusMenu {
         this.header.setSensitive(Boolean(this.toggle) && this.toggle.visible !== false && this.toggle.reactive !== false);
         if (this.toggle?.icon_name) {
             this.icon.icon_name = this.toggle.icon_name;
-            this.headerIcon.icon_name = this.toggle.icon_name;
+            this.top.update({iconName: this.toggle.icon_name});
         }
         const devices: any[] = enabled ? Array.from(this.client?.getDevices?.() ?? []) : [];
         const connected = Array.from(devices.filter(device => device.connected));
@@ -69,8 +67,8 @@ export class RadioStatusMenu {
         for (const device of available)
             this.otherItem.menu.addMenuItem(this._deviceRow(device));
         this.otherItem.visible = available.length > 0;
-        this.state.text = !enabled ? 'Désactivé' : connected.length > 1 ? `${connected.length} appareils connectés`
-            : connected.length === 1 ? '1 appareil connecté' : 'Aucun appareil';
+        this.top.update({detail: !enabled ? 'Désactivé' : connected.length > 1 ? `${connected.length} appareils connectés`
+            : connected.length === 1 ? '1 appareil connecté' : 'Aucun appareil'});
     }
     destroy() {
         if (this.destroyed) return;

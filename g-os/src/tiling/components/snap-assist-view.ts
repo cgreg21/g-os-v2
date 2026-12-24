@@ -1,4 +1,4 @@
-import {Component, computed, input, output, viewChildren} from 'gnome-extension-framework/runtime';
+import {Component, input, output} from 'gnome-extension-framework/runtime';
 import {registerShellComponent} from 'gnome-extension-framework/ui';
 import type {AssistState} from '../models/assist-state.ts';
 import type {AssistWindow} from '../services/assist-windows.ts';
@@ -13,6 +13,4 @@ export class SnapAssistView {
     readonly width = input(0);
     readonly height = input(0);
     readonly picked = output<AssistWindow>();
-    private readonly cards = viewChildren<SnapAssistCard>('card');
-    readonly selectedCard = computed(() => this.cards().find(card => card.selected())?.actor());
 }

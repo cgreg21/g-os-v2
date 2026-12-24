@@ -2,14 +2,13 @@ import type St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type { LifecycleScope } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
+import { mountShellView, appear, disappear, settle } from 'gnome-extension-framework/ui';
 import { DesktopEditorLayer } from '../components/desktop-editor-layer.ts';
 import { cellSize, widgetGridPlacement, widgetMinimumCells, type Area, type WidgetInstance } from '../models/instances.ts';
 import {
   anchorPoint, fitAnchor, nearestAnchor, resizeRect, snapAnchor, storeAnchorPoint, storedAnchorPoint,
   type Handle, type Point, type Rect,
 } from '../models/desktop-geometry.ts';
-import { appear, disappear, settle } from '../../common/services/motion.ts';
 
 /** A desktop widget in layout editing mode. `commit` saves changes and returns false when they are refused. */
 export interface EditedWidget {

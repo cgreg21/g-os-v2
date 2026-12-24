@@ -1,13 +1,13 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { call } from '../../common/services/gio-call.ts';
+import { gioCall } from 'gnome-extension-framework/runtime';
 
 const NAME = 'org.gnome.SessionManager';
 const PATH = '/org/gnome/SessionManager';
 /** Suspend (4) and idle (8), but neither logout nor user switching. */
 const FLAGS = 4 | 8;
 
-const ask = (method: string, parameters: GLib.Variant): Promise<GLib.Variant> => call<GLib.Variant>(
+const ask = (method: string, parameters: GLib.Variant): Promise<GLib.Variant> => gioCall<GLib.Variant>(
   (done) => Gio.DBus.session.call(NAME, PATH, NAME, method, parameters, null, Gio.DBusCallFlags.NONE, -1, null, done),
   (connection, result) => connection.call_finish(result));
 

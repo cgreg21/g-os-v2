@@ -1,4 +1,4 @@
-<StBoxLayout class="g-os-clipboard-row" [class.g-os-clipboard-row-selected]="selected()" [xExpand]="true" #actor>
+<StBoxLayout class="g-os-clipboard-row" [class.g-os-clipboard-row-selected]="selected()" [xExpand]="true" [scrollIntoView]="selected()">
   <StButton class="g-os-clipboard-content" [reactive]="true" [trackHover]="true" [xExpand]="true" (clicked)="picked.emit()">
     @if (entry().image) {
       <StBoxLayout class="g-os-clipboard-picture" [xExpand]="true" [xAlign]="1">

@@ -1,6 +1,7 @@
 <StBoxLayout class="g-os-gallery g-os-clipboard" [orientation]="1" [reactive]="true" [width]="width">
   <StLabel class="g-os-gallery-title" text="Rappels" />
-  <StEntry class="g-os-gallery-search" hint-text="Appeler le garage demain à 15 h" [canFocus]="true" #entry (textChange)="list().type($event)" />
+  <StEntry class="g-os-gallery-search" hint-text="Appeler le garage demain à 15 h" [canFocus]="true" [text]="sentence()" [autofocus]="true"
+    (textChange)="list().type($event)" />
   <StLabel class="g-os-reminders-moment" [class.g-os-reminders-found]="list().moment() !== ''" ellipsize="end"
     [text]="list().moment() || 'Quand ? « dans 20 min », « à 15 h », « lundi à 9 h », « tous les mardis à 20 h »…'" />
   @if (list().lines().length > 0) {

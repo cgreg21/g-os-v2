@@ -6,11 +6,13 @@
  * blocks sit in native popup-menu items; their colours come from the theme and from the accent colour of GNOME.
  */
 
-import {fillMenuControlRow} from '../components/menu-control-row.ts';
+import type Gio from 'gi://Gio';
+import {MenuControlRow} from '../components/menu-control-row.ts';
 import {createMenuActionButton} from '../components/menu-action.ts';
-import {createMenuHero} from '../components/menu-hero.ts';
+import {MenuHero} from '../components/menu-hero.ts';
 import {createMenuTiles, type MenuTile} from '../components/menu-tiles.ts';
-import {fillMenuRow} from '../components/menu-row.ts';
+import {mountMenuPart, type MenuPart} from '../components/menu-part.ts';
+import {MenuRow} from '../components/menu-row.ts';
 import type {ReadonlySignal} from 'gnome-extension-framework/runtime';
 import {createMenuIcon} from 'gnome-extension-framework/ui';
 
@@ -37,6 +39,8 @@ export interface MenuHeaderOptions {
 
 export interface MenuRowOptions {
     iconName?: string;
+    /** An icon that has no name in the theme. */
+    gicon?: Gio.Icon;
     label: string;
     /** Second line under the label. */
     detail?: string;
@@ -53,6 +57,11 @@ export interface MenuRowOptions {
 function keepReadable(item: any): void {
     item.remove_style_class_name('popup-inactive-menu-item');
     item.remove_style_pseudo_class('insensitive');
+}
+
+function addPart<Part>(item: any, {node, update}: MenuPart<Part>): void {
+    item.add_child(node);
+    item.update = update;
 }
 
 function hideOrnament(item: any, {PopupMenu}: MenuToolkit): void {
@@ -74,10 +83,10 @@ export function createMenuSwitchRow(toolkit: MenuToolkit,
     return {item, icon};
 }
 
-/** The top of a menu. `detail` and `value` are texts to update in place; `item` holds the switch, if there is one. */
+/** The top of a menu. `update` gives it new texts or a new icon; `item` holds the switch, if there is one. */
 export function createMenuHeader(toolkit: MenuToolkit, {iconName = '', picture = null, title, detail = '', checked, action}: MenuHeaderOptions) {
     const {PopupMenu} = toolkit;
-    const hero = createMenuHero({iconName, picture, title, detail, value: ''});
+    const hero = mountMenuPart(MenuHero, {iconName, picture, title, detail});
     const item = checked === undefined ? createMenuItem(toolkit) : new PopupMenu.PopupSwitchMenuItem(title, checked);
     item.add_style_class_name('g-os-menu-header');
     if (checked === undefined) {
@@ -89,7 +98,7 @@ export function createMenuHeader(toolkit: MenuToolkit, {iconName = '', picture =
         item.activate = () => item.toggle();
         // The rest of the row is for the title: the switch only takes its own width.
         item.get_last_child().x_expand = false;
-        const sync = () => hero.badge?.[item.state ? 'remove_style_class_name' : 'add_style_class_name']('g-os-menu-badge-off');
+        const sync = () => hero.update({off: !item.state});
         item.connect('notify::state', sync);
         sync();
     }
@@ -98,7 +107,7 @@ export function createMenuHeader(toolkit: MenuToolkit, {iconName = '', picture =
             item._getTopMenu().close();
             action.activate();
         }}));
-    return {item, icon: hero.icon as any, title: hero.title as any, detail: hero.detail as any, value: hero.value as any};
+    return {item, update: hero.update};
 }
 
 /** Tiles side by side: what is done at a click, what is turned on, or the choices of one setting. */
@@ -125,12 +134,11 @@ export function createMenuSection(toolkit: MenuToolkit, title: string) {
 
 /**
  * The single row type of every menu: icon, label with an optional detail line,
- * then a state at the end. The parts stay reachable as `rowIcon`, `rowLabel`,
- * `rowDetail` and `rowTrailing` so a menu can update them in place.
+ * then a state at the end. `item.update` gives them new values.
  */
 export function createMenuRow(toolkit: MenuToolkit, options: MenuRowOptions) {
     const {PopupMenu} = toolkit;
-    const {iconName, label, detail, trailing, checked, accessibleName, onActivate} = options;
+    const {iconName = '', gicon = null, label, detail = null, trailing = null, checked, accessibleName, onActivate} = options;
     const item = new PopupMenu.PopupBaseMenuItem(onActivate ? {} : {reactive: false, can_focus: false});
     if (!onActivate)
         keepReadable(item);
@@ -139,11 +147,7 @@ export function createMenuRow(toolkit: MenuToolkit, options: MenuRowOptions) {
     else
         item.setOrnament?.(checked ? PopupMenu.Ornament?.CHECK : PopupMenu.Ornament?.NONE);
 
-    const parts = fillMenuRow(item, {iconName: iconName ?? '', label, detail: detail ?? null, trailing: trailing ?? null});
-    item.rowIcon = parts.icon;
-    item.rowLabel = parts.label;
-    item.rowDetail = parts.detail;
-    item.rowTrailing = parts.trailing;
+    addPart(item, mountMenuPart(MenuRow, {iconName, gicon, label, detail, trailing}));
     if (accessibleName)
         item.accessible_name = accessibleName;
     if (onActivate)
@@ -159,11 +163,9 @@ export function createMenuItem(toolkit: MenuToolkit) {
     return item;
 }
 
-/** Row holding a control such as a slider between its icon and its value; `item.controlIcon`, `item.controlValue`. */
+/** Row holding a control such as a slider between its icon and its value; `item.update` gives them new values. */
 export function createMenuControlRow(toolkit: MenuToolkit, {iconName, control, value = ''}: {iconName: string; control: any; value?: string}) {
     const item = createMenuItem(toolkit);
-    const parts = fillMenuControlRow(item, {iconName, control, value});
-    item.controlIcon = parts.icon;
-    item.controlValue = parts.value;
+    addPart(item, mountMenuPart(MenuControlRow, {iconName, control, value}));
     return item;
 }

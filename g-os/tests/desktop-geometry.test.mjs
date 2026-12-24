@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anchorPoint, fitAnchor, nearestAnchor, rectFromAnchor, resizeRect, snapAnchor, storeAnchorPoint, storedAnchorPoint,
+  anchorPoint, fitAnchor, nearestAnchor, resizeRect, snapAnchor, storeAnchorPoint, storedAnchorPoint,
 } from '../dist/widget-system/models/desktop-geometry.js';
 import { widgetGridPlacement, duplicateWidgetInstance, widgetMinimumCells } from '../dist/widget-system/models/instances.js';
 

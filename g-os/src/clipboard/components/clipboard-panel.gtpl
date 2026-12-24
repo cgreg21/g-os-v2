@@ -10,11 +10,11 @@
         [reactive]="true" [trackHover]="true" (clicked)="history().show(tab.id)" />
     }
   </StBoxLayout>
-  <StEntry class="g-os-gallery-search" hint-text="Rechercher" [canFocus]="true" #search (textChange)="history().search($event)" />
-  <StScrollView [hscrollbarPolicy]="2" [vscrollbarPolicy]="1" [overlayScrollbars]="true" [xExpand]="true" [yExpand]="true" #scroll>
+  <StEntry class="g-os-gallery-search" hint-text="Rechercher" [canFocus]="true" [autofocus]="true" (textChange)="history().search($event)" />
+  <StScrollView [hscrollbarPolicy]="2" [vscrollbarPolicy]="1" [overlayScrollbars]="true" [xExpand]="true" [yExpand]="true">
     <StBoxLayout class="g-os-clipboard-list" [orientation]="1" [xExpand]="true">
       @for (item of history().shown(); track item.id) {
-        <g-os-clipboard-row #row [entry]="item" [selected]="item.id === history().current()?.id"
+        <g-os-clipboard-row [entry]="item" [selected]="item.id === history().current()?.id"
           [copied]="history().tab() === 'copies'" [dated]="history().hasMoment(item)" (reminded)="reminded.emit(item)"
           (picked)="picked.emit(item)" (pinned)="history().togglePin(item.id)"
           (kept)="history().keep(item)" (removed)="history().remove(item.id)" />

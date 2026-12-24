@@ -1,10 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
-import { ensureActorVisibleInScrollView } from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { effect } from 'gnome-extension-framework/runtime';
-import { mountShellView } from 'gnome-extension-framework/ui';
-import { ModalLayer } from '../../common/services/modal-layer.ts';
+import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
 import { createGLibTaskScheduler } from '../../core/services/glib-task-scheduler.ts';
 import { SnapAssistView } from '../components/snap-assist-view.ts';
 import { AssistState } from '../models/assist-state.ts';
@@ -22,7 +19,7 @@ const PADDING = 19;
 /** Once a window is in a zone, offers the other ones for the space left free, until the screen is full. */
 export class SnapAssist {
   private readonly tasks = createGLibTaskScheduler();
-  private readonly layer = new ModalLayer((event) => this.key(event));
+  private readonly modal = new ShellModal((event) => this.key(event));
   private state: AssistState<AssistWindow> | null = null;
   private pick: (item: AssistWindow) => void = () => {};
 
@@ -34,13 +31,13 @@ export class SnapAssist {
 
   dispose(): void {
     this.tasks.destroy();
-    this.layer.close();
+    this.modal.close();
   }
 
   /** Closes the offer, or the one about to open. */
   cancel(): void {
     this.tasks.cancel('offer');
-    this.layer.close();
+    this.modal.close();
   }
 
   offer(monitor: number): void {
@@ -61,7 +58,7 @@ export class SnapAssist {
     const width = frame.width - 2 * MARGIN;
     const state = this.state = new AssistState(windows, width - 2 * PADDING);
     this.pick = ({ window }) => {
-      this.layer.close();
+      this.modal.close();
       if (window.minimized) window.unminimize();
       this.tiles.place(window, monitor, zone);
       window.activate(global.get_current_time());
@@ -71,13 +68,8 @@ export class SnapAssist {
     view.instance.picked.subscribe((item) => this.pick(item));
     const panel = view.view.node as St.BoxLayout;
     panel.set_position(frame.x + MARGIN, frame.y + MARGIN);
-    this.layer.open(panel);
+    this.modal.open(panel, null);
     this.decorate(panel);
-    const { scroll } = view.refs<{ scroll: St.ScrollView }>();
-    view.onDestroy(effect(() => {
-      const card = view.instance.selectedCard();
-      if (card?.has_allocation()) ensureActorVisibleInScrollView(scroll, card);
-    }));
   }
 
   private key(event: Clutter.Event): boolean {

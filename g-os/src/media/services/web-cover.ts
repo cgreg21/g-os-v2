@@ -1,6 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import { call } from '../../common/services/gio-call.ts';
+import { gioCall } from 'gnome-extension-framework/runtime';
 
 const FOLDER = GLib.build_filenamev([GLib.get_user_cache_dir(), 'g-os', 'covers']);
 
@@ -33,12 +33,12 @@ export class WebCover {
     this.wanted = uri;
     this.clear();
     try {
-      const picture = await call<Uint8Array>((done) => Gio.File.new_for_uri(uri).load_contents_async(null, done), (source, result) => source.load_contents_finish(result)[1]);
+      const picture = await gioCall<Uint8Array>((done) => Gio.File.new_for_uri(uri).load_contents_async(null, done), (source, result) => source.load_contents_finish(result)[1]);
       if (uri !== this.wanted) return;
       GLib.mkdir_with_parents(FOLDER, 0o700);
       // One name for each cover: the Shell remembers the picture of an address.
       const file = Gio.File.new_for_path(GLib.build_filenamev([FOLDER, GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256, uri, -1)!]));
-      await call((done) => file.replace_contents_bytes_async(new GLib.Bytes(picture), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null, done),
+      await gioCall((done) => file.replace_contents_bytes_async(new GLib.Bytes(picture), null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null, done),
         (source, result) => source.replace_contents_finish(result));
       if (uri !== this.wanted) return;
       this.copy = file.get_uri();

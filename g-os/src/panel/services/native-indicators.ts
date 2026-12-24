@@ -1,6 +1,6 @@
 import type Clutter from 'gi://Clutter';
 import type {IndicatorContext, NativeIndicatorToggle} from '../models/indicator-types.ts';
-import {createMenuCard, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
+import {createMenuCard, createMenuHeader, createMenuItem, createMenuRow} from '../models/menu-layout.ts';
 import {CONCENTRATION} from '../../concentration/models/concentration.ts';
 import { disconnect } from 'gnome-extension-framework/runtime';
 
@@ -52,7 +52,7 @@ function microphone(context: IndicatorContext): void {
         indicator.setAccessibleName(muted ? 'Microphone utilisé, son coupé' : 'Microphone utilisé');
         const listeners = [...new Set(recording.map(output => output.get_name()).filter(Boolean))].join(', ');
         header.item.setToggleState(!muted);
-        header.detail.text = muted ? 'Coupé' : listeners ? `Écouté par ${listeners}` : 'Écouté';
+        header.update({detail: muted ? 'Coupé' : listeners ? `Écouté par ${listeners}` : 'Écouté'});
     }
     const sync = () => {
         const next = mixer.get_default_source();
@@ -85,8 +85,7 @@ function nativeChoices(context: IndicatorContext, id: string, title: string, ico
     indicator.menu.addMenuItem(header.item);
     const card = createMenuCard(context);
     indicator.menu.addMenuItem(card);
-    const holder = createMenuRow(context, {label: ''});
-    holder.rowLabel.hide();
+    const holder = createMenuItem(context);
     card.addMenuItem(holder);
     const status = createMenuRow(context, {label: 'Commandes indisponibles'});
     card.addMenuItem(status);
@@ -165,8 +164,7 @@ function nativeChoices(context: IndicatorContext, id: string, title: string, ico
             : toggle?.subtitle || 'Mode d’alimentation';
         indicator.setIcon(icon);
         indicator.setAccessibleName(`${title} : ${state}`);
-        header.icon.icon_name = icon;
-        header.detail.text = state;
+        header.update({iconName: icon, detail: state});
         if (!visible)
             restore();
     };
@@ -204,7 +202,7 @@ function doNotDisturb(context: IndicatorContext): void {
         indicator.setVisible(quiet);
         header.item.setToggleState(quiet);
         concentration.visible = context.settings.get_boolean(CONCENTRATION);
-        header.detail.text = concentration.visible ? 'Mode concentration' : 'Les notifications attendent dans la liste';
+        header.update({detail: concentration.visible ? 'Mode concentration' : 'Les notifications attendent dans la liste'});
         indicator.setAccessibleName(concentration.visible ? 'Mode concentration activé' : 'Ne pas déranger activé');
     };
     context.cleanup.connect(context.settings, `changed::${CONCENTRATION}`, sync);
@@ -232,8 +230,8 @@ function lockKeys(context: IndicatorContext): void {
         indicator.setLabel([caps ? 'Maj' : '', num ? 'Num' : ''].filter(Boolean).join(' · '));
         const state = `Verr. Maj. ${caps ? 'activé' : 'désactivé'}, Verr. Num. ${num ? 'activé' : 'désactivé'}`;
         indicator.setAccessibleName(state);
-        capsRow.rowTrailing.text = caps ? 'Activé' : 'Désactivé';
-        numRow.rowTrailing.text = num ? 'Activé' : 'Désactivé';
+        capsRow.update({trailing: caps ? 'Activé' : 'Désactivé'});
+        numRow.update({trailing: num ? 'Activé' : 'Désactivé'});
     };
     context.cleanup.connect(keymap, 'state-changed', sync);
     sync();

@@ -3,9 +3,8 @@ import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { ResourceScope } from 'gnome-extension-framework/runtime';
-import { call } from '../../common/services/gio-call.ts';
-import { conceal } from '../../common/services/motion.ts';
+import { ResourceScope, gioCall } from 'gnome-extension-framework/runtime';
+import { conceal } from 'gnome-extension-framework/ui';
 import { readSelection } from '../../common/services/read-selection.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { createDockDropMark } from '../components/dock-drop-mark.ts';
@@ -112,7 +111,7 @@ export class DockFolderDrop {
     try {
       for (const address of list ? readUriList(new TextDecoder().decode(list.toArray())) : []) {
         const file = Gio.File.new_for_uri(address);
-        const info = await call<Gio.FileInfo>((done) => file.query_info_async('standard::type,standard::display-name', Gio.FileQueryInfoFlags.NONE, 0, drag, done),
+        const info = await gioCall<Gio.FileInfo>((done) => file.query_info_async('standard::type,standard::display-name', Gio.FileQueryInfoFlags.NONE, 0, drag, done),
           (source, result) => source.query_info_finish(result));
         if (info.get_file_type() !== Gio.FileType.DIRECTORY) return;
         if (present.includes(file.get_uri())) continue;

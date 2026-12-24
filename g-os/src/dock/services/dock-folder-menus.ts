@@ -5,7 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {registerShadowDragSource} from 'gnome-extension-framework/ui';
 import {folderViewOptions} from '../../common/models/app-folders.ts';
-import {folderBatches} from '../../common/services/gio-call.ts';
+import { folderBatches } from 'gnome-extension-framework/runtime';
 import {stackButtonContent} from '../components/button-stack.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {createDockFolderItem} from '../components/dock-folder-item.ts';

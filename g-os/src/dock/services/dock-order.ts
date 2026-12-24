@@ -1,4 +1,4 @@
-import {conceal} from '../../common/services/motion.ts';
+import { conceal, animationsEnabled } from 'gnome-extension-framework/ui';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
@@ -288,15 +288,12 @@ export function withDockOrder(Base) {
                         if (targetIndex === state.targetIndex && !refreshPreview)
                             return;
                         state.targetIndex = targetIndex;
-                        const motion = St.Settings.get();
-                        const reduced = 'ReducedMotion' in St &&
-                            (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
                         for (const {actor: candidate, x, y} of state.placement.translations(targetIndex)) {
                             screen.lifecycle.animations.animate(`dock-reorder:${candidate.dockFocusKey}`, candidate, {
                                 translation_x: x,
                                 translation_y: y,
                             }, {
-                                durationMs: motion.enable_animations && !reduced ? 120 : 0,
+                                durationMs: animationsEnabled() ? 120 : 0,
                                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
                             });
                         }
@@ -327,10 +324,7 @@ export function withDockOrder(Base) {
 
         /** Animates an item leaving the Dock (shrinking and fading), then applies its removal. */
         _removeDockItem(screen, button, removal: DockRemoval) {
-            const motion = St.Settings.get();
-            const reduced = 'ReducedMotion' in St &&
-                (motion.reduced_motion ?? motion.reducedMotion) === St.ReducedMotion.REDUCE;
-            const duration = motion.enable_animations && !reduced ? 180 : 0;
+            const duration = animationsEnabled() ? 180 : 0;
             const done = () => {
                 if (!screen.disposed)
                     removal.run();

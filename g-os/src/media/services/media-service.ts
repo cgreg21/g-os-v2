@@ -1,8 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ResourceScope} from 'gnome-extension-framework/runtime';
-import {call} from '../../common/services/gio-call.ts';
+import {ResourceScope, gioCall} from 'gnome-extension-framework/runtime';
 import {trackLength} from '../models/track-time.ts';
 import {createMediaProgress} from './media-progress.ts';
 import {WebCover} from './web-cover.ts';
@@ -178,7 +177,7 @@ export class MediaService implements Service {
         if (!proxy)
             return null;
         try {
-            const reply = await call<GLib.Variant>(done => proxy.get_connection().call(proxy.get_name(), proxy.get_object_path(),
+            const reply = await gioCall<GLib.Variant>(done => proxy.get_connection().call(proxy.get_name(), proxy.get_object_path(),
                 'org.freedesktop.DBus.Properties', 'Get', new GLib.Variant('(ss)', [PLAYER, 'Position']), null,
                 Gio.DBusCallFlags.NONE, 1000, null, done), (source, result) => source.call_finish(result));
             return Number((reply.recursiveUnpack() as [unknown])[0]) / 1e6;

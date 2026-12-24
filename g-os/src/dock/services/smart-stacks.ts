@@ -1,6 +1,6 @@
 import type GioAPI from 'gi://Gio';
 import type GLibAPI from 'gi://GLib';
-import {call, folderBatches} from '../../common/services/gio-call.ts';
+import { gioCall, folderBatches } from 'gnome-extension-framework/runtime';
 
 export type SmartStackKind = 'recent' | 'downloads';
 
@@ -94,7 +94,7 @@ export class SmartStackReader {
 
     private fileInfo(file: GioAPI.File, cancellable: GioAPI.Cancellable): Promise<GioAPI.FileInfo> {
         const {Gio, GLib} = this.environment;
-        return call(done => file.query_info_async(FILE_ATTRIBUTES, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
+        return gioCall(done => file.query_info_async(FILE_ATTRIBUTES, Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS,
             GLib.PRIORITY_DEFAULT, cancellable, done), (source, result) => source.query_info_finish(result));
     }
 
@@ -110,14 +110,14 @@ export class SmartStackReader {
 
     private async readHistory(file: GioAPI.File, cancellable: GioAPI.Cancellable): Promise<Uint8Array> {
         const {GLib} = this.environment;
-        const stream = await call<GioAPI.FileInputStream>(done => file.read_async(GLib.PRIORITY_DEFAULT, cancellable, done),
+        const stream = await gioCall<GioAPI.FileInputStream>(done => file.read_async(GLib.PRIORITY_DEFAULT, cancellable, done),
             (source, result) => source.read_finish(result));
         const chunks: Uint8Array[] = [];
         let length = 0;
         try {
             while (true) {
                 const size = Math.min(32768, RECENT_HISTORY_MAX_BYTES + 1 - length);
-                const bytes = await call<Uint8Array | null>(
+                const bytes = await gioCall<Uint8Array | null>(
                     done => stream.read_bytes_async(size, GLib.PRIORITY_DEFAULT, cancellable, done),
                     (source, result) => source.read_bytes_finish(result).get_data());
                 if (!bytes?.length)
@@ -128,7 +128,7 @@ export class SmartStackReader {
                 chunks.push(bytes);
             }
         } finally {
-            await call(done => stream.close_async(GLib.PRIORITY_DEFAULT, null, done),
+            await gioCall(done => stream.close_async(GLib.PRIORITY_DEFAULT, null, done),
                 (source, result) => source.close_finish(result));
         }
         const contents = new Uint8Array(length);

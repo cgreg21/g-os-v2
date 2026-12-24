@@ -1,5 +1,5 @@
 <StButton class="g-os-search-row" [class.g-os-search-row-selected]="selected()" [reactive]="true" [trackHover]="true" [xExpand]="true"
-  [accessibleName]="result().title" (clicked)="picked.emit()" #actor>
+  [accessibleName]="result().title" (clicked)="picked.emit()" [scrollIntoView]="selected()">
   <StBoxLayout class="g-os-search-content" [xExpand]="true">
     <StBin class="g-os-search-icon" [yAlign]="2">
       <StIcon [gicon]="result().icon" [iconSize]="result().symbolic ? 18 : 32" [xAlign]="2" [yAlign]="2" />
