@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ServiceHost } from '../dist/app/service.js';
 import { TaskScheduler, matchesKey } from 'gnome-extension-framework/runtime';
-import { linkedAreas } from '../dist/core/models/backdrop-areas.js';
+import { linkedAreas, overlap } from '../dist/core/models/backdrop-areas.js';
 
 test('services start in order, stop in reverse, and a failure does not stop the others', () => {
   const events = [];
@@ -54,4 +54,11 @@ test('a changed blur redraws every blur linked to it by an overlap, and no other
   assert.deepEqual([...linkedAreas(areas, (key) => key === 'dock').keys()], ['dock', 'menu', 'widget']);
   assert.deepEqual([...linkedAreas(areas, (key) => key === 'panel').keys()], ['panel']);
   assert.equal(linkedAreas(areas, () => false).size, 0);
+});
+
+test('a window belongs to the screen that shows most of it', () => {
+  const window = { x: -14, y: 20, width: 1308, height: 707 };
+  assert.equal(overlap(window, { x: 0, y: 0, width: 1280, height: 800 }), 1280 * 707);
+  assert.equal(overlap(window, { x: 1280, y: 0, width: 1920, height: 1080 }), 14 * 707);
+  assert.equal(overlap(window, { x: 0, y: 900, width: 100, height: 100 }), 0);
 });

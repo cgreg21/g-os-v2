@@ -5,6 +5,12 @@ export function intersects(first: Area, second: Area): boolean {
     first.y < second.y + second.height && second.y < first.y + first.height;
 }
 
+/** The surface that two areas share. */
+export function overlap(first: Area, second: Area): number {
+  return Math.max(0, Math.min(first.x + first.width, second.x + second.width) - Math.max(first.x, second.x))
+    * Math.max(0, Math.min(first.y + first.height, second.y + second.height) - Math.max(first.y, second.y));
+}
+
 /**
  * The areas that `changed` selects, plus every area linked to them by an overlap, directly or through others.
  * `reaches` tells whether a change of the first one matters to the second.

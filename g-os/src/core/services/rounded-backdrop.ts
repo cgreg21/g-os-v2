@@ -5,7 +5,7 @@ import Mtk from 'gi://Mtk';
 import {backdropPadding, backdropsPaused, countTextures, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {reducedSize} from '../models/backdrop-quality.js';
 import {logicalArea} from '../models/backdrop-areas.js';
-import {stageViewOf} from './stage-view.js';
+import {mainScreen, stageViewOf} from './stage-view.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
 
 /** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
@@ -232,10 +232,15 @@ class RoundedBackdrop extends Clutter.Effect {
         }
         let framebuffer = context.get_framebuffer();
         let view = stageViewOf(actor, framebuffer);
+        // The picture of an animated window serves every screen it touches, even by its shadow, but it may be painted for
+        // the one that hardly shows it: what is behind the window is then not painted yet on its own screen.
+        let early = false;
         if (!view && this.screen && this.place) {
-            framebuffer = this.screen;
+            const place = this.place();
+            ({x, y, width, height} = place);
+            framebuffer = mainScreen(place);
             view = stageViewOf(actor, framebuffer);
-            ({x, y, width, height} = this.place());
+            early = framebuffer !== this.screen;
         }
         if (!view) {
             if (!this.reportedView) {
@@ -268,9 +273,12 @@ class RoundedBackdrop extends Clutter.Effect {
         const inner = {x: x1, y: y1, width: x2 - x1, height: y2 - y1};
         try {
             const capture = this.prepare(textureWidth, textureHeight, framebuffer, sourceX, sourceY);
-            const kept = capture.valid && capture.blurred === radius && capture.version === this.version;
+            const kept = capture.valid && capture.blurred === radius && (early || capture.version === this.version);
             if (kept) {
                 refreshKeptLater(this);
+            } else if (early) {
+                continuePainting();
+                return;
             } else {
                 Object.assign(capture, {blurred: radius, version: this.version});
                 if (!this.captureBackground(capture, inner, framebuffer, context, originX, originY, scale)) {
