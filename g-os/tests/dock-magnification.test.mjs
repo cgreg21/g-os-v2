@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DockMagnification } from '../dist/dock/models/dock-magnification.js';
+import { computeMagnificationWave, widgetZoom } from '../dist/dock/models/magnification-wave.js';
 
 test('a still pointer polls the Dock instead of asking for frames, and leaving it flattens the icons', () => {
   let now = 0;
@@ -18,7 +19,7 @@ test('a still pointer polls the Dock instead of asking for frames, and leaving i
   const bounds = { x: 0, y: 0, width: 150, height: 50 };
   const magnification = new DockMagnification(
     { requestFrame: request('frame'), requestPoll: request('poll'), now: () => now, pointer: () => pointer },
-    { items: () => actors.map((item) => ({ actor: item, fixed: false })), surfaceChanged() {}, itemsChanged() {},
+    { items: () => actors, surfaceChanged() {}, itemsChanged() {},
       layout: () => ({ bounds, surface: bounds, origin: [0, 0], amplitude: 1, reach: 100, duration: 100, allowed: true }) },
     false);
   const run = (count) => {
@@ -42,4 +43,21 @@ test('a still pointer polls the Dock instead of asking for frames, and leaving i
   run(200);
   assert.equal(next, null);
   assert.deepEqual(actors.map((item) => item.scale), [1, 1, 1]);
+});
+
+test('a widget is magnified with the icons, which never overlap it', () => {
+  const items = [{ start: 0, size: 50 }, { start: 60, size: 150 }, { start: 220, size: 50 }];
+  for (let pointer = 0; pointer <= 270; pointer += 5) {
+    const { scales, shifts } = computeMagnificationWave({ items, pointer, amplitude: 1, reach: 150, surfaceStart: 0, surfaceEnd: 270 });
+    const edges = items.map(({ start, size }, index) => {
+      const middle = start + size / 2 + shifts[index];
+      return [middle - size * scales[index] / 2, middle + size * scales[index] / 2];
+    });
+    assert.ok(edges[0][1] < edges[1][0] && edges[1][1] < edges[2][0], `${pointer}`);
+    if (pointer >= 60 && pointer <= 210) assert.ok(scales[1] > 1.3, `${pointer}: ${scales[1]}`);
+  }
+});
+
+test('a widget is drawn at least as large as it is shown, and at its own size at rest', () => {
+  assert.deepEqual([1, 1.2, 2, 2.1, 3.5, 4].map(widgetZoom), [1, 2, 2, 3, 4, 4]);
 });

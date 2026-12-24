@@ -8,10 +8,26 @@ import {dockLength} from '../../widget-system/models/contract.ts';
 /** Widgets of the catalog placed in the Dock: one button per enabled dock instance, kept while its layout holds. */
 export function withDockWidgetInstances(Base) {
     return class extends Base {
-        /** Scales a widget body down until it fits the Dock cell, and again when its style changes. */
+        /**
+         * Scales a widget body down until it fits the Dock cell, and again when its style changes. The returned function
+         * places it again once it is drawn `zoom` times larger: everything in it is, so nothing is measured.
+         */
         _fitDockContent(body, width, height, x, y) {
             const tasks = createTaskScheduler();
+            let zoom = 1;
+            let scale = 1;
+            const place = () => {
+                const logicalWidth = width / scale * zoom;
+                const logicalHeight = height / scale * zoom;
+                body.set_size(logicalWidth, logicalHeight);
+                body.scale_x = scale / zoom;
+                body.scale_y = scale / zoom;
+                body.set_position(x + (width - logicalWidth) / 2, y + (height - logicalHeight) / 2);
+            };
             const fit = () => {
+                // Back at rest, the style changes once more, and the body is measured then.
+                if (zoom !== 1)
+                    return;
                 body.scale_x = 1;
                 body.scale_y = 1;
                 body.set_size(-1, -1);
@@ -19,19 +35,18 @@ export function withDockWidgetInstances(Base) {
                 const referenceWidth = Math.max(width * 40 / height, minimumWidth);
                 body.set_size(referenceWidth, -1);
                 const [, naturalHeight] = body.get_preferred_height(referenceWidth);
-                const scale = Math.min(1, height / Math.max(40, naturalHeight), width / Math.max(1, minimumWidth));
-                const logicalWidth = width / scale;
-                const logicalHeight = height / scale;
-                body.set_size(logicalWidth, logicalHeight);
-                body.scale_x = scale;
-                body.scale_y = scale;
-                body.set_position(x + (width - logicalWidth) / 2, y + (height - logicalHeight) / 2);
+                scale = Math.min(1, height / Math.max(40, naturalHeight), width / Math.max(1, minimumWidth));
+                place();
             };
             const queueFit = () => tasks.idleOnce('fit', fit);
             body.connect('style-changed', queueFit);
             body.connect('notify::mapped', () => body.mapped && fit());
             body.connect('destroy', () => tasks.destroy());
             queueFit();
+            return (next: number) => {
+                zoom = next;
+                place();
+            };
         }
 
         /** Takes the widgets out of a Dock that is filled again: made anew, they would read their data again, and blink. */
@@ -97,13 +112,24 @@ export function withDockWidgetInstances(Base) {
                 width: horizontal ? length : thickness, height: horizontal ? thickness : length});
             body.set_position(horizontal ? iconPadding : (thickness - length + iconPadding * 2) / 2,
                 horizontal ? iconPadding : (length - iconSize) / 2);
-            this._fitDockContent(body, length - iconPadding * 2, iconSize,
+            const placeZoomed = this._fitDockContent(body, length - iconPadding * 2, iconSize,
                 horizontal ? iconPadding : (thickness - length + iconPadding * 2) / 2,
                 horizontal ? iconPadding : (length - iconSize) / 2);
             const standIn = view.createStandIn(Math.round(iconSize * 0.58));
             standIn.set_position(iconPadding, iconPadding);
             standIn.set_size(actor.width - iconPadding * 2, actor.height - iconPadding * 2);
             viewport.add_child(standIn);
+            actor.dockStandIn = standIn;
+            if (view.zoom) {
+                let current = 1;
+                actor.zoomDockWidget = (zoom: number) => {
+                    if (zoom === current)
+                        return;
+                    current = zoom;
+                    view.zoom(zoom);
+                    placeZoomed(zoom);
+                };
+            }
             screen.dock.add_child(actor);
             view.onPresence(presence => {
                 body.visible = presence === 'widget';

@@ -3,7 +3,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import {DockMagnification} from '../models/dock-magnification.ts';
-import {fitMagnificationWave} from '../models/magnification-wave.ts';
+import {fitMagnificationWave, widgetZoom} from '../models/magnification-wave.ts';
 import {fittedIconSize} from '../models/dock-fit.ts';
 import {colorRunningDot, runningDotOffset} from './running-dot.ts';
 import { animationsEnabled } from 'gnome-extension-framework/ui';
@@ -150,7 +150,8 @@ export function withDockMagnification(Base) {
                     this._updateMagnificationBackground(screen);
                 },
                 itemsChanged: () => {
-                    for (const {actor} of this._dockMagnificationItems(screen)) {
+                    for (const actor of this._dockMagnificationItems(screen)) {
+                        actor.zoomDockWidget?.(widgetZoom(actor.scale_x));
                         this._filterMagnifiedIcons(screen, actor);
                         this._syncDockMagnificationDecorations(actor);
                         if (actor.hover || actor.has_key_focus())
@@ -195,9 +196,7 @@ export function withDockMagnification(Base) {
         _dockMagnificationItems(screen) {
             if (screen.disposed || !screen.dock)
                 return [];
-            return screen.dock.get_children()
-                .filter(actor => actor.dockFocusKey && actor.visible)
-                .map(actor => ({actor, fixed: Boolean(actor.dockWidgetType)}));
+            return screen.dock.get_children().filter(actor => actor.dockFocusKey && actor.visible);
         }
 
         _dockMagnificationLayout(screen) {
@@ -245,7 +244,9 @@ export function withDockMagnification(Base) {
                 if (!button.dockFocusKey)
                     continue;
                 button._dockMagnifiedIcons = new Set();
-                this._prepareMagnificationIcon(button.icon?.icon ?? button.get_child(), peakScale, button);
+                // A widget that g-os draws again at each size has sharp icons already: only its stand-in needs this.
+                this._prepareMagnificationIcon(button.zoomDockWidget ? button.dockStandIn : button.icon?.icon ?? button.get_child(),
+                    peakScale, button);
                 this._filterMagnifiedIcons(screen, button);
             }
         }

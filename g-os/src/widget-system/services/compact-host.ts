@@ -23,7 +23,7 @@ export interface CompactPlace {
 
 /** The compact view of one widget: made at its first `compact(view)`, then kept up to date. */
 export class CompactHost implements Pick<CompactApi, 'compactFormat' | 'compact'> {
-  private mounted: { readonly actor: St.Widget; show(view: CompactView): void } | null = null;
+  private mounted: { readonly actor: St.Widget; show(view: CompactView): void; setZoom(zoom: number): void } | null = null;
 
   constructor(private readonly place: CompactPlace) {}
 
@@ -41,11 +41,22 @@ export class CompactHost implements Pick<CompactApi, 'compactFormat' | 'compact'
     this.mounted.show(view);
   }
 
+  /** Draws the view this many times larger, from 1 to 4: the class gives the size of the `em` of its paddings. */
+  setZoom(zoom: number): void {
+    const { actor } = this;
+    if (!actor) return;
+    for (const other of [2, 3, 4]) {
+      if (other === zoom) actor.add_style_class_name(`g-os-compact-zoom-${other}`);
+      else actor.remove_style_class_name(`g-os-compact-zoom-${other}`);
+    }
+    this.mounted?.setZoom(zoom);
+  }
+
   private mount() {
     const { format, iconSize, length, angle } = this.place;
     const { instance, view } = format === 'line' ? mountShellView(CompactLine)
       : format === 'square' ? mountShellView(CompactSquare, { iconSize })
         : mountShellView(CompactLarge, { iconSize, length, angle });
-    return { actor: view.node as St.Widget, show: (next: CompactView) => instance.show(next) };
+    return { actor: view.node as St.Widget, show: (next: CompactView) => instance.show(next), setZoom: (zoom: number) => instance.zoom.set(zoom) };
   }
 }

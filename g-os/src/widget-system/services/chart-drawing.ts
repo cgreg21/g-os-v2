@@ -14,6 +14,16 @@ function foreground(area: unknown): readonly [number, number, number, number] {
     return [color.red / 255, color.green / 255, color.blue / 255, color.alpha / 255];
 }
 
+/** The same drawing on an area `zoom` times larger: the thickness of its lines grows with it. */
+export function zoomed(draw: DrawFunction, zoom: number): DrawFunction {
+    return zoom === 1 ? draw : (context, width, height, area) => {
+        context.save();
+        (context as unknown as {scale(x: number, y: number): void}).scale(zoom, zoom);
+        draw(context, width / zoom, height / zoom, area);
+        context.restore();
+    };
+}
+
 /** A ring filled from the top, clockwise, up to a value from 0 to 100. */
 export function drawRing(value: number): DrawFunction {
     return (context, width, height, area) => {

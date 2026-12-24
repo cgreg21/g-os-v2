@@ -1,5 +1,5 @@
-<GosOverlay [class]="pictureClass()" [width]="size()" [height]="size()" [style]="pictureStyle()" [xAlign]="2" [yAlign]="2" [ref]="refs.root">
-  <StDrawingArea class="g-os-compact-ring" [reactive]="false" [xExpand]="true" [yExpand]="true" [xAlign]="2" [yAlign]="2" [width]="ringSize()" [height]="ringSize()" [visible]="isRing()" [draw]="ring()" />
+<GosOverlay [class]="pictureClass()" [width]="size() * zoom()" [height]="size() * zoom()" [style]="pictureStyle()" [xAlign]="2" [yAlign]="2" [ref]="refs.root">
+  <StDrawingArea class="g-os-compact-ring" [reactive]="false" [xExpand]="true" [yExpand]="true" [xAlign]="2" [yAlign]="2" [width]="ringSize() * zoom()" [height]="ringSize() * zoom()" [visible]="isRing()" [draw]="ring()" />
   @if (picture().draw) {
     <StDrawingArea [reactive]="false" [xExpand]="true" [yExpand]="true" [draw]="drawing()" />
   }

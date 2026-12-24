@@ -9,8 +9,7 @@
  * - neighbours can never overlap, because the displacement only grows with distance;
  * - the dock grows by the same amount wherever the pointer is.
  *
- * Widgets are rigid: the wave skips them and the gaps next to them, so they
- * move with their neighbours but nothing around them changes size.
+ * A widget is an item like the others: it is longer, so it takes the average scale of its length.
  */
 
 import { clamp } from 'gnome-extension-framework/runtime';
@@ -20,8 +19,6 @@ export interface MagnificationItem {
     start: number;
     /** Rest size along the dock axis. */
     size: number;
-    /** Fixed items (widgets) are never scaled and keep the gaps around them. */
-    fixed?: boolean;
 }
 
 export interface MagnificationWaveInput {
@@ -53,7 +50,7 @@ export interface MagnificationFitInput {
     reach: number;
     /** Size of a regular item along the dock axis. */
     itemSize: number;
-    /** Size of the largest scalable item across the dock axis. */
+    /** Size of the largest item across the dock axis. */
     crossSize: number;
     /** Free space on each side of the dock along its axis. */
     room: number;
@@ -85,51 +82,15 @@ export function waveCoverage(itemSize: number, reach: number): number {
     return 2 * reach * bumpIntegral(itemSize / (2 * reach)) / itemSize;
 }
 
-/** Spans the wave must not stretch: each fixed item with the gaps on both of its sides. */
-function rigidSpans(items: readonly MagnificationItem[]): {start: number; end: number}[] {
-    if (!items.some(item => item.fixed))
-        return [];
-    const ordered = items.filter(item => Number.isFinite(item.start) && item.size > 0)
-        .sort((first, second) => first.start - second.start);
-    const spans: {start: number; end: number}[] = [];
-    ordered.forEach((item, index) => {
-        if (!item.fixed)
-            return;
-        const previous = ordered[index - 1];
-        const next = ordered[index + 1];
-        const start = Math.min(item.start, previous ? previous.start + previous.size : item.start);
-        const end = Math.max(item.start + item.size, next ? next.start : item.start + item.size);
-        const last = spans.at(-1);
-        if (last && start <= last.end)
-            last.end = Math.max(last.end, end);
-        else
-            spans.push({start, end});
-    });
-    return spans;
-}
-
 export function computeMagnificationWave(input: MagnificationWaveInput): MagnificationWave {
     const {items, pointer, amplitude, reach, surfaceStart, surfaceEnd} = input;
     const flat = !(amplitude > 0) || !(reach > 0) || !Number.isFinite(pointer);
-    const stretch = (position: number) => amplitude * reach * bumpIntegral((position - pointer) / reach);
-    const spans = flat ? [] : rigidSpans(items);
-    // Stretch the wave would have applied to the rigid spans lying between two positions.
-    const skipped = (from: number, to: number) => spans.reduce((total, span) => {
-        const start = Math.max(from, span.start);
-        const end = Math.min(to, span.end);
-        return end > start ? total + stretch(end) - stretch(start) : total;
-    }, 0);
-    const displacement = (position: number) => {
-        if (flat || !Number.isFinite(position))
-            return 0;
-        return position >= pointer
-            ? stretch(position) - skipped(pointer, position)
-            : stretch(position) + skipped(position, pointer);
-    };
+    const displacement = (position: number) => flat || !Number.isFinite(position)
+        ? 0 : amplitude * reach * bumpIntegral((position - pointer) / reach);
     const scales: number[] = [];
     const shifts: number[] = [];
     for (const item of items) {
-        if (item.fixed || !(item.size > 0)) {
+        if (!(item.size > 0)) {
             scales.push(1);
             shifts.push(displacement(item.start));
             continue;
@@ -169,6 +130,14 @@ export function fitMagnificationWave(input: MagnificationFitInput): Magnificatio
         axisHeadroom,
         crossHeadroom: Math.ceil(Math.max(itemSize, crossSize) * extra),
     };
+}
+
+/**
+ * How many times larger a widget is drawn than at rest, for its scale in the wave. Drawn at least as large as it is
+ * shown, it is only ever shrunk, by half at most: its texts and its drawings stay sharp.
+ */
+export function widgetZoom(scale: number): number {
+    return clamp(Math.ceil(scale - 0.001), 1, 4);
 }
 
 /** Eases `current` towards `target` so that the change settles within `duration`. */

@@ -13,12 +13,6 @@ export interface MagnifiedActor {
     set_scale(scaleX: number, scaleY: number): void;
 }
 
-export interface MagnifiedItem {
-    actor: MagnifiedActor;
-    /** Fixed items (widgets) keep their size, make room for their neighbours and never drive the wave. */
-    fixed: boolean;
-}
-
 export interface DockMagnificationLayout {
     /** Stage rectangle of the dock container, headroom included. */
     bounds: Rectangle;
@@ -36,7 +30,7 @@ export interface DockMagnificationLayout {
 
 export interface DockMagnificationHost {
     /** Visible dock items, all allocated by the same parent. */
-    items(): readonly MagnifiedItem[];
+    items(): readonly MagnifiedActor[];
     /** Up-to-date geometry and settings, or null while the dock is hidden or gone. */
     layout(): DockMagnificationLayout | null;
     surfaceChanged(shift: number, growth: number): void;
@@ -125,7 +119,7 @@ export class DockMagnification {
         this.lastTick = null;
     }
 
-    private settle(items: readonly MagnifiedItem[]): void {
+    private settle(items: readonly MagnifiedActor[]): void {
         this.lastTick = null;
         this.level = 0;
         this.active = false;
@@ -151,19 +145,11 @@ export class DockMagnification {
         const surfaceStart = this.vertical ? layout.surface.y : layout.surface.x;
         const surfaceEnd = surfaceStart + (this.vertical ? layout.surface.height : layout.surface.width);
         const origin = layout.origin[axis]!;
-        const rest = items.map(({actor, fixed}) => ({
+        const rest = items.map(actor => ({
             start: origin + (this.vertical ? actor.y : actor.x),
             size: this.vertical ? actor.height : actor.width,
-            fixed,
         }));
-        // A widget under the pointer must stay still, so it never starts or keeps the wave.
-        const onWidget = items.some(({actor, fixed}, index) => {
-            if (!fixed)
-                return false;
-            const start = rest[index]!.start + (this.applied.get(actor)?.shift ?? 0);
-            return pointer[axis]! >= start && pointer[axis]! < start + rest[index]!.size;
-        });
-        this.active = layout.allowed && layout.amplitude > 0 && layout.reach > 0 && !onWidget &&
+        this.active = layout.allowed && layout.amplitude > 0 && layout.reach > 0 &&
             this.pointerOnDock(layout, items, pointer[0]!, pointer[1]!);
         // The wave deflates where the pointer left it instead of chasing a pointer that is gone.
         if (this.active)
@@ -186,7 +172,7 @@ export class DockMagnification {
             this.lastTick = null;
     }
 
-    private pointerOnDock(layout: DockMagnificationLayout, items: readonly MagnifiedItem[],
+    private pointerOnDock(layout: DockMagnificationLayout, items: readonly MagnifiedActor[],
         x: number, y: number): boolean {
         if (!rectangleContains(layout.bounds, x, y))
             return false;
@@ -197,12 +183,12 @@ export class DockMagnification {
             : {x: surface.x + this.surfaceShift, y: surface.y,
                 width: surface.width + this.surfaceGrowth, height: surface.height};
         // A magnified icon reaches above the surface: its own hover state keeps it engaged.
-        return rectangleContains(magnified, x, y) || items.some(item => item.actor.hover === true);
+        return rectangleContains(magnified, x, y) || items.some(actor => actor.hover === true);
     }
 
-    private apply(items: readonly MagnifiedItem[], wave: MagnificationWave | null): boolean {
+    private apply(items: readonly MagnifiedActor[], wave: MagnificationWave | null): boolean {
         let changed = false;
-        items.forEach(({actor}, index) => {
+        items.forEach((actor, index) => {
             const scale = wave?.scales[index] ?? 1;
             const shift = wave?.shifts[index] ?? 0;
             const previous = this.applied.get(actor);

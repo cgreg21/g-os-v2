@@ -32,6 +32,8 @@ export interface WidgetView {
   readonly dragHandle?: St.Widget;
   readonly update?: () => void;
   readonly destroy?: () => void;
+  /** Draws the widget this many times larger, for a magnified Dock to shrink. Missing from a widget that draws itself there. */
+  readonly zoom?: (zoom: number) => void;
   /** Tells what stands at the place of the widget, now and at each change, until the returned function is called. */
   onPresence(show: (presence: Presence) => void): () => void;
   /** Tells whether the widget asks to be seen, now and at each change, for as long as it lives. */
@@ -69,10 +71,11 @@ function compactHost(instance: WidgetInstance, manifest: WidgetManifest | undefi
 }
 
 /** Shows what g-os draws in place of the actor of the widget, which lives as long. */
-function withCompact<T extends { actor: St.Widget }>(result: T, actor: St.Widget | null): T {
+function withCompact<T extends { actor: St.Widget }>(result: T, compact: CompactHost): T {
+  const { actor } = compact;
   if (!actor) return result;
   actor.connect('destroy', () => result.actor.destroy());
-  return { ...result, actor };
+  return { ...result, actor, zoom: (zoom: number) => compact.setZoom(zoom) };
 }
 
 /**
@@ -120,7 +123,7 @@ export class WidgetFactory implements Service {
           setCalling: (value) => calling.set(value), launched: () => options.launched?.() }, scope);
       result = create({ api, instance, monitor, target: instance.target, config, ...options, orientation: Clutter.Orientation } as any) as any;
       if (!result?.actor || typeof result.actor.add_child !== 'function') throw new Error('create(context) doit retourner {actor, destroy?}');
-      result = withCompact(result, compact.actor);
+      result = withCompact(result, compact);
       if (instance.target === 'topbar') result = { ...result, actor: createTopbarSurface(result.actor) };
       actor = result.actor;
       const style = config['background-style'];

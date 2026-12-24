@@ -5,7 +5,7 @@ import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {Component, computed, input, type DrawFunction, coverStyle} from 'gnome-extension-framework/runtime';
 import type {CompactPicture} from '../../../types/compact-view.js';
-import {drawRing} from '../services/chart-drawing.ts';
+import {drawRing, zoomed} from '../services/chart-drawing.ts';
 import {glyphSize, pictureTextSize, type PicturePlace} from '../models/compact-view.ts';
 
 /** The picture of a widget in the bar or in the Dock: a cover, a ring, a page or an icon. */
@@ -17,6 +17,8 @@ export class CompactPictureView {
     readonly place = input<PicturePlace>('large');
     /** Puts the picture upright: g-os turns a large widget with a vertical Dock. */
     readonly angle = input(0);
+    /** See CompactBase. */
+    readonly zoom = input(1);
 
     readonly refs = {
         root: (root: Clutter.Actor) => {
@@ -29,11 +31,9 @@ export class CompactPictureView {
         },
     };
 
-    readonly ring = computed(() => drawRing(this.picture().ring ?? 0));
+    readonly ring = computed(() => zoomed(drawRing(this.picture().ring ?? 0), this.zoom()));
 
-    drawing(): DrawFunction {
-        return this.picture().draw as DrawFunction;
-    }
+    readonly drawing = computed(() => zoomed(this.picture().draw as DrawFunction, this.zoom()));
 
     isRing(): boolean {
         return this.picture().ring !== undefined;
@@ -69,7 +69,7 @@ export class CompactPictureView {
     }
 
     glyph(): number {
-        return glyphSize(this.size(), this.place(), {ring: this.isRing(), text: this.text() !== '', colored: Boolean(this.picture().colored)});
+        return glyphSize(this.size(), this.place(), {ring: this.isRing(), text: this.text() !== '', colored: Boolean(this.picture().colored)}) * this.zoom();
     }
 
     pictureClass(): string {
@@ -79,14 +79,14 @@ export class CompactPictureView {
     }
 
     pictureStyle(): string {
-        return coverStyle(this.picture().cover ?? '', this.size(), this.radius());
+        return coverStyle(this.picture().cover ?? '', this.size() * this.zoom(), this.radius() * this.zoom());
     }
 
     captionStyle(): string {
-        return `font-size: ${Math.max(8, Math.round(this.size() * 0.2))}px;`;
+        return `font-size: ${Math.max(8, Math.round(this.size() * 0.2)) * this.zoom()}px;`;
     }
 
     textStyle(): string {
-        return `font-size: ${pictureTextSize(this.text(), this.ringSize(), this.isRing() ? 'ring' : this.hasIcon() ? 'icon' : 'plain')}px;`;
+        return `font-size: ${pictureTextSize(this.text(), this.ringSize(), this.isRing() ? 'ring' : this.hasIcon() ? 'icon' : 'plain') * this.zoom()}px;`;
     }
 }

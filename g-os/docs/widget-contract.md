@@ -74,6 +74,7 @@ Un widget peut laisser g-os dessiner ses petits formats : il décrit ce qu'il mo
 
 - `api.compactFormat` vaut `line` dans la barre, `large` ou `square` dans le Dock, et `null` sur le bureau, où le widget se dessine lui-même.
 - `api.compact(vue)`, appelée dès `create` puis à chaque changement, donne les images (`pictures` : icône, anneau, pochette, page, ou `draw`, un dessin du widget), le titre, le détail, les boutons (`controls`) et la ligne de progression. Dans le Dock, les boutons prennent la place des textes sous le pointeur, ou restent toujours visibles si la vue n'a pas de texte. Un bouton avec `gicon` montre une icône en couleurs, à la taille des images ; la barre et le format carré ne montrent que celui qui est `primary`.
+- Avec l'animation « Magnification », les widgets du Dock grandissent comme les icônes. g-os redessine alors la vue compacte 2, 3 ou 4 fois plus grande, puis la réduit : rien n'est étiré. Un `draw` reçoit toujours la taille du repos, dans un contexte Cairo déjà mis à l'échelle. Un widget qui se dessine lui-même dans le Dock est agrandi tel quel ; seules ses icônes sont chargées en plus grand.
 
 Les icônes sont symboliques. `colored` demande l'icône en couleurs du thème, avec repli sur la version symbolique.
 

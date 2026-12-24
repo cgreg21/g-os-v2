@@ -15,6 +15,8 @@ export class CompactControlView {
     /** Puts the button upright: g-os turns a large widget with a vertical Dock. */
     readonly angle = input(0);
     readonly gicon = computed(() => (this.control()?.gicon as Gio.Icon | undefined) ?? Gio.ThemedIcon.new(this.control()?.icon || 'image-missing-symbolic'));
+    /** See CompactBase. */
+    readonly zoom = input(1);
     readonly refs = {
         root: (root: Clutter.Actor) => {
             root.pivot_point = new Graphene.Point({x: 0.5, y: 0.5});
@@ -27,7 +29,7 @@ export class CompactControlView {
     }
 
     iconSize(): number {
-        return Math.round(this.size() * (this.control()?.gicon ? 0.86 : 0.55));
+        return Math.round(this.size() * (this.control()?.gicon ? 0.86 : 0.55)) * this.zoom();
     }
 
     buttonClass(): string {

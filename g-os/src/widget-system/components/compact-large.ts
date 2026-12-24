@@ -50,10 +50,10 @@ export class CompactLarge extends CompactBase {
 
     titleStyle(): string {
         const {title, alone} = this.sizes();
-        return `font-size: ${this.pictures().length ? title : alone}px;`;
+        return `font-size: ${(this.pictures().length ? title : alone) * this.zoom.get()}px;`;
     }
 
     detailStyle(): string {
-        return `font-size: ${this.sizes().detail}px;`;
+        return `font-size: ${this.sizes().detail * this.zoom.get()}px;`;
     }
 }
