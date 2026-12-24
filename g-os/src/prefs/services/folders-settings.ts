@@ -8,6 +8,7 @@ import {DEFAULT_FOLDER_PRESENTATION, folderViewOptions, readAppFolders, writeApp
 import type {PrefsModel} from '../models/model.ts';
 import type {FolderView} from '../components/view-options.ts';
 import {saveAppFolder} from './app-folders.ts';
+import {chooseFolder} from './choose-folder.ts';
 import {viewIndex} from './folder-options.ts';
 
 /** The URIs of the dropped folders (other files are ignored). */
@@ -98,14 +99,9 @@ export function removeDockFolder(m: PrefsModel, uri: string): void {
 
 /** Asks for a folder and adds it to the Dock, unless it is there already. */
 export function chooseDockFolder(m: PrefsModel): void {
-    new Gtk.FileDialog({title: 'Ajouter un dossier au Dock'}).select_folder(m.window, null, (source: any, result) => {
-        try {
-            const uri = source.select_folder_finish(result).get_uri();
-            if (!m.s['dock-folders'].includes(uri))
-                m.s['dock-folders'] = [...m.s['dock-folders'], uri];
-        } catch {
-            // Closing the chooser leaves the folder list unchanged.
-        }
+    chooseFolder(m, 'Ajouter un dossier au Dock', uri => {
+        if (!m.s['dock-folders'].includes(uri))
+            m.s['dock-folders'] = [...m.s['dock-folders'], uri];
     });
 }
 

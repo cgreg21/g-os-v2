@@ -3,7 +3,7 @@ import Gio from 'gi://Gio';
 import Graphene from 'gi://Graphene';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
-import {Component, computed, input} from 'gnome-extension-framework/runtime';
+import {Component, computed, input, type DrawFunction} from 'gnome-extension-framework/runtime';
 import type {CompactPicture} from '../../../types/compact-view.js';
 import {drawRing} from '../services/chart-drawing.ts';
 import {coverStyle} from '../services/cover-style.ts';
@@ -32,6 +32,10 @@ export class CompactPictureView {
 
     readonly ring = computed(() => drawRing(this.picture().ring ?? 0));
 
+    drawing(): DrawFunction {
+        return this.picture().draw as DrawFunction;
+    }
+
     isRing(): boolean {
         return this.picture().ring !== undefined;
     }
@@ -51,8 +55,8 @@ export class CompactPictureView {
     }
 
     hasIcon(): boolean {
-        const {icon, gicon, cover} = this.picture();
-        return Boolean(icon || gicon) && !cover && !(this.isRing() && this.text());
+        const {icon, gicon, cover, draw} = this.picture();
+        return Boolean(icon || gicon) && !cover && !draw && !(this.isRing() && this.text());
     }
 
     /** In full colour when it is asked for and the theme has it, else symbolic. */
@@ -70,8 +74,8 @@ export class CompactPictureView {
     }
 
     pictureClass(): string {
-        const {cover, alert, colored} = this.picture();
-        const framed = cover !== undefined || this.place() === 'large' && !this.isRing() && !colored;
+        const {cover, alert, colored, draw} = this.picture();
+        const framed = cover !== undefined || this.place() === 'large' && !this.isRing() && !colored && !draw;
         return `g-os-compact-picture${framed ? ' g-os-compact-framed' : ''}${alert ? ' g-os-compact-alert' : ''}`;
     }
 

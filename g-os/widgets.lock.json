@@ -95,6 +95,11 @@
       "repository": "cgreg21/g-os-widget-topbar-battery",
       "version": "1.0.0",
       "sha256": null
+    },
+    "shortcuts": {
+      "repository": "cgreg21/g-os-widget-shortcuts",
+      "version": "1.0.0",
+      "sha256": null
     }
   }
 }

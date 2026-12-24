@@ -6,8 +6,6 @@ import type { WidgetTarget } from './targets.ts';
 
 export const ALL_CATEGORIES = 'Tous';
 const COLUMNS = 3;
-/** The Dock shows the large format of a widget, the square one is a dock size choice. */
-const DOCK_PREVIEW = 'dock/large';
 
 const TITLES: Record<WidgetTarget, string> = {
   desktop: 'Ajouter un widget',
@@ -69,7 +67,7 @@ export class GalleryState {
   preview({ manifest, directory }: CatalogEntry): string {
     const target = this.target.get();
     const size = manifest.size ?? { columns: 7, rows: 4 };
-    const path = previewPath(manifest, target === 'dock' ? DOCK_PREVIEW : target === 'topbar' ? TOPBAR_PREVIEW : `desktop/${size.columns}x${size.rows}`);
+    const path = previewPath(manifest, target === 'dock' ? `dock/${manifest.dockFormat ?? 'large'}` : target === 'topbar' ? TOPBAR_PREVIEW : `desktop/${size.columns}x${size.rows}`);
     return path ? `${directory}/${path}` : '';
   }
 }

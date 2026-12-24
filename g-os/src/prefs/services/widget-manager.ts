@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {duplicateWidgetInstance, nextWidgetGridCell, readWidgetState, widgetMinimumSize, writeWidgetState, type WidgetInstance} from '../../widget-system/models/instances.ts';
 import {unstack} from '../../widget-system/models/stacks.ts';
+import {newDockSize} from '../../widget-system/models/contract.ts';
 import type {CatalogEntry} from '../../widget-system/models/catalog.ts';
 export {monitorsWithSaved, placementText, catalogDescription, catalogIcon} from '../models/widget-manager-text.ts';
 import type {Target, WidgetManagerModel} from '../models/widget-manager-model.ts';
@@ -75,7 +76,7 @@ export function addWidget(model: WidgetManagerModel, entry: CatalogEntry, target
     const {manifest} = entry;
     let instance = widgetMinimumSize({id: GLib.uuid_string_random(), widget: manifest.id, target, monitor: monitorId,
         column: 1, row: 2, columns: manifest.size?.columns ?? 7, rows: manifest.size?.rows ?? 4,
-        locked: false, foreground: false, enabled: true, dockSize: 0, config: {}}, manifest.minimum, model.grid());
+        locked: false, foreground: false, enabled: true, dockSize: newDockSize(manifest), config: {}}, manifest.minimum, model.grid());
     if (target === 'desktop') {
         const cell = freeCell(model, instance);
         if (!cell)

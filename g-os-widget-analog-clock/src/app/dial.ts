@@ -1,5 +1,6 @@
 import { parseColor, type HandAngles, type Rgba } from './analog-format.ts';
 import { turn, type Point } from './dial-geometry.ts';
+import type { Reading } from './infos/readings.ts';
 import type { Pen } from './pen.ts';
 
 /** The colours of a dial, as `#rrggbb`. */
@@ -9,6 +10,17 @@ export interface Palette {
   readonly ink: string;
   readonly accent: string;
 }
+
+export const SLOTS = ['top', 'left', 'right', 'bottom'] as const;
+export type SlotName = typeof SLOTS[number];
+
+/** Where a face has room for a small dial. */
+export interface Slot {
+  readonly middle: Point;
+  readonly radius: number;
+}
+
+export type Slots = Readonly<Partial<Record<SlotName, Slot>>>;
 
 /** What a face draws with: its colours, or the ones the user chose. */
 export interface Dial {
@@ -24,10 +36,21 @@ export interface Dial {
   readonly seconds: boolean;
   /** Whether the small texts can be read at this size. */
   readonly detailed: boolean;
+  /** Whether the dial is as small as an icon: only what is large can be told apart. */
+  readonly tiny: boolean;
+  /** What the user wants to read in the slots of the face. */
+  readonly infos: Readonly<Partial<Record<SlotName, Reading>>>;
+}
+
+/** A slot on each side of the centre, or only on some. */
+export function slotsAt(distance: number, radius: number, names: readonly SlotName[] = SLOTS): Slots {
+  const middles: Record<SlotName, Point> = { top: [0, -distance], left: [-distance, 0], right: [distance, 0], bottom: [0, distance] };
+  return Object.fromEntries(names.map((name) => [name, { middle: middles[name], radius }]));
 }
 
 export interface Face {
   readonly palette: Palette;
+  readonly slots: Slots;
   draw(dial: Dial): void;
 }
 

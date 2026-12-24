@@ -12,9 +12,11 @@ interface StyledArea {
 /** The colours of the options that leave a dial its own. */
 const [OWN_INK, OWN_ACCENT] = ['#ffffff', '#ff453a'];
 const SMALL = 62;
+/** The largest radius of a dial that is an icon of the Dock. */
+const TINY = 40;
 
 /** The clock at a given time, with the face, the shape and the colours that were chosen. */
-export function drawClock(config: AnalogConfig, now: Date): DrawFunction {
+export function drawClock(config: AnalogConfig, now: Date, infos: Dial['infos'] = {}): DrawFunction {
   const face = FACES[config.face] ?? FACES.classic!;
   const classic = face === FACES.classic;
   const angles = handAngles({ hours: now.getHours(), minutes: now.getMinutes(), seconds: now.getSeconds() });
@@ -27,7 +29,7 @@ export function drawClock(config: AnalogConfig, now: Date): DrawFunction {
     // Over a dial of its own colour the ink is the one of the dial; over the wallpaper it can follow what is under it.
     const ink = plate && config.color === OWN_INK ? parseColor(face.palette.ink) : { red: red / 255, green: green / 255, blue: blue / 255, alpha: alpha / 255 };
     const pen = new Pen(context, config.shape === 'square', width / 2, height / 2, radius);
-    const dial: Dial = { pen, plate, ink, soft: fade(ink, 0.6), accent, now, angles, seconds: config['show-seconds'], detailed: radius >= SMALL };
+    const dial: Dial = { pen, plate, ink, soft: fade(ink, 0.6), accent, now, angles, seconds: config['show-seconds'], detailed: radius >= SMALL, tiny: radius < TINY, infos: radius < TINY ? {} : infos };
     if (plate) pen.plate(0, plate);
     if (config['show-face'] && classic) pen.plate(0, fade(ink, 0.1));
     face.draw(dial);

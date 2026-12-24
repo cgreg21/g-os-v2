@@ -1,0 +1,68 @@
+{
+  "apiVersion": 1,
+  "id": "shortcuts",
+  "name": "Raccourcis",
+  "version": "1.0.0",
+  "requires": {
+    "g-os": ">=2.0.0-alpha.0 <3.0.0"
+  },
+  "description": "Vos applications, vos dossiers, vos sites et vos commandes, à un clic.",
+  "category": "Outils",
+  "icon": "view-app-grid-symbolic",
+  "entry": "widget.js",
+  "preview": "assets/previews/desktop-10x4.png",
+  "css": "widget.css",
+  "targets": [
+    "desktop",
+    "dock",
+    "topbar"
+  ],
+  "dockLength": 4,
+  "size": {
+    "columns": 10,
+    "rows": 4
+  },
+  "minimum": {
+    "width": 96,
+    "height": 96
+  },
+  "configuration": [
+    {
+      "key": "launchers",
+      "title": "Raccourcis",
+      "type": "text",
+      "editor": "launchers",
+      "default": "[{\"kind\":\"app\",\"target\":\"org.gnome.Nautilus.desktop\"},{\"kind\":\"app\",\"target\":\"org.gnome.TextEditor.desktop\"},{\"kind\":\"app\",\"target\":\"org.gnome.Calculator.desktop\"},{\"kind\":\"app\",\"target\":\"org.gnome.Settings.desktop\"}]"
+    },
+    {
+      "key": "labels",
+      "title": "Noms sous les icônes",
+      "type": "switch",
+      "default": true,
+      "section": "appearance"
+    },
+    {
+      "key": "size",
+      "title": "Taille des tuiles",
+      "type": "select",
+      "section": "appearance",
+      "choices": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "labels": [
+        "Petite",
+        "Moyenne",
+        "Grande"
+      ],
+      "default": "medium"
+    }
+  ],
+  "previews": {
+    "desktop/10x4": "assets/previews/desktop-10x4.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
+    "topbar": "assets/previews/topbar.png"
+  }
+}

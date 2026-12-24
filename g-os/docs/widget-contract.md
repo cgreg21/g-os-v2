@@ -35,7 +35,8 @@ Chaque champ de `configuration` peut dire où et comment la fenêtre de configur
 | `section` | Onglet : `content` (Contenu) ou `appearance` (Apparence). Par défaut, les couleurs et les polices sont dans Apparence, le reste dans Contenu. |
 | `group` | Titre du groupe qui réunit les champs. |
 | `block` | Titre d'un bloc replié, pour une longue série de champs. |
-| `when` | `{"autre-champ": valeur}` : le champ ne sert que si l'autre a cette valeur, et reste caché sinon. Avec un interrupteur du même onglet (`{"show-date": true}`), le champ devient une option repliée sous cet interrupteur. Avec plusieurs champs, toutes les valeurs sont attendues. |
+| `when` | `{"autre-champ": valeur}` : le champ ne sert que si l'autre a cette valeur, ou l'une de celles d'une liste (`{"face": ["pilot", "diver"]}`), et reste caché sinon. Avec un interrupteur du même onglet (`{"show-date": true}`), le champ devient une option repliée sous cet interrupteur. Avec plusieurs champs, toutes les valeurs sont attendues. |
+| `editor` | Pour un `text` : `launchers` montre, à la place du champ, une liste d'applications, de dossiers, de sites et de commandes. Sa valeur se lit avec `api.watchLaunchItems` (voir « Raccourcis »). |
 
 Sur le bureau, l'option commune « Couleurs des textes et des icônes » (`adaptive-colors`) laisse g-os remplacer le blanc, le noir et les gris du widget selon le fond d'écran. Une couleur vive est gardée, éclaircie ou foncée si elle devient illisible. Un champ `color` qui n'a de sens qu'avec l'option par défaut le dit par `"when": {"adaptive-colors": "Choisies"}` : le widget reçoit alors du blanc. Un dessin suit l'option s'il lit sa couleur dans le style de sa zone (`area.get_theme_node().get_foreground_color()`).
 
@@ -61,7 +62,7 @@ Un bouton du widget garde son action : seul un clic à côté ouvre le menu. Une
 
 ## Dans le Dock
 
-Le format large mesure 2,5 icônes ; le champ facultatif `dockLength` (de 2 à 5) donne une autre longueur. Sur un Dock vertical, il est tourné d'un quart de tour, alors que le format carré reste droit. Le nom accessible de l'acteur (`accessible_name`), s'il est donné, sert d'infobulle à la place du nom du widget.
+Le format large mesure 2,5 icônes ; le champ facultatif `dockLength` (de 2 à 5) donne une autre longueur. Un widget ajouté au Dock prend ce format, ou le format carré si le manifeste contient `"dockFormat": "square"`. Sur un Dock vertical, il est tourné d'un quart de tour, alors que le format carré reste droit. Le nom accessible de l'acteur (`accessible_name`), s'il est donné, sert d'infobulle à la place du nom du widget.
 
 Sur le bureau, l'utilisateur peut retirer la bordure du cadre. Un widget dont le cadre n'en a pas l'indique avec le champ facultatif `"border": false` : l'interrupteur n'apparaît pas dans ses réglages.
 
@@ -72,9 +73,14 @@ Un widget qui dessine son propre fond avec certaines options le dit par le champ
 Un widget peut laisser g-os dessiner ses petits formats : il décrit ce qu'il montre, et tous les widgets ont alors le même aspect. Les types sont dans `g-os/types/compact-view.d.ts`, à importer avec `import type` seulement.
 
 - `api.compactFormat` vaut `line` dans la barre, `large` ou `square` dans le Dock, et `null` sur le bureau, où le widget se dessine lui-même.
-- `api.compact(vue)`, appelée dès `create` puis à chaque changement, donne les images (`pictures` : icône, anneau, pochette ou page), le titre, le détail, les boutons (`controls`) et la ligne de progression. Dans le Dock, les boutons prennent la place des textes sous le pointeur ; la barre et le format carré ne montrent que celui qui est `primary`.
+- `api.compact(vue)`, appelée dès `create` puis à chaque changement, donne les images (`pictures` : icône, anneau, pochette, page, ou `draw`, un dessin du widget), le titre, le détail, les boutons (`controls`) et la ligne de progression. Dans le Dock, les boutons prennent la place des textes sous le pointeur, ou restent toujours visibles si la vue n'a pas de texte. Un bouton avec `gicon` montre une icône en couleurs, à la taille des images ; la barre et le format carré ne montrent que celui qui est `primary`.
 
 Les icônes sont symboliques. `colored` demande l'icône en couleurs du thème, avec repli sur la version symbolique.
+
+## Raccourcis et prochain rendez-vous
+
+- `api.watchLaunchItems(valeur, fonction)` lit un champ dont `editor` vaut `launchers`. La fonction reçoit les éléments à ouvrir (nom, icône en couleurs, `run()`), tout de suite puis quand une application est installée ou retirée. Une application absente est omise. `run()` ferme aussi le menu où le widget est affiché. Une commande qui échoue est signalée par une notification. Types : `g-os/types/launch-items.d.ts`.
+- `api.watchNextEvent(fonction)` donne le prochain rendez-vous des agendas de GNOME dans les 24 heures (`{title, start, end}`), ou `null`, chaque minute et à chaque changement. Les évènements d'une journée entière sont ignorés.
 
 ## Widget sans données
 

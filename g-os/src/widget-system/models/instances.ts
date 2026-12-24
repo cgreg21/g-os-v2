@@ -1,4 +1,5 @@
 import { GOS_WIDGET_PACKAGE_LIMITS, clamp, type GosWidgetConfigValue } from 'gnome-extension-framework/runtime';
+import { LAUNCHERS_LENGTH } from '../../common/models/launchers.ts';
 import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { anchorFraction, isAnchor, storedAnchorPoint, type Anchor } from './desktop-geometry.ts';
 
@@ -64,8 +65,10 @@ export interface ConfigurationField {
   readonly subtitle?: string;
   /** The surfaces where the field has an effect; all of them when absent. */
   readonly targets?: readonly WidgetTarget[];
-  /** The field has an effect only when the others have these values, as `{"show-date": true}`. */
-  readonly when?: Readonly<Record<string, GosWidgetConfigValue>>;
+  /** The field has an effect only when the others have these values, as `{"show-date": true}`, or one of several. */
+  readonly when?: Readonly<Record<string, GosWidgetConfigValue | readonly GosWidgetConfigValue[]>>;
+  /** What edits a text in the preferences, in place of an entry: `launchers`, for a list of things to open. */
+  readonly editor?: 'launchers';
 }
 
 /**
@@ -120,7 +123,7 @@ export function widgetConfiguration(fields: readonly ConfigurationField[], store
       case 'number': return [field.key, clamp(Number.isFinite(value) ? value as number : field.min!, field.min!, field.max!)];
       case 'select': return [field.key, field.choices!.includes(value as string) ? value as string : field.choices![0]!];
       case 'color': return [field.key, typeof value === 'string' && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(value) ? value : '#ffffff'];
-      default: return [field.key, typeof value === 'string' ? value.slice(0, 1024) : ''];
+      default: return [field.key, typeof value === 'string' ? value.slice(0, field.editor ? LAUNCHERS_LENGTH : 1024) : ''];
     }
   }));
 }

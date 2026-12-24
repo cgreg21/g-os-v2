@@ -30,7 +30,13 @@ export class CompactLarge extends CompactBase {
     }
 
     controlsShown(): boolean {
-        return this.hovered.get() && this.controls().length > 0;
+        return (this.hovered.get() || !this.hasTexts()) && this.controls().length > 0;
+    }
+
+    /** Alone in the tile, they are as large as pictures. */
+    controlSize(): number {
+        const {picture, control} = this.sizes();
+        return this.hasTexts() ? control : picture;
     }
 
     picturesClass(): string {

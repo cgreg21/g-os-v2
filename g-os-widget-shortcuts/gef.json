@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "defaultProject": "g-os-widget-shortcuts",
+  "projects": {
+    "g-os-widget-shortcuts": {
+      "projectType": "g-os-widget",
+      "root": ".",
+      "sourceRoot": "src",
+      "entryPoint": "src/widget.js",
+      "outputPath": "dist",
+      "minify": false
+    }
+  }
+}

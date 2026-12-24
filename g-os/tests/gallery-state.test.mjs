@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_CATEGORIES, GalleryState } from '../dist/widget-system/models/gallery-state.js';
+import { newDockSize } from '../dist/widget-system/models/contract.js';
 
 const entry = (id, name, category, targets = ['desktop'], extra = {}) => ({ directory: `/w/${id}`, origin: 'bundled', manifest: { id, name, category, targets, ...extra } });
 const entries = [
@@ -44,4 +45,12 @@ test('typing that finds the same widgets keeps the same lines', () => {
   const rows = state.rows();
   state.query.set(' ');
   assert.equal(state.rows(), rows);
+});
+
+test('the picture of the Dock is the one of the format a new widget takes', () => {
+  const previews = { 'dock/large': 'large.png', 'dock/square': 'square.png' };
+  const shown = (extra) => open('dock').preview(entry('x', 'X', 'Y', ['dock'], { previews, ...extra }));
+  assert.equal(shown({}), '/w/x/large.png');
+  assert.equal(shown({ dockFormat: 'square' }), '/w/x/square.png');
+  assert.deepEqual([newDockSize(undefined), newDockSize({}), newDockSize({ dockFormat: 'square' })], [0, 0, 1]);
 });

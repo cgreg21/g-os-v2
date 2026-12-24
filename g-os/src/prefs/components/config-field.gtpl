@@ -20,6 +20,10 @@
     <g-os-font-row [title]="field().title" [subtitle]="field().subtitle ?? ''" [(value)]="values()[field().key]" [fallback]="asText(field().default)" />
   }
   @default {
-    <AdwEntryRow [title]="entryTitle()" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />
+    @if (field().editor === 'launchers') {
+      <g-os-launcher-list [title]="field().title" [(value)]="values()[field().key]" />
+    } @else {
+      <AdwEntryRow [title]="entryTitle()" [text]="asText(values()[field().key])" (textChange)="values()[field().key] = $event" />
+    }
   }
 }

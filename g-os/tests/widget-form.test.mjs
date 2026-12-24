@@ -42,6 +42,12 @@ test('a field with several conditions waits for all of them', () => {
   assert.equal(hasEffect(fields, { on: false, mode: 'own' }, both), false);
 });
 
+test('a condition can accept several values', () => {
+  const info = field('info', 'select', { when: { face: ['pilot', 'diver'] } });
+  const fields = [field('face', 'select'), info];
+  assert.deepEqual(['pilot', 'diver', 'moon'].map((face) => hasEffect(fields, { face }, info)), [true, true, false]);
+});
+
 test('every field of every bundled widget has exactly one place, and its condition names a value that exists', () => {
   const local = JSON.parse(readFileSync(resolve(root, 'widgets.lock.json'), 'utf8')).widgets;
   for (const id of Object.keys(local)) {
@@ -52,9 +58,10 @@ test('every field of every bundled widget has exactly one place, and its conditi
     assert.deepEqual(placed.sort(), fields.map(({ key }) => key).sort(), id);
     for (const { key, when, choices, labels } of fields) {
       assert.equal((labels ?? choices)?.length, choices?.length, `${id} ${key}`);
-      for (const [other, value] of Object.entries(when ?? {})) {
+      for (const [other, condition] of Object.entries(when ?? {})) {
         const required = fields.find((candidate) => candidate.key === other);
-        assert.ok(required && (required.type === 'switch' ? value === true : required.choices.includes(value)), `${id} ${key} : ${other}`);
+        for (const value of [condition].flat())
+          assert.ok(required && (required.type === 'switch' ? value === true : required.choices.includes(value)), `${id} ${key} : ${other} ${value}`);
       }
     }
     assert.equal(Object.keys(widgetConfiguration(configuration)).length, fields.length);

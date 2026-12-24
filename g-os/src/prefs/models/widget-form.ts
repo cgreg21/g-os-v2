@@ -24,6 +24,8 @@ interface Condition {
     readonly value: unknown;
 }
 
+const accepted = ({value}: Condition): readonly unknown[] => (Array.isArray(value) ? value : [value]);
+
 /** The fields a field depends on, with the values it waits for. An unknown field is no condition. */
 function conditionsOf(fields: readonly ConfigurationField[], field: ConfigurationField): Condition[] {
     return Object.entries(field.when ?? {}).flatMap(([key, value]) => {
@@ -60,6 +62,6 @@ export function formGroups(fields: readonly ConfigurationField[], section: Field
 
 /** Whether a field has an effect with these values: the fields it depends on have the right values, and an effect themselves. */
 export function hasEffect(fields: readonly ConfigurationField[], values: Readonly<Record<string, unknown>>, field: ConfigurationField, depth = 0): boolean {
-    return conditionsOf(fields, field).every(condition => values[condition.field.key] === condition.value
+    return conditionsOf(fields, field).every(condition => accepted(condition).includes(values[condition.field.key])
         && (depth > 8 || hasEffect(fields, values, condition.field, depth + 1)));
 }

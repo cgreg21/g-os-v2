@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Horloge analogique avec onze cadrans, ronds ou carrés, du plus simple au chronographe.",
+  "description": "Horloge analogique avec onze cadrans, ronds ou carrés, et de petits compteurs à choisir : batterie, météo, rendez-vous…",
   "category": "Horloges",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-4x4.png",
@@ -17,6 +17,7 @@
   },
   "targets": [
     "desktop",
+    "dock",
     "topbar"
   ],
   "details": "calendar",
@@ -75,7 +76,8 @@
       ],
       "default": "classic",
       "targets": [
-        "desktop"
+        "desktop",
+        "dock"
       ]
     },
     {
@@ -93,7 +95,8 @@
       ],
       "default": "round",
       "targets": [
-        "desktop"
+        "desktop",
+        "dock"
       ]
     },
     {
@@ -126,10 +129,211 @@
       "type": "color",
       "default": "#ff453a",
       "subtitle": "La trotteuse et les repères. En rouge d’origine, chaque cadran garde la sienne."
+    },
+    {
+      "key": "info-top",
+      "title": "En haut",
+      "type": "select",
+      "section": "appearance",
+      "group": "Informations dans le cadran",
+      "choices": [
+        "own",
+        "date",
+        "battery",
+        "cpu",
+        "memory",
+        "weather",
+        "event"
+      ],
+      "labels": [
+        "D’origine",
+        "Date",
+        "Batterie",
+        "Processeur",
+        "Mémoire",
+        "Météo",
+        "Prochain rendez-vous"
+      ],
+      "default": "own",
+      "targets": [
+        "desktop"
+      ],
+      "when": {
+        "face": [
+          "classic",
+          "concentric",
+          "pilot",
+          "field",
+          "diver",
+          "chronograph",
+          "minimal",
+          "pebbles",
+          "moon",
+          "dots"
+        ]
+      }
+    },
+    {
+      "key": "info-left",
+      "title": "À gauche",
+      "type": "select",
+      "section": "appearance",
+      "group": "Informations dans le cadran",
+      "choices": [
+        "own",
+        "date",
+        "battery",
+        "cpu",
+        "memory",
+        "weather",
+        "event"
+      ],
+      "labels": [
+        "D’origine",
+        "Date",
+        "Batterie",
+        "Processeur",
+        "Mémoire",
+        "Météo",
+        "Prochain rendez-vous"
+      ],
+      "default": "own",
+      "targets": [
+        "desktop"
+      ],
+      "when": {
+        "face": [
+          "classic",
+          "pilot",
+          "field",
+          "diver",
+          "chronograph",
+          "minimal",
+          "pebbles",
+          "moon",
+          "dots"
+        ]
+      }
+    },
+    {
+      "key": "info-right",
+      "title": "À droite",
+      "type": "select",
+      "section": "appearance",
+      "group": "Informations dans le cadran",
+      "choices": [
+        "own",
+        "date",
+        "battery",
+        "cpu",
+        "memory",
+        "weather",
+        "event"
+      ],
+      "labels": [
+        "D’origine",
+        "Date",
+        "Batterie",
+        "Processeur",
+        "Mémoire",
+        "Météo",
+        "Prochain rendez-vous"
+      ],
+      "default": "own",
+      "targets": [
+        "desktop"
+      ],
+      "when": {
+        "face": [
+          "classic",
+          "pilot",
+          "field",
+          "diver",
+          "chronograph",
+          "minimal",
+          "pebbles",
+          "moon",
+          "dots"
+        ]
+      }
+    },
+    {
+      "key": "info-bottom",
+      "title": "En bas",
+      "type": "select",
+      "section": "appearance",
+      "group": "Informations dans le cadran",
+      "choices": [
+        "own",
+        "date",
+        "battery",
+        "cpu",
+        "memory",
+        "weather",
+        "event"
+      ],
+      "labels": [
+        "D’origine",
+        "Date",
+        "Batterie",
+        "Processeur",
+        "Mémoire",
+        "Météo",
+        "Prochain rendez-vous"
+      ],
+      "default": "own",
+      "targets": [
+        "desktop"
+      ],
+      "when": {
+        "face": [
+          "classic",
+          "concentric",
+          "pilot",
+          "field",
+          "diver",
+          "chronograph",
+          "minimal",
+          "arcs",
+          "pebbles",
+          "dots"
+        ]
+      }
+    },
+    {
+      "key": "info-dock",
+      "title": "Sous l’heure",
+      "subtitle": "Au format large, à côté du cadran.",
+      "type": "select",
+      "section": "appearance",
+      "choices": [
+        "date",
+        "battery",
+        "cpu",
+        "memory",
+        "weather",
+        "event"
+      ],
+      "labels": [
+        "Date",
+        "Batterie",
+        "Processeur",
+        "Mémoire",
+        "Météo",
+        "Prochain rendez-vous"
+      ],
+      "default": "date",
+      "targets": [
+        "dock"
+      ]
     }
   ],
   "previews": {
     "desktop/4x4": "assets/previews/desktop-4x4.png",
+    "dock/large": "assets/previews/dock-large.png",
+    "dock/square": "assets/previews/dock-square.png",
     "topbar": "assets/previews/topbar.png"
-  }
+  },
+  "dockLength": 3,
+  "dockFormat": "square"
 }

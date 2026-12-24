@@ -4,7 +4,7 @@
  */
 export type CompactFormat = 'line' | 'large' | 'square';
 
-/** One kind of picture: a cover, a ring, a page (a text under a caption) or an icon. */
+/** One kind of picture: a drawing, a cover, a ring, a page (a text under a caption) or an icon. */
 export interface CompactPicture {
   /** The name of a symbolic icon; also in the middle of a ring without text, and in place of a cover that is missing. */
   readonly icon?: string;
@@ -12,6 +12,8 @@ export interface CompactPicture {
   readonly colored?: boolean;
   /** An icon of the widget itself, in place of a name. */
   readonly gicon?: unknown;
+  /** What the widget draws itself, over the whole picture: a `DrawFunction` of the framework. */
+  readonly draw?: unknown;
   /** The address of a local picture; empty for none. */
   readonly cover?: string;
   /** From 0 to 100. */
@@ -26,6 +28,8 @@ export interface CompactPicture {
 
 export interface CompactControl {
   readonly icon: string;
+  /** In place of the named icon, in full colour and as large as a picture: an application, a folder. */
+  readonly gicon?: unknown;
   readonly name: string;
   /** Yes unless told otherwise. */
   readonly enabled?: boolean;
@@ -44,7 +48,7 @@ export interface CompactView {
   readonly textWidth?: number;
   /** A thin line, from 0 to 1. */
   readonly progress?: number | null;
-  /** In the Dock, they take the place of the texts under the pointer. */
+  /** In the Dock, they take the place of the texts under the pointer; without a text, they are always there. */
   readonly controls?: readonly CompactControl[];
   /** Keeps the button of the square format in sight: the picture alone would not tell that a player is paused. */
   readonly showControl?: boolean;

@@ -7,11 +7,13 @@ export interface InstalledApp {
     /** Its name as it is searched. */
     readonly search: string;
     readonly icon: Gio.Icon;
+    readonly installed: boolean;
 }
 
 const describe = (id: string, info: Gio.AppInfo | null): InstalledApp => {
     const name = info?.get_display_name() ?? id.replace(/\.desktop$/, '');
-    return {id, name, search: name.toLocaleLowerCase(), icon: info?.get_icon() ?? new Gio.ThemedIcon({name: 'application-x-executable'})};
+    return {id, name, search: name.toLocaleLowerCase(),
+        icon: info?.get_icon() ?? new Gio.ThemedIcon({name: 'application-x-executable'}), installed: info !== null};
 };
 
 /** The applications of the menu, by name. */

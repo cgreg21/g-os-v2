@@ -95,7 +95,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'widget-factory', provide: WidgetFactory, deps: [SettingsService, ClockService, WidgetCatalogService, WidgetInstancesService, WidgetApiExtensions, LayoutService] },
   { name: 'widget-manager', provide: WidgetManagerBridge, deps: [EXTENSION, SettingsService, WidgetApiExtensions] },
   { name: 'media', provide: MediaService, deps: [SettingsService, WidgetInstancesService, WidgetApiExtensions] },
-  { name: 'panel-data', provide: PanelDataService, deps: [SettingsService, WidgetApiExtensions] },
+  { name: 'panel-data', provide: PanelDataService, deps: [SettingsService, WidgetApiExtensions, ClockService] },
   { name: 'concentration', provide: ConcentrationService, deps: [SettingsService, ClockService, PanelDataService, AppRulesService, WorkspacesService] },
   { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
   { name: 'tray', provide: TrayService, deps: [SettingsService] },

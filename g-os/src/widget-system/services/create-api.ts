@@ -14,9 +14,11 @@ import type { WidgetFileSystem } from '../models/file-system.ts';
 import type { WidgetInstance } from '../models/instances.ts';
 import { createElements } from './elements.ts';
 import { progressRing, sparkline } from '../components/widget-charts.ts';
+import { watchLaunchItems } from './launch-items.ts';
 import { createSystemApi } from './system.ts';
 import type { ViewScope } from '../models/view-scope.ts';
 import type { CompactApi, CompactView } from '../../../types/compact-view.js';
+import type { LaunchApi } from '../../../types/launch-items.js';
 
 export interface ApiDependencies {
   readonly fs: WidgetFileSystem;
@@ -38,6 +40,8 @@ export interface ViewTarget {
   readonly compact: Pick<CompactApi, 'compactFormat' | 'compact'>;
   readonly setEmpty: (empty: boolean) => void;
   readonly setCalling: (calling: boolean) => void;
+  /** Called when the widget opens something: the menu that shows it closes. */
+  readonly launched: () => void;
 }
 
 function assetPath(path: string): string {
@@ -155,6 +159,9 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
       });
       subscribe();
     },
+    /** The next event of the calendars within a day, or null; at once, then at each change. */
+    watchNextEvent: (callback: (event: unknown) => void) => { if (!scope.disposed) extensions.get('nextEvent')(scope.guard(callback) as () => void, scope); },
+    watchLaunchItems: ((value, callback) => { if (!scope.disposed) watchLaunchItems(value, callback, target.launched, scope); }) as LaunchApi['watchLaunchItems'],
     createMonthCalendar: () => (scope.disposed ? null : extensions.get('monthCalendar')(scope)),
     /** For the widgets of g-os 1: the time or the date in the Dock, as a compact view. */
     createDockBuiltin: (type: string) => {

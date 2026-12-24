@@ -112,6 +112,19 @@ export class Pen {
     this.line(width, colour, false);
   }
 
+  /** A part of a circle around a point, with round ends; angles from 12 o'clock. */
+  arc([x, y]: Point, radius: number, width: number, colour: Rgba, from: number, to: number): void {
+    this.context.newSubPath();
+    this.context.arc(x, y, radius, from - Math.PI / 2, to - Math.PI / 2);
+    this.line(width, colour, true);
+  }
+
+  /** The line of a rounded box around its middle. */
+  frame([x, y]: Point, width: number, height: number, radius: number, line: number, colour: Rgba): void {
+    this.box(x - width / 2, y - height / 2, width, height, radius);
+    this.line(line, colour, false);
+  }
+
   /** A rounded box around its middle. */
   pill([x, y]: Point, width: number, height: number, radius: number, colour: Rgba): void {
     this.box(x - width / 2, y - height / 2, width, height, radius);

@@ -7,6 +7,7 @@ import { mountShellView } from 'gnome-extension-framework/ui';
 import type { CatalogEntry } from '../models/catalog.ts';
 import { nextWidgetGridCell, widgetMinimumSize, type WidgetInstance } from '../models/instances.ts';
 import type { Screen } from '../../core/services/screens-service.ts';
+import { newDockSize } from '../models/contract.ts';
 import { GalleryState } from '../models/gallery-state.ts';
 import type { WidgetTarget } from '../models/targets.ts';
 import { appear, disappear, fadeIn } from '../../common/services/motion.ts';
@@ -85,7 +86,7 @@ export class WidgetGallery {
       id: GLib.uuid_string_random(), widget: manifest.id, target, monitor: target === 'dock' ? '*' : screen!.id,
       column: target === 'topbar' ? 0 : 1, row: target === 'topbar' ? 0 : 2,
       columns: manifest.size?.columns ?? 7, rows: manifest.size?.rows ?? 4,
-      locked: false, foreground: false, enabled: true, dockSize: 0, config: {},
+      locked: false, foreground: false, enabled: true, dockSize: newDockSize(manifest), config: {},
     }, manifest.minimum, grid);
     if (target === 'desktop') {
       const cell = nextWidgetGridCell(this.host.instances(), screen!.id, instance.columns, instance.rows, grid,

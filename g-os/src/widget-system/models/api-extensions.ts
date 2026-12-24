@@ -1,5 +1,6 @@
 import type { ResourceScope } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
+import type { NextEvent } from '../../panel/models/next-event.ts';
 import type { Rect, Rgb } from '../../wallpaper/models/backdrop.ts';
 
 /**
@@ -23,6 +24,8 @@ export interface WidgetApiExtensionMap {
     progress(scope: { add(cleanup: () => void): void }): unknown;
   };
   weather: (location: string, callback: () => void) => { unsubscribe(): void; read(): { weather: unknown; error?: string } };
+  /** The next event of the calendars, at once then at each change. */
+  nextEvent: (callback: (event: NextEvent | null) => void, scope: { add(cleanup: () => void): void }) => void;
   /** The colour of the wallpaper under parts of the stage; null where it cannot be read. */
   backdrop: { colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]>; watch(callback: () => void): () => void };
   monthCalendar: (scope: { add(cleanup: () => void): void }) => unknown;

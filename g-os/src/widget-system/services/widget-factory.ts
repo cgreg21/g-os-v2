@@ -48,6 +48,8 @@ export interface ViewOptions {
   readonly square?: boolean;
   /** Detail panel of a Dock widget. */
   readonly panel?: boolean;
+  /** Closes the menu that holds the widget, when it opens something. */
+  readonly launched?: () => void;
   /** Height of the top bar item a top bar widget fills, in pixels. */
   readonly barHeight?: number;
 }
@@ -106,7 +108,8 @@ export class WidgetFactory implements Service {
       if (!entry.manifest.targets.includes(instance.target)) throw new Error(`Widget indisponible pour cette surface : ${instance.widget}`);
       const fields = entry.manifest.configuration ?? [];
       const all = widgetConfiguration(fields, instance.config);
-      const chosen = instance.target === 'desktop' ? withThemeCard(entry.manifest, all) : all;
+      // A widget that has a background of its own fills its place: a part of the desktop, or an icon of the Dock.
+      const chosen = instance.target === 'desktop' || (instance.target === 'dock' && options.square) ? withThemeCard(entry.manifest, all) : all;
       const mode = chosen[ADAPTIVE] as ColorMode;
       const adaptive = instance.target === 'desktop' && !options.panel && mode !== AS_CHOSEN && this.extensions.has('backdrop');
       const config = adaptive ? withoutChosenColors(fields, chosen) : chosen;
@@ -114,7 +117,7 @@ export class WidgetFactory implements Service {
       // The card has no animated background any more: widgets that report a level keep their static card.
       const api = createWidgetApi({ fs: this.catalog.fs, settings: this.settings, clock: this.clock, instances: this.instances, extensions: this.extensions },
         { instance, entry, config, screen: options.screen, compact, setDynamicLevel: () => undefined, setEmpty: (value) => empty.set(value),
-          setCalling: (value) => calling.set(value) }, scope);
+          setCalling: (value) => calling.set(value), launched: () => options.launched?.() }, scope);
       result = create({ api, instance, monitor, target: instance.target, config, ...options, orientation: Clutter.Orientation } as any) as any;
       if (!result?.actor || typeof result.actor.add_child !== 'function') throw new Error('create(context) doit retourner {actor, destroy?}');
       result = withCompact(result, compact.actor);

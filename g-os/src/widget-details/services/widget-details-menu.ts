@@ -72,7 +72,7 @@ function detailsOf({ catalog, data, extension, factory }: DetailsDependencies, i
   }
   if (!manifest?.targets.includes('desktop')) return null;
   return { actor: (scope, menu) => {
-    const view = factory.create({ ...instance, target: 'desktop', config: { ...instance.config, ...BARE } }, monitor as unknown as Record<string, unknown>, { screen: monitor, panel: true });
+    const view = factory.create({ ...instance, target: 'desktop', config: { ...instance.config, ...BARE } }, monitor as unknown as Record<string, unknown>, { screen: monitor, panel: true, launched: () => menu.close() });
     view?.actor.set_width(Math.max(WIDGET_PANEL_WIDTH, manifest.minimum?.width ?? 0));
     if (view) readableOn(menu, view.actor, scope);
     return view?.actor ?? null;
