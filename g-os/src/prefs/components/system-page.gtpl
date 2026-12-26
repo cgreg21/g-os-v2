@@ -50,6 +50,9 @@
       <GosSpinRow key="overview-blur-radius" title="Intensité du flou de la vue d’ensemble" range="10 100 5" />
       <GosSpinRow key="overview-blur-brightness" title="Luminosité du fond" subtitle="En pour cent. À baisser si les textes se lisent mal." range="20 100 5" />
     </GosFeatureRow>
+    <GosFeatureRow key="app-folder-blur" title="Flou des dossiers d’applications" subtitle="Derrière un dossier ouvert de la grille. Son fond devient translucide et la grille reste visible autour.">
+      <GosSpinRow key="app-folder-blur-radius" title="Intensité du flou des dossiers" range="4 48 1" />
+    </GosFeatureRow>
     <GosFeatureRow key="window-native-blur-customize" title="Régler le flou natif des fenêtres"
       subtitle="Pour les applications Wayland qui demandent elles-mêmes un flou. Ne rend pas les fenêtres transparentes.">
       <GosSpinRow key="window-native-blur-radius" title="Intensité du flou natif" range="4 48 1" />

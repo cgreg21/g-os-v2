@@ -1099,6 +1099,20 @@
         "default": [],
         "summary": "Applications sans flou"
       },
+      "app-folder-blur": {
+        "type": "b",
+        "default": true,
+        "summary": "Flouter ce qu’il y a derrière les dossiers ouverts de la grille d’applications"
+      },
+      "app-folder-blur-radius": {
+        "type": "i",
+        "default": 30,
+        "summary": "Intensité du flou des dossiers d’applications",
+        "range": {
+          "min": 4,
+          "max": 48
+        }
+      },
       "overview-blur": {
         "type": "b",
         "default": true,

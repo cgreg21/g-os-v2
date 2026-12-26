@@ -737,6 +737,15 @@
       <default>[]</default>
       <summary>Applications sans flou</summary>
     </key>
+    <key name="app-folder-blur" type="b">
+      <default>true</default>
+      <summary>Flouter ce qu’il y a derrière les dossiers ouverts de la grille d’applications</summary>
+    </key>
+    <key name="app-folder-blur-radius" type="i">
+      <range min="4" max="48"/>
+      <default>30</default>
+      <summary>Intensité du flou des dossiers d’applications</summary>
+    </key>
     <key name="overview-blur" type="b">
       <default>true</default>
       <summary>Fond d’écran flouté derrière la vue d’ensemble</summary>

@@ -8,6 +8,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-border-color', ['panel-show-border']],
     ['panel-edge-margin', ['panel-floating']],
     ['gallery-blur-radius', ['gallery-blur']],
+    ['app-folder-blur-radius', ['app-folder-blur']],
     ['drop-terminal-autohide', ['drop-terminal-enabled']],
     ['drop-terminal', ['drop-terminal-enabled']],
     ...['folder', 'interval', 'shuffled', 'period'].map((name): [string, string[]] => [`wallpaper-${name}`, ['wallpaper-enabled']]),
