@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "name": "Classique",
+  "palette": { "ink": "#ffffff", "accent": "#ff453a" },
+  "slots": {
+    "top": { "at": [0, -0.42], "radius": 0.23 },
+    "left": { "at": [-0.42, 0], "radius": 0.23 },
+    "right": { "at": [0.42, 0], "radius": 0.23 },
+    "bottom": { "at": [0, 0.42], "radius": 0.23 }
+  },
+  "layers": [
+    {
+      "type": "group",
+      "repeat": 60,
+      "layers": [
+        {
+          "type": "mark",
+          "if": "i % 5 == 0",
+          "angle": "i * 6",
+          "inset": 0.04,
+          "length": 0.16,
+          "width": "max(0.05, px)",
+          "color": "fade(ink, 0.95)"
+        },
+        {
+          "type": "disc",
+          "if": "i % 5 != 0 && !tiny",
+          "at": { "angle": "i * 6", "inset": 0.1 },
+          "radius": "max(0.018, 0.8 * px)",
+          "color": "fade(ink, 0.55)"
+        }
+      ]
+    },
+    { "type": "hand", "show": "hour", "length": 0.5, "width": "max(0.07, px)" },
+    { "type": "hand", "show": "minute", "length": 0.8, "width": "max(0.045, px)" },
+    { "type": "hand", "show": "second", "length": 0.9, "width": "max(0.02, px)", "color": "accent" },
+    { "type": "disc", "radius": 0.05 }
+  ]
+}

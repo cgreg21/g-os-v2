@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "name": "Terrain",
+  "note": "Les heures du jour et de la nuit, comme sur les montres des armées.",
+  "palette": { "dial": "#3b4231", "ink": "#f1e9d2", "accent": "#e8622f" },
+  "slots": {
+    "top": { "at": [0, -0.37], "radius": 0.21 },
+    "left": { "at": [-0.37, 0], "radius": 0.21 },
+    "right": { "at": [0.37, 0], "radius": 0.21 },
+    "bottom": { "at": [0, 0.37], "radius": 0.21 }
+  },
+  "layers": [
+    {
+      "type": "mark",
+      "note": "Les minutes, plus longues aux heures",
+      "repeat": 60,
+      "let": { "hourly": "i % 5 == 0" },
+      "if": "!tiny || hourly",
+      "angle": "i * 6",
+      "inset": 0.05,
+      "length": "hourly ? 0.07 : 0.05",
+      "width": "hourly ? max(0.03, 1.5 * px) : max(0.014, 0.8 * px)",
+      "color": "hourly ? ink : soft"
+    },
+    {
+      "type": "text",
+      "note": "Les heures ; une icône n’a la place que de quatre",
+      "repeat": 12,
+      "if": "!tiny || i % 3 == 0",
+      "text": "{i == 0 ? 12 : i}",
+      "at": { "angle": "i * 30", "inset": "tiny ? 0.36 : 0.26" },
+      "size": "tiny ? 0.38 : 0.2"
+    },
+    {
+      "type": "text",
+      "repeat": 12,
+      "if": "detailed && !covered(i * 30, edge(i * 30, 0.5))",
+      "text": "{i == 0 ? 24 : i + 12}",
+      "at": { "angle": "i * 30", "inset": 0.5 },
+      "size": 0.09,
+      "bold": false,
+      "color": "soft"
+    },
+    { "type": "infos" },
+    { "type": "hand", "show": "hour", "shape": "sword", "length": 0.48, "width": 0.1 },
+    { "type": "hand", "show": "minute", "shape": "sword", "length": 0.76, "width": 0.07 },
+    { "type": "disc", "radius": 0.08 },
+    { "type": "hand", "show": "second", "length": 0.84, "tail": 0.2, "width": "max(0.022, px)", "color": "accent" },
+    { "type": "disc", "radius": 0.05, "color": "accent" }
+  ]
+}

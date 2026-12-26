@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "name": "Régulateur",
+  "note": "Comme sur les horloges des observatoires : la minute au centre, l’heure et la seconde dans leur propre petit cadran.",
+  "palette": { "dial": "#f3efe6", "ink": "#1d2733", "accent": "#b3402e" },
+  "colors": { "brass": "#b98a3c" },
+  "slots": {
+    "left": { "at": [-0.47, 0], "radius": 0.17, "info": "battery" },
+    "right": { "at": [0.47, 0], "radius": 0.17, "info": "date" }
+  },
+  "layers": [
+    { "type": "outline", "inset": 0.03, "width": 0.02, "color": "brass" },
+    {
+      "type": "mark",
+      "note": "Les minutes, le long du bord",
+      "repeat": 60,
+      "if": "!tiny || i % 5 == 0",
+      "angle": "i * 6",
+      "inset": 0.08,
+      "length": "i % 5 == 0 ? 0.09 : 0.05",
+      "width": "max(i % 5 == 0 ? 0.024 : 0.01, px)"
+    },
+    {
+      "type": "text",
+      "repeat": 12,
+      "if": "detailed",
+      "text": "{two(i * 5)}",
+      "at": { "angle": "i * 30", "inset": 0.24 },
+      "size": 0.09,
+      "color": "soft"
+    },
+    {
+      "type": "group",
+      "note": "Les heures",
+      "at": [0, -0.37],
+      "layers": [
+        { "type": "ring", "radius": 0.25, "width": "max(0.012, px)", "color": "brass" },
+        { "type": "disc", "repeat": 12, "if": "!tiny", "at": { "angle": "i * 30", "distance": 0.2 }, "radius": "i % 3 == 0 ? 0.018 : 0.009" },
+        { "type": "line", "angle": "hourAngle", "from": -0.05, "to": 0.17, "width": "max(0.035, 1.5 * px)" }
+      ]
+    },
+    {
+      "type": "group",
+      "note": "Les secondes",
+      "if": "seconds && !tiny",
+      "at": [0, 0.4],
+      "layers": [
+        { "type": "ring", "radius": 0.2, "width": "max(0.012, px)", "color": "brass" },
+        { "type": "arc", "radius": 0.16, "width": 0.03, "to": "max(1, secondAngle)", "color": "fade(accent, 0.35)" },
+        { "type": "line", "angle": "secondAngle", "from": -0.05, "to": 0.17, "width": "max(0.014, px)", "color": "accent" }
+      ]
+    },
+    { "type": "infos" },
+    { "type": "hand", "show": "minute", "shape": "sword", "length": 0.86, "width": 0.06 },
+    { "type": "disc", "radius": 0.06 },
+    { "type": "disc", "radius": 0.03, "color": "brass" }
+  ]
+}

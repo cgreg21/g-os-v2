@@ -13,7 +13,17 @@ interface DialContext extends CairoContext {
   setFontSize(size: number): void;
   textExtents(text: string): { xBearing: number; yBearing: number; width: number; height: number };
   showText(text: string): void;
+  clip(): void;
+  setSourceSurface(surface: unknown, x: number, y: number): void;
+  paintWithAlpha(alpha: number): void;
 }
+
+/** A picture of a face: a Cairo surface. */
+export interface Picture {
+  getWidth(): number;
+  getHeight(): number;
+}
+export type Pictures = ReadonlyMap<string, Picture>;
 
 const [BUTT, ROUND] = [0, 1];
 
@@ -21,7 +31,7 @@ const [BUTT, ROUND] = [0, 1];
 export class Pen {
   private readonly context: DialContext;
 
-  constructor(context: CairoContext, readonly square: boolean, x: number, y: number, private readonly radius: number) {
+  constructor(context: CairoContext, readonly square: boolean, x: number, y: number, private readonly radius: number, private readonly pictures: Pictures = new Map()) {
     this.context = context as DialContext;
     context.save();
     context.translate(x, y);
@@ -156,11 +166,45 @@ export class Pen {
   }
 
   /** A text around its middle. */
-  text(value: string, [x, y]: Point, size: number, colour: Rgba, bold = true): void {
-    this.context.selectFontFace('sans-serif', 0, bold ? 1 : 0);
+  text(value: string, [x, y]: Point, size: number, colour: Rgba, bold = true, font = 'sans-serif'): void {
+    this.context.selectFontFace(font, 0, bold ? 1 : 0);
     this.context.setFontSize(size);
     const { xBearing, yBearing, width, height } = this.context.textExtents(value);
     this.context.moveTo(x - xBearing - width / 2, y - yBearing - height / 2);
     this.paint(colour).showText(value);
+  }
+
+  /** Draws around another centre, turned. */
+  group([x, y]: Point, angle: number, draw: () => void): void {
+    this.context.save();
+    this.context.translate(x, y);
+    this.context.rotate(angle);
+    draw();
+    this.context.restore();
+  }
+
+  /** A picture whose `pivot`, in shares of its size, is at a point; it turns around it. */
+  image(name: string, [x, y]: Point, width: number, [pivotX, pivotY]: Point, angle: number, opacity: number): void {
+    const picture = this.pictures.get(name);
+    if (!picture || width <= 0) return;
+    const scale = width / picture.getWidth();
+    this.context.save();
+    this.context.translate(x, y);
+    this.context.rotate(angle);
+    this.context.scale(scale, scale);
+    this.context.setSourceSurface(picture, -pivotX * picture.getWidth(), -pivotY * picture.getHeight());
+    this.context.paintWithAlpha(Math.min(1, Math.max(0, opacity)));
+    this.context.restore();
+  }
+
+  /** A picture that covers the whole dial, and takes its shape. */
+  background(name: string): void {
+    const picture = this.pictures.get(name);
+    if (!picture) return;
+    this.context.save();
+    this.shape(0);
+    this.context.clip();
+    this.image(name, [0, 0], 2 * Math.max(1, picture.getWidth() / picture.getHeight()), [0.5, 0.5], 0, 1);
+    this.context.restore();
   }
 }

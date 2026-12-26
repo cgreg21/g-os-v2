@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "name": "Chronographe",
+  "note": "Trois compteurs sur un cadran clair : les secondes, les vingt-quatre heures et le jour de la semaine.",
+  "palette": { "dial": "#eceae3", "ink": "#1c1e22", "accent": "#d5332c" },
+  "slots": {
+    "top": { "at": [0, -0.42], "radius": 0.235 },
+    "left": { "at": [-0.42, 0], "radius": 0.235 },
+    "right": { "at": [0.42, 0], "radius": 0.235 },
+    "bottom": { "at": [0, 0.42], "radius": 0.235 }
+  },
+  "layers": [
+    {
+      "type": "mark",
+      "note": "Les minutes, plus longues aux heures",
+      "repeat": 60,
+      "let": { "hourly": "i % 5 == 0" },
+      "if": "!tiny || hourly",
+      "angle": "i * 6",
+      "inset": 0.04,
+      "length": "hourly ? 0.063 : 0.045",
+      "width": "hourly ? max(0.03, 1.5 * px) : max(0.014, 0.8 * px)",
+      "color": "hourly ? ink : soft"
+    },
+    {
+      "type": "mark",
+      "repeat": 12,
+      "angle": "i * 30",
+      "inset": 0.13,
+      "length": "i == 0 ? 0.2 : 0.13",
+      "width": "i == 0 ? 0.08 : 0.05"
+    },
+    {
+      "type": "group",
+      "if": "!info.left",
+      "at": [-0.42, 0],
+      "layers": [
+        { "type": "disc", "radius": 0.235 },
+        {
+          "type": "line",
+          "repeat": 12,
+          "if": "!tiny",
+          "angle": "i * 30",
+          "from": 0.17,
+          "to": 0.205,
+          "width": "max(0.012, 0.8 * px)",
+          "round": false,
+          "color": "fade(over(ink), 0.8)"
+        },
+        { "type": "line", "angle": "secondAngle", "from": -0.04, "to": 0.15, "width": 0.028, "color": "accent" },
+        { "type": "disc", "radius": 0.024, "color": "over(ink)" }
+      ]
+    },
+    {
+      "type": "group",
+      "if": "!info.right",
+      "at": [0.42, 0],
+      "layers": [
+        { "type": "disc", "radius": 0.235 },
+        {
+          "type": "line",
+          "repeat": 8,
+          "if": "!tiny",
+          "angle": "i * 45",
+          "from": 0.17,
+          "to": 0.205,
+          "width": "max(0.012, 0.8 * px)",
+          "round": false,
+          "color": "fade(over(ink), 0.8)"
+        },
+        { "type": "line", "angle": "dayAngle", "from": -0.04, "to": 0.15, "width": 0.028, "color": "accent" },
+        { "type": "disc", "radius": 0.024, "color": "over(ink)" }
+      ]
+    },
+    {
+      "type": "group",
+      "if": "!info.bottom",
+      "at": [0, 0.42],
+      "layers": [
+        { "type": "disc", "radius": 0.235 },
+        { "type": "line", "angle": "weekday * 360 / 7", "from": -0.04, "to": 0.15, "width": 0.028, "color": "accent" },
+        { "type": "disc", "radius": 0.024, "color": "over(ink)" },
+        {
+          "type": "text",
+          "repeat": { "letter": ["D", "L", "M", "M", "J", "V", "S"] },
+          "if": "detailed",
+          "text": "{letter}",
+          "at": { "angle": "i * 360 / 7", "distance": 0.18 },
+          "size": 0.065,
+          "color": "over(ink)"
+        }
+      ]
+    },
+    { "type": "infos", "ground": "ink", "ink": "over(ink)" },
+    { "type": "hand", "show": "hour", "shape": "sword", "length": 0.5, "width": 0.1 },
+    { "type": "hand", "show": "minute", "shape": "sword", "length": 0.8, "width": 0.075 },
+    { "type": "disc", "radius": 0.08 },
+    { "type": "hand", "show": "second", "length": 0.86, "tail": 0.2, "width": "max(0.022, px)", "color": "accent" },
+    { "type": "disc", "radius": 0.05, "color": "accent" }
+  ]
+}

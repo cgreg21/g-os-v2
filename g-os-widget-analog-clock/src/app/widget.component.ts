@@ -5,13 +5,16 @@ import type { AnalogConfig } from './analog-format.ts';
 import { chosenInfos, clockCompact, neededInfos } from './infos/chosen.ts';
 import { emptyReading, type InfoKind, type Reading } from './infos/readings.ts';
 import { watchInfo } from './infos/sources.ts';
+import { loadFace } from '../watchface/services/chosen-face.ts';
+import { keepPreviews } from '../watchface/services/face-preview.ts';
 
 @Component({ selector: 'g-os-analog-clock-widget', templateUrl: './widget.component.gtpl' })
 export default class AnalogClockWidgetComponent {
   readonly context = input.required<GosWidgetContext<AnalogConfig>>();
   private readonly now = signal(new Date());
   private readonly readings = signal<Readonly<Partial<Record<InfoKind, Reading>>>>({});
-  readonly draw = computed(() => drawClock(this.shown(), this.now(), chosenInfos(this.context().config, this.reading)));
+  private readonly face = computed(() => loadFace(this.context().api, this.shown().face));
+  readonly draw = computed(() => drawClock(this.face(), this.shown(), this.now(), chosenInfos(this.shown(), this.face().face.slots, this.reading)));
   private readonly reading = (kind: InfoKind): Reading => this.readings()[kind] ?? emptyReading(kind);
 
   /** In the bar the clock is as tall as a letter: only the first face can be read. */
@@ -32,7 +35,8 @@ export default class AnalogClockWidgetComponent {
     if (config['show-seconds']) api.every(1000, tick);
     else api.watchClock(tick);
     const { compact, compactFormat } = api as unknown as CompactApi;
-    for (const kind of neededInfos(config, target, compactFormat)) watchInfo(api, kind, (reading) => this.readings.set({ ...this.readings(), [kind]: reading }));
+    for (const kind of neededInfos(config, this.face().face.slots, target, compactFormat)) watchInfo(api, kind, (reading) => this.readings.set({ ...this.readings(), [kind]: reading }));
+    keepPreviews(api);
     // In the Dock, g-os places the dial, and the texts beside it.
     if (target === 'dock') effect(() => compact(clockCompact(config, this.now(), this.draw(), this.reading, compactFormat === 'large')));
   }

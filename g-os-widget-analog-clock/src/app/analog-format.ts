@@ -1,7 +1,7 @@
 /** Geometry and colours of the analog clock, kept apart from Cairo so they can be tested with Node. */
 
 export interface AnalogConfig {
-  /** One of the faces of `faces/index.ts`. */
+  /** A folder of `assets/faces/`, or a face the user added. */
   readonly face: string;
   readonly shape: 'round' | 'square';
   readonly 'show-face': boolean;

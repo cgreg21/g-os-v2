@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "name": "Anneaux",
+  "note": "Les minutes, les heures et les secondes remplissent chacune leur anneau.",
+  "palette": { "dial": "#0d0f13", "ink": "#f5f5f7", "accent": "#ff6b5e" },
+  "colors": { "gold": "#ffd166", "teal": "#4ecdc4" },
+  "slots": { "bottom": {"at": [0, 0.18], "radius": 0.18} },
+  "layers": [
+    { "type": "band", "inset": 0.13, "width": 0.12, "to": 360, "color": "fade(accent, 0.2)" },
+    { "type": "band", "inset": 0.13, "width": 0.12, "to": "max(0.573, minuteAngle)", "color": "accent" },
+    { "type": "band", "inset": 0.3, "width": 0.12, "to": 360, "color": "fade(gold, 0.2)" },
+    { "type": "band", "inset": 0.3, "width": 0.12, "to": "max(0.573, hourAngle)", "color": "gold" },
+    { "type": "band", "inset": 0.47, "width": 0.12, "to": 360, "color": "fade(teal, 0.2)", "if": "seconds" },
+    { "type": "band", "inset": 0.47, "width": 0.12, "to": "max(0.573, secondAngle)", "color": "teal", "if": "seconds" },
+    {
+      "type": "text",
+      "if": "!tiny",
+      "text": "{hour}:{two(minute)}",
+      "at": [0, "info.bottom ? -0.16 : detailed ? -0.05 : 0"],
+      "size": 0.23
+    },
+    { "type": "infos" },
+    {
+      "type": "text",
+      "if": "detailed && !info.bottom",
+      "text": "{weekday.short} {day}",
+      "at": [0, 0.15],
+      "size": 0.11,
+      "color": "soft"
+    }
+  ]
+}

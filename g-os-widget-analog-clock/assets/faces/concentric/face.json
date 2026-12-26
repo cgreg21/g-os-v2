@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "name": "Concentrique",
+  "note": "L’heure au centre ; les minutes tournent autour, et celle en cours s’arrête à 3 heures.",
+  "palette": { "dial": "#17141f", "ink": "#eee6ff", "accent": "#c9adff" },
+  "slots": { "top": {"at": [0, -0.47], "radius": 0.19}, "bottom": {"at": [0, 0.47], "radius": 0.19} },
+  "let": { "passed": "minute + (seconds ? second / 60 : 0)" },
+  "layers": [
+    {
+      "type": "group",
+      "note": "La minute en cours est écrite dans la pastille, qui cache ses voisines",
+      "repeat": 60,
+      "let": { "turned": "(i - passed) * 6 + 90" },
+      "if": "cos(turned - 90) <= (tiny ? 0.86 : 0.94) && (!tiny || i % 5 == 0) && !(detailed && (i % 5 == 1 || i % 5 == 4))",
+      "layers": [
+        {
+          "type": "mark",
+          "if": "i % 5 != 0",
+          "angle": "turned",
+          "inset": 0.14,
+          "length": 0.05,
+          "width": "max(0.014, 0.8 * px)",
+          "color": "soft"
+        },
+        {
+          "type": "text",
+          "if": "i % 5 == 0 && detailed",
+          "text": "{two(i)}",
+          "at": { "angle": "turned", "inset": 0.17 },
+          "size": 0.15,
+          "color": "soft"
+        },
+        {
+          "type": "disc",
+          "if": "i % 5 == 0 && !detailed",
+          "at": { "angle": "turned", "inset": 0.16 },
+          "radius": 0.04,
+          "color": "soft"
+        }
+      ]
+    },
+    { "type": "infos" },
+    {
+      "type": "box",
+      "at": ["tiny ? 0.6 : 0.7", 0],
+      "width": "tiny ? 0.66 : 0.44",
+      "height": "tiny ? 0.48 : 0.3",
+      "corner": "tiny ? 0.24 : 0.15",
+      "color": "accent"
+    },
+    {
+      "type": "text",
+      "text": "{two(minute)}",
+      "at": ["tiny ? 0.6 : 0.7", 0],
+      "size": "tiny ? 0.38 : 0.23",
+      "color": "over(accent)"
+    },
+    { "type": "text", "text": "{hour}", "at": ["tiny ? -0.26 : -0.08", 0], "size": 0.72 }
+  ]
+}

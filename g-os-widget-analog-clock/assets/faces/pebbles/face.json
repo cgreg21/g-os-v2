@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "name": "Galets",
+  "palette": { "dial": "#f8dcc6", "ink": "#27405c", "accent": "#ea5b32" },
+  "slots": {
+    "top": { "at": [0, -0.47], "radius": 0.24 },
+    "left": { "at": [-0.47, 0], "radius": 0.24 },
+    "right": { "at": [0.47, 0], "radius": 0.24 },
+    "bottom": { "at": [0, 0.47], "radius": 0.24 }
+  },
+  "layers": [
+    { "type": "disc", "repeat": 4, "at": {"angle": "i * 90", "inset": 0.14}, "radius": 0.035, "color": "fade(ink, 0.35)" },
+    { "type": "hand", "show": "minute", "length": 0.66, "width": 0.2 },
+    { "type": "hand", "show": "hour", "length": 0.36, "width": 0.2, "color": "accent" },
+    { "type": "disc", "radius": 0.04, "color": "over(accent)" },
+    { "type": "disc", "if": "seconds", "at": {"angle": "secondAngle", "inset": 0.14}, "radius": 0.055, "color": "accent" }
+  ]
+}

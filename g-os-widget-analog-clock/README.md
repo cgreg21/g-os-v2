@@ -8,7 +8,11 @@ Widget **Horloge analogique** du bureau, de la barre et du Dock de g-os 2, déve
 - Dans le Dock : le cadran choisi au format d'une icône, ou à côté de l'heure et d'une information au format large.
 - Dans la barre : toujours le cadran classique, seul lisible à cette taille.
 
-Les images du choix de cadran (`assets/faces/`) viennent du même code que le widget : `gjs -m scripts/draw-faces.js assets/faces 168`.
+## Cadrans
+
+Chaque cadran est un dossier avec un fichier `face.json`, lu et dessiné par le moteur de `src/watchface/`. Ceux du widget sont dans `assets/faces/` ; l’utilisateur ajoute les siens dans `~/.local/share/g-os-2/faces/`. **Le format est décrit dans [FACES.md](FACES.md)**, avec un exemple complet dans `examples/regulateur/`.
+
+`npm run face` vérifie les cadrans du widget et redessine leurs images. Un nouveau cadran fourni s’ajoute aussi aux `choices`, `labels` et `pictures` de l’option `face` dans `widget.json` (vérifié par les tests).
 
 ## Développer
 

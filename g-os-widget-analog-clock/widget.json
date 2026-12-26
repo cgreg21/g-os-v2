@@ -62,18 +62,28 @@
         "Points"
       ],
       "pictures": [
-        "assets/faces/classic.png",
-        "assets/faces/concentric.png",
-        "assets/faces/pilot.png",
-        "assets/faces/field.png",
-        "assets/faces/diver.png",
-        "assets/faces/chronograph.png",
-        "assets/faces/minimal.png",
-        "assets/faces/arcs.png",
-        "assets/faces/pebbles.png",
-        "assets/faces/moon.png",
-        "assets/faces/dots.png"
+        "assets/faces/classic/preview.png",
+        "assets/faces/concentric/preview.png",
+        "assets/faces/pilot/preview.png",
+        "assets/faces/field/preview.png",
+        "assets/faces/diver/preview.png",
+        "assets/faces/chronograph/preview.png",
+        "assets/faces/minimal/preview.png",
+        "assets/faces/arcs/preview.png",
+        "assets/faces/pebbles/preview.png",
+        "assets/faces/moon/preview.png",
+        "assets/faces/dots/preview.png"
       ],
+      "collection": {
+        "folder": "faces",
+        "file": "face.json",
+        "options": {
+          "info-top": "slots.top",
+          "info-left": "slots.left",
+          "info-right": "slots.right",
+          "info-bottom": "slots.bottom"
+        }
+      },
       "default": "classic",
       "targets": [
         "desktop",

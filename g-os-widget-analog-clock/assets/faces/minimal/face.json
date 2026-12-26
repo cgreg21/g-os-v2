@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "name": "Épure",
+  "palette": { "dial": "#f4f0e7", "ink": "#25231f", "accent": "#cc5a3f" },
+  "slots": {
+    "top": { "at": [0, -0.44], "radius": 0.24 },
+    "left": { "at": [-0.44, 0], "radius": 0.24 },
+    "right": { "at": [0.44, 0], "radius": 0.24 },
+    "bottom": { "at": [0, 0.44], "radius": 0.24 }
+  },
+  "layers": [
+    {
+      "type": "mark",
+      "repeat": 4,
+      "angle": "i * 90",
+      "inset": 0.12,
+      "length": 0.12,
+      "width": "max(0.018, px)",
+      "round": true,
+      "color": "fade(ink, 0.7)"
+    },
+    { "type": "hand", "show": "hour", "length": 0.44, "width": "max(0.045, 1.5 * px)" },
+    { "type": "hand", "show": "minute", "length": 0.72, "width": "max(0.028, 1.2 * px)" },
+    { "type": "disc", "radius": 0.045 },
+    { "type": "disc", "if": "seconds", "at": {"angle": "secondAngle", "inset": 0.18}, "radius": 0.04, "color": "accent" }
+  ]
+}

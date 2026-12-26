@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "name": "Points",
+  "palette": { "dial": "#050506", "ink": "#f2f2f2", "accent": "#ff3b30" },
+  "slots": {
+    "top": { "at": [0, -0.46], "radius": 0.25 },
+    "left": { "at": [-0.46, 0], "radius": 0.25 },
+    "right": { "at": [0.46, 0], "radius": 0.25 },
+    "bottom": { "at": [0, 0.46], "radius": 0.25 }
+  },
+  "layers": [
+    {
+      "type": "disc",
+      "repeat": 60,
+      "at": { "angle": "i * 6", "inset": 0.09 },
+      "radius": "i % 5 == 0 ? 0.034 : 0.02",
+      "color": "seconds && i == second ? accent : fade(ink, seconds && i <= second ? 1 : 0.3)"
+    },
+    { "type": "infos" },
+    { "type": "disc", "repeat": 6, "at": {"angle": "minuteAngle", "distance": "(i + 1) * 0.115"}, "radius": 0.038 },
+    { "type": "disc", "repeat": 3, "at": {"angle": "hourAngle", "distance": "(i + 1) * 0.14"}, "radius": 0.062 },
+    { "type": "disc", "radius": 0.062, "color": "accent" }
+  ]
+}

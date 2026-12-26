@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FACES } from '../dist/app/faces/index.js';
 import { chosenInfos, clockCompact, neededInfos } from '../dist/app/infos/chosen.js';
+import { FACES } from './support/faces.mjs';
 import { INFO_KINDS, batteryReading, dateReading, emptyReading, eventReading, useReading, weatherReading } from '../dist/app/infos/readings.js';
 
 const { configuration } = JSON.parse(readFileSync(new URL('../widget.json', import.meta.url), 'utf8'));
@@ -26,13 +26,20 @@ test('a small dial stays inside the face, away from the ones beside it', () => {
 });
 
 test('only what shows is followed', () => {
+  const needed = (config, ...rest) => neededInfos(config, FACES[config.face].slots, ...rest);
   const config = { face: 'pilot', 'info-top': 'cpu', 'info-left': 'cpu', 'info-right': 'none', 'info-bottom': 'weather' };
-  assert.deepEqual(neededInfos(config, 'desktop', null), ['cpu', 'weather']);
-  assert.deepEqual(neededInfos({ ...config, face: 'arcs' }, 'desktop', null), ['weather']);
-  assert.deepEqual(neededInfos(config, 'topbar', 'line'), []);
-  assert.deepEqual(neededInfos(config, 'dock', 'square'), []);
-  assert.deepEqual(neededInfos({ ...config, 'info-dock': 'event' }, 'dock', 'large'), ['event']);
-  assert.deepEqual(Object.keys(chosenInfos(config, emptyReading)), ['top', 'left', 'bottom']);
+  assert.deepEqual(needed(config, 'desktop', null), ['cpu', 'weather']);
+  assert.deepEqual(needed({ ...config, face: 'arcs' }, 'desktop', null), ['weather']);
+  assert.deepEqual(needed(config, 'topbar', 'line'), []);
+  assert.deepEqual(needed(config, 'dock', 'square'), []);
+  assert.deepEqual(needed({ ...config, 'info-dock': 'event' }, 'dock', 'large'), ['event']);
+  assert.deepEqual(Object.keys(chosenInfos(config, FACES.pilot.slots, emptyReading)), ['top', 'left', 'bottom']);
+});
+
+test('a face can choose what its small dials tell, until the user does', () => {
+  const slots = { top: { middle: [0, -0.4], radius: 0.2, info: 'battery' }, bottom: { middle: [0, 0.4], radius: 0.2 } };
+  assert.deepEqual(neededInfos({ 'info-top': 'own', 'info-bottom': 'own' }, slots, 'desktop', null), ['battery']);
+  assert.deepEqual(neededInfos({ 'info-top': 'cpu', 'info-bottom': 'own' }, slots, 'desktop', null), ['cpu']);
 });
 
 test('a battery that runs low is noticed, unless it is charging', () => {

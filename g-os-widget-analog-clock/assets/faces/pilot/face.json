@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "name": "Pilote",
+  "note": "Les chiffres d’un tableau de bord, un triangle à 12 heures et le jour du mois à 3 heures.",
+  "palette": { "dial": "#10161f", "ink": "#f4f1e6", "accent": "#ff7a1a" },
+  "slots": {
+    "top": { "at": [0, -0.34], "radius": 0.2 },
+    "left": { "at": [-0.34, 0], "radius": 0.2 },
+    "right": { "at": [0.34, 0], "radius": 0.2 },
+    "bottom": { "at": [0, 0.34], "radius": 0.2 }
+  },
+  "layers": [
+    {
+      "type": "mark",
+      "note": "Les minutes, plus longues aux heures",
+      "repeat": 60,
+      "let": { "hourly": "i % 5 == 0" },
+      "if": "!tiny || hourly",
+      "angle": "i * 6",
+      "inset": 0.05,
+      "length": "hourly ? 0.098 : 0.07",
+      "width": "hourly ? max(0.03, 1.5 * px) : max(0.014, 0.8 * px)",
+      "color": "hourly ? ink : soft"
+    },
+    {
+      "type": "text",
+      "note": "Les heures ; une icône n’a la place que de quatre",
+      "repeat": 12,
+      "if": "i != 0 && (tiny ? i % 3 == 0 : i != 3)",
+      "text": "{i == 0 ? 12 : i}",
+      "at": { "angle": "i * 30", "inset": "tiny ? 0.36 : 0.31" },
+      "size": "tiny ? 0.38 : 0.24"
+    },
+    { "type": "polygon", "points": [[0, -0.76], [-0.1, -0.58], [0.1, -0.58]] },
+    { "type": "box", "if": "!tiny", "at": [0.68, 0], "width": 0.27, "height": 0.22, "corner": 0.04 },
+    { "type": "text", "if": "!tiny", "text": "{day}", "at": [0.68, 0], "size": 0.17, "color": "over(ink)" },
+    { "type": "infos" },
+    { "type": "hand", "show": "hour", "shape": "sword", "length": 0.5, "width": 0.14 },
+    { "type": "hand", "show": "minute", "shape": "sword", "length": 0.78, "width": 0.11 },
+    { "type": "disc", "radius": 0.08 },
+    { "type": "hand", "show": "second", "length": 0.84, "tail": 0.2, "width": "max(0.022, px)", "color": "accent" },
+    { "type": "disc", "radius": 0.05, "color": "accent" }
+  ]
+}

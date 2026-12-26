@@ -9,6 +9,7 @@
     "check": "gef widget-check",
     "test": "npm run build && node --test tests/*.test.mjs",
     "package": "gef package",
+    "face": "npm run --silent build && node scripts/face.mjs",
     "release": "npm run check && npm test && npm run package && gef widget-release"
   },
   "dependencies": {

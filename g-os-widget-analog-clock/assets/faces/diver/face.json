@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "name": "Plongée",
+  "note": "Une lunette avec les minutes, et des formes que l’on distingue dans l’eau sombre.",
+  "palette": { "dial": "#06192e", "ink": "#e6fbf1", "accent": "#ffb000" },
+  "colors": { "bezel": "#114a7c" },
+  "slots": {
+    "top": { "at": [0, -0.33], "radius": 0.19 },
+    "left": { "at": [-0.33, 0], "radius": 0.19 },
+    "right": { "at": [0.33, 0], "radius": 0.19 },
+    "bottom": { "at": [0, 0.33], "radius": 0.19 }
+  },
+  "layers": [
+    { "type": "outline", "if": "plate", "width": 0.21, "color": "bezel" },
+    {
+      "type": "disc",
+      "repeat": 60,
+      "if": "i != 0 && !(detailed && i % 10 == 0) && !(tiny && i % 5 != 0)",
+      "at": { "angle": "i * 6", "inset": 0.105 },
+      "radius": "i % 5 == 0 ? 0.026 : 0.011",
+      "color": "fade(ink, 0.85)"
+    },
+    {
+      "type": "text",
+      "repeat": 5,
+      "if": "detailed",
+      "text": "{(i + 1) * 10}",
+      "at": { "angle": "(i + 1) * 60", "inset": 0.105 },
+      "size": 0.12
+    },
+    { "type": "polygon", "points": [[-0.07, -0.95], [0.07, -0.95], [0, -0.83]], "color": "accent" },
+    { "type": "polygon", "points": [[-0.1, -0.7], [0.1, -0.7], [0, -0.5]] },
+    { "type": "mark", "repeat": 3, "angle": "(i + 1) * 90", "inset": 0.32, "length": 0.12, "width": 0.09, "round": true },
+    { "type": "disc", "repeat": 12, "if": "i % 3 != 0", "at": {"angle": "i * 30", "inset": 0.36}, "radius": 0.062 },
+    { "type": "infos" },
+    { "type": "line", "angle": "hourAngle", "to": 0.42, "width": 0.13 },
+    { "type": "line", "angle": "hourAngle", "from": 0.12, "to": 0.4, "width": 0.0468, "color": "dial" },
+    { "type": "line", "angle": "minuteAngle", "to": 0.68, "width": 0.1 },
+    { "type": "line", "angle": "minuteAngle", "from": 0.12, "to": 0.66, "width": 0.036, "color": "dial" },
+    { "type": "disc", "radius": 0.08 },
+    { "type": "hand", "show": "second", "length": 0.66, "tail": 0.2, "width": "max(0.022, px)", "color": "accent" },
+    { "type": "disc", "radius": 0.05, "color": "accent" },
+    { "type": "disc", "if": "seconds", "at": {"angle": "secondAngle", "distance": 0.5}, "radius": 0.045, "color": "accent" }
+  ]
+}

@@ -1,11 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
 import { parseColor } from 'gnome-extension-framework/runtime';
 import { faceRadius, handAngles } from '../dist/app/analog-format.js';
 import { over } from '../dist/app/dial.js';
 import { edgeDistance, moonOutline, moonPhase, pointAt, turn } from '../dist/app/dial-geometry.js';
-import { FACES } from '../dist/app/faces/index.js';
 
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 
@@ -57,14 +55,6 @@ test('the lit part of the moon is a disc when it is full, its right half at the 
   assert.deepEqual(across(0.25), [0, 1]);
   assert.deepEqual(across(0.75), [-1, 0]);
   assert.deepEqual(across(0), [1, 1]);
-});
-
-test('every face of the options is drawn, with its picture', () => {
-  const { configuration } = JSON.parse(readFileSync(new URL('../widget.json', import.meta.url), 'utf8'));
-  const face = configuration.find(({ key }) => key === 'face');
-  assert.deepEqual(face.choices, Object.keys(FACES));
-  assert.equal(face.labels.length, face.choices.length);
-  for (const picture of face.pictures) assert.ok(existsSync(new URL(`../${picture}`, import.meta.url)), picture);
 });
 
 test('what is written over a colour can be read', () => {
