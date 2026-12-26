@@ -2,7 +2,7 @@
 
 Widget **Horloge analogique** du bureau, de la barre et du Dock de g-os 2, développé avec [gef](https://github.com/cgreg21/gef) (`gef new --type g-os-widget`). C'est un projet indépendant : il a sa propre version, sa CI et ses releases. g-os l'embarque à la version indiquée dans son `widgets.lock.json`.
 
-- Onze cadrans : Classique, Concentrique, Pilote, Terrain, Plongée, Chronographe, Épure, Anneaux, Galets, Lune et Points, en forme ronde ou carrée.
+- Douze cadrans : Classique, Concentrique, Pilote, Terrain, Plongée, Chronographe, Épure, Anneaux, Galets, Lune, Points et Rouge Encre, en forme ronde ou carrée.
 - Fond du cadran, trotteuse, couleurs des aiguilles et d'accent au choix. Sans changement de couleur, chaque cadran garde les siennes.
 - Petits compteurs du cadran au choix : date, batterie, processeur, mémoire, météo ou prochain rendez-vous. Les cadrans en ont jusqu'à quatre ; sans choix, ils gardent les leurs.
 - Dans le Dock : le cadran choisi au format d'une icône, ou à côté de l'heure et d'une information au format large.

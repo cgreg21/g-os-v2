@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "name": "Rouge Encre",
+  "note": "Un lavis sur papier, aux couleurs du thème du même nom. Le fond est peint par scripts/paint-rouge-encre.py.",
+  "palette": { "dial": "#ede7d8", "ink": "#171519", "accent": "#bd2c32" },
+  "colors": { "paper": "#f7f4ee", "red": "#bd2c32" },
+  "background": "fond.png",
+  "slots": {
+    "top": { "at": [0, -0.42], "radius": 0.2 },
+    "left": { "at": [-0.42, 0], "radius": 0.2 },
+    "right": { "at": [0.42, 0], "radius": 0.2 },
+    "bottom": { "at": [0, 0.42], "radius": 0.2 }
+  },
+  "layers": [
+    { "type": "outline", "width": "max(0.03, px)", "color": "ink" },
+    { "type": "outline", "if": "!tiny", "inset": 0.045, "width": "max(0.007, 0.6 * px)", "color": "fade(ink, 0.45)" },
+    {
+      "type": "disc",
+      "note": "Les minutes, en gouttes d’encre",
+      "repeat": 60,
+      "if": "detailed && i % 5 != 0",
+      "at": { "angle": "i * 6", "inset": 0.11 },
+      "radius": "max(0.007, 0.6 * px)",
+      "color": "fade(ink, 0.6)"
+    },
+    {
+      "type": "polygon",
+      "note": "Les heures, d’un coup de pinceau : large au départ, effilé à la fin. Midi est en rouge.",
+      "repeat": 12,
+      "let": { "long": "i % 3 == 0", "size": "tiny ? 1.5 : 1" },
+      "if": "!tiny || long",
+      "at": { "angle": "i * 30", "inset": 0.09 },
+      "angle": "i * 30",
+      "points": [
+        ["(long ? -0.034 : -0.02) * size", 0.004],
+        ["(long ? -0.012 : -0.006) * size", -0.008],
+        ["(long ? 0.03 : 0.018) * size", 0],
+        ["(long ? 0.026 : 0.014) * size", "long ? 0.09 : 0.055"],
+        ["(long ? 0.006 : 0.003) * size", "long ? 0.2 : 0.12"],
+        ["(long ? -0.022 : -0.013) * size", "long ? 0.1 : 0.06"]
+      ],
+      "color": "i == 0 ? red : ink"
+    },
+    { "type": "infos", "ground": "fade(paper, 0.82)", "ink": "ink", "accent": "accent" },
+    { "type": "hand", "show": "hour", "shape": "sword", "length": 0.5, "width": "tiny ? 0.15 : 0.105" },
+    { "type": "hand", "show": "minute", "shape": "sword", "length": 0.8, "width": "tiny ? 0.11 : 0.072" },
+    { "type": "disc", "radius": 0.075 },
+    { "type": "hand", "show": "second", "length": 0.84, "tail": 0.2, "width": "max(0.018, px)", "color": "accent" },
+    { "type": "disc", "radius": 0.045, "color": "accent" }
+  ]
+}

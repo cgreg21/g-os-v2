@@ -6,7 +6,7 @@
   "requires": {
     "g-os": ">=2.0.0-alpha.0 <3.0.0"
   },
-  "description": "Horloge analogique avec onze cadrans, ronds ou carrés, et de petits compteurs à choisir : batterie, météo, rendez-vous…",
+  "description": "Horloge analogique avec douze cadrans, ronds ou carrés, et de petits compteurs à choisir : batterie, météo, rendez-vous…",
   "category": "Horloges",
   "entry": "widget.js",
   "preview": "assets/previews/desktop-4x4.png",
@@ -46,7 +46,8 @@
         "arcs",
         "pebbles",
         "moon",
-        "dots"
+        "dots",
+        "rouge-encre"
       ],
       "labels": [
         "Classique",
@@ -59,7 +60,8 @@
         "Anneaux",
         "Galets",
         "Lune",
-        "Points"
+        "Points",
+        "Rouge Encre"
       ],
       "pictures": [
         "assets/faces/classic/preview.png",
@@ -72,7 +74,8 @@
         "assets/faces/arcs/preview.png",
         "assets/faces/pebbles/preview.png",
         "assets/faces/moon/preview.png",
-        "assets/faces/dots/preview.png"
+        "assets/faces/dots/preview.png",
+        "assets/faces/rouge-encre/preview.png"
       ],
       "collection": {
         "folder": "faces",
@@ -179,7 +182,8 @@
           "minimal",
           "pebbles",
           "moon",
-          "dots"
+          "dots",
+          "rouge-encre"
         ]
       }
     },
@@ -221,7 +225,8 @@
           "minimal",
           "pebbles",
           "moon",
-          "dots"
+          "dots",
+          "rouge-encre"
         ]
       }
     },
@@ -263,7 +268,8 @@
           "minimal",
           "pebbles",
           "moon",
-          "dots"
+          "dots",
+          "rouge-encre"
         ]
       }
     },
@@ -306,7 +312,8 @@
           "minimal",
           "arcs",
           "pebbles",
-          "dots"
+          "dots",
+          "rouge-encre"
         ]
       }
     },

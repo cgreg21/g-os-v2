@@ -1,6 +1,6 @@
 # Créer un cadran
 
-Un cadran de l’horloge analogique est un dossier. Il n’y a rien à programmer ni à compiler : le widget lit `face.json` et le dessine. Les onze cadrans fournis (`assets/faces/`) sont écrits de la même façon, et chacun peut servir de point de départ.
+Un cadran de l’horloge analogique est un dossier. Il n’y a rien à programmer ni à compiler : le widget lit `face.json` et le dessine. Les douze cadrans fournis (`assets/faces/`) sont écrits de la même façon, et chacun peut servir de point de départ.
 
 ```
 ~/.local/share/g-os-2/faces/
