@@ -1113,6 +1113,20 @@
           "max": 48
         }
       },
+      "dialog-blur": {
+        "type": "b",
+        "default": true,
+        "summary": "Flouter l’écran derrière les boîtes de dialogue de GNOME"
+      },
+      "dialog-blur-radius": {
+        "type": "i",
+        "default": 24,
+        "summary": "Intensité du flou derrière les boîtes de dialogue",
+        "range": {
+          "min": 4,
+          "max": 48
+        }
+      },
       "overview-blur": {
         "type": "b",
         "default": true,

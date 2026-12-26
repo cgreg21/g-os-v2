@@ -53,6 +53,9 @@
     <GosFeatureRow key="app-folder-blur" title="Flou des dossiers d’applications" subtitle="Derrière un dossier ouvert de la grille. Son fond devient translucide et la grille reste visible autour.">
       <GosSpinRow key="app-folder-blur-radius" title="Intensité du flou des dossiers" range="4 48 1" />
     </GosFeatureRow>
+    <GosFeatureRow key="dialog-blur" title="Flou derrière les boîtes de dialogue" subtitle="Mot de passe, extinction, commande à exécuter… L’écran est flouté tant qu’elles sont ouvertes.">
+      <GosSpinRow key="dialog-blur-radius" title="Intensité du flou des dialogues" range="4 48 1" />
+    </GosFeatureRow>
     <GosFeatureRow key="window-native-blur-customize" title="Régler le flou natif des fenêtres"
       subtitle="Pour les applications Wayland qui demandent elles-mêmes un flou. Ne rend pas les fenêtres transparentes.">
       <GosSpinRow key="window-native-blur-radius" title="Intensité du flou natif" range="4 48 1" />
@@ -108,7 +111,7 @@
     </GosFeatureRow>
   </AdwPreferencesGroup>
 
-  <AdwPreferencesGroup title="Aspect des flous" description="Pour tous ceux de g-os : barre, Dock, menus, notifications, fenêtres, widgets et textes en verre dépoli.">
+  <AdwPreferencesGroup title="Aspect des flous" description="Pour tous ceux de g-os : barre, Dock, menus, notifications, fenêtres, boîtes de dialogue, widgets et textes en verre dépoli.">
     <GosComboRow key="glass-tint" title="Teinte du verre" subtitle="La couleur du fond d’écran change avec lui." choices="Aucune|Couleur choisie|Couleur d’accentuation|Couleur du fond d’écran" />
     @if (m().s['glass-tint'] === 1) {
       <g-os-color-row title="Couleur de la teinte" fallback="#3584e4" initial="#3584e4"

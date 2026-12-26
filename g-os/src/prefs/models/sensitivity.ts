@@ -9,6 +9,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-edge-margin', ['panel-floating']],
     ['gallery-blur-radius', ['gallery-blur']],
     ['auto-rotate-correction', ['auto-rotate']],
+    ['dialog-blur-radius', ['dialog-blur']],
     ['app-folder-blur-radius', ['app-folder-blur']],
     ['drop-terminal-autohide', ['drop-terminal-enabled']],
     ['drop-terminal', ['drop-terminal-enabled']],

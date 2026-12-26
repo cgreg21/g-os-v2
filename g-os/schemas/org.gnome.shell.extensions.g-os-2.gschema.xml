@@ -746,6 +746,15 @@
       <default>30</default>
       <summary>Intensité du flou des dossiers d’applications</summary>
     </key>
+    <key name="dialog-blur" type="b">
+      <default>true</default>
+      <summary>Flouter l’écran derrière les boîtes de dialogue de GNOME</summary>
+    </key>
+    <key name="dialog-blur-radius" type="i">
+      <range min="4" max="48"/>
+      <default>24</default>
+      <summary>Intensité du flou derrière les boîtes de dialogue</summary>
+    </key>
     <key name="overview-blur" type="b">
       <default>true</default>
       <summary>Fond d’écran flouté derrière la vue d’ensemble</summary>

@@ -15,15 +15,16 @@ import {BackdropDamage} from './backdrop-damage.js';
 import {syncWidgetBlur} from './widget-blur.js';
 import {OverviewBlur} from './overview-blur.js';
 import {AppFolderBlur} from './app-folder-blur.js';
+import {DialogBlur} from './dialog-blur.js';
 import {WindowBlurService} from './window-blur.js';
 
 /**
  * Every blur of g-os: notifications, menus (and Dock stack labels), desktop widgets, windows of the applications,
- * wallpaper of the overview, folders of the applications, and the strength of the blur that GNOME itself puts behind the windows that ask for it. Each part follows its own `*-blur*` keys.
+ * wallpaper of the overview, folders of the applications, screen behind the dialogs, and the strength of the blur that GNOME itself puts behind the windows that ask for it. Each part follows its own `*-blur*` keys.
  */
 export class BlurService implements Service {
     private scope = new ResourceScope();
-    private parts: {notifications: NotificationBlurService; menus: MenuBlurService; windows: WindowBlurService; overview: OverviewBlur; folders: AppFolderBlur; native: NativeWindowBlur; damage: BackdropDamage} | undefined;
+    private parts: {notifications: NotificationBlurService; menus: MenuBlurService; windows: WindowBlurService; overview: OverviewBlur; folders: AppFolderBlur; dialogs: DialogBlur; native: NativeWindowBlur; damage: BackdropDamage} | undefined;
     private light: LightEffects | undefined;
     private glass: GlassStyle | undefined;
 
@@ -42,6 +43,7 @@ export class BlurService implements Service {
             windows: new WindowBlurService(this.settings),
             overview: new OverviewBlur(this.settings),
             folders: new AppFolderBlur(this.settings),
+            dialogs: new DialogBlur(this.settings),
             native: new NativeWindowBlur(global.compositor, settings),
             damage: new BackdropDamage(global.window_group),
         };
@@ -53,6 +55,7 @@ export class BlurService implements Service {
         this.settings.watch(['app-blur', 'app-blur-radius', 'app-blur-opacity', 'app-blur-corners', 'app-blur-ignored'], () => parts.windows.sync(), scope);
         this.settings.watch(['overview-blur', 'overview-blur-radius', 'overview-blur-brightness'], () => parts.overview.sync(), scope);
         this.settings.watch(['app-folder-blur', 'app-folder-blur-radius'], () => parts.folders.sync(), scope);
+        this.settings.watch(['dialog-blur', 'dialog-blur-radius'], () => parts.dialogs.sync(), scope);
         this.settings.watch(['blur-quality'], () => setBackdropQuality(this.settings.int('blur-quality')), scope);
         setBackdropQuality(this.settings.int('blur-quality'));
         this.glass = new GlassStyle(this.settings, this.backdrop);
@@ -79,6 +82,7 @@ export class BlurService implements Service {
         parts?.windows.destroy();
         parts?.overview.destroy();
         parts?.folders.destroy();
+        parts?.dialogs.destroy();
         parts?.native.destroy();
         parts?.damage.destroy();
         this.glass?.destroy();
