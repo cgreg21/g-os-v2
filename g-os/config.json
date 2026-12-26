@@ -1303,6 +1303,38 @@
           "max": 1000
         }
       },
+      "glass-liquid": {
+        "type": "b",
+        "default": false,
+        "summary": "Donner aux flous des bords de verre épais, qui déforment ce qui est derrière"
+      },
+      "glass-liquid-strength": {
+        "type": "i",
+        "default": 60,
+        "summary": "Déformation au bord du verre liquide, en pour cent",
+        "range": {
+          "min": 0,
+          "max": 100
+        }
+      },
+      "glass-liquid-width": {
+        "type": "i",
+        "default": 18,
+        "summary": "Largeur du bord du verre liquide, en pixels",
+        "range": {
+          "min": 6,
+          "max": 40
+        }
+      },
+      "glass-liquid-shine": {
+        "type": "i",
+        "default": 60,
+        "summary": "Reflet sur le bord du verre liquide, en pour cent",
+        "range": {
+          "min": 0,
+          "max": 100
+        }
+      },
       "light-effects": {
         "type": "i",
         "default": 1,

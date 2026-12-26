@@ -865,6 +865,25 @@
       <default>100</default>
       <summary>Grain des flous, en pour cent de celui de GNOME</summary>
     </key>
+    <key name="glass-liquid" type="b">
+      <default>false</default>
+      <summary>Donner aux flous des bords de verre épais, qui déforment ce qui est derrière</summary>
+    </key>
+    <key name="glass-liquid-strength" type="i">
+      <range min="0" max="100"/>
+      <default>60</default>
+      <summary>Déformation au bord du verre liquide, en pour cent</summary>
+    </key>
+    <key name="glass-liquid-width" type="i">
+      <range min="6" max="40"/>
+      <default>18</default>
+      <summary>Largeur du bord du verre liquide, en pixels</summary>
+    </key>
+    <key name="glass-liquid-shine" type="i">
+      <range min="0" max="100"/>
+      <default>60</default>
+      <summary>Reflet sur le bord du verre liquide, en pour cent</summary>
+    </key>
     <key name="light-effects" type="i">
       <range min="0" max="2"/>
       <default>1</default>

@@ -4,14 +4,22 @@ import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
 import {backdropPadding, backdropsPaused, countTextures, currentGlass, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {reducedSize} from '../models/backdrop-quality.js';
+import {lens, type Liquid} from '../models/liquid-glass.js';
 import {sharedGlass, type GlassLook} from '../models/glass-look.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {mainScreen, stageViewOf} from './stage-view.js';
 import type {TextMask} from './text-mask.js';
-import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
+import {liquidCode, liquidDeclarations, maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
 
 /** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
-let maskSnippet: Cogl.Snippet | null = null;
+const snippets = new Map<boolean, Cogl.Snippet>();
+
+function maskSnippet(liquid: boolean): Cogl.Snippet {
+    const snippet = snippets.get(liquid) ?? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT,
+        liquid ? liquidDeclarations : maskDeclarations, liquid ? liquidCode : maskCode);
+    snippets.set(liquid, snippet);
+    return snippet;
+}
 
 /** The saturation and grain that GNOME gives to the blur behind windows, so that every blur looks the same. */
 function nativeBlurLook(): {saturation: number; noise: number} {
@@ -42,6 +50,7 @@ function isShown(actor: Clutter.Actor | null): boolean {
 export const RoundedBackdrop = GObject.registerClass(
 class RoundedBackdrop extends Clutter.Effect {
     private outputPipeline: Cogl.Pipeline | null = null;
+    private outputLiquid = false;
     private textureWidth = 0;
     private textureHeight = 0;
     private uniforms = new Map<string, {location: number; value: number}>();
@@ -131,11 +140,16 @@ class RoundedBackdrop extends Clutter.Effect {
             Object.assign(capture, {x, y, usedWidth, usedHeight, valid: false, blurred: 0});
             capture.framebuffer.clear4f(Cogl.BufferBit.COLOR, 0, 0, 0, 0);
         }
-        if (!this.outputPipeline) {
+        const liquid = this.liquid() !== null;
+        if (!this.outputPipeline || this.outputLiquid !== liquid) {
+            this.outputLiquid = liquid;
+            this.uniforms.clear();
             this.outputPipeline = Cogl.Pipeline.new(cogl);
-            this.outputPipeline.add_snippet(maskSnippet ??= Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, maskDeclarations, maskCode));
+            this.outputPipeline.add_snippet(maskSnippet(liquid));
         }
         this.outputPipeline.set_layer_texture(0, capture.output.get_texture());
+        if (liquid)
+            this.outputPipeline.set_layer_texture(1, capture.framebuffer.get_texture());
         this.textureWidth = width;
         this.textureHeight = height;
         return capture;
@@ -225,6 +239,11 @@ class RoundedBackdrop extends Clutter.Effect {
             countTextures(blurWidth, blurHeight, 2);
         }
         blur.node.paint(context);
+    }
+
+    /** The rim of the glass: a text or a progressive blur has none. */
+    private liquid(): Liquid | null {
+        return !this.letters && !this.ramp ? currentGlass().liquid : null;
     }
 
     /** The chosen look, over the one of GNOME. */
@@ -350,6 +369,13 @@ class RoundedBackdrop extends Clutter.Effect {
         this.setUniform('ramp_x', this.ramp?.x ?? 0);
         this.setUniform('ramp_y', this.ramp?.y ?? 0);
         this.setUniform('ramp_offset', this.ramp?.offset ?? 1);
+
+        const liquid = this.liquid();
+        if (liquid) {
+            const sides = {left: x1 <= 0, top: y1 <= 0, right: x2 >= framebuffer.get_width(), bottom: y2 >= framebuffer.get_height()};
+            for (const [name, value] of Object.entries(lens(liquid, localWidth, localHeight, sides)))
+                this.setUniform(name, value);
+        }
 
         // Only the actor's own rectangle is shown: the pixels around it only feed the blur.
         const [left, top] = [x1 - sourceX, y1 - sourceY];

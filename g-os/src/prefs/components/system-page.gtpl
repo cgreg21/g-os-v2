@@ -121,6 +121,11 @@
     <GosSpinRow key="glass-brightness" title="Luminosité (%)" subtitle="À baisser ou à augmenter si les textes se lisent mal." range="40 160 5" />
     <GosSpinRow key="glass-saturation" title="Vivacité des couleurs (%)" subtitle="0 : en noir et blanc." range="0 200 10" />
     <GosSpinRow key="glass-grain" title="Grain (%)" subtitle="0 : du verre lisse. 100 : le grain discret de GNOME. À partir de 400 : un aspect de papier." range="0 1000 50" />
+    <GosFeatureRow key="glass-liquid" title="Verre liquide" subtitle="Les bords déforment ce qui est derrière, comme une vitre épaisse. Demande plus au processeur graphique.">
+      <GosSpinRow key="glass-liquid-strength" title="Déformation (%)" range="0 100 5" />
+      <GosSpinRow key="glass-liquid-width" title="Largeur du bord (px)" range="6 40 1" />
+      <GosSpinRow key="glass-liquid-shine" title="Reflet (%)" range="0 100 5" />
+    </GosFeatureRow>
   </AdwPreferencesGroup>
 
   <AdwPreferencesGroup title="Performances">

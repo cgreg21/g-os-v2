@@ -16,7 +16,7 @@ test('without any change, a blur is the one of GNOME', () => {
 
 test('the tint has the chosen strength, and none while its colour is unknown', () => {
   const percent = { strength: 40, brightness: 80, saturation: 0, grain: 500 };
-  assert.deepEqual(glassLook(percent, [10, 20, 30]), { tint: [10, 20, 30], strength: 0.4, brightness: 0.8, saturation: 0, grain: 5 });
+  assert.deepEqual(glassLook(percent, [10, 20, 30]), { tint: [10, 20, 30], strength: 0.4, brightness: 0.8, saturation: 0, grain: 5, liquid: null });
   assert.equal(glassLook(percent, null).strength, 0);
   assert.equal(glassLook({ ...percent, strength: 300 }, [0, 0, 0]).strength, 1);
 });

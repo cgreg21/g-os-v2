@@ -276,6 +276,14 @@ settings.set_boolean('dialog-blur', false);
 flush();
 check(!dialogBlur.sensitive, 'coupé, son intensité est grisée');
 settings.reset('dialog-blur');
+const bend = row(system, 'Déformation (%)');
+check(!bend.sensitive && !row(system, 'Reflet (%)').sensitive && !row(system, 'Largeur du bord (px)').sensitive, 'le verre liquide est coupé au départ');
+settings.set_boolean('glass-liquid', true);
+flush();
+bend.value = 80;
+flush();
+check(bend.sensitive && settings.get_int('glass-liquid-strength') === 80, 'sa déformation se règle');
+for (const key of ['glass-liquid', 'glass-liquid-strength']) settings.reset(key);
 for (const [key, place] of [['panel', 'de la barre'], ['dock', 'du Dock']]) {
   const page = descendants(window).find(child => child instanceof Adw.PreferencesPage && row(child, `Étendue au-delà ${place} (px)`));
   const [reach, strength] = [row(page, `Étendue au-delà ${place} (px)`), row(page, 'Intensité au bord de l’écran')];

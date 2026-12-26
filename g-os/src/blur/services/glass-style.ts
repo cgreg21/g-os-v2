@@ -7,7 +7,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { Rgb } from '../../wallpaper/models/backdrop.ts';
 import type { BackdropService } from '../../wallpaper/services/backdrop-service.ts';
 
-/** The tint, the light and the grain of every blur of g-os (`glass-*`). */
+/** The tint, the light, the grain and the rim of every blur of g-os (`glass-*`). */
 export class GlassStyle {
   private readonly scope = new ResourceScope();
   /** What follows the source of the tint, for as long as it is this one. */
@@ -60,7 +60,9 @@ export class GlassStyle {
       // The colour chosen by hand has a transparency of its own.
       strength: this.choice === TINT.CHOSEN && chosen ? strength * chosen.alpha / 255 : strength,
       brightness: settings.int('glass-brightness'), saturation: settings.int('glass-saturation'), grain: settings.int('glass-grain'),
-    }, this.tint(chosen)));
+    }, this.tint(chosen), settings.bool('glass-liquid') ? {
+      strength: settings.int('glass-liquid-strength') / 100, width: settings.int('glass-liquid-width'), shine: settings.int('glass-liquid-shine') / 100,
+    } : null));
   }
 
   private tint(chosen: { red: number; green: number; blue: number } | null): Rgb | null {
