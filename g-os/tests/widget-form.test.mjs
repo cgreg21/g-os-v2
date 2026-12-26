@@ -61,11 +61,22 @@ test('every field of every bundled widget has exactly one place, and its conditi
       for (const [other, condition] of Object.entries(when ?? {})) {
         const required = fields.find((candidate) => candidate.key === other);
         for (const value of [condition].flat())
-          assert.ok(required && (required.type === 'switch' ? value === true : required.choices.includes(value)), `${id} ${key} : ${other} ${value}`);
+          assert.ok(required && (required.type === 'switch' ? typeof value === 'boolean' : required.choices.includes(value)), `${id} ${key} : ${other} ${value}`);
       }
     }
     assert.equal(Object.keys(widgetConfiguration(configuration)).length, fields.length);
   }
+});
+
+test('a field that waits for a switch to be off leaves its place to the options of this switch', () => {
+  const { configuration } = JSON.parse(readFileSync(resolve(root, '../g-os-widget-reclock/widget.json'), 'utf8'));
+  const shown = (values) => configuration.filter(({ key }) => /gap$/.test(key))
+    .filter((field) => hasEffect(configuration, { ...widgetConfiguration(configuration), ...values }, field)).map(({ key }) => key);
+  assert.deepEqual(shown({}), ['gap']);
+  assert.deepEqual(shown({ 'gap-custom': true }), ['date-gap', 'time-gap']);
+  const layout = formGroups(configuration, 'appearance').find(({ title }) => title === 'Disposition').items;
+  assert.deepEqual(layout.find(({ key }) => key === 'gap-custom').options.map(({ key }) => key), ['date-gap', 'time-gap', 'secondary-gap']);
+  assert.ok(layout.some(({ key }) => key === 'gap'));
 });
 
 test('a top bar widget stays on its screen when its form is saved', () => {

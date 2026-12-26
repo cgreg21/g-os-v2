@@ -95,6 +95,12 @@ Un widget peut laisser g-os dessiner ses petits formats : il décrit ce qu'il mo
 
 Les icônes sont symboliques. `colored` demande l'icône en couleurs du thème, avec repli sur la version symbolique.
 
+## Texte en verre dépoli
+
+`api.blurText?.(étiquette, rayon, fonction)` floute ce qui est derrière les lettres d'une `St.Label` du bureau, et seulement là. À appeler une fois par étiquette ; le flou part avec le widget. Le rayon va de 1 à 60 pixels. La couleur du texte est peinte par-dessus : il faut la rendre transparente pour voir le flou.
+
+`fonction(visible)` dit si le flou est montré, tout de suite puis à chaque changement. g-os le met de côté pour économiser l'énergie : le texte doit alors reprendre sa couleur entière pour rester lisible. Hors du bureau, la fonction n'est jamais appelée. Absent des premières versions de g-os, d'où le `?.`.
+
 ## Raccourcis et prochain rendez-vous
 
 - `api.watchLaunchItems(valeur, fonction)` lit un champ dont `editor` vaut `launchers`. La fonction reçoit les éléments à ouvrir (nom, icône en couleurs, `run()`), tout de suite puis quand une application est installée ou retirée. Une application absente est omise. `run()` ferme aussi le menu où le widget est affiché. Une commande qui échoue est signalée par une notification. Types : `g-os/types/launch-items.d.ts`.

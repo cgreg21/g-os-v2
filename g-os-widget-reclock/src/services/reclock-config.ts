@@ -34,6 +34,9 @@ interface ElementDefaults {
   'shadow-blur': number;
   'shadow-x': number;
   'shadow-y': number;
+  blur: boolean;
+  'blur-radius': number;
+  'blur-tint': number;
 }
 
 const ELEMENT_DEFAULTS: Readonly<Record<ElementId, Partial<ElementDefaults>>> = {
@@ -59,6 +62,10 @@ const BASE_DEFAULTS: Readonly<Record<string, string | number | boolean>> = {
   'align-x': 'Centre',
   'align-y': 'Centre',
   gap: 4,
+  'gap-custom': false,
+  'date-gap': 4,
+  'time-gap': 4,
+  'secondary-gap': 4,
   padding: 8,
   fit: true,
 };
@@ -73,6 +80,7 @@ export const DEFAULTS: Readonly<Record<string, string | number | boolean>> = (()
     const full: ElementDefaults = {
       size: 12, color: '#ffffff', font: '', weight: 'Normal', italic: false, spacing: 0, opacity: 100,
       shadow: false, 'shadow-color': SHADOW_COLOR_DEFAULT, 'shadow-blur': 6, 'shadow-x': 0, 'shadow-y': 2,
+      blur: false, 'blur-radius': 12, 'blur-tint': 60,
       ...element,
     };
     for (const [field, value] of Object.entries(full)) values[`${id}-${field}`] = value;
@@ -121,6 +129,11 @@ export interface ElementStyle {
   readonly shadowBlur: number;
   readonly shadowX: number;
   readonly shadowY: number;
+  /** Blurs what is behind the letters. */
+  readonly blur: boolean;
+  readonly blurRadius: number;
+  /** How much of the colour stays over the blur, 0 to 100. */
+  readonly blurTint: number;
 }
 
 export function elementStyle(config: Config, id: ElementId): ElementStyle {
@@ -138,6 +151,9 @@ export function elementStyle(config: Config, id: ElementId): ElementStyle {
     shadowBlur: Math.max(0, num(config, key('shadow-blur'))),
     shadowX: num(config, key('shadow-x')),
     shadowY: num(config, key('shadow-y')),
+    blur: flag(config, key('blur')),
+    blurRadius: Math.max(1, num(config, key('blur-radius'))),
+    blurTint: clamp(num(config, key('blur-tint')), 0, 100),
   };
 }
 
@@ -152,7 +168,8 @@ export interface LayoutSettings {
   readonly vertical: FlexAlign;
   /** Horizontal text alignment of the elements of a column, as St label values (1 start, 2 centre, 3 end). */
   readonly textAlign: number;
-  readonly gap: number;
+  /** The pixels before each visible element, in their order: 0 for the first one, negative to bring two closer. */
+  readonly gaps: readonly number[];
   readonly padding: number;
   readonly fit: boolean;
 }
@@ -167,11 +184,16 @@ export function layoutSettings(config: Config, target: Target): LayoutSettings {
     horizontal: flexAlign(alignX),
     vertical: flexAlign(alignY),
     textAlign: alignX,
-    gap: Math.max(0, num(config, 'gap')),
+    gaps: visibleElements(config, target).map((id, index) => (index === 0 ? 0 : gapBefore(config, id))),
     // The top bar has no room for a margin, and always fits its text to the bar.
     padding: target === 'topbar' ? 0 : Math.max(0, num(config, 'padding')),
     fit: target === 'topbar' || flag(config, 'fit'),
   };
+}
+
+/** The space before an element: its own, or the one that all of them share. */
+function gapBefore(config: Config, id: ElementId): number {
+  return flag(config, 'gap-custom') ? num(config, `${id}-gap`) : Math.max(0, num(config, 'gap'));
 }
 
 /** The Flex alignment of an St alignment value (1 start, 2 centre, 3 end). */

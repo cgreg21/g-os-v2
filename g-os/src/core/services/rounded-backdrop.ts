@@ -6,6 +6,7 @@ import {backdropPadding, backdropsPaused, countTextures, currentQuality, redrawB
 import {reducedSize} from '../models/backdrop-quality.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {mainScreen, stageViewOf} from './stage-view.js';
+import type {TextMask} from './text-mask.js';
 import {maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
 
 /** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
@@ -53,6 +54,8 @@ class RoundedBackdrop extends Clutter.Effect {
     skipOpaque = false;
     /** A copy of the actor, as in the overview, is elsewhere on the screen: what is behind the actor is not behind it. */
     skipCopies = false;
+    /** Cuts the blur to the letters of the actor, a text, instead of its rectangle. */
+    letters: TextMask | null = null;
     level: number | null = null;
     version = 0;
     /**
@@ -257,7 +260,8 @@ class RoundedBackdrop extends Clutter.Effect {
             early = framebuffer !== this.screen;
         }
         if (!view) {
-            if (!this.reportedView) {
+            // The shadow of a text is made from a picture of the text: there is nothing behind it.
+            if (!this.reportedView && !this.letters) {
                 this.reportedView = true;
                 console.warn(`G-OS blur: no matching view, framebuffer=${framebuffer.get_width()}x${framebuffer.get_height()}, views=${actor.peek_stage_views().map(candidate => `${candidate.get_framebuffer().get_width()}x${candidate.get_framebuffer().get_height()}`)}`);
             }
@@ -332,6 +336,9 @@ class RoundedBackdrop extends Clutter.Effect {
             x1: clipX + left * unitX, y1: clipY + top * unitY,
             x2: clipX + (left + inner.width) * unitX, y2: clipY + (top + inner.height) * unitY,
         });
+        // Over the whole rectangle, and multiplied by the blur: what Cogl does by itself with a second layer.
+        if (this.letters)
+            this.outputPipeline!.set_layer_texture(1, this.letters.draw(outputBox, inner.width, inner.height, context));
         const output = Clutter.PipelineNode.new(this.outputPipeline!);
         root.add_child(output);
         output.add_texture_rectangle(outputBox, left / this.textureWidth, top / this.textureHeight,

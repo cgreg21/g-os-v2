@@ -1,12 +1,15 @@
 import Pango from 'gi://Pango';
 import { Component, input, refitOnResize, signal, type GosWidgetContext } from 'gnome-extension-framework/runtime';
 import { elementStyle, layoutSettings, visibleElements, type Config, type ElementId, type LayoutSettings } from '../services/reclock-config.ts';
-import { contentSize, fixedSize, fitScale, rootStyle, textStyle } from '../services/reclock-style.ts';
+import { gapShifts } from '../services/reclock-gaps.ts';
+import { fixedSize, fitScale, marginStyle, textStyle } from '../services/reclock-style.ts';
 import { reclockTexts, type ReclockTexts } from '../services/reclock-texts.ts';
+import { ReclockBlur, type BlurApi } from '../services/reclock-blur.ts';
 import { zonedNow } from '../services/reclock-clock.ts';
 
 /** The parts of an St actor used to measure an element. */
 interface MeasuredActor {
+  readonly style_class?: string | null;
   get_preferred_width(forHeight: number): number[];
   get_preferred_height(forWidth: number): number[];
   clutter_text?: { ellipsize: number };
@@ -24,20 +27,20 @@ interface Container extends MeasuredActor {
   get_children(): Container[];
 }
 
+interface TextLabel extends MeasuredActor {
+  clutter_text: { ellipsize: number };
+  set_translation(x: number, y: number, z: number): void;
+}
+
 /** The text labels under an actor: each element is a box that holds a label, possibly several levels down. */
-function labelsOf(actor: Container): (MeasuredActor & { clutter_text: { ellipsize: number } })[] {
-  const found: (MeasuredActor & { clutter_text: { ellipsize: number } })[] = [];
+function labelsOf(actor: Container): TextLabel[] {
+  const found: TextLabel[] = [];
   const visit = (node: Container): void => {
-    if (node.clutter_text) found.push(node as MeasuredActor & { clutter_text: { ellipsize: number } });
+    if (node.clutter_text) found.push(node as unknown as TextLabel);
     node.get_children().forEach(visit);
   };
   actor.get_children().forEach(visit);
   return found;
-}
-
-/** The boxes of the visible elements: the children of the root that hold a label (not the gap spacers). */
-function elementBoxes(actor: Container): Container[] {
-  return actor.get_children().filter((child) => labelsOf(child).length > 0);
 }
 
 const EMPTY: ReclockTexts = { day: '', date: '', time: '', secondary: '' };
@@ -52,6 +55,7 @@ export default class ReclockWidgetComponent {
   readonly texts = signal<ReclockTexts>(EMPTY);
   /** Factor applied to every configured size, so the text follows the widget size when it is fitted. */
   readonly scale = signal(1);
+  private readonly blur = new ReclockBlur();
   private actor: SizedActor | null = null;
   private destroyed = false;
 
@@ -81,27 +85,38 @@ export default class ReclockWidgetComponent {
     // A widget being removed still gets size notifications: measuring it then makes St warn about a detached actor.
     if (!actor || this.destroyed || !actor.get_stage()) return;
     // Never cut a text with "…". Done on every pass: the elements of the template can appear after the first one.
-    for (const label of labelsOf(actor)) label.clutter_text!.ellipsize = Pango.EllipsizeMode.NONE;
+    const labels = labelsOf(actor);
+    for (const label of labels) label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+    const { api, config, target } = this.context();
+    this.blur.follow(api as BlurApi, config, target, labels);
     const layout = this.layout();
-    if (!layout.fit) {
-      this.scale.set(1);
-      return;
-    }
-    // The element boxes only: the layout also has spacers for the gaps, which are counted by the layout itself.
-    const boxes = elementBoxes(actor);
-    const items = boxes.map((box) => ({
-      width: box.get_preferred_width(-1)[1],
-      height: box.get_preferred_height(-1)[1],
-    }));
+    // The box of the elements, with the margin: the only child of the root that holds labels.
+    const stack = actor.get_children().find((child) => labelsOf(child).length > 0);
+    if (!stack) return;
+    const margins = 2 * layout.padding;
+    const size = { width: stack.get_preferred_width(-1)[1] - margins, height: stack.get_preferred_height(-1)[1] - margins };
     const current = this.scale.get();
-    const next = fitScale(
-      contentSize(items, layout),
-      { width: actor.get_width(), height: actor.get_height() },
-      current,
-      fixedSize(layout, items.length),
-    );
+    const fitted = layout.fit ? this.fittedScale(actor, size, current, layout) : 1;
     // Ignore sub-percent changes so resizing does not cause a redraw loop.
-    if (next !== null && Math.abs(next - current) > 0.01) this.scale.set(next);
+    const next = fitted === null || (layout.fit && Math.abs(fitted - current) <= 0.01) ? current : fitted;
+    this.scale.set(next);
+    this.spread(labels, layout, actor, layout.row ? size.width * next / current : size.height * next / current);
+  }
+
+  private fittedScale(actor: SizedActor, size: { width: number; height: number }, current: number, layout: LayoutSettings): number | null {
+    const fixed = fixedSize(layout);
+    return fitScale({ width: size.width + fixed.width, height: size.height + fixed.height },
+      { width: actor.get_width(), height: actor.get_height() }, current, fixed);
+  }
+
+  /** Puts the chosen space between the elements, which the template places against each other. */
+  private spread(labels: readonly TextLabel[], layout: LayoutSettings, actor: SizedActor, natural: number): void {
+    const available = (layout.row ? actor.get_width() : actor.get_height()) - 2 * layout.padding;
+    const shifts = gapShifts(layout.gaps, layout.row ? layout.horizontal : layout.vertical, natural, available);
+    labels.forEach((label, index) => {
+      const shift = shifts[index] ?? 0;
+      label.set_translation(layout.row ? shift : 0, layout.row ? 0 : shift, 0);
+    });
   }
 
   layout(): LayoutSettings {
@@ -112,8 +127,9 @@ export default class ReclockWidgetComponent {
     return this.texts.get()[id];
   }
 
-  rootStyle(): string {
-    return rootStyle(this.layout());
+  /** Not on the root actor: g-os writes the style of the card there. */
+  marginStyle(): string {
+    return marginStyle(this.layout());
   }
 
   row(): boolean {
@@ -141,12 +157,6 @@ export default class ReclockWidgetComponent {
     return !this.layout().row;
   }
 
-  gap(): number {
-    return this.layout().gap;
-  }
-
-
-
   shows(id: ElementId): boolean {
     return visibleElements(this.context().config, this.context().target).includes(id);
   }
@@ -168,7 +178,7 @@ export default class ReclockWidgetComponent {
   }
 
   style(id: ElementId): string {
-    return textStyle(elementStyle(this.context().config, id), this.scale.get());
+    return textStyle(elementStyle(this.context().config, id), this.scale.get(), this.blur.behind(id));
   }
 
   dayStyle(): string {

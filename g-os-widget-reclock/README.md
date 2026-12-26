@@ -14,13 +14,15 @@ Version 2.0.0 : réécriture complète. Les réglages `uppercase`, `date-style` 
 **Mise en page**
 - Disposition : colonne ou ligne.
 - Alignement horizontal (gauche, centre, droite) et vertical (haut, centre, bas).
-- Espacement entre les éléments, marge intérieure.
+- Espacement entre les éléments : le même partout, ou un pour chacun (jour et date, date et heure, heure et fuseau secondaire). Une valeur négative rapproche deux éléments, utile avec une police qui laisse beaucoup de vide autour des lettres.
+- Marge intérieure.
 - Adapter le texte à la taille du widget : le texte grandit ou rétrécit avec le widget. Désactivé, les tailles sont celles réglées. La barre supérieure s'adapte toujours à sa hauteur.
 
 **Pour chaque élément** (jour, date, heure, fuseau secondaire)
 - Taille, couleur (avec transparence `#rrggbbaa`), police (vide = police du thème), graisse (fin à très gras), italique.
 - Espacement des lettres, opacité.
 - Ombre : activée, couleur, flou, décalage horizontal et vertical.
+- Verre dépoli (bureau) : ce qui est derrière les lettres apparaît flou à travers elles. Intensité du flou, et part de la couleur qui reste par-dessus. Quand g-os met les flous de côté pour économiser l'énergie, le texte reprend sa couleur entière.
 
 Le fond et l'ombre de la carte elle-même se règlent dans g-os (apparence du widget).
 

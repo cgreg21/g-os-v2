@@ -20,7 +20,7 @@ uniform float saturation;
 uniform float noise;
 `;
 
-// The backdrop is opaque, so its color needs no division by alpha. The grain (an interleaved gradient noise)
+// The backdrop is opaque, or cut by the letters of a text, with its color already multiplied by alpha. The grain (an interleaved gradient noise)
 // hides the bands of a wide blur, with the strength that GNOME uses behind windows.
 export const maskCode = `
 vec2 p = vec2(clip_x, clip_y) + cogl_tex_coord_in[0].st * vec2(texture_width, texture_height);
@@ -42,7 +42,7 @@ if (p.x > surface_width - r.w && p.y > surface_height - r.w)
 float edge = 0.5 / pixel_scale;
 vec3 color = mix(vec3(dot(cogl_color_out.rgb, vec3(0.299, 0.587, 0.114))), cogl_color_out.rgb, saturation);
 float random = 2.0 * fract(52.9829189 * fract(dot(floor(p * pixel_scale), vec2(0.06711056, 0.00583715)))) - 1.0;
-color += 0.5 * sign(random) * (1.0 - sqrt(1.0 - abs(random))) * noise;
+color += 0.5 * sign(random) * (1.0 - sqrt(1.0 - abs(random))) * noise * cogl_color_out.a;
 cogl_color_out.rgb = clamp(color, vec3(0.0), vec3(cogl_color_out.a));
 cogl_color_out *= surface_opacity * (1.0 - smoothstep(-edge, edge, distance));
 `;

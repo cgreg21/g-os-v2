@@ -1,6 +1,6 @@
-<Flex class="g-os-reclock" direction="column" [justify]="vertical()" [gap]="0" [style]="rootStyle()" [xExpand]="true" [yExpand]="true">
-  <Flex direction="row" [justify]="horizontal()" [xExpand]="true">
-    <Flex [direction]="row() ? 'row' : 'column'" [gap]="gap()" [justify]="justify()">
+<Flex class="g-os-reclock" direction="column" [justify]="vertical()" [gap]="0" [xExpand]="true" [yExpand]="true">
+  <Flex direction="row" [justify]="horizontal()" [style]="marginStyle()" [xExpand]="true">
+    <Flex [direction]="row() ? 'row' : 'column'" [gap]="0" [justify]="justify()">
       @if (showDay()) {
         <GefLabel styleClass="g-os-reclock-day" [cssStyle]="dayStyle()" [text]="text('day')" [expand]="expand()" [xAlign]="textAlign()" />
       }

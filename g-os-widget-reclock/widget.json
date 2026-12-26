@@ -200,6 +200,61 @@
       "group": "Disposition"
     },
     {
+      "key": "gap-custom",
+      "title": "Espacements indépendants",
+      "subtitle": "Un espacement pour chaque élément. Une valeur négative les rapproche.",
+      "type": "switch",
+      "default": false,
+      "section": "appearance",
+      "group": "Disposition"
+    },
+    {
+      "key": "date-gap",
+      "title": "Entre le jour et la date (px)",
+      "type": "number",
+      "min": -200,
+      "max": 200,
+      "step": 1,
+      "default": 4,
+      "section": "appearance",
+      "group": "Disposition",
+      "when": {
+        "gap-custom": true,
+        "show-day": true,
+        "show-date": true
+      }
+    },
+    {
+      "key": "time-gap",
+      "title": "Entre la date et l’heure (px)",
+      "type": "number",
+      "min": -200,
+      "max": 200,
+      "step": 1,
+      "default": 4,
+      "section": "appearance",
+      "group": "Disposition",
+      "when": {
+        "gap-custom": true,
+        "show-time": true
+      }
+    },
+    {
+      "key": "secondary-gap",
+      "title": "Entre l’heure et le fuseau secondaire (px)",
+      "type": "number",
+      "min": -200,
+      "max": 200,
+      "step": 1,
+      "default": 4,
+      "section": "appearance",
+      "group": "Disposition",
+      "when": {
+        "gap-custom": true,
+        "show-timezone": true
+      }
+    },
+    {
       "key": "gap",
       "title": "Espacement entre les éléments (px)",
       "type": "number",
@@ -208,7 +263,10 @@
       "step": 1,
       "default": 4,
       "section": "appearance",
-      "group": "Disposition"
+      "group": "Disposition",
+      "when": {
+        "gap-custom": false
+      }
     },
     {
       "key": "padding",
@@ -403,6 +461,50 @@
       }
     },
     {
+      "key": "day-blur",
+      "title": "Verre dépoli",
+      "subtitle": "Le fond d’écran apparaît flou à travers les lettres, sur le bureau.",
+      "type": "switch",
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "show-day": true
+      }
+    },
+    {
+      "key": "day-blur-radius",
+      "title": "Intensité du flou (px)",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 12,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "day-blur": true
+      }
+    },
+    {
+      "key": "day-blur-tint",
+      "title": "Couleur sur le flou (%)",
+      "subtitle": "0 : du verre sans couleur. 100 : la couleur entière.",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 60,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Jour",
+      "when": {
+        "day-blur": true
+      }
+    },
+    {
       "key": "date-size",
       "title": "Taille (px)",
       "type": "number",
@@ -572,6 +674,50 @@
       "block": "Date",
       "when": {
         "date-shadow": true
+      }
+    },
+    {
+      "key": "date-blur",
+      "title": "Verre dépoli",
+      "subtitle": "Le fond d’écran apparaît flou à travers les lettres, sur le bureau.",
+      "type": "switch",
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "show-date": true
+      }
+    },
+    {
+      "key": "date-blur-radius",
+      "title": "Intensité du flou (px)",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 12,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "date-blur": true
+      }
+    },
+    {
+      "key": "date-blur-tint",
+      "title": "Couleur sur le flou (%)",
+      "subtitle": "0 : du verre sans couleur. 100 : la couleur entière.",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 60,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Date",
+      "when": {
+        "date-blur": true
       }
     },
     {
@@ -747,6 +893,50 @@
       }
     },
     {
+      "key": "time-blur",
+      "title": "Verre dépoli",
+      "subtitle": "Le fond d’écran apparaît flou à travers les lettres, sur le bureau.",
+      "type": "switch",
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "show-time": true
+      }
+    },
+    {
+      "key": "time-blur-radius",
+      "title": "Intensité du flou (px)",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 12,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "time-blur": true
+      }
+    },
+    {
+      "key": "time-blur-tint",
+      "title": "Couleur sur le flou (%)",
+      "subtitle": "0 : du verre sans couleur. 100 : la couleur entière.",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 60,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Heure",
+      "when": {
+        "time-blur": true
+      }
+    },
+    {
       "key": "secondary-size",
       "title": "Taille (px)",
       "type": "number",
@@ -916,6 +1106,50 @@
       "block": "Fuseau secondaire",
       "when": {
         "secondary-shadow": true
+      }
+    },
+    {
+      "key": "secondary-blur",
+      "title": "Verre dépoli",
+      "subtitle": "Le fond d’écran apparaît flou à travers les lettres, sur le bureau.",
+      "type": "switch",
+      "default": false,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "show-timezone": true
+      }
+    },
+    {
+      "key": "secondary-blur-radius",
+      "title": "Intensité du flou (px)",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "default": 12,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "secondary-blur": true
+      }
+    },
+    {
+      "key": "secondary-blur-tint",
+      "title": "Couleur sur le flou (%)",
+      "subtitle": "0 : du verre sans couleur. 100 : la couleur entière.",
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "default": 60,
+      "section": "appearance",
+      "group": "Textes",
+      "block": "Fuseau secondaire",
+      "when": {
+        "secondary-blur": true
       }
     }
   ],

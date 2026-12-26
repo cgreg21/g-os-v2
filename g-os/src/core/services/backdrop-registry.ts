@@ -162,6 +162,13 @@ export function setBackdropQuality(choice: number): void {
 /** Whether every blur is put aside, to save energy. */
 let paused = false;
 export const backdropsPaused = (): boolean => paused;
+const pauseListeners = new Set<(paused: boolean) => void>();
+
+/** Calls `listener` each time the blurs are put aside or brought back, until the returned function is called. */
+export function onBackdropsPaused(listener: (paused: boolean) => void): () => void {
+    pauseListeners.add(listener);
+    return () => pauseListeners.delete(listener);
+}
 
 export function pauseBackdrops(pause: boolean): void {
     if (paused === pause)
@@ -171,6 +178,8 @@ export function pauseBackdrops(pause: boolean): void {
         redraw(() => true);
     for (const backdrop of backdrops)
         backdrop.get_actor()?.queue_redraw();
+    for (const listener of [...pauseListeners])
+        listener(pause);
 }
 
 export function hasBackdrops(): boolean {

@@ -13,6 +13,7 @@ import type { CatalogEntry } from '../models/catalog.ts';
 import { joinPath } from '../models/file-system.ts';
 import type { WidgetFileSystem } from '../models/file-system.ts';
 import type { WidgetInstance } from '../models/instances.ts';
+import { blurText } from '../../blur/services/text-blur.ts';
 import { createElements } from './elements.ts';
 import { progressRing, sparkline } from '../components/widget-charts.ts';
 import { watchLaunchItems } from './launch-items.ts';
@@ -126,6 +127,13 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
         if (id) GLib.source_remove(id);
         id = 0;
       });
+    },
+    /**
+     * On the desktop, blurs what is behind the letters of a label, once per label. `changed` tells whether the blur is
+     * shown, at once then at each change.
+     */
+    blurText: (label: St.Label, radius: number, changed: (shown: boolean) => void) => {
+      if (!scope.disposed && instance.target === 'desktop') scope.add(blurText(label, Number(radius) || 0, scope.guard(changed) as (shown: boolean) => void));
     },
     setDynamicLevel: (value: number) => !scope.disposed && target.setDynamicLevel(clamp(Number(value) || 0, 0, 1)),
     saveConfig: (changes: Record<string, unknown>) => {
