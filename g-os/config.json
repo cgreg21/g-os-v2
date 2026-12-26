@@ -1160,6 +1160,20 @@
         "default": true,
         "summary": "Flou derrière la bulle de volume et de luminosité"
       },
+      "auto-rotate": {
+        "type": "b",
+        "default": true,
+        "summary": "L’écran intégré tourne avec l’ordinateur, d’après son capteur de mouvement"
+      },
+      "auto-rotate-correction": {
+        "type": "i",
+        "default": 0,
+        "summary": "Quarts de tour ajoutés à la rotation automatique, vers la gauche",
+        "range": {
+          "min": 0,
+          "max": 3
+        }
+      },
       "external-brightness": {
         "type": "b",
         "default": true,

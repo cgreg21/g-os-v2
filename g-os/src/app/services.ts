@@ -49,6 +49,7 @@ import { MediaService } from '../media/services/media-service.ts';
 import { DesktopIconsService } from '../desktop-icons/services/desktop-icons-service.ts';
 import { CoverflowService } from '../switcher/services/coverflow-service.ts';
 import { ExternalBrightnessService } from '../brightness/services/external-brightness-service.ts';
+import { AutoRotationService } from '../rotation/services/auto-rotation-service.ts';
 import { BlurService } from '../blur/services/blur-service.ts';
 import { DebugRuntimeService } from '../debug/services/debug-runtime-service.ts';
 import { MenuStylesService } from '../core/services/menu-styles-service.ts';
@@ -107,11 +108,12 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'search', provide: SearchService, deps: [SettingsService, ClipboardService, WidgetInstancesService, SearchActions] },
   { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService, SearchService] },
   { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
+  { name: 'auto-rotation', provide: AutoRotationService, deps: [SettingsService] },
   { name: 'tray', provide: TrayService, deps: [SettingsService, GameModeService] },
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
       NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
-      WidgetCatalogService, TilingService, RemindersService, MiniWindowService, WorkspacesService, SearchService] },
+      WidgetCatalogService, TilingService, RemindersService, MiniWindowService, WorkspacesService, SearchService, AutoRotationService] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, NotificationSourcesService,

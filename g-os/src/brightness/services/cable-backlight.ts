@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { brightnessIn, connectorOf } from '../models/ddc.ts';
 import { runProgram } from 'gnome-extension-framework/runtime';
+import { namesIn } from '../../common/services/names-in.ts';
 
 const SCREENS = '/sys/class/drm';
 /** The number of the brightness among the settings of a screen (MCCS standard). */
@@ -10,14 +11,6 @@ const BRIGHTNESS = '10';
 
 /** ddcutil, which talks to screens through their cable (DDC/CI); null when it is not installed. */
 export const screenTool = (): string | null => GLib.find_program_in_path('ddcutil');
-
-function namesIn(folder: string): string[] {
-  const names: string[] = [];
-  const content = GLib.Dir.open(folder, 0);
-  for (let name = content.read_name(); name; name = content.read_name()) names.push(name);
-  content.close();
-  return names;
-}
 
 /** The number of the I2C bus in the cable of a connected screen. */
 export function busOf(connector: string): string | null {

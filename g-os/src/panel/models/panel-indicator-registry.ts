@@ -26,7 +26,7 @@ export const PANEL_INDICATOR_REGISTRY: readonly PanelItem[] = [
     item('bluetooth', 'Bluetooth'),
     item('sound', 'Son'),
     item('brightness', 'Luminosité'),
-    item('scale', 'Échelle de l’écran'),
+    item('scale', 'Taille et orientation de l’écran'),
     item('battery', 'Batterie'),
     item('accessibility', 'Accessibilité'),
     item('keyboard', 'Disposition du clavier'),

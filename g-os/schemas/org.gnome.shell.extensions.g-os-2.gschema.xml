@@ -777,6 +777,15 @@
       <default>true</default>
       <summary>Flou derrière la bulle de volume et de luminosité</summary>
     </key>
+    <key name="auto-rotate" type="b">
+      <default>true</default>
+      <summary>L’écran intégré tourne avec l’ordinateur, d’après son capteur de mouvement</summary>
+    </key>
+    <key name="auto-rotate-correction" type="i">
+      <range min="0" max="3"/>
+      <default>0</default>
+      <summary>Quarts de tour ajoutés à la rotation automatique, vers la gauche</summary>
+    </key>
     <key name="external-brightness" type="b">
       <default>true</default>
       <summary>Régler la luminosité des écrans externes par leur câble (DDC/CI)</summary>

@@ -25,7 +25,7 @@ const STATUS_BUTTONS = [
   ['bluetooth', 'bluetooth-active-symbolic', 'Bluetooth'],
   ['sound', 'audio-volume-high-symbolic', 'Son'],
   ['brightness', 'display-brightness-symbolic', 'Luminosité de l’écran'],
-  ['scale', 'video-display-symbolic', 'Échelle de l’écran'],
+  ['scale', 'video-display-symbolic', 'Taille et orientation de l’écran'],
   ['battery', 'battery-good-symbolic', 'Batterie'],
 ] as const;
 
@@ -137,7 +137,9 @@ function createScaleController(bar: PanelBar, menu: PopupMenu.PopupMenu, openSet
     getState: () => service.getState() ?? { serial: 0, monitors: [], logicalMonitors: [], properties: {} },
     refreshState: () => service.refresh(),
     applyScale: (connector: string, scale: number) => service.apply(connector, scale),
+    turn: (connector: string, transform: number) => service.turn(connector, transform),
     openSettings,
+    rotation: bar.deps.rotation,
   } as any);
   void service.refresh();
   bar.scope.add(() => service.destroy());

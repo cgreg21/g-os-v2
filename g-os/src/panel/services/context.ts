@@ -11,6 +11,7 @@ import type { WidgetFactory } from '../../widget-system/services/widget-factory.
 import type { WidgetInstancesService } from '../../widget-system/services/instances-service.ts';
 import type { MiniWindowService } from '../../mini-window/services/mini-window-service.ts';
 import type { SearchService } from '../../search/services/search-service.ts';
+import type { AutoRotationService } from '../../rotation/services/auto-rotation-service.ts';
 import type { RemindersService } from '../../reminders/services/reminders-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import type { WorkspacesService } from '../../workspaces/services/workspaces-service.ts';
@@ -37,6 +38,7 @@ export interface PanelDependencies {
   readonly tiling: TilingService;
   readonly reminders: RemindersService;
   readonly search: SearchService;
+  readonly rotation: AutoRotationService;
   readonly miniWindow: MiniWindowService;
   readonly workspaces: WorkspacesService;
   /** Cache of decoded tray icons, shared by the panels. */
