@@ -32,7 +32,7 @@ test('configuration adds the appearance fields and applies defaults and bounds',
   ];
   assert.deepEqual(widgetConfiguration(fields, { format: '24 h', step: 99 }),
     { format: '24 h', step: 10, 'background-style': 'theme', 'background-color': '#3978c880', 'adaptive-colors': 'Choisies', border: true, shadow: 'soft',
-      'text-shadow': false, 'icon-shadow': false });
+      'text-shadow': false, 'text-glass': false, 'text-glass-radius': 12, 'text-glass-tint': 60, 'icon-shadow': false });
   assert.equal(widgetConfiguration([], { 'background-style': 'solid' })['background-style'], 'custom');
   assert.equal(widgetConfiguration([], { 'background-style': 'dynamic' })['background-style'], 'custom');
   assert.equal(widgetConfiguration([], { 'background-style': 'auto' })['background-style'], 'theme');
@@ -44,6 +44,8 @@ test('the settings of a widget only hold what has an effect', () => {
   assert.ok(keys(undefined, 'desktop').includes('border'), 'the border of the card, on the desktop');
   assert.ok(!keys(undefined, 'dock').includes('border'), 'there is none in the Dock');
   assert.ok(!keys({ border: false }, 'desktop').includes('border'), 'nor on a card without one');
+  assert.ok(keys(undefined, 'desktop').includes('text-glass') && !keys(undefined, 'topbar').includes('text-glass'), 'frosted texts, on the desktop');
+  assert.ok(!keys({ textGlass: false }, 'desktop').some((key) => key.startsWith('text-glass')), 'but not where the widget has its own');
 });
 
 test('state is stored per instance and limited to 16 KiB', () => {

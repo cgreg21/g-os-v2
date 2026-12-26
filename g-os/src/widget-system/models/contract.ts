@@ -47,6 +47,8 @@ export interface WidgetManifest {
   readonly dockLength?: number;
   /** False for a widget whose desktop card has no border: its settings then have no switch to remove it. */
   readonly border?: boolean;
+  /** False for a widget without texts, or that has its own options to cut them in frosted glass. */
+  readonly textGlass?: boolean;
   /** The format a new widget takes in the Dock: large by default. */
   readonly dockFormat?: 'large' | 'square';
   /** The options with which the « Thème » background draws a card; without them, the widget has a background of its own. Always, by default. */

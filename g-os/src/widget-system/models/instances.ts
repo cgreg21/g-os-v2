@@ -23,14 +23,21 @@ export const WIDGET_APPEARANCE_FIELDS: readonly ConfigurationField[] = [
   { key: 'shadow', title: 'Ombre du widget', type: 'select', choices: ['none', 'soft', 'strong'],
     labels: ['Aucune', 'Douce', 'Marquée'], default: 'soft', section: 'appearance', group: 'Fond, couleurs et ombres' },
   { key: 'text-shadow', title: 'Ombre sous les textes', type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres' },
+  { key: 'text-glass', title: 'Grands textes en verre dépoli', subtitle: 'Le fond d’écran apparaît flou à travers les lettres. Les petits textes restent entiers, pour être lus.',
+    type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres', targets: ['desktop'] },
+  { key: 'text-glass-radius', title: 'Intensité du flou des textes (px)', type: 'number', min: 1, max: 60, step: 1, default: 12,
+    section: 'appearance', group: 'Fond, couleurs et ombres', targets: ['desktop'], when: { 'text-glass': true } },
+  { key: 'text-glass-tint', title: 'Couleur sur le flou (%)', subtitle: '0 : du verre sans couleur. 100 : la couleur entière.', type: 'number', min: 0, max: 100, step: 1, default: 60,
+    section: 'appearance', group: 'Fond, couleurs et ombres', targets: ['desktop'], when: { 'text-glass': true } },
   { key: 'icon-shadow', title: 'Ombre sous les icônes', type: 'switch', default: false, section: 'appearance', group: 'Fond, couleurs et ombres' },
 ];
 
 /** The fields that have an effect on a surface: those of the widget, then those of g-os. */
-export function widgetFields(manifest: { readonly configuration?: readonly ConfigurationField[]; readonly border?: boolean } | undefined,
+export function widgetFields(manifest: { readonly configuration?: readonly ConfigurationField[]; readonly border?: boolean; readonly textGlass?: boolean } | undefined,
   target: WidgetTarget): ConfigurationField[] {
   return [...manifest?.configuration ?? [], ...WIDGET_APPEARANCE_FIELDS]
-    .filter(({ key, targets }) => (targets?.includes(target) ?? true) && (key !== 'border' || manifest?.border !== false));
+    .filter(({ key, targets }) => (targets?.includes(target) ?? true) && (key !== 'border' || manifest?.border !== false)
+      && (!key.startsWith('text-glass') || manifest?.textGlass !== false));
 }
 
 /** What has to be known to draw the card of a widget. */

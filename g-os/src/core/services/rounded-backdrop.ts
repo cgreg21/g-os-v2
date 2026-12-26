@@ -9,24 +9,8 @@ import {sharedGlass, type GlassLook} from '../models/glass-look.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {mainScreen, stageViewOf} from './stage-view.js';
 import type {TextMask} from './text-mask.js';
-import {liquidCode, liquidDeclarations, maskDeclarations, maskCode, type Capture, type PixelRect} from './backdrop-shaders.js';
-
-/** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
-const snippets = new Map<boolean, Cogl.Snippet>();
-
-function maskSnippet(liquid: boolean): Cogl.Snippet {
-    const snippet = snippets.get(liquid) ?? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT,
-        liquid ? liquidDeclarations : maskDeclarations, liquid ? liquidCode : maskCode);
-    snippets.set(liquid, snippet);
-    return snippet;
-}
-
-/** The saturation and grain that GNOME gives to the blur behind windows, so that every blur looks the same. */
-function nativeBlurLook(): {saturation: number; noise: number} {
-    const compositor = global.compositor as unknown as {get_background_blur_params?(): [number, number, number]};
-    const [, saturation, noise] = compositor.get_background_blur_params?.() ?? [0, 1.25, 0.015];
-    return {saturation, noise};
-}
+import {maskSnippet, nativeBlurLook} from './backdrop-program.js';
+import {type Capture, type PixelRect} from './backdrop-shaders.js';
 
 function eachRectangle(region: Mtk.Region, visit: (rect: Mtk.Rectangle) => void): void {
     const iterator = new Mtk.RegionIterator();
@@ -66,6 +50,8 @@ class RoundedBackdrop extends Clutter.Effect {
     skipCopies = false;
     /** Cuts the blur to the letters of the actor, a text, instead of its rectangle. */
     letters: TextMask | null = null;
+    /** Asked at each painting: the part of the actor that stays over the blur. The whole of it leaves the blur out. */
+    tint: (() => number) | null = null;
     /** Shows the blur progressively across the actor: `x * px + y * py + offset`, from 0 (nothing) to 1. */
     ramp: {readonly x: number; readonly y: number; readonly offset: number} | null = null;
     /** How many blurs, this one included, cover one another to make a single one: they share its look. */
@@ -266,7 +252,8 @@ class RoundedBackdrop extends Clutter.Effect {
         if (!actor)
             return;
         const continuePainting = () => root.add_child(Clutter.ActorNode.new(actor, -1));
-        if (backdropsPaused() || this.skipOpaque && actor.get_paint_opacity() === 255 || this.skipCopies && actor.is_in_clone_paint()) {
+        const kept = backdropsPaused() ? 1 : this.tint?.() ?? null;
+        if (kept === 1 || this.skipOpaque && actor.get_paint_opacity() === 255 || this.skipCopies && actor.is_in_clone_paint()) {
             continuePainting();
             return;
         }
@@ -390,7 +377,7 @@ class RoundedBackdrop extends Clutter.Effect {
         root.add_child(output);
         output.add_texture_rectangle(outputBox, left / this.textureWidth, top / this.textureHeight,
             (left + inner.width) / this.textureWidth, (top + inner.height) / this.textureHeight);
-        continuePainting();
+        root.add_child(Clutter.ActorNode.new(actor, kept === null ? -1 : Math.round(actor.get_paint_opacity() * kept)));
     }
 });
 export type RoundedBackdrop = InstanceType<typeof RoundedBackdrop>;

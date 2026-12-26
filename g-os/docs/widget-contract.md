@@ -101,6 +101,8 @@ Les icônes sont symboliques. `colored` demande l'icône en couleurs du thème, 
 
 `fonction(visible)` dit si le flou est montré, tout de suite puis à chaque changement. g-os le met de côté pour économiser l'énergie : le texte doit alors reprendre sa couleur entière pour rester lisible. Hors du bureau, la fonction n'est jamais appelée. Absent des premières versions de g-os, d'où le `?.`.
 
+L'utilisateur peut aussi le demander pour les grands textes d'un widget du bureau, par l'option commune « Grands textes en verre dépoli » (`text-glass`) : le widget n'a rien à faire. L'effet commence à 16 pixels et il est entier à 32 : plus petites, les lettres sont trop fines pour montrer un flou. Un texte posé sur un fond opaque et un champ de saisie restent tels quels. Un widget sans texte, ou qui a ses propres réglages, retire l'option par le champ facultatif `"textGlass": false`.
+
 ## Raccourcis et prochain rendez-vous
 
 - `api.watchLaunchItems(valeur, fonction)` lit un champ dont `editor` vaut `launchers`. La fonction reçoit les éléments à ouvrir (nom, icône en couleurs, `run()`), tout de suite puis quand une application est installée ou retirée. Une application absente est omise. `run()` ferme aussi le menu où le widget est affiché. Une commande qui échoue est signalée par une notification. Types : `g-os/types/launch-items.d.ts`.

@@ -13,6 +13,8 @@ import { widgetConfiguration, withThemeCard, type WidgetInstance } from '../mode
 import { ADAPTIVE, AS_CHOSEN, withoutChosenColors, type ColorMode } from '../models/adaptive-color.ts';
 import { cardColor, cardStyle } from '../models/card-color.ts';
 import { adaptColors } from './adaptive-colors.ts';
+import { textGlass } from '../models/text-glass.ts';
+import { frostTexts } from './text-glass.ts';
 import { createWidgetApi } from './create-api.ts';
 import { ViewScope } from '../models/view-scope.ts';
 import { dockLength, type WidgetManifest } from '../models/contract.ts';
@@ -137,6 +139,8 @@ export class WidgetFactory implements Service {
       // The theme card takes the GNOME accent colour, and changes with it.
       if (style === 'theme') result.actor.connect('destroy', onAccentColor(() => actor?.set_style(card(config))));
       if (adaptive) adaptColors(result.actor, mode, config, scope, this.extensions.get('backdrop'));
+      const glass = instance.target === 'desktop' && !options.panel ? textGlass(config, entry.manifest) : null;
+      if (glass) frostTexts(result.actor, glass);
       this.instances.clearError(instance.id);
     } catch (error) {
       compact.actor?.destroy();
