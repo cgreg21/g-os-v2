@@ -108,6 +108,18 @@
     </GosFeatureRow>
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Aspect des flous" description="Pour tous ceux de g-os : barre, Dock, menus, notifications, fenêtres, widgets et textes en verre dépoli.">
+    <GosComboRow key="glass-tint" title="Teinte du verre" subtitle="La couleur du fond d’écran change avec lui." choices="Aucune|Couleur choisie|Couleur d’accentuation|Couleur du fond d’écran" />
+    @if (m().s['glass-tint'] === 1) {
+      <g-os-color-row title="Couleur de la teinte" fallback="#3584e4" initial="#3584e4"
+        [(value)]="m().s['glass-tint-color']" [sensitive]="m().enabled('glass-tint-color')" />
+    }
+    <GosSpinRow key="glass-tint-strength" title="Force de la teinte (%)" range="5 80 5" />
+    <GosSpinRow key="glass-brightness" title="Luminosité (%)" subtitle="À baisser ou à augmenter si les textes se lisent mal." range="40 160 5" />
+    <GosSpinRow key="glass-saturation" title="Vivacité des couleurs (%)" subtitle="0 : en noir et blanc." range="0 200 10" />
+    <GosSpinRow key="glass-grain" title="Grain (%)" subtitle="0 : du verre lisse. 100 : le grain discret de GNOME. À partir de 400 : un aspect de papier." range="0 1000 50" />
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Performances">
     <GosComboRow key="blur-quality" title="Qualité des flous" subtitle="Pour tous ceux de g-os. Plus elle est basse, moins ils demandent au processeur et à la mémoire, et moins souvent ils suivent les vidéos."
       choices="Légère|Équilibrée|Élevée" />

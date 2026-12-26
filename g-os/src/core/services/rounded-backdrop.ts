@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
-import {backdropPadding, backdropsPaused, countTextures, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
+import {backdropPadding, backdropsPaused, countTextures, currentGlass, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {reducedSize} from '../models/backdrop-quality.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {mainScreen, stageViewOf} from './stage-view.js';
@@ -327,8 +327,15 @@ class RoundedBackdrop extends Clutter.Effect {
         this.setUniform('corner_bottom_right', this.cornerRadii?.[3] ?? this.cornerRadius);
         this.setUniform('pixel_scale', scale * width / localWidth);
         this.setUniform('surface_opacity', actor.get_paint_opacity() / 255);
-        this.setUniform('saturation', this.look.saturation);
-        this.setUniform('noise', this.look.noise);
+        const {tint, strength, brightness, saturation, grain} = currentGlass();
+        this.setUniform('saturation', this.look.saturation * saturation);
+        this.setUniform('noise', this.look.noise * Math.min(1, grain));
+        this.setUniform('grain', this.look.noise * Math.max(0, grain - 1));
+        this.setUniform('brightness', brightness);
+        this.setUniform('tint_red', tint[0] / 255);
+        this.setUniform('tint_green', tint[1] / 255);
+        this.setUniform('tint_blue', tint[2] / 255);
+        this.setUniform('tint_strength', strength);
 
         // Only the actor's own rectangle is shown: the pixels around it only feed the blur.
         const [left, top] = [x1 - sourceX, y1 - sourceY];

@@ -21,12 +21,46 @@ export function hueOf(red: number, green: number, blue: number): { hue: number; 
   return { hue: Math.atan2(y, x), chroma: Math.hypot(x, y) };
 }
 
+/** Points read along each side of a picture, for its main colour. */
+const POINTS = 64;
+
+/**
+ * The colour that is seen first in a picture: the average of the pixels whose hue is the one of its accent, the vivid
+ * ones above all. A grey picture gives its average.
+ */
+export function mainColor(pixels: Pixels): readonly [red: number, green: number, blue: number] {
+  const { bytes, width, height, channels, rowstride } = pixels;
+  const small: number[] = [];
+  const [columns, rows] = [Math.min(POINTS, width), Math.min(POINTS, height)];
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const at = Math.floor((row + 0.5) * height / rows) * rowstride + Math.floor((column + 0.5) * width / columns) * channels;
+      small.push(bytes[at]!, bytes[at + 1]!, bytes[at + 2]!);
+    }
+  }
+  const accent = accentOf({ bytes: Uint8Array.from(small), width: columns, height: rows, channels: 3, rowstride: columns * 3 });
+  const wanted = HUES.find(({ name }) => name === accent)?.hue;
+  const total = [0, 0, 0];
+  let weights = 0;
+  for (let at = 0; at < small.length; at += 3) {
+    const color = small.slice(at, at + 3) as [number, number, number];
+    const { hue, chroma } = hueOf(...color);
+    const weight = wanted === undefined ? 1 : apart(hue, wanted) < NEAR ? chroma ** 2 : 0;
+    weights += weight;
+    color.forEach((value, channel) => { total[channel]! += value * weight; });
+  }
+  return total.map((sum) => Math.round(sum / (weights || 1))) as unknown as readonly [number, number, number];
+}
+
 const HUES = Object.entries(ACCENT_COLORS).filter(([name]) => name !== GREY).map(([name, hex]) => ({
   name, hue: hueOf(...[1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)) as [number, number, number]).hue,
 }));
 
 /** Between two hues, by the shortest way around the circle. */
 const apart = (a: number, b: number): number => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
+/** How far a hue still is the same colour, in radians. */
+const NEAR = 0.5;
 
 /** The pixels of a picture: `channels` bytes each, on lines of `rowstride` bytes. */
 export interface Pixels {

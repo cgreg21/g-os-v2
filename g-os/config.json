@@ -1193,6 +1193,56 @@
         "default": true,
         "summary": "Pendant un jeu lancé avec GameMode : flous coupés, fond d’écran suivant reporté"
       },
+      "glass-tint": {
+        "type": "i",
+        "default": 0,
+        "summary": "Teinte de tous les flous : aucune, couleur choisie, accent de GNOME ou fond d’écran",
+        "range": {
+          "min": 0,
+          "max": 3
+        }
+      },
+      "glass-tint-color": {
+        "type": "s",
+        "default": "#3584e4",
+        "summary": "Couleur choisie pour la teinte des flous (#rrggbbaa)"
+      },
+      "glass-tint-strength": {
+        "type": "i",
+        "default": 25,
+        "summary": "Part de la teinte sur les flous, en pour cent",
+        "range": {
+          "min": 5,
+          "max": 80
+        }
+      },
+      "glass-brightness": {
+        "type": "i",
+        "default": 100,
+        "summary": "Luminosité des flous, en pour cent",
+        "range": {
+          "min": 40,
+          "max": 160
+        }
+      },
+      "glass-saturation": {
+        "type": "i",
+        "default": 100,
+        "summary": "Vivacité des couleurs des flous, en pour cent de celle de GNOME",
+        "range": {
+          "min": 0,
+          "max": 200
+        }
+      },
+      "glass-grain": {
+        "type": "i",
+        "default": 100,
+        "summary": "Grain des flous, en pour cent de celui de GNOME",
+        "range": {
+          "min": 0,
+          "max": 1000
+        }
+      },
       "light-effects": {
         "type": "i",
         "default": 1,

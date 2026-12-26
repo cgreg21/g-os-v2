@@ -8,6 +8,8 @@ import {MenuBlurService} from './menu-blur.js';
 import {NotificationBlurService} from './notification-blur.js';
 import {NativeWindowBlur} from 'gnome-extension-framework/ui';
 import {pauseBackdrops, setBackdropQuality} from '../../core/services/backdrop-registry.js';
+import type {BackdropService} from '../../wallpaper/services/backdrop-service.js';
+import {GlassStyle} from './glass-style.js';
 import {LightEffects} from './light-effects.js';
 import {BackdropDamage} from './backdrop-damage.js';
 import {syncWidgetBlur} from './widget-blur.js';
@@ -23,11 +25,13 @@ export class BlurService implements Service {
     private scope = new ResourceScope();
     private parts: {notifications: NotificationBlurService; menus: MenuBlurService; windows: WindowBlurService; overview: OverviewBlur; folders: AppFolderBlur; native: NativeWindowBlur; damage: BackdropDamage} | undefined;
     private light: LightEffects | undefined;
+    private glass: GlassStyle | undefined;
 
     constructor(
         private readonly settings: SettingsService,
         private readonly widgets: DesktopWidgetsService,
         private readonly games: GameModeService,
+        private readonly backdrop: BackdropService,
     ) {}
 
     start(): void {
@@ -51,6 +55,7 @@ export class BlurService implements Service {
         this.settings.watch(['app-folder-blur', 'app-folder-blur-radius'], () => parts.folders.sync(), scope);
         this.settings.watch(['blur-quality'], () => setBackdropQuality(this.settings.int('blur-quality')), scope);
         setBackdropQuality(this.settings.int('blur-quality'));
+        this.glass = new GlassStyle(this.settings, this.backdrop);
         this.settings.watch(['light-effects'], () => light.sync(), scope);
         this.settings.watch(['window-native-blur-customize', 'window-native-blur-radius'], () => parts.native.sync(), scope);
         this.settings.watch(['desktop-widget-blur', 'desktop-widget-blur-radius'], () => this.syncWidgets(), scope);
@@ -76,6 +81,7 @@ export class BlurService implements Service {
         parts?.folders.destroy();
         parts?.native.destroy();
         parts?.damage.destroy();
+        this.glass?.destroy();
         this.light?.destroy();
         pauseBackdrops(false);
     }

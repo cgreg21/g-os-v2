@@ -1,7 +1,7 @@
 import type Clutter from 'gi://Clutter';
 import type Cogl from 'gi://Cogl';
 
-// GLSL snippet and types of RoundedBackdrop: rounded corners, saturation and grain of the blurred backdrop.
+// GLSL snippet and types of RoundedBackdrop: rounded corners, saturation, light, tint and grain of the blurred backdrop.
 
 export const maskDeclarations = `
 uniform float surface_width;
@@ -18,10 +18,17 @@ uniform float pixel_scale;
 uniform float surface_opacity;
 uniform float saturation;
 uniform float noise;
+uniform float grain;
+uniform float brightness;
+uniform float tint_red;
+uniform float tint_green;
+uniform float tint_blue;
+uniform float tint_strength;
 `;
 
 // The backdrop is opaque, or cut by the letters of a text, with its color already multiplied by alpha. The grain (an interleaved gradient noise)
-// hides the bands of a wide blur, with the strength that GNOME uses behind windows.
+// hides the bands of a wide blur, with the strength that GNOME uses behind windows. A stronger one is a texture: its
+// points are independent, because the other noise would show its lines.
 export const maskCode = `
 vec2 p = vec2(clip_x, clip_y) + cogl_tex_coord_in[0].st * vec2(texture_width, texture_height);
 vec4 r = vec4(corner_top_left, corner_top_right, corner_bottom_left, corner_bottom_right);
@@ -40,9 +47,13 @@ if (p.x < r.z && p.y > surface_height - r.z)
 if (p.x > surface_width - r.w && p.y > surface_height - r.w)
     distance = max(distance, length(p - vec2(surface_width - r.w, surface_height - r.w)) - r.w);
 float edge = 0.5 / pixel_scale;
-vec3 color = mix(vec3(dot(cogl_color_out.rgb, vec3(0.299, 0.587, 0.114))), cogl_color_out.rgb, saturation);
+vec3 color = mix(vec3(dot(cogl_color_out.rgb, vec3(0.299, 0.587, 0.114))), cogl_color_out.rgb, saturation) * brightness;
+color = mix(color, vec3(tint_red, tint_green, tint_blue) * cogl_color_out.a, tint_strength);
 float random = 2.0 * fract(52.9829189 * fract(dot(floor(p * pixel_scale), vec2(0.06711056, 0.00583715)))) - 1.0;
 color += 0.5 * sign(random) * (1.0 - sqrt(1.0 - abs(random))) * noise * cogl_color_out.a;
+vec2 cell = fract(floor(p * pixel_scale) * vec2(0.1031, 0.1030));
+cell += dot(cell, cell.yx + 33.33);
+color += (fract((cell.x + cell.y) * cell.x) - 0.5) * grain * cogl_color_out.a;
 cogl_color_out.rgb = clamp(color, vec3(0.0), vec3(cogl_color_out.a));
 cogl_color_out *= surface_opacity * (1.0 - smoothstep(-edge, edge, distance));
 `;

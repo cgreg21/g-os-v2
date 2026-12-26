@@ -130,7 +130,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'app-folder-size', provide: AppFolderSizeService, deps: [] },
   { name: 'app-grid', provide: AppGridService, deps: [] },
   { name: 'debug-runtime', provide: DebugRuntimeService, deps: [] },
-  { name: 'blur', provide: BlurService, deps: [SettingsService, DesktopWidgetsService, GameModeService] },
+  { name: 'blur', provide: BlurService, deps: [SettingsService, DesktopWidgetsService, GameModeService, BackdropService] },
 ];
 
 export function serviceProviders(): Provider[] {

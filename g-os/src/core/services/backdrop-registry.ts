@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import Mtk from 'gi://Mtk';
 import System from 'system';
 import {backdropQuality, type BackdropQuality} from '../models/backdrop-quality.js';
+import {PLAIN_GLASS, type GlassLook} from '../models/glass-look.js';
 import {intersects, linkedAreas, type Area} from '../models/backdrop-areas.js';
 
 /** What the registry needs from a blur effect. */
@@ -156,6 +157,17 @@ export const currentQuality = (): BackdropQuality => quality;
 
 export function setBackdropQuality(choice: number): void {
     quality = backdropQuality(choice);
+    redraw(() => true);
+}
+
+/** What every blur looks like (`glass-*`). */
+let glass = PLAIN_GLASS;
+export const currentGlass = (): GlassLook => glass;
+
+export function setGlassLook(look: GlassLook): void {
+    if (JSON.stringify(look) === JSON.stringify(glass))
+        return;
+    glass = look;
     redraw(() => true);
 }
 

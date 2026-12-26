@@ -5,6 +5,7 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope, gioCall, readPicture } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
+import { mainColor } from '../../common/models/accents.ts';
 import type { Pixels } from '../../common/models/accents.ts';
 import type { WidgetApiExtensions } from '../../widget-system/models/api-extensions.ts';
 import { colorUnder, STYLE, type Backdrop, type Rect, type Rgb } from '../models/backdrop.ts';
@@ -54,7 +55,8 @@ export class BackdropService implements Service {
     this.pictures.clear();
   }
 
-  private watch(callback: () => void): () => void {
+  /** Calls `callback` each time another wallpaper is drawn, until the returned function is called. */
+  watch(callback: () => void): () => void {
     this.listeners.add(callback);
     this.follow();
     return () => {
@@ -89,6 +91,13 @@ export class BackdropService implements Service {
   private async colorsUnder(areas: readonly Rect[]): Promise<(Rgb | null)[]> {
     const backdrop = areas[0] ? await this.backdropAt(areas[0]) : null;
     return areas.map((area) => backdrop && colorUnder(area, backdrop));
+  }
+
+  /** The colour seen first in the wallpaper of the main screen; null where it cannot be read. */
+  async mainColor(): Promise<Rgb | null> {
+    const monitor = (Main.layoutManager as any).primaryMonitor as Rect | null;
+    const backdrop = monitor && await this.backdropAt(monitor);
+    return backdrop && (backdrop.pixels ? mainColor(backdrop.pixels) : backdrop.color);
   }
 
   private async backdropAt(area: Rect): Promise<Backdrop | null> {

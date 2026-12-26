@@ -297,6 +297,18 @@ check(quality.selected === 1, 'la qualité des flous est équilibrée au départ
 quality.selected = 0;
 check(settings.get_int('blur-quality') === 0, 'elle se baisse pour tous les flous à la fois');
 settings.reset('blur-quality');
+const tint = row(system, 'Teinte du verre'), strength = row(system, 'Force de la teinte (%)');
+check(tint.selected === 0 && !strength.sensitive && !row(system, 'Couleur de la teinte'), 'les flous n’ont pas de teinte au départ');
+tint.selected = 1;
+flush();
+check(settings.get_int('glass-tint') === 1 && strength.sensitive && row(system, 'Couleur de la teinte'), 'une teinte choisie montre sa couleur et sa force');
+tint.selected = 3;
+flush();
+check(!row(system, 'Couleur de la teinte') && strength.sensitive, 'celle du fond d’écran n’a que sa force');
+const grain = row(system, 'Grain (%)');
+grain.value = 500;
+check(settings.get_int('glass-grain') === 500, 'le grain se règle');
+for (const key of ['glass-tint', 'glass-grain']) settings.reset(key);
 const saving = row(system, 'Couper les flous');
 check(saving.selected === 1, 'les flous se coupent en économie d’énergie');
 saving.selected = 2;

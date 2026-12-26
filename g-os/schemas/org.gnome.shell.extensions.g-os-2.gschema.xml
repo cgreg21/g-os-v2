@@ -799,6 +799,35 @@
       <default>true</default>
       <summary>Pendant un jeu lancé avec GameMode : flous coupés, fond d’écran suivant reporté</summary>
     </key>
+    <key name="glass-tint" type="i">
+      <range min="0" max="3"/>
+      <default>0</default>
+      <summary>Teinte de tous les flous : aucune, couleur choisie, accent de GNOME ou fond d’écran</summary>
+    </key>
+    <key name="glass-tint-color" type="s">
+      <default>'#3584e4'</default>
+      <summary>Couleur choisie pour la teinte des flous (#rrggbbaa)</summary>
+    </key>
+    <key name="glass-tint-strength" type="i">
+      <range min="5" max="80"/>
+      <default>25</default>
+      <summary>Part de la teinte sur les flous, en pour cent</summary>
+    </key>
+    <key name="glass-brightness" type="i">
+      <range min="40" max="160"/>
+      <default>100</default>
+      <summary>Luminosité des flous, en pour cent</summary>
+    </key>
+    <key name="glass-saturation" type="i">
+      <range min="0" max="200"/>
+      <default>100</default>
+      <summary>Vivacité des couleurs des flous, en pour cent de celle de GNOME</summary>
+    </key>
+    <key name="glass-grain" type="i">
+      <range min="0" max="1000"/>
+      <default>100</default>
+      <summary>Grain des flous, en pour cent de celui de GNOME</summary>
+    </key>
     <key name="light-effects" type="i">
       <range min="0" max="2"/>
       <default>1</default>
