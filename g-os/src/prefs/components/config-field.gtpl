@@ -8,7 +8,8 @@
   }
   @case ('select') {
     @if (field().pictures && folder()) {
-      <g-os-picture-choice [title]="field().title" [subtitle]="field().subtitle ?? ''" [choices]="pictured()" [selected]="choiceIndex()" (pick)="choose($event)" />
+      <g-os-picture-choice [title]="field().title" [subtitle]="field().subtitle ?? ''" [choices]="pictured()" [selected]="choiceIndex()" [extensible]="!!field().collection"
+        (pick)="choose($event)" (openFolder)="openFolder()" />
     } @else {
       <GosChoiceRow [title]="field().title" [subtitle]="field().subtitle ?? ''" [model]="choices()" [selected]="choiceIndex()" (selectedChange)="choose($event)" />
     }

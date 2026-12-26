@@ -1,11 +1,14 @@
 import { checkCompatibility, G_OS_VERSION } from './contract.ts';
 import { compareVersionStrings } from 'gnome-extension-framework/runtime';
+import type { AddedChoice } from './collections.ts';
 import type { StoredWidget, WidgetStore } from './store.ts';
 
 export type WidgetOrigin = 'bundled' | 'user';
 
 export interface CatalogEntry extends StoredWidget {
   readonly origin: WidgetOrigin;
+  /** What the user added to its options, by option (`collections.ts`). */
+  readonly added?: Readonly<Record<string, readonly AddedChoice[]>>;
 }
 
 export interface CatalogError {

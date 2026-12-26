@@ -104,6 +104,11 @@ test('an instance form saves its screen and cell on the desktop, and its Dock si
   const rest = { locked: true, foreground: false, config: { a: 1 } };
   const desktop = instanceChanges('desktop', [{ id: 'DP-1' }, { id: 'HDMI-2' }], 1, instance, numbers, rest);
   assert.deepEqual(desktop, { column: 3, row: 4, columns: 5, rows: 6, monitor: 'HDMI-2', locked: true, foreground: false, config: { a: 1 } });
+  // The form shows the place on the present area: it is saved with it, and only when it was changed.
+  const here = { ...instance, areaWidth: 1500, areaHeight: 900 };
+  const { areaWidth, areaHeight } = instanceChanges('desktop', [], 0, here, numbers, rest);
+  assert.deepEqual([areaWidth, areaHeight], [1500, 900]);
+  assert.equal('column' in instanceChanges('desktop', [], 0, here, { ...numbers, column: 0, row: 0 }, rest), false);
   const dock = instanceChanges('dock', [], 0, instance, numbers, rest);
   assert.equal(dock.dockSize, 1);
   assert.equal(dock.monitor, '*');

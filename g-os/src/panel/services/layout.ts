@@ -114,6 +114,7 @@ export function finishDrag(bar: PanelBar, _success: boolean): void {
   clearDropZone(bar);
   state.actor._panelCollapseDragging = false;
   bar.dragPreview.finish();
+  bar.glide.drop(state.actor);
   if (bar.collapse) syncCollapse(bar);
 }
 

@@ -29,47 +29,21 @@ import type { PanelDependencies } from './context.js';
 import { PanelBar } from './panel-bar.js';
 import { PanelEdgeWatcher } from './panel-edge-watcher.js';
 import { applyMetrics } from '../models/metrics.js';
-import { applyLayout, finishDrag, reloadLayout, syncCollapse } from './layout.js';
-import { syncAppTitleVisibility, syncGlobalMenu, updateAppTitle } from './app-title.js';
+import { applyLayout } from './layout.js';
+import { applyPanelKey } from './live-settings.js';
+import { syncGlobalMenu, updateAppTitle } from './app-title.js';
 import { updateNotifications } from './notifications.js';
-import { updateLauncherIcon } from './launcher.js';
 import { syncNativeItems } from './native-items.js';
 import { syncTopbarWidgets } from './topbar-widgets.js';
 import { syncTrayItems } from './tray-items.js';
 import { syncBackgroundItems } from './background-items.js';
-
-/** Keys applied to the existing bars; any other panel-* key rebuilds them. */
-const LIVE: Record<string, (bar: PanelBar) => void> = {
-  'panel-height': applyMetrics,
-  'panel-text-scale': applyMetrics,
-  'panel-padding-horizontal': applyMetrics,
-  'panel-padding-vertical': applyMetrics,
-  'panel-icon-padding': applyMetrics,
-  'panel-item-spacing': applyMetrics,
-  'panel-shadow': applyMetrics,
-  'panel-show-border': applyMetrics,
-  'panel-border-color': applyMetrics,
-  'panel-border-width': applyMetrics,
-  'panel-text-shadow': applyMetrics,
-  'panel-layout': reloadLayout,
-  'panel-collapse-items': (bar) => { finishDrag(bar, false); syncCollapse(bar); },
-  'panel-collapsed': (bar) => { finishDrag(bar, false); syncCollapse(bar); },
-  'global-menu-enabled': (bar) => { syncGlobalMenu(bar); applyMetrics(bar); },
-  'background-app-icon-overrides': syncBackgroundItems,
-  'show-active-app': syncAppTitleVisibility,
-  'panel-show-notifications': updateNotifications,
-  'panel-launcher-icon-name': updateLauncherIcon,
-  'panel-launcher-icon-file': updateLauncherIcon,
-};
-/** Keys the bars write themselves, or that only the data service reads. */
-const IGNORED = new Set(['panel-collapse-detected', 'background-apps-detected', 'panel-clock-format']);
 
 const geometry = (screens: readonly Screen[]) => JSON.stringify(screens.map(({ id, index, primary, x, y, width, height }) =>
   [id, index, primary, x, y, width, height]));
 
 /**
  * The top bar: hides the Shell panel and shows one PanelBar per monitor. The bars are rebuilt when the
- * monitors or a structural setting change, and updated in place for the others (see LIVE).
+ * monitors or a structural setting change, and updated in place for the others (see live-settings.ts).
  */
 export class PanelService implements Service {
   private readonly scope = new ResourceScope();
@@ -135,12 +109,10 @@ export class PanelService implements Service {
     this.scope.add(this.screens.screens.subscribe((screens) => {
       if (geometry(screens) !== this.shape) rebuild();
     }));
+    const live = { settings: this.settings, bars: () => this.bars, later: (name: string, callback: () => void) => this.tasks.idle(name, callback), rebuild };
     this.settings.watch((key) => key.startsWith('panel-') || key === 'show-active-app' || key.startsWith('global-menu-'), (key) => {
-      if (key === 'panel-clock-format') this.updateClocks();
-      if (IGNORED.has(key)) return;
-      const live = LIVE[key];
-      if (live) for (const bar of this.bars) live(bar);
-      else if (key !== 'global-menu-dbus-enabled') rebuild();
+      applyPanelKey(live, key);
+      if (key === 'panel-clock-format' || key === 'panel-show-clock') this.updateClocks();
     }, this.scope);
     const each = (callback: (bar: PanelBar) => void) => () => {
       for (const bar of this.bars) callback(bar);
@@ -152,10 +124,11 @@ export class PanelService implements Service {
     this.scope.add(this.focus.focus.subscribe(each((bar) => { updateAppTitle(bar); applyMetrics(bar); })));
     this.scope.add(this.notifications.revision.subscribe(each(updateNotifications)));
     // A widget is added, removed or configured, or its module has finished loading.
+    const syncWidgets = () => this.tasks.idle('widgets', each((bar) => { syncTopbarWidgets(bar); applyMetrics(bar); }));
+    this.instances.watchTarget('topbar', syncWidgets, this.scope);
     this.scope.add(effect(() => {
-      this.instances.instances.get();
       this.catalog.loaded.get();
-      this.tasks.idle('widgets', each((bar) => { syncTopbarWidgets(bar); applyMetrics(bar); }));
+      syncWidgets();
     }));
     this.scope.connect(Main.sessionMode, 'updated', each(syncNativeItems));
     this.scope.add(() => this.destroyBars());

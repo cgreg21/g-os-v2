@@ -1,10 +1,14 @@
+import {onChange} from '../../common/models/on-change.ts';
+import {settleChildStyles} from '../../common/services/child-styles.ts';
+import {rehearseMenu} from '../../common/services/menu-rehearsal.ts';
+import {fold, unfold} from '../../common/services/unfold.ts';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import GLib from 'gi://GLib';
 import {createMenuHeader, createMenuItem, createMenuRow, createMenuSwitchRow} from '../models/menu-layout.ts';
-import {ResourceScope, computed, signal, readTrafficCounters, rateText} from 'gnome-extension-framework/runtime';
-import {expandHorizontally} from '../models/menu-rows.ts';
+import {ResourceScope, afterNextRender, computed, signal, readTrafficCounters, rateText} from 'gnome-extension-framework/runtime';
+import {alignMenuRows, expandHorizontally} from '../models/menu-rows.ts';
 import {NativeMenuContent} from './native-menu-content.ts';
 import {drawTrafficGraph, type TrafficSample, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {createNetworkMenuView} from '../components/network-menu-view.ts';
@@ -18,6 +22,7 @@ const isWifi = (title: string) => /wi-?fi|wifi/i.test(title);
  */
 export class NetworkStatusMenu {
     [key: string]: any;
+    private readonly services = onChange();
     readonly lines = signal<any[]>([]);
     /** Whether the Wi-Fi network in use can be shared. */
     readonly shareable = signal(false);
@@ -29,6 +34,8 @@ export class NetworkStatusMenu {
     constructor(menu, icon, {toggles, openSettings, getClient, shareIcon, decorate}) {
         Object.assign(this, {menu, icon, openSettings, getClient});
         this.lastTraffic = null;
+        this.samples = [];
+        this.rehearsing = false;
         this.toggles = toggles.filter((entry, index, all) =>
             entry.toggle && all.findIndex(candidate => candidate.toggle === entry.toggle) === index);
         this.destroyed = false;
@@ -58,15 +65,34 @@ export class NetworkStatusMenu {
         menu.addMenuItem(this.rootItem);
         this.showOverview();
         this._sampleTraffic();
+        this._showTraffic();
         const tasks = createTaskScheduler();
         tasks.interval('traffic', 1000, () => this._sampleTraffic());
         this.cleanup.add(() => tasks.destroy());
+        // The lists are unfolded for that time, without the search for networks that comes with it.
+        rehearseMenu(menu, ready => {
+            this.rehearsing = true;
+            for (const line of this.lines.get())
+                line.open.set(line.hasMenu);
+            afterNextRender(() => {
+                for (const line of this.lines.get())
+                    line.shown.set(line.hasMenu);
+                alignMenuRows(menu.box, Clutter);
+                ready();
+            });
+            return () => {
+                if (!menu.isOpen)
+                    this._closeDetails();
+                this.rehearsing = false;
+            };
+        });
         this.cleanup.connect(menu, 'open-state-changed', (_actor, open) => {
             if (this.destroyed)
                 return;
-            if (open)
+            if (open) {
+                this._showTraffic();
                 this.showOverview();
-            else
+            } else
                 this._closeDetails();
         });
     }
@@ -93,13 +119,13 @@ export class NetworkStatusMenu {
                 onClose: () => toggle._stopScanning?.(),
             });
             const line: any = {key: `${index}:${title}`, title, toggle, item, icon, content, wifi: isWifi(title),
-                hasMenu: Boolean(toggle.menu), visible: signal(toggle.visible !== false), open: signal(false)};
+                hasMenu: Boolean(toggle.menu), visible: signal(toggle.visible !== false), open: signal(false), shown: signal(false), unfolded: signal(false)};
             line.holderRef = holder => {
                 content.holder = holder;
                 const nativeHeader = toggle.menu?._header;
                 line.nativeHeaderWasVisible = Boolean(nativeHeader?.visible);
                 nativeHeader?.hide();
-                content.mount(toggle.menu, true);
+                content.mount(toggle.menu, !this.rehearsing);
             };
             for (const name of ['notify::checked', 'notify::visible', 'notify::reactive'])
                 this.overviewSignals.connect(toggle, name, () => this.refresh());
@@ -114,10 +140,29 @@ export class NetworkStatusMenu {
     toggleDetails(line) {
         if (this.destroyed || line.toggle.visible === false)
             return;
-        const wasOpen = line.open.get();
-        this._closeDetails();
-        if (!wasOpen)
-            line.open.set(true);
+        const unfolded = !line.unfolded.get();
+        for (const other of this.lines.get()) {
+            if (other.unfolded.get())
+                this._foldDetails(other);
+        }
+        if (!unfolded)
+            return;
+        line.unfolded.set(true);
+        line.open.set(true);
+        afterNextRender(() => {
+            if (!line.open.get())
+                return;
+            const details = line.content.holder.get_parent();
+            // Shown once all of it has its last states: the Shell finds their styles once, or knows them already.
+            settleChildStyles(details);
+            line.shown.set(true);
+            unfold(details);
+        });
+    }
+
+    _foldDetails(line) {
+        line.unfolded.set(false);
+        fold(line.content.holder.get_parent(), () => this._removeDetails(line));
     }
 
     scan(line) {
@@ -127,17 +172,22 @@ export class NetworkStatusMenu {
         }
     }
 
-    /** Gives the Shell its device list back before the details box goes away. */
     _closeDetails() {
         for (const line of this.lines.get()) {
-            if (!line.open.get())
-                continue;
-            line.content.restore();
-            if (line.nativeHeaderWasVisible)
-                line.toggle.menu?._header?.show();
-            line.nativeHeaderWasVisible = false;
-            line.open.set(false);
+            if (line.open.get())
+                this._removeDetails(line);
         }
+    }
+
+    /** Gives the Shell its device list back before the details box goes away. */
+    _removeDetails(line) {
+        line.content.restore();
+        if (line.nativeHeaderWasVisible)
+            line.toggle.menu?._header?.show();
+        line.nativeHeaderWasVisible = false;
+        line.unfolded.set(false);
+        line.shown.set(false);
+        line.open.set(false);
     }
 
     _refreshConnectionCard() {
@@ -163,7 +213,7 @@ export class NetworkStatusMenu {
         this.trafficAvailable.set(Boolean(counters));
         if (!counters) {
             this.lastTraffic = null;
-            this.trafficSamples.set([]);
+            this.samples = [];
             return;
         }
         const same = this.lastTraffic?.interfaces === counters.interfaces;
@@ -171,8 +221,16 @@ export class NetworkStatusMenu {
             ? {rx: Math.max(0, counters.rx - this.lastTraffic.rx), tx: Math.max(0, counters.tx - this.lastTraffic.tx)}
             : {rx: 0, tx: 0};
         this.lastTraffic = counters;
-        this.trafficSamples.set([...(same ? this.trafficSamples.get() : []), rates].slice(-36));
-        this.rates.set({down: rateText(rates.rx), up: rateText(rates.tx)});
+        this.samples = [...(same ? this.samples : []), rates].slice(-36);
+        if (this.menu.isOpen)
+            this._showTraffic();
+    }
+
+    /** The last seconds are always kept, but only drawn while the menu is open. */
+    _showTraffic() {
+        const {rx = 0, tx = 0} = this.samples.at(-1) ?? {};
+        this.trafficSamples.set(this.samples);
+        this.rates.set({down: rateText(rx), up: rateText(tx)});
     }
 
     _iconFor(title) {
@@ -192,9 +250,11 @@ export class NetworkStatusMenu {
         if (this.destroyed)
             return;
         this._closeDetails();
-        this.overviewSignals.dispose();
-        this.overviewSignals = new ResourceScope();
-        this._buildLines();
+        this.services(this.toggles.map(({toggle, title}) => [title, toggle.visible !== false]), () => {
+            this.overviewSignals.dispose();
+            this.overviewSignals = new ResourceScope();
+            this._buildLines();
+        });
         this.refresh();
     }
 

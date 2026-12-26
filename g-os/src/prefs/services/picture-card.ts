@@ -1,9 +1,14 @@
-import type Gio from 'gi://Gio';
+import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 
 export interface PicturedChoice {
     readonly label: string;
     readonly picture: Gio.Icon;
+}
+
+/** The picture of a choice: in the package of the widget, or anywhere for one the user added. */
+export function choicePicture(folder: string, path = ''): Gio.Icon {
+    return path ? Gio.FileIcon.new(Gio.File.new_for_path(path.startsWith('/') ? path : `${folder}/${path}`)) : Gio.ThemedIcon.new('image-missing-symbolic');
 }
 
 /** The picture of a choice above its name. */

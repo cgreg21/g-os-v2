@@ -10,7 +10,8 @@ import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import type { WidgetFactory, WidgetView } from './widget-factory.ts';
 import type { WidgetManagerBridge } from '../models/manager-bridge.ts';
-import { nextWidgetGridCell, widgetGridPlacement, widgetMinimumSize, WIDGET_GRID_SIZE, type Area, type WidgetInstance } from '../models/instances.ts';
+import { nextWidgetGridCell } from '../models/free-cell.ts';
+import { WIDGET_GRID_SIZE, type Area, type WidgetInstance } from '../models/instances.ts';
 import { createDesktopGrid } from '../components/desktop-grid.ts';
 import { stackOf } from '../models/stacks.ts';
 import type { Presence } from '../models/presence.ts';
@@ -19,6 +20,8 @@ import { WidgetStacks, type StackedWidget } from './widget-stacks.ts';
 import { attachWidgetMenu, DesktopBackgroundMenu, type StackActions } from './widget-menus.ts';
 import { WidgetGallery } from './widget-gallery-service.ts';
 import { syncGalleryBlur } from '../../blur/services/gallery-blur.ts';
+import { rehearsePanel } from '../../common/services/menu-rehearsal.ts';
+import { desktopPlan, withAreas } from './desktop-plan.ts';
 import { attachDesktopEditor, type DesktopEditorHandle } from './desktop-editor.ts';
 import { appear, conceal, disappear, morph, reveal, createTaskScheduler } from 'gnome-extension-framework/ui';
 
@@ -60,8 +63,8 @@ interface Mounted {
 const STAND_IN_SIZE = 40;
 const DISPLAY_KEYS = ['widget-grid-size', 'widget-show-grid'];
 
-/** The fields that only say where a widget is: changing them moves it, it does not rebuild it. */
-const PLACEMENT_FIELDS = ['column', 'row', 'offsetX', 'offsetY', 'anchor', 'stack'] as const;
+/** How long the screens must stay as they are before the widgets that do not say where they were put remember it, in ms. */
+const STEADY = 10000;
 
 /**
  * Desktop widgets: each enabled desktop instance is placed on the grid of its monitor's work area, in the
@@ -108,6 +111,7 @@ export class DesktopWidgetsService implements Service {
     this.backgroundMenu = new DesktopBackgroundMenu(this.manager, this.layout);
     this.scope.add(() => this.backgroundMenu?.destroy());
     this.scope.add(() => this.gallery.close());
+    this.scope.add(rehearsePanel(() => this.gallery.panel()));
     this.manager.provideGallery((target, monitor) => {
       if (target === 'dock') this.gallery.show('dock');
       else this.openGallery(target === 'topbar' ? 'topbar' : 'desktop', monitor ?? '');
@@ -165,22 +169,11 @@ export class DesktopWidgetsService implements Service {
 
   private sync(rebuild = false): void {
     const grid = this.grid();
-    const screens = new Map(this.screens.screens.get().map((screen) => [screen.id, screen]));
+    const screens = this.screens.screens.get();
     const editing = this.layout.editing.get();
-    this.publishMonitors([...screens.values()]);
-    this.syncGrids([...screens.values()], grid, editing || this.settings.bool('widget-show-grid'), editing);
-    const wanted = new Map<string, { instance: WidgetInstance; screen: Screen; shape: string; placement: Area; position: string }>();
-    for (const stored of this.instances.instances.get()) {
-      const screen = screens.get(stored.monitor);
-      const entry = this.catalog.entry(stored.widget);
-      if (!stored.enabled || stored.target !== 'desktop' || !screen) continue;
-      const instance = widgetMinimumSize(stored, entry?.manifest.minimum, grid);
-      const placed = Object.fromEntries(PLACEMENT_FIELDS.map((field) => [field, 0])) as Record<string, unknown>;
-      const shape = JSON.stringify([{ ...instance, ...placed }, screen.id, instance.foreground, entry?.manifest.version, entry?.directory, this.catalog.creator(instance.widget) !== undefined]);
-      const placement = widgetGridPlacement(instance, screen.workArea, grid);
-      const position = JSON.stringify([placement, instance.anchor, instance.offsetX, instance.offsetY]);
-      wanted.set(instance.id, { instance, screen, shape, placement, position });
-    }
+    this.publishMonitors(screens);
+    this.syncGrids(screens, grid, editing || this.settings.bool('widget-show-grid'), editing);
+    const wanted = desktopPlan(this.instances.instances.get(), screens, this.catalog, grid);
     let changed = false;
     for (const [id, mounted] of [...this.mounted]) {
       const next = wanted.get(id);
@@ -209,6 +202,13 @@ export class DesktopWidgetsService implements Service {
     this.syncStacks();
     this.syncEditors(editing);
     if (changed) for (const listener of [...this.listeners]) listener();
+    if (withAreas(this.instances.instances.get(), screens)) this.tasks.timeout('areas', STEADY, () => this.rememberAreas());
+  }
+
+  /** Gives the widgets of the former versions, and those of the first start, the area they are on. */
+  private rememberAreas(): void {
+    const instances = withAreas(this.instances.instances.get(), this.screens.screens.get());
+    if (instances) this.instances.replace(instances);
   }
 
   /** Monitors for the widget manager in the preferences, which cannot read them itself. */
@@ -246,7 +246,7 @@ export class DesktopWidgetsService implements Service {
     const handle = attachDesktopEditor({
       actor: view.actor, standIn, instance, area: mounted.area, grid: mounted.grid, foreground: mounted.foreground,
       minimum: mounted.minimum,
-      commit: (changes) => this.instances.update(instance.id, changes),
+      commit: (changes) => this.instances.update(instance.id, { ...changes, areaWidth: mounted.area.width, areaHeight: mounted.area.height }),
       remove: () => this.instances.remove(instance.id),
       stackTarget: (pointer) => this.stackTarget(instance.id, pointer),
       stack: (onto) => this.stack(instance.id, onto),

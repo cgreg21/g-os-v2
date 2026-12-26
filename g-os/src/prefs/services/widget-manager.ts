@@ -1,6 +1,7 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {duplicateWidgetInstance, nextWidgetGridCell, readWidgetState, widgetMinimumSize, writeWidgetState, type WidgetInstance} from '../../widget-system/models/instances.ts';
+import {duplicateWidgetInstance, nextWidgetGridCell, type FreeCell} from '../../widget-system/models/free-cell.ts';
+import {readWidgetState, widgetMinimumSize, writeWidgetState, type WidgetInstance} from '../../widget-system/models/instances.ts';
 import {unstack} from '../../widget-system/models/stacks.ts';
 import {newDockSize} from '../../widget-system/models/contract.ts';
 import type {CatalogEntry} from '../../widget-system/models/catalog.ts';
@@ -53,7 +54,7 @@ export function leaveStack(model: WidgetManagerModel, instance: WidgetInstance):
 }
 
 /** The next free cell for a widget on its screen; null when the screen is full or not connected. */
-function freeCell(model: WidgetManagerModel, {monitor: id, columns, rows}: WidgetInstance): {column: number; row: number} | null {
+function freeCell(model: WidgetManagerModel, {monitor: id, columns, rows}: WidgetInstance): FreeCell | null {
     const monitor = model.monitors().find(value => value.id === id);
     const area = monitor?.workArea ?? monitor;
     return area?.width && area.height ? nextWidgetGridCell(model.instances(), id, columns, rows, model.grid(), area.width, area.height) : null;

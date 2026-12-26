@@ -5,6 +5,15 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk?version=4.0';
 import System from 'system';
 
+// A folder of the user of its own, with a face that was added and one that cannot be read.
+const home = GLib.dir_make_tmp('g-os-faces-XXXXXX');
+GLib.setenv('XDG_DATA_HOME', `${home}/data`, true);
+GLib.setenv('XDG_CACHE_HOME', `${home}/cache`, true);
+for (const [id, text] of [['mine', '{"name":"Le mien","slots":{"top":{}}}'], ['wrong', '{']]) {
+    GLib.mkdir_with_parents(`${home}/data/g-os-2/faces/${id}`, 0o755);
+    GLib.file_set_contents(`${home}/data/g-os-2/faces/${id}/face.json`, text);
+}
+
 const extension = GLib.build_filenamev([GLib.get_current_dir(), 'build', 'gtk-test']);
 const {fillPreferences} = await import(`file://${extension}/prefs/services/window.js`);
 const source = Gio.SettingsSchemaSource.new_from_directory(`${extension}/schemas`, Gio.SettingsSchemaSource.get_default(), false);
@@ -43,12 +52,14 @@ const edit = () => {
     wait(500);
     return Gtk.Window.list_toplevels().flatMap(top => [top, ...descendants(top)]).find(child => child instanceof Gtk.FlowBox && child.get_child_at_index(10));
 };
-const names = box => Array.from({length: 11}, (_, index) => descendants(box.get_child_at_index(index)).find(child => child instanceof Gtk.Label).label);
+const names = box => Array.from({length: 13}, (_, index) => descendants(box.get_child_at_index(index)).find(child => child instanceof Gtk.Label).label);
 const faces = edit();
 check(faces !== undefined, 'les cadrans sont montrés en images');
-check(names(faces).join() === 'Classique,Concentrique,Pilote,Terrain,Plongée,Chronographe,Épure,Anneaux,Galets,Lune,Points', `les onze cadrans sont nommés (${names(faces).join()})`);
+check(names(faces).join() === 'Classique,Concentrique,Pilote,Terrain,Plongée,Chronographe,Épure,Anneaux,Galets,Lune,Points,Le mien,wrong', `les onze cadrans et ceux de l’utilisateur sont nommés (${names(faces).join()})`);
 const pictures = descendants(faces).filter(child => child instanceof Gtk.Image);
-check(pictures.length === 11 && pictures.every(({gicon}) => gicon.get_file().query_exists(null)), 'chaque cadran a son image');
+check(pictures.length === 13 && pictures.slice(0, 11).every(({gicon}) => gicon.get_file().query_exists(null)), 'chaque cadran du widget a son image');
+check(pictures.slice(11).every(({gicon}) => gicon instanceof Gio.ThemedIcon), 'un cadran sans image a une icône');
+check(descendants(faces.get_parent()).some(child => child instanceof Gtk.Button && child.visible && child.label.includes('dossier')), 'un bouton ouvre le dossier des cadrans');
 check(faces.get_selected_children()[0]?.get_index() === 0, 'celui de l’horloge est choisi');
 if (GLib.getenv('FACES_PICTURE')) {
     const paintable = new Gtk.WidgetPaintable({widget: faces.get_root()});
@@ -65,5 +76,16 @@ button('Enregistrer').emit('clicked');
 wait(300);
 check(saved().face === 'diver' && saved().shape === 'round', `le cadran choisi est enregistré (${saved().face})`);
 wait(500);
-check(edit().get_selected_children()[0]?.get_index() === 4, 'il est retrouvé à l’ouverture suivante');
+const again = edit();
+check(again.get_selected_children()[0]?.get_index() === 4, 'il est retrouvé à l’ouverture suivante');
+const places = () => Gtk.Window.list_toplevels().flatMap(top => descendants(top)).filter(child => child instanceof Adw.ComboRow && child.get_mapped()
+    && ['En haut', 'À gauche', 'À droite', 'En bas'].includes(child.title)).map(row => row.title).join();
+again.select_child(again.get_child_at_index(11));
+again.emit('child-activated', again.get_child_at_index(11));
+wait(200);
+check(places() === 'En haut', `un cadran ajouté montre les options de ses seules places (${places()})`);
+button('Enregistrer').emit('clicked');
+wait(300);
+check(saved().face === 'user:mine', `le cadran ajouté est enregistré (${saved().face})`);
+GLib.spawn_command_line_sync(`rm -r ${home}`);
 System.exit(failures > 0 ? 1 : 0);

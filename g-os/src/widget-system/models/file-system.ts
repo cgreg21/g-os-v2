@@ -7,6 +7,8 @@ export interface WidgetFileEntry {
   readonly type: 'file' | 'directory' | 'other';
   /** Size in bytes, for files. */
   readonly size: number;
+  /** When it was last changed, in microseconds. */
+  readonly modified?: number;
 }
 
 export interface WidgetFileSystem {

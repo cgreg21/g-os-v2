@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import { ClipboardPanel } from '../components/clipboard-panel.ts';
 import type { ClipboardEntry, ClipboardHistory } from '../models/clipboard-history.ts';
 
@@ -30,6 +31,7 @@ export class ClipboardPopup {
     view.instance.picked.subscribe((entry) => this.pick(entry));
     view.instance.reminded.subscribe((entry) => this.remind(entry));
     const panel = view.view.node as St.BoxLayout;
+    settleChildStyles(panel);
     this.modal.open(panel);
     this.decorate(panel);
   }

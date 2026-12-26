@@ -1,5 +1,6 @@
 import { validateGosWidgetManifest, parseRange, parseVersion, satisfies, clamp } from 'gnome-extension-framework/runtime';
 import { WIDGET_APPEARANCE_FIELDS, type ConfigurationField } from './instances.ts';
+import { collectionError } from './collections.ts';
 import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { validateSimpleWidget } from './simple-widget.ts';
 
@@ -137,6 +138,8 @@ export function validateWidgetManifest(value: unknown): string[] {
   for (const field of Array.isArray(manifest.configuration) ? manifest.configuration : []) {
     if (field?.pictures !== undefined && (!Array.isArray(field.pictures) || field.pictures.length !== field.choices?.length
       || field.pictures.some((path: unknown) => assetError(path, field.key)))) errors.push(`${field.key} : images invalides.`);
+    const error = field && collectionError(field, manifest.configuration);
+    if (error) errors.push(error);
   }
   return errors;
 }

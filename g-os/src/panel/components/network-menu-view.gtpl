@@ -6,11 +6,11 @@
           <GosActor [actor]="line.item" />
           <StButton class="icon-button flat" [reactive]="true" [canFocus]="true" [trackHover]="true" [visible]="line.hasMenu"
             [accessibleName]="'Détails ' + line.title" [yAlign]="2" (clicked)="network().toggleDetails(line)">
-            <StIcon class="popup-menu-arrow" [iconName]="line.open.get() ? 'pan-down-symbolic' : 'pan-end-symbolic'" />
+            <StIcon class="popup-menu-arrow" [iconName]="line.unfolded.get() ? 'pan-down-symbolic' : 'pan-end-symbolic'" />
           </StButton>
         </StBoxLayout>
         @if (line.open.get()) {
-          <StBoxLayout [orientation]="1">
+          <StBoxLayout [orientation]="1" [visible]="line.shown.get()">
             @if (line.wifi) {
               <StButton class="popup-menu-item" accessible-name="Rechercher" [reactive]="true" [canFocus]="true" [trackHover]="true"
                 [xExpand]="true" (clicked)="network().scan(line)">

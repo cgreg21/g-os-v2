@@ -80,7 +80,8 @@ export class DockService implements Service {
         scope.add(this.desktop.desktopShown.subscribe(() => host._updateDesktopButtons()));
         scope.add(this.notifications.revision.subscribe(() => host._updateNotificationCounts()));
         scope.add(this.catalog.loaded.subscribe(() => host._queueDockRebuild()));
-        scope.add(this.instances.instances.subscribe(() => host._queueDockRebuild()));
+        scope.add(this.catalog.catalog.subscribe(() => host._queueDockRebuild()));
+        this.instances.watchTarget('dock', () => host._queueDockRebuild(), scope);
         scope.add(this.screens.screens.subscribe((screens) => {
             if (geometry(screens) !== this.shape) host._tasks.idle('dock-screens', () => this.rebuild());
         }));
@@ -183,7 +184,7 @@ export class DockService implements Service {
         });
         scope.connect(global.workspace_manager, 'active-workspace-changed', () => {
             if (this.settings.bool('dock-current-workspace'))
-                host._queueDockRebuild();
+                host._queueDockRebuild(true);
             host._updateDockCoverage();
         });
     }

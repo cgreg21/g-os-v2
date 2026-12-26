@@ -23,3 +23,9 @@ export function withPanelTextShadow(style: string, enabled: boolean): string {
   own = own.trim();
   return own.includes('text-shadow') ? own : `${own} ${panelTextShadowStyle(enabled)}`.trim();
 }
+
+/** `panel-font`: the family of the texts of the bar; empty, the one of the theme. */
+export function panelFontStyle(family: string): string {
+  const name = family.replace(/["\\;{}\n]/g, '').trim();
+  return name ? `font-family: "${name}";` : '';
+}

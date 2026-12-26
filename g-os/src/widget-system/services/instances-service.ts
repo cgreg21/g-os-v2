@@ -5,6 +5,7 @@ import type { SettingsService } from '../../core/services/settings-service.ts';
 import {
   readWidgetInstances, readWidgetState, removeWidgetState, writeWidgetState, type WidgetInstance,
 } from '../models/instances.ts';
+import type { FreeCell } from '../models/free-cell.ts';
 import { stackOnto, unstack, updateInstance } from '../models/stacks.ts';
 
 /**
@@ -31,6 +32,18 @@ export class WidgetInstancesService implements Service {
     this.errors.clear();
   }
 
+  /** Calls `callback` when a widget of that place changes, whatever happens to the others. */
+  watchTarget(target: WidgetInstance['target'], callback: () => void, scope: ResourceScope): void {
+    const read = () => JSON.stringify(this.current.get().filter((instance) => instance.target === target));
+    let last = read();
+    scope.add(this.current.subscribe(() => {
+      const next = read();
+      if (next === last) return;
+      last = next;
+      callback();
+    }));
+  }
+
   get(id: string): WidgetInstance | undefined {
     return this.current.get().find((instance) => instance.id === id);
   }
@@ -51,8 +64,13 @@ export class WidgetInstancesService implements Service {
   }
 
   /** Takes a widget out of its stack, to a free cell when the screen has one. */
-  unstack(id: string, cell: { column: number; row: number } | null): boolean {
+  unstack(id: string, cell: FreeCell | null): boolean {
     return this.write(unstack(this.current.get(), id, cell));
+  }
+
+  /** Saves the same widgets, with other fields. */
+  replace(instances: readonly WidgetInstance[]): boolean {
+    return this.write(instances);
   }
 
   add(instance: WidgetInstance): boolean {

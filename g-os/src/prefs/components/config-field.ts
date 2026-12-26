@@ -1,8 +1,8 @@
-import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
 import {Component, input} from 'gnome-extension-framework/runtime';
 import type {ConfigurationField} from '../../widget-system/models/instances.ts';
-import type {PicturedChoice} from '../services/picture-card.ts';
+import {choicePicture, type PicturedChoice} from '../services/picture-card.ts';
+import {openCollection} from '../services/collection-folder.ts';
 import {stringList} from '../services/host.ts';
 
 /** The row of one configuration field of a widget; it edits `values[field.key]` in place. */
@@ -24,7 +24,12 @@ export class ConfigField {
 
     pictured(): PicturedChoice[] {
         const {choices = [], labels = choices, pictures = []} = this.field();
-        return choices.map((_, index) => ({label: labels[index]!, picture: Gio.FileIcon.new(Gio.File.new_for_path(`${this.folder()}/${pictures[index]}`))}));
+        return choices.map((_, index) => ({label: labels[index]!, picture: choicePicture(this.folder(), pictures[index])}));
+    }
+
+    /** Shows where the user adds choices. */
+    openFolder(): void {
+        openCollection(this.field().collection!);
     }
 
     choiceIndex(): number {

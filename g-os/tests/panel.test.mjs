@@ -76,3 +76,10 @@ test('the bar is above the strip that reserves its space, so that drags reach it
   const bar = source.indexOf('addChrome(this.panel');
   assert.ok(strip > 0 && bar > strip);
 });
+
+test('the font of the bar is a family name, and nothing else gets into the style', async () => {
+  const { panelFontStyle } = await import('../dist/panel/models/panel-shadow.js');
+  assert.equal(panelFontStyle(''), '');
+  assert.equal(panelFontStyle('Inter Display'), 'font-family: "Inter Display";');
+  assert.equal(panelFontStyle('x"; color: red; {'), 'font-family: "x color: red";');
+});

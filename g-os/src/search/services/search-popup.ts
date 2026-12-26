@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import { SearchPanel } from '../components/search-panel.ts';
 import type { SearchList, SearchResult } from '../models/search-list.ts';
 
@@ -29,6 +30,7 @@ export class SearchPopup {
     view.instance.picked.subscribe((result) => this.pick(result));
     view.onDestroy(closed);
     const panel = view.view.node as St.BoxLayout;
+    settleChildStyles(panel);
     this.modal.open(panel, PLACE);
     this.decorate(panel);
   }

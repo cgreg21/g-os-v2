@@ -194,6 +194,7 @@ export function withDockAppearance(Base) {
             const id = motion.connect('notify', update as any);
             button.connect('destroy', () => {
                 motion.disconnect(id);
+                screen.hoverAnimationUpdates.delete(update);
                 icon.remove_all_transitions();
             });
         }

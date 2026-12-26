@@ -144,7 +144,8 @@ export class MenuBlurService {
         const [width, height] = content.get_transformed_size();
         const [ok, left, top] = this.group.transform_stage_point(x, y);
         const [endOk, right, bottom] = this.group.transform_stage_point(x + width, y + height);
-        if (!ok || !endOk || width <= 0 || height <= 0) {
+        // A menu that is not laid out yet has no size: not a number, rather than zero.
+        if (!ok || !endOk || !(width > 0) || !(height > 0)) {
             backdrop.hide();
             return;
         }

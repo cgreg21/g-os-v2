@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
 import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {settleChildStyles} from '../../common/services/child-styles.ts';
+import {settleOnlyItem} from '../../common/services/child-styles.ts';
 import {setIconShadow} from '../../common/services/icon-shadow.ts';
 import { appearInTurn } from 'gnome-extension-framework/ui';
 import {cornersOf, syncBlurSurface} from '../../blur/services/blur-surface.ts';
@@ -60,8 +60,9 @@ export function withDockPile(Base) {
             const section = new PopupMenu.PopupMenuSection();
             section.box.set_style(`padding: ${PILE_MARGIN}px 0;`);
             section.box.add_child(scroll > 0 ? createDockFolderScroll(list, 0, scroll, true) : list);
+            // Before the popup has it: a popup already shown would style all of it again for each change.
+            settleOnlyItem(section.actor);
             menu.addMenuItem(section);
-            settleChildStyles(menu.box);
             // A menu filled ahead has no place and no animation yet.
             if (!menu.isOpen)
                 return;

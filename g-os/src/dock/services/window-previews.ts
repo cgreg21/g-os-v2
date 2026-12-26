@@ -2,6 +2,7 @@ import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope, clamp } from 'gnome-extension-framework/runtime';
 import {createWindowPreviewList} from '../components/window-preview-list.ts';
+import {settleChildStyles} from '../../common/services/child-styles.ts';
 import {previewRow} from './window-preview-rows.ts';
 import {createMenuAnchor, createScrollBox, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {anchorDockMenu} from './dock-menu-anchor.ts';
@@ -103,11 +104,13 @@ export class DockWindowPreview {
                 this.grab?.release();
                 this.grab = null;
                 this._disconnectWindows();
-                this.menu.removeAll();
                 this.list = null;
                 this.onClose();
             }
         });
+        // The windows stay in the menu while it fades out.
+        const menu = this.menu;
+        menu.connect('menu-closed', () => menu.removeAll());
     }
 
     /**
@@ -199,7 +202,8 @@ export class DockWindowPreview {
         this._ensureMenu();
         if (this._render()) {
             this.onOpen();
-            this.menu.open(0);
+            settleChildStyles(this.menu.actor);
+            this.menu.open();
             if (this.place.folder)
                 this.grab = new PointerGrab(this.menu.actor, () => this.onEscape());
         }
@@ -222,7 +226,7 @@ export class DockWindowPreview {
     close() {
         this.tasks.cancelAll();
         if (this.menu?.isOpen)
-            this.menu.close(0);
+            this.menu.close();
     }
 
     destroy() {

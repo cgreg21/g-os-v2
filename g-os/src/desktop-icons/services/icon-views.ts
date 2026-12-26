@@ -65,7 +65,9 @@ export class DesktopIconViews {
         const area = Main.layoutManager.getWorkAreaForMonitor(monitor.index);
         const position = desktopIconGridPosition(index, area, cell, saved[key], columnSpan, alignment, cell, gridSize);
         const buttonWidth = cell * columnSpan;
-        const button = createDesktopIcon({item, iconSize, labelPosition, width: buttonWidth, cell, onRelayout: () => this.queueLayout()});
+        const button = createDesktopIcon({item, iconSize, labelPosition, width: buttonWidth, cell,
+            iconShadow: this.settings.bool('desktop-icons-shadow'), labelShadow: this.settings.bool('desktop-icons-label-shadow'),
+            onRelayout: () => this.queueLayout()});
         button.set_position(position.x, position.y);
         button.desktopItem = item;
         button.desktopGrid = {monitor, index, cell, columnSpan, alignment, saved: saved[key]};

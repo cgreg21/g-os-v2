@@ -14,6 +14,7 @@ export const nodeFileSystem = {
     name: entry.name,
     type: entry.isDirectory() ? 'directory' : entry.isFile() ? 'file' : 'other',
     size: entry.isFile() ? lstatSync(join(path, entry.name)).size : 0,
+    modified: Math.round(lstatSync(join(path, entry.name)).mtimeMs * 1000),
   })),
   makeDirectory: (path) => mkdirSync(path, { recursive: true }),
   copyFile: (source, destination) => copyFileSync(source, destination),

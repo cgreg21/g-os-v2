@@ -4,5 +4,6 @@
     <GtkLabel class="caption dim-label" [label]="subtitle()" [xalign]="0" [marginStart]="8" [wrap]="true" [visible]="subtitle() !== ''" />
     <GtkFlowBox [homogeneous]="true" [minChildrenPerLine]="3" [maxChildrenPerLine]="6" [rowSpacing]="6" [columnSpacing]="6"
       (childActivated)="pick.emit($event.get_index())" #pictures />
+    <GtkButton class="flat" label="Ajouter : ouvrir le dossier" [halign]="3" [visible]="extensible()" (clicked)="openFolder.emit()" />
   </GtkBox>
 </AdwPreferencesRow>

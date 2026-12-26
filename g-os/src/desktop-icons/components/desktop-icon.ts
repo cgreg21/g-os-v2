@@ -19,6 +19,8 @@ export class DesktopIcon {
     readonly labelPosition = input(LABEL_BELOW);
     readonly width = input(96);
     readonly cell = input(96);
+    /** `desktop-icons-shadow`: a shadow under the picture. */
+    readonly iconShadow = input(true);
     /** `desktop-icons-label-shadow`: a shadow under the name. */
     readonly labelShadow = input(true);
     /** Called when the label's style changes: the icons are placed again from their new heights. */
@@ -33,6 +35,10 @@ export class DesktopIcon {
         return item.iconName ? gioIcon(item.iconName) : item.icon ?? gioIcon('text-x-generic');
     }
 
+    iconClass(): string {
+        return this.iconShadow() ? 'g-os-icon-shadow' : '';
+    }
+
     labelWidth(): number {
         return this.horizontal() ? Math.max(24, this.width() - this.iconSize() - 12) : this.cell() - 8;
     }
@@ -45,7 +51,7 @@ export class DesktopIcon {
 
 /** Creates the button of a desktop icon (destroying it destroys the component). */
 export function createDesktopIcon(inputs: InputProps<Pick<DesktopIcon, 'item' | 'iconSize' | 'labelPosition' | 'width' | 'cell' |
-    'labelShadow' | 'onRelayout'>>): IconButton {
+    'iconShadow' | 'labelShadow' | 'onRelayout'>>): IconButton {
     const view = mountShellView(DesktopIcon, inputs as Record<string, unknown>);
     const button = view.view.node as IconButton;
     return button;

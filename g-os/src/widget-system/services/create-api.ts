@@ -3,10 +3,11 @@ import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import { disconnect, formatBytes, formatDuration, clamp } from 'gnome-extension-framework/runtime';
+import { disconnect, formatBytes, formatDuration, clamp, untracked } from 'gnome-extension-framework/runtime';
 import type { ClockService } from '../../core/services/clock-service.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { WidgetApiExtensions } from '../models/api-extensions.ts';
+import type { WidgetCatalogService } from './catalog-service.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import type { CatalogEntry } from '../models/catalog.ts';
 import { joinPath } from '../models/file-system.ts';
@@ -26,6 +27,7 @@ export interface ApiDependencies {
   readonly clock: ClockService;
   readonly instances: WidgetInstancesService;
   readonly extensions: WidgetApiExtensions;
+  readonly catalog: Pick<WidgetCatalogService, 'catalog' | 'entry'>;
 }
 
 export interface ViewTarget {
@@ -68,6 +70,9 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
       scope.add(() => wallClock.disconnect(id));
     }
   };
+  // Untracked: a widget that reads its choice in a computed value would read it again just before it is replaced.
+  const addedChoices = (key: string) =>
+    (untracked(() => dependencies.catalog.entry(instance.widget))?.added?.[key] ?? []).map(({ value, folder, picture }) => ({ value, folder, picture }));
   return {
     version: 1,
     ...elements,
@@ -87,6 +92,15 @@ export function createWidgetApi(dependencies: ApiDependencies, target: ViewTarge
     notify: (title: string, message = '') => !scope.disposed && Main.notify(title, message),
     homeDirectory: () => GLib.get_home_dir(),
     asset: (path: string) => dependencies.fs.uri(joinPath(entry.directory, assetPath(path))),
+    /** What the user added to an option that has a `collection`: its value, its folder, and where its picture can be drawn. */
+    addedChoices,
+    /** The same, at once and each time the user adds, changes or removes one. */
+    watchAddedChoices: (key: string, callback: (choices: ReturnType<typeof addedChoices>) => void) => {
+      if (scope.disposed) return;
+      const show = scope.guard(() => callback(addedChoices(key))) as () => void;
+      scope.add(dependencies.catalog.catalog.subscribe(show));
+      show();
+    },
     fileIcon: (uri: string) => new Gio.FileIcon({ file: Gio.File.new_for_uri(uri) }),
     now: () => GLib.DateTime.new_now_local(),
     clockText: () => clock.full?.clock ?? '',

@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import { WORKSPACE_NAMES, readWorkspaces } from '../../common/models/workspace-names.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { LayoutsView } from '../components/layouts-view.ts';
@@ -47,6 +48,7 @@ export class LayoutsPopup {
     view.instance.picked.subscribe((layout) => this.pick(layout));
     view.instance.saved.subscribe(() => this.save());
     const panel = view.view.node as St.BoxLayout;
+    settleChildStyles(panel);
     this.modal.open(panel);
     this.decorate(panel);
     this.name = view.refs<{ name: St.Entry }>().name;

@@ -2,6 +2,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import { rehearseMenu } from '../../common/services/menu-rehearsal.ts';
 import { applyPanelButtonMetrics } from '../models/panel-button-metrics.ts';
 import { setIconShadow } from '../../common/services/icon-shadow.ts';
 import { createPanelButton, createPanelMenuButton, type PanelButtonOptions } from '../components/panel-button.ts';
@@ -46,5 +47,10 @@ export function addPopupMenu(bar: PanelBar, source: Clutter.Actor, ...styleClass
 export function alignRowsOnOpen(menu: PopupMenu.PopupMenu): void {
   menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
     if (open) alignMenuRows(menu.box, Clutter);
+  });
+  rehearseMenu(menu, (ready) => {
+    alignMenuRows(menu.box, Clutter);
+    ready();
+    return () => undefined;
   });
 }

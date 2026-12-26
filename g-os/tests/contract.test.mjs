@@ -51,6 +51,12 @@ test('the choices of an option can be shown as pictures, which belong to the pac
   assert.deepEqual(validateWidgetManifest(faces(['assets/a.png', 'assets/b.png'])), []);
   for (const wrong of [['assets/a.png'], ['assets/a.png', '../b.png'], 'assets/a.png'])
     assert.ok(validateWidgetManifest(faces(wrong)).some(error => error.includes('images invalides')), JSON.stringify(wrong));
+  const added = (collection, when = ['a']) => validateWidgetManifest(manifest({ configuration: [
+    { key: 'face', title: 'Cadran', type: 'select', default: 'a', choices: ['a'], pictures: ['assets/a.png'], collection },
+    { key: 'info', title: 'Info', type: 'switch', when: { face: when } }] }));
+  assert.deepEqual(added({ folder: 'faces', file: 'face.json', options: { info: 'slots.top' } }), []);
+  for (const wrong of [{ folder: '../faces', file: 'face.json' }, { folder: 'widgets', file: 'face.json' }, { folder: 'faces', file: 'face.js' }, { folder: 'faces', file: 'face.json', options: { other: 'x' } }, 'faces'])
+    assert.ok(added(wrong).some(error => error.includes('"collection" invalide')), JSON.stringify(wrong));
   const files = manifestFiles(faces(['assets/a.png', 'assets/b.png']));
   assert.ok(files.includes('widget.js') && files.includes('assets/a.png') && files.includes('assets/b.png'));
 });

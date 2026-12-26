@@ -1,5 +1,6 @@
 import { GOS_WIDGET_PACKAGE_LIMITS, clamp, type GosWidgetConfigValue, readList, readRecord, isRecord } from 'gnome-extension-framework/runtime';
 import { LAUNCHERS_LENGTH } from '../../common/models/launchers.ts';
+import type { Collection } from './collections.ts';
 import { WIDGET_TARGETS, type WidgetTarget } from './targets.ts';
 import { anchorFraction, isAnchor, storedAnchorPoint, type Anchor } from './desktop-geometry.ts';
 
@@ -57,6 +58,8 @@ export interface ConfigurationField {
   readonly labels?: readonly string[];
   /** A picture for each choice, in the package of the widget: the preferences show them instead of a list. */
   readonly pictures?: readonly string[];
+  /** Where the user can add choices of their own, shown after those of the package. */
+  readonly collection?: Collection;
   /** Where the preferences show the field (docs/widget-contract.md). All optional. */
   readonly section?: FieldSection;
   readonly group?: string;
@@ -89,6 +92,9 @@ export interface WidgetInstance {
   /** Pixels between the anchor point and its grid cell, set when the anchor is snapped to a centre line. */
   readonly offsetX?: number;
   readonly offsetY?: number;
+  /** The size of the work area the widget was put on, for its place on another one (`equivalent-place.ts`). */
+  readonly areaWidth?: number;
+  readonly areaHeight?: number;
   readonly columns: number;
   readonly rows: number;
   readonly locked: boolean;
@@ -147,6 +153,9 @@ export function readWidgetInstances(text: string): WidgetInstance[] {
     anchor: isAnchor(instance.anchor) ? instance.anchor : 'tl',
     offsetX: clamp(Math.round(Number(instance.offsetX) || 0), -256, 256),
     offsetY: clamp(Math.round(Number(instance.offsetY) || 0), -256, 256),
+    ...(instance.areaWidth > 0 && instance.areaHeight > 0 && {
+      areaWidth: clamp(Math.round(instance.areaWidth), 1, 32768), areaHeight: clamp(Math.round(instance.areaHeight), 1, 32768),
+    }),
     columns: clamp(Math.round(Number(instance.columns) || 7), 1, 40),
     rows: clamp(Math.round(Number(instance.rows) || 4), 1, 40),
     locked: Boolean(instance.locked),
@@ -215,46 +224,4 @@ export function widgetMinimumSize(instance: WidgetInstance, minimum: { width?: n
     columns: Math.max(instance.columns, cells.columns),
     rows: Math.max(instance.rows, cells.rows),
   };
-}
-
-/** Top-left grid cell of a desktop instance, from its anchor (the cell its rectangle starts in). */
-function topLeftCell(instance: WidgetInstance, cell: number): {column: number; row: number} {
-  const [fx, fy] = anchorFraction(instance.anchor ?? 'tl');
-  return {
-    column: Math.round((instance.column * cell + (instance.offsetX ?? 0) - fx * instance.columns * cell) / cell),
-    row: Math.round((instance.row * cell + (instance.offsetY ?? 0) - fy * instance.rows * cell) / cell),
-  };
-}
-
-/** First free grid cell for a `columns`×`rows` widget on `monitor`, or null when the screen is full. */
-export function nextWidgetGridCell(instances: readonly WidgetInstance[], monitor: string, columns: number, rows: number,
-  grid: number, width: number, height: number): { column: number; row: number } | null {
-  const cell = cellSize(grid);
-  const columnCount = clamp(Math.floor(width / cell), 1, 1024);
-  const rowCount = clamp(Math.floor(height / cell), 1, 1024);
-  const spanX = Math.min(columns, columnCount);
-  const spanY = Math.min(rows, rowCount);
-  const occupied = instances.filter((instance) => instance.enabled && instance.target === 'desktop' && instance.monitor === monitor)
-    .map((instance) => ({...topLeftCell(instance, cell), columns: instance.columns, rows: instance.rows}));
-  for (let row = 0; row <= rowCount - spanY; row++) {
-    for (let column = 0; column <= columnCount - spanX; column++) {
-      if (occupied.every((other) => column + spanX <= other.column || column >= other.column + other.columns
-        || row + spanY <= other.row || row >= other.row + other.rows)) return { column, row };
-    }
-  }
-  return null;
-}
-
-/** Copy of an instance with a new id, unlocked and placed on the first free cell of its monitor. */
-export function duplicateWidgetInstance(instance: WidgetInstance, instances: readonly WidgetInstance[],
-  monitors: readonly { id: string; workArea?: Area; width: number; height: number }[], grid: number, id: string): WidgetInstance | null {
-  const copy: WidgetInstance = { ...instance, id, stack: undefined, config: JSON.parse(JSON.stringify(instance.config ?? {})), locked: false, enabled: true };
-  if (copy.target !== 'desktop') return copy;
-  // The copy is placed by its top-left cell, which is found below.
-  const duplicate: WidgetInstance = {...copy, anchor: 'tl', offsetX: 0, offsetY: 0};
-  const monitor = monitors.find((value) => value.id === duplicate.monitor);
-  const area = monitor?.workArea ?? monitor;
-  if (!area || !Number.isFinite(area.width) || !Number.isFinite(area.height)) return null;
-  const cell = nextWidgetGridCell(instances, duplicate.monitor, duplicate.columns, duplicate.rows, grid, area.width, area.height);
-  return cell ? { ...duplicate, ...cell } : null;
 }

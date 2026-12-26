@@ -1,9 +1,10 @@
 import St from 'gi://St';
+import { ResourceScope } from 'gnome-extension-framework/runtime';
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { applyPanelButtonMetrics, calculatePanelButtonMetrics, calculatePanelLabelFontSize } from './panel-button-metrics.js';
-import { panelShadowStyle, panelTextShadowStyle, withPanelTextShadow } from './panel-shadow.js';
+import { panelFontStyle, panelShadowStyle, panelTextShadowStyle, withPanelTextShadow } from './panel-shadow.js';
 import { isTransparentBackground } from '../../common/services/transparent-background.js';
 import type { PanelBar } from '../services/panel-bar.js';
 import { createPanelBox } from '../components/panel-frame.js';
@@ -30,7 +31,8 @@ export function applyMetrics(bar: PanelBar): void {
   const border = settings.bool('panel-show-border') ? settings.int('panel-border-width') : 0;
   const edge = Math.max(verticalPadding, border - buttonPadding);
   const borderOverlap = Math.max(0, border - edge);
-  const metrics = { textShadow, borderOverlap, ...calculatePanelButtonMetrics({
+  const fontFamily = panelFontStyle(settings.string('panel-font'));
+  const metrics = { textShadow, fontFamily, borderOverlap, ...calculatePanelButtonMetrics({
     panelHeight: height, panelVerticalPadding: edge, buttonPadding,
     itemSpacing: settings.int('panel-item-spacing'), textScale: settings.int('panel-text-scale'),
   }) };
@@ -64,14 +66,14 @@ export function applyMetrics(bar: PanelBar): void {
   }
   bar.panel.set_style(`padding: ${Math.max(0, edge - border)}px ${Math.max(0, horizontalPadding - border)}px; spacing: ${metrics.itemSpacing}px;${background}${corners} ${edgeBorderStyle(border > 0, border, settings.string('panel-border-color'))} ${panelShadowStyle(settings.bool('panel-shadow'))}`);
   bar.appLabel.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-  bar.clock.set_style(`font-size: ${metrics.fontSize}px; padding: 0; ${textShadow}`);
+  bar.clock.set_style(`font-size: ${metrics.fontSize}px; ${fontFamily} padding: 0; ${textShadow}`);
   for (const button of bar.sized) applyPanelButtonMetrics(button, metrics);
   // The application label is the only width-constrained text: its fit comes after the shared button metrics.
-  bar.appLabel.set_style(`font-size: ${appFontSize}px; max-width: ${labelWidth}px; padding: 0; ${textShadow}`);
+  bar.appLabel.set_style(`font-size: ${appFontSize}px; ${fontFamily} max-width: ${labelWidth}px; padding: 0; ${textShadow}`);
   for (const { content } of bar.zones?.values() ?? []) content.set_style(`spacing: ${metrics.itemSpacing}px;`);
   if (bar.globalMenuBox) {
     bar.globalMenuBox.y_align = Clutter.ActorAlign.FILL;
-    bar.globalMenuBox.set_style(`font-size: ${metrics.fontSize}px; spacing: ${metrics.itemSpacing}px;`);
+    bar.globalMenuBox.set_style(`font-size: ${metrics.fontSize}px; ${fontFamily} spacing: ${metrics.itemSpacing}px;`);
     for (const button of bar.globalMenuBox.get_children()) applyPanelButtonMetrics(button, metrics);
   }
   applyTextShadow(bar.panel, textShadowed);
@@ -89,23 +91,31 @@ function applyTextShadow(actor: Clutter.Actor, enabled: boolean): void {
 
 /**
  * "Flou de la barre": a blur effect behind the bar. An invisible actor with the bar's style classes reads the
- * theme background, so the bar keeps the theme color with some transparency.
+ * theme background, so the bar keeps the theme color with some transparency. Called again, it follows the settings.
  */
 export function setupBlur(bar: PanelBar): void {
   const settings = bar.deps.settings;
+  bar.blurScope?.dispose();
+  bar.blurScope = null;
   if (!settings.bool('panel-blur')) return;
+  const scope = new ResourceScope();
+  bar.blurScope = scope;
   const theme = createPanelBox({ styleClass: bar.panel.get_style_class_name() ?? '', visible: false });
   Main.uiGroup.add_child(theme);
   bar.blurTheme = theme;
-  bar.scope.add(() => theme.destroy());
+  scope.add(() => {
+    bar.blurTheme = null;
+    theme.destroy();
+  });
   const scale = St.ThemeContext.get_for_stage(global.stage as any);
   const effect = new RoundedBackdrop();
   effect.blurRadius = settings.int('panel-blur-radius') * scale.scale_factor;
   bar.panel.add_effect_with_name('g-os-panel-blur', effect);
+  scope.add(() => bar.panel.remove_effect(effect));
   const scaleId = scale.connect('notify::scale-factor', () => {
     effect.blurRadius = settings.int('panel-blur-radius') * scale.scale_factor;
     effect.queue_repaint();
   });
-  bar.scope.add(() => scale.disconnect(scaleId));
-  theme.connect('style-changed', () => applyMetrics(bar));
+  scope.add(() => scale.disconnect(scaleId));
+  scope.connect(theme, 'style-changed', () => applyMetrics(bar));
 }

@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {
   anchorPoint, fitAnchor, nearestAnchor, resizeRect, snapAnchor, storeAnchorPoint, storedAnchorPoint,
 } from '../dist/widget-system/models/desktop-geometry.js';
-import { widgetGridPlacement, duplicateWidgetInstance, widgetMinimumCells } from '../dist/widget-system/models/instances.js';
+import { duplicateWidgetInstance } from '../dist/widget-system/models/free-cell.js';
+import { widgetGridPlacement, widgetMinimumCells } from '../dist/widget-system/models/instances.js';
 
 const cell = 32;
 const area = { x: 100, y: 50, width: 640, height: 480 };

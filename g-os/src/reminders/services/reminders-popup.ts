@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import { mountShellView, ShellModal } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import { RemindersPanel } from '../components/reminders-panel.ts';
 import type { ReminderList } from '../models/reminder-list.ts';
 import type { ReadReminder } from '../models/reminder-text.ts';
@@ -34,6 +35,7 @@ export class RemindersPopup {
     const view = mountShellView(RemindersPanel, { list: this.list, sentence });
     view.instance.removed.subscribe((id) => this.removed(id));
     const panel = view.view.node as St.BoxLayout;
+    settleChildStyles(panel);
     this.modal.open(panel, PLACE);
     this.decorate(panel);
   }

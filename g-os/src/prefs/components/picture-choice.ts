@@ -9,7 +9,10 @@ export class PictureChoice {
     readonly subtitle = input('');
     readonly choices = input.required<readonly PicturedChoice[]>();
     readonly selected = input(0);
+    /** Whether the user can add choices, in a folder. */
+    readonly extensible = input(false);
     readonly pick = output<number>();
+    readonly openFolder = output<void>();
     private readonly pictures = viewChild.required<Gtk.FlowBox>('pictures');
 
     onViewInit(): void {

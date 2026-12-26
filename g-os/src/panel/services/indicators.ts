@@ -15,26 +15,69 @@ import { windowShare } from '../models/workspace-tiles.ts';
 import type { IndicatorContext } from '../models/indicator-types.ts';
 import { detailIcon } from '../../widget-details/services/detail-icon.ts';
 import { addMenuButton } from './buttons.ts';
+import { attachLayoutItem, reloadLayout } from './layout.ts';
+import { EXTRA_PANEL_INDICATORS } from '../models/indicator-types.ts';
+import { applyMetrics } from '../models/metrics.ts';
 import { quickSettings } from './status-buttons.ts';
 import type { PanelBar } from './panel-bar.ts';
 
 const NO_MEDIA = { playerCount: 0, canPlay: false, playing: false, title: '' };
 
+/** What an indicator is made from; null when it is not asked for. */
+function indicatorKey(bar: PanelBar, id: string): string | null {
+  const { settings } = bar.deps;
+  if (!settings.bool(`panel-show-${id}`)) return null;
+  return id === 'weather' ? settings.string('panel-weather-location') : '';
+}
+
 /** Optional indicators: microphone, VPN, do not disturb, anti-sleep, drives, media, system, weather, timers… */
 export function createIndicators(bar: PanelBar): void {
+  bar.scope.add(() => {
+    for (const { scope } of bar.indicators.values()) scope.dispose();
+  });
+  for (const { id } of EXTRA_PANEL_INDICATORS) createIndicator(bar, id);
+}
+
+/** Makes and removes the indicators whose setting has changed, in a bar that is already there. */
+export function syncIndicators(bar: PanelBar): void {
+  let changed = false;
+  for (const { id } of EXTRA_PANEL_INDICATORS) {
+    const present = bar.indicators.get(id);
+    if ((present?.key ?? null) === indicatorKey(bar, id)) continue;
+    changed = true;
+    if (present) {
+      bar.indicators.delete(id);
+      bar.items.delete(id);
+      present.scope.dispose();
+      // Destroying the button also releases its menu, its place and its drag source.
+      present.button.destroy();
+    }
+    createIndicator(bar, id);
+    const button = bar.indicators.get(id)?.button;
+    if (!button) continue;
+    bar.items.set(id, button);
+    attachLayoutItem(bar, id, button);
+  }
+  if (!changed) return;
+  reloadLayout(bar);
+  applyMetrics(bar);
+}
+
+function createIndicator(bar: PanelBar, wanted: string): void {
+  const key = indicatorKey(bar, wanted);
+  if (key === null) return;
   const { settings, data, extensions } = bar.deps;
   const cleanup = new ResourceScope();
-  bar.scope.add(() => cleanup.dispose());
   const quick = quickSettings();
   const context: IndicatorContext = {
     St, Clutter, PopupMenu, Gio, GLib, cleanup, settings: settings.settings,
-    enabled: (id: string) => settings.bool(`panel-show-${id}`),
+    enabled: (id: string) => id === wanted,
     create: (id: string, title: string, iconName: string) => {
       const button = addMenuButton(bar, { iconName, text: '', labelVisible: false, accessibleName: title, visible: false }, 'g-os-menu-status');
       const label = button.panelLabel;
       button.panelLabel = null;
       bar.panel.add_child(button);
-      bar.indicators.set(id, button);
+      bar.indicators.set(id, { button, key, scope: cleanup });
       return {
         button, menu: button.menu,
         setVisible: (visible: boolean) => {

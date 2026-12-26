@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { mountShellView, ShellModal, createTaskScheduler } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import { SnapAssistView } from '../components/snap-assist-view.ts';
 import { AssistState } from '../models/assist-state.ts';
 import { cellsFrame, freeCells, type Cells } from '../models/tiles.ts';
@@ -67,6 +68,7 @@ export class SnapAssist {
     view.instance.picked.subscribe((item) => this.pick(item));
     const panel = view.view.node as St.BoxLayout;
     panel.set_position(frame.x + MARGIN, frame.y + MARGIN);
+    settleChildStyles(panel);
     this.modal.open(panel, null);
     this.decorate(panel);
   }

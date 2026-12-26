@@ -4,6 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { animationsEnabled } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import type { Screen } from '../../core/services/screens-service.ts';
 import { PanelCollapse } from '../models/panel-collapse.ts';
 import type { PanelDependencies } from './context.ts';
@@ -15,6 +16,7 @@ import { createNotifications } from './notifications.ts';
 import { createStatusButtons } from './status-buttons.ts';
 import { createSession } from './session.ts';
 import { createIndicators } from './indicators.ts';
+import { PanelGlide } from './panel-glide.ts';
 import { adoptNativeItems, restoreNativeItems } from './native-items.ts';
 import { initializeLayout } from './layout.ts';
 import { syncTrayItems } from './tray-items.ts';
@@ -24,6 +26,10 @@ import { PANEL_BACKGROUND_THEME, applyMetrics, setupBlur } from '../models/metri
 import { createPanelBox, createPanelSpacer } from '../components/panel-frame.ts';
 import { createCollapseSlot } from '../components/collapse-slot.ts';
 import { panelPlacement, panelReservation } from '../models/panel-placement.ts';
+
+/** In the theme mode, GNOME Shell's native panel classes let the active theme supply background, colors and borders. */
+const panelClass = (mode: number) =>
+  mode === PANEL_BACKGROUND_THEME ? 'g-os-secondary-panel panel g-os-panel' : 'g-os-secondary-panel';
 
 /**
  * The bar of one monitor. Its parts live in the files of this folder, as functions that receive the bar; the
@@ -40,7 +46,9 @@ export class PanelBar {
   readonly backgroundButtons = new Map<string, any>();
   /** Top bar widgets of this monitor, by instance id. */
   readonly widgetButtons = new Map<string, TopbarWidgetButton>();
-  readonly indicators = new Map<string, any>();
+  /** The optional indicators, by layout id, with what they were made from and what releases them. */
+  readonly indicators = new Map<string, { button: any; key: string; scope: ResourceScope }>();
+  readonly glide = new PanelGlide(this);
   readonly statusButtons: any[] = [];
   nativeItems = new Map<string, { actor: any; parent: any; index: number }>();
   metrics: any = null;
@@ -53,6 +61,7 @@ export class PanelBar {
   dragPreview: any = null;
   dropZone: any = null;
   blurTheme: St.BoxLayout | null = null;
+  blurScope: ResourceScope | null = null;
   launcherIcon: any;
   launcherButton: any;
   appLabel: any;
@@ -78,9 +87,8 @@ export class PanelBar {
 
   constructor(readonly screen: Screen, readonly deps: PanelDependencies) {
     const settings = deps.settings;
-    // In the theme mode, GNOME Shell's native panel classes let the active theme supply background, colors and borders.
     this.panel = createPanelBox({ height: settings.int('panel-height'), reactive: true,
-      styleClass: settings.int('panel-background-mode') === PANEL_BACKGROUND_THEME ? 'g-os-secondary-panel panel g-os-panel' : 'g-os-secondary-panel' });
+      styleClass: panelClass(settings.int('panel-background-mode')) });
     // Released last: panel controls are destroyed while the panel is still on stage, then it leaves the chrome.
     this.scope.add(() => {
       if (this.panel.get_parent()) Main.layoutManager.removeChrome(this.panel);
@@ -104,7 +112,11 @@ export class PanelBar {
   /** Registers a menu with the Shell menu manager until the bar is destroyed. */
   trackMenu(menu: PopupMenu.PopupMenu): void {
     Main.panel.menuManager.addMenu(menu);
+    let tracked = true;
+    // The menu manager forgets by itself a menu that is destroyed before the bar.
+    menu.connect('destroy', () => { tracked = false; });
     this.scope.add(() => {
+      if (!tracked) return;
       menu.close();
       Main.panel.menuManager.removeMenu(menu);
     });
@@ -151,9 +163,12 @@ export class PanelBar {
     // The reservation goes first, below the bar: a drag looks for its target in every actor, reactive or not, and
     // would only find the reservation.
     Main.layoutManager.addChrome(this.reservation, { affectsStruts: true, trackFullscreen: true });
+    settleChildStyles(this.panel);
     Main.layoutManager.addChrome(this.panel, { trackFullscreen: true });
+    this.scope.add(() => this.blurScope?.dispose());
     setupBlur(this);
     applyMetrics(this);
+    this.glide.start();
   }
 
   /**
@@ -169,11 +184,11 @@ export class PanelBar {
     const reservation = panelReservation(this.screen, settings.int('panel-height'), settings.bool('panel-floating'), settings.int('panel-edge-margin'), this.flush);
     this.reservation?.set_position(reservation.x, reservation.y);
     this.reservation?.set_size(reservation.width, reservation.height);
-    if (animate) this.glide(from, placement);
+    if (animate) this.slide(from, placement);
   }
 
   /** Slides the bar from `from` to its frame, like the Dock slides to its edge: the same duration setting. */
-  private glide(from: { x: number; y: number }, to: { x: number; y: number }): void {
+  private slide(from: { x: number; y: number }, to: { x: number; y: number }): void {
     this.panel.remove_all_transitions();
     const offsetX = from.x - to.x;
     const offsetY = from.y - to.y;
@@ -193,13 +208,25 @@ export class PanelBar {
     });
   }
 
+  /** The bar floats or not, or has another margin. */
+  updateFrame(): void {
+    this.place(true);
+    this.publishReservation();
+    applyMetrics(this);
+  }
+
+  /** The background of the bar comes from the theme or not, with or without a blur. */
+  updateBackground(): void {
+    this.panel.set_style_class_name(panelClass(this.deps.settings.int('panel-background-mode')));
+    setupBlur(this);
+    applyMetrics(this);
+  }
+
   /** Called by the panel service when a window is maximized on this monitor, or is not anymore. */
   setFlush(flush: boolean): void {
     if (this.flush === flush) return;
     this.flush = flush;
-    this.place(true);
-    this.publishReservation();
-    applyMetrics(this);
+    this.updateFrame();
   }
 
   /**
@@ -243,7 +270,7 @@ export class PanelBar {
       ['notifications', this.notificationButton.container],
       ['gamemode', this.gameModeButton],
       ['collapse', this.collapseButton],
-      ...this.indicators,
+      ...[...this.indicators].map(([id, { button }]) => [id, button] as [string, any]),
       ...this.statusButtons.map((button) => [button.statusKind, button] as [string, any]),
       ['session', this.sessionButton.container],
     ];

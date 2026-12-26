@@ -4,6 +4,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ownPopupMenu, ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import { settleChildStyles } from '../../common/services/child-styles.ts';
+import { rehearseMenu } from '../../common/services/menu-rehearsal.ts';
 import { activateApp, openSettingsPanel } from '../../core/services/apps.ts';
 import { createMonthCalendar } from '../../panel/components/month-calendar.ts';
 import { createMenuHeader, type MenuHeaderOptions } from '../../panel/models/menu-layout.ts';
@@ -24,8 +25,18 @@ const TOOLKIT = { St, Clutter, PopupMenu };
 type DetailsDependencies = Pick<PanelBar['deps'], 'catalog' | 'data' | 'extension' | 'factory'>;
 type Screen = PanelBar['screen'];
 
+/** The view of a widget in its menu. */
+interface DetailView {
+  readonly actor: Clutter.Actor | null;
+  /**
+   * Follows the data while the menu is open, and calls `filled` once they are shown. Such a view stays in the closed menu,
+   * which then opens at once and at its size; the others are released with the menu, for they work while they exist.
+   */
+  readonly follow?: (scope: ResourceScope, filled: () => void) => void;
+}
+
 interface Details {
-  readonly actor: (scope: ResourceScope, menu: PopupMenu.PopupMenu) => Clutter.Actor | null;
+  readonly view: (scope: ResourceScope, menu: PopupMenu.PopupMenu) => DetailView;
   /** What the menu is about, with where to see more; none for a view that says it itself. */
   readonly header?: Pick<MenuHeaderOptions, 'iconName' | 'title' | 'action'>;
 }
@@ -51,38 +62,46 @@ function readableOn(menu: PopupMenu.PopupMenu, actor: St.Widget, scope: Resource
 /** What a widget shows: the details its manifest asks for, else its view of the desktop. The left click only shows. */
 function detailsOf({ catalog, data, extension, factory }: DetailsDependencies, instance: WidgetInstance, monitor: Screen): Details | null {
   const manifest = catalog.entry(instance.widget)?.manifest;
-  const list = (source: DetailSource) => (scope: ResourceScope) => {
+  const list = (source: DetailSource) => (): DetailView => {
     const rows = signal<readonly DetailRow[]>([]);
-    source((next) => rows.set(next), scope);
-    return createDetailList({ rows, icon: detailIcon(extension.dir) }) as Clutter.Actor;
+    return {
+      actor: createDetailList({ rows, icon: detailIcon(extension.dir) }) as Clutter.Actor,
+      follow: (scope, filled) => source((next) => {
+        rows.set(next);
+        if (next.length > 0) filled();
+      }, scope),
+    };
   };
   switch (manifest?.details) {
-    case 'system': return { actor: list(systemDetails(data.data)), header: { title: 'Moniteur système', iconName: 'utilities-system-monitor-symbolic',
+    case 'system': return { view: list(systemDetails(data.data)), header: { title: 'Moniteur système', iconName: 'utilities-system-monitor-symbolic',
       action: application('le Moniteur système', 'org.gnome.SystemMonitor.desktop', 'gnome-system-monitor.desktop') } };
-    case 'disks': return { actor: list(diskDetails), header: { title: 'Disques', iconName: 'drive-harddisk-symbolic',
+    case 'disks': return { view: list(diskDetails), header: { title: 'Disques', iconName: 'drive-harddisk-symbolic',
       action: application('l’Analyseur d’utilisation des disques', 'org.gnome.baobab.desktop') } };
-    case 'batteries': return { actor: list(batteryDetails), header: { title: 'Batteries', iconName: 'battery-good-symbolic',
+    case 'batteries': return { view: list(batteryDetails), header: { title: 'Batteries', iconName: 'battery-good-symbolic',
       action: settings('Paramètres d’alimentation', 'power') } };
-    case 'network': return { actor: list(networkDetails), header: { title: 'Réseau', iconName: 'network-wireless-symbolic',
+    case 'network': return { view: list(networkDetails), header: { title: 'Réseau', iconName: 'network-wireless-symbolic',
       action: settings('Paramètres réseau', 'network') } };
-    case 'calendar': return { actor: (scope) => {
+    case 'calendar': return { view: (scope) => {
       const { calendar, dispose } = createMonthCalendar({ previousIcon: 'go-previous-symbolic', nextIcon: 'go-next-symbolic' });
       scope.add(dispose);
-      return calendar.actor;
+      return { actor: calendar.actor, follow: (_scope, filled) => {
+        calendar.showToday();
+        filled();
+      } };
     } };
   }
   if (!manifest?.targets.includes('desktop')) return null;
-  return { actor: (scope, menu) => {
+  return { view: (scope, menu) => {
     const view = factory.create({ ...instance, target: 'desktop', config: { ...instance.config, ...BARE } }, monitor as unknown as Record<string, unknown>, { screen: monitor, panel: true, launched: () => menu.close() });
     view?.actor.set_width(Math.max(WIDGET_PANEL_WIDTH, manifest.minimum?.width ?? 0));
     if (view) readableOn(menu, view.actor, scope);
-    return view?.actor ?? null;
+    return { actor: view?.actor ?? null };
   } };
 }
 
 /**
  * Puts the details of a widget in the menu of its left click, in the bar and in the Dock; false when it has none. They
- * are made when the menu opens and released once it is closed, so that they cost nothing meanwhile.
+ * are made when the menu opens and follow their data until it is closed, so that they cost nothing meanwhile.
  */
 export function fillWidgetDetails(menu: PopupMenu.PopupMenu, deps: DetailsDependencies, instance: WidgetInstance, monitor: Screen): boolean {
   const details = detailsOf(deps, instance, monitor);
@@ -92,22 +111,43 @@ export function fillWidgetDetails(menu: PopupMenu.PopupMenu, deps: DetailsDepend
   // Not a section of the menu: an empty one keeps the menu from opening.
   const content = new St.Bin({ style_class: 'g-os-details-frame', x_expand: true });
   menu.box.add_child(content);
-  let scope: ResourceScope | null = null;
+  let made: { readonly view: DetailView; readonly scope: ResourceScope } | null = null;
+  let following: ResourceScope | null = null;
   const clear = () => {
-    scope?.dispose();
-    scope = null;
+    following?.dispose();
+    made?.scope.dispose();
+    following = made = null;
   };
-  menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
-    if (!open || scope) return;
-    scope = new ResourceScope();
-    content.set_child(details.actor(scope, menu));
-    settleChildStyles(menu.box);
-  });
-  // Once it has faded away.
-  menu.connect('menu-closed', () => {
-    if (menu.isOpen) return;
+  const fill = (filled: () => void) => {
+    if (!made) {
+      const scope = new ResourceScope();
+      made = { view: details.view(scope, menu), scope };
+      content.set_child(made.view.actor);
+      settleChildStyles(menu.box);
+    }
+    if (following) return;
+    following = new ResourceScope();
+    if (made.view.follow) made.view.follow(following, filled);
+    else filled();
+  };
+  let gone = false;
+  content.connect('destroy', () => { gone = true; });
+  const empty = () => {
+    if (gone || menu.isOpen) return;
+    following?.dispose();
+    following = null;
+    if (made?.view.follow) return;
     clear();
     content.destroy_all_children();
+  };
+  menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
+    if (open) fill(() => undefined);
+  });
+  // Once it has faded away.
+  menu.connect('menu-closed', empty);
+  rehearseMenu(menu, (ready) => {
+    fill(ready);
+    return empty;
   });
   menu.connect('destroy', clear);
   return true;

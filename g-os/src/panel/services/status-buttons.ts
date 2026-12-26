@@ -63,6 +63,15 @@ export function createStatusButtons(bar: PanelBar): void {
   }
 }
 
+/** The buttons and the battery level that are asked for, in a bar that is already there. */
+export function syncStatusButtons(bar: PanelBar): void {
+  const { settings } = bar.deps;
+  for (const button of bar.statusButtons) {
+    button.visible = settings.bool(`panel-show-${button.statusKind}`);
+    if (button.statusKind === 'battery') button.statusController.setShowLevel(settings.bool('panel-show-battery-level'));
+  }
+}
+
 /** Scrolling over a button of the bar changes what it stands for, up with the hand. */
 function adjustByScrolling<T extends { adjust(change: number): void }>(button: St.Widget, controller: T): T {
   button.connect('scroll-event', (_actor, event) => {

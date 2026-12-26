@@ -5,6 +5,7 @@ import {createMenuCard, createMenuHeader, createMenuRow, createMenuSection, crea
 import { ResourceScope, signal } from 'gnome-extension-framework/runtime';
 import {createMenuGauge, type GaugeState} from '../components/menu-gauge.ts';
 import type {MenuTile} from '../components/menu-tiles.ts';
+import {onChange} from '../../common/models/on-change.ts';
 
 /** From thrifty to fast, with names short enough to sit side by side. */
 const PROFILES = {'power-saver': 'Économie', balanced: 'Équilibré', performance: 'Rapide'};
@@ -16,6 +17,7 @@ export class BatteryStatusMenu {
     [key: string]: any;
     readonly profileTiles = signal<readonly MenuTile[]>([]);
     readonly gauge = signal<GaugeState>({level: null, icon: 'battery-missing-symbolic', warns: 'low'});
+    private readonly rows = onChange();
     constructor(menu, icon, {powerToggle, profiles, devices, levelLabel, showLevel = false, openSettings}) {
         this.menu = menu; this.icon = icon; this.levelLabel = levelLabel; this.showLevel = showLevel;
         this.powerToggle = powerToggle; this.proxy = powerToggle?._proxy;
@@ -38,8 +40,13 @@ export class BatteryStatusMenu {
             this.cleanup.connect(profiles._proxy, 'g-properties-changed', () => this._buildProfiles());
         this.cleanup.add(() => devices.dispose());
         devices.connect('changed', () => this.refresh());
-        this.cleanup.connect(menu, 'open-state-changed', () => this.refresh());
+        this.cleanup.connect(menu, 'open-state-changed', (_menu, open) => { if (open) this.refresh(); });
         this._buildProfiles(); this.refresh();
+    }
+    setShowLevel(shown) {
+        if (this.showLevel === shown) return;
+        this.showLevel = shown;
+        this.refresh();
     }
     _buildProfiles() {
         if (this.destroyed) return;
@@ -68,16 +75,17 @@ export class BatteryStatusMenu {
             this.levelLabel.visible = this.showLevel && Number.isFinite(level);
         }
         // The battery of the computer is the one of the header.
-        const accessories = batteries.filter(device => device !== primary);
+        const accessories = batteries.filter(device => device !== primary).map(device => ({
+            iconName: device.icon_name || 'battery-good-symbolic',
+            label: [device.vendor, device.model].filter(Boolean).join(' ') || 'Périphérique',
+            trailing: `${Math.round(Number(device.percentage) || 0)} %`,
+        }));
         this.deviceHeading.visible = this.deviceItems.box.visible = accessories.length > 0;
-        this.deviceItems.removeAll();
-        for (const device of accessories) {
-            this.deviceItems.addMenuItem(createMenuRow(this.toolkit, {
-                iconName: device.icon_name || 'battery-good-symbolic',
-                label: [device.vendor, device.model].filter(Boolean).join(' ') || 'Périphérique',
-                trailing: `${Math.round(Number(device.percentage) || 0)} %`,
-            }));
-        }
+        this.rows(accessories, () => {
+            this.deviceItems.removeAll();
+            for (const accessory of accessories)
+                this.deviceItems.addMenuItem(createMenuRow(this.toolkit, accessory));
+        });
         if (!proxy?.IsPresent) {
             this.header.update(Number.isFinite(level) ? {value: `${Math.round(level)} %`, detail: 'Batterie'}
                 : {value: '', detail: 'Aucune batterie détectée · sur secteur'});

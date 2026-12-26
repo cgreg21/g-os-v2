@@ -152,7 +152,7 @@ export function withDockActivity(Base) {
             if (workspace) {
                 const cleanup = new ResourceScope();
                 for (const signal of ['window-added', 'window-removed'])
-                    cleanup.connect(workspace, signal, () => this._queueDockRebuild());
+                    cleanup.connect(workspace, signal, () => this._queueDockRebuild(true));
                 this._workspaceCleanup = cleanup;
             }
         }
@@ -168,7 +168,7 @@ export function withDockActivity(Base) {
             for (const app of apps) {
                 if (!this._runningAppSignals.has(app)) {
                     const cleanup = new ResourceScope();
-                    cleanup.connect(app, 'windows-changed', () => this._queueDockRebuild());
+                    cleanup.connect(app, 'windows-changed', () => this._queueDockRebuild(true));
                     this._runningAppSignals.set(app, cleanup);
                 }
             }
@@ -252,14 +252,17 @@ export function withDockActivity(Base) {
             return states.length ? `${app.get_name()} : ${states.join(', ')}` : app.get_name();
         }
 
-        _queueDockRebuild() {
-            this._tasks.idleOnce('dock-rebuild', () => this._rebuildDock());
+        /** `appsOnly`: applications have opened or closed, the rest of the Dock is as it was. */
+        _queueDockRebuild(appsOnly = false) {
+            if (!appsOnly)
+                this._markDockItemsChanged();
+            this._tasks.idleOnce('dock-rebuild', () => this._rebuildDock(true));
         }
 
         _finishDockMenu(screen) {
             screen.magnification?.refresh();
             if (screen.rebuildPending && !screen.disposed)
-                this._queueDockRebuild();
+                this._queueDockRebuild(true);
         }
 
         _captureDockFocus() {
@@ -298,13 +301,13 @@ export function withDockActivity(Base) {
         _handleAppStateChanged(app) {
             this._syncAppFolderDots();
             if (!app || app.state === Shell.AppState.STOPPED || !this._favorites.isFavorite(app.get_id())) {
-                this._queueDockRebuild();
+                this._queueDockRebuild(true);
                 return;
             }
             const buttons = this._screens.flatMap(screen => (screen.appButtons ?? [])
                 .filter(button => button.app === app).map(button => [screen, button]));
             if (buttons.length === 0) {
-                this._queueDockRebuild();
+                this._queueDockRebuild(true);
                 return;
             }
             const starting = app.state === Shell.AppState.STARTING;

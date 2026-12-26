@@ -1,3 +1,4 @@
+import type { FreeCell } from './free-cell.ts';
 import type { WidgetInstance } from './instances.ts';
 
 /**
@@ -6,7 +7,7 @@ import type { WidgetInstance } from './instances.ts';
  */
 
 /** What the widgets of a stack have in common. */
-const SHARED = ['monitor', 'column', 'row', 'anchor', 'offsetX', 'offsetY', 'columns', 'rows', 'locked', 'foreground'] as const;
+const SHARED = ['monitor', 'column', 'row', 'anchor', 'offsetX', 'offsetY', 'areaWidth', 'areaHeight', 'columns', 'rows', 'locked', 'foreground'] as const;
 
 const sharedFields = (from: Partial<WidgetInstance>): Partial<WidgetInstance> =>
   Object.fromEntries(SHARED.filter((key) => key in from).map((key) => [key, from[key]]));
@@ -37,7 +38,7 @@ export function stackOnto(instances: readonly WidgetInstance[], id: string, onto
 }
 
 /** Takes a widget out of its stack, to a free cell when the screen has one. */
-export function unstack(instances: readonly WidgetInstance[], id: string, cell: { column: number; row: number } | null): WidgetInstance[] {
+export function unstack(instances: readonly WidgetInstance[], id: string, cell: FreeCell | null): WidgetInstance[] {
   return instances.map((one) => one.id === id
     ? { ...one, stack: undefined, ...(cell && { ...cell, anchor: 'tl' as const, offsetX: 0, offsetY: 0 }) }
     : one);

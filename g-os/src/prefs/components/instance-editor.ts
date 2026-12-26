@@ -22,6 +22,8 @@ export class InstanceEditor {
     readonly target = input.required<Target>();
     readonly monitors = input.required<Monitor[]>();
     readonly instance = input.required<WidgetInstance>();
+    /** The widget as it is on the present area of its screen. */
+    private placed!: WidgetInstance;
     screen = 0;
     numbers: Record<string, number> = {};
     locked = false;
@@ -35,7 +37,7 @@ export class InstanceEditor {
     appearance: FormGroup[] = [];
 
     onInit(): void {
-        const instance = this.instance();
+        const instance = this.placed = this.model().placed(this.instance());
         this.screen = Math.max(0, this.monitors().findIndex(monitor => monitor.id === instance.monitor));
         this.numbers = {column: instance.column, row: instance.row, columns: instance.columns, rows: instance.rows, dockSize: instance.dockSize};
         this.locked = instance.locked;
@@ -67,7 +69,7 @@ export class InstanceEditor {
     }
 
     changes(): Partial<WidgetInstance> {
-        return instanceChanges(this.target(), this.monitors(), this.screen, this.instance(), this.numbers, {locked: this.locked, foreground: this.foreground, config: this.config});
+        return instanceChanges(this.target(), this.monitors(), this.screen, this.placed, this.numbers, {locked: this.locked, foreground: this.foreground, config: this.config});
     }
 }
 

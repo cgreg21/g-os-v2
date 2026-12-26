@@ -12,7 +12,10 @@ import {gnomeLogo, launcherIcon, openLocation} from '../../core/services/apps.ts
 /** Builds the items of every Dock: applications, launcher, shortcuts, folders, stacks and widgets. */
 export function withDockBuild(Base) {
     return class extends Base {
-        _rebuildDock() {
+        /** Fills the Docks. With `appsOnly`, what is not an application stays as it is, unless it has changed as well. */
+        _rebuildDock(appsOnly = false) {
+            if (!appsOnly)
+                this._markDockItemsChanged();
             const focus = this._captureDockFocus();
             const favorites = this._favorites.getFavorites();
             const favoriteIds = new Set(favorites.map(app => app.get_id()));
@@ -80,25 +83,60 @@ export function withDockBuild(Base) {
             this._restoreDockFocus(focus);
         }
 
+        /** Folders, shortcuts or widgets may have changed: the next filling makes them again. */
+        _markDockItemsChanged() {
+            for (const screen of this._screens)
+                screen.dockItemsChanged = true;
+        }
+
         /** Replaces the items of a Dock with those of `content`, at one icon size. Application buttons and widgets are kept. */
         _fillDock(screen, iconSize, {apps, shortcuts, downloads, dockFolders, appFolders}) {
             const iconPadding = this._settings.get_int('dock-icon-padding');
-            const existingAppButtons = new Map<string, any>();
-            for (const button of (screen.appButtons ?? []) as (any)[])
-                existingAppButtons.set(button.app.get_id(), button);
-            for (const button of existingAppButtons.values()) {
+            if (!screen.dockItemsChanged && screen.filledIconSize === iconSize) {
+                conceal(screen.tooltip);
+                this._fillDockApps(screen, apps, iconSize, iconPadding);
+                return;
+            }
+            screen.dockItemsChanged = false;
+            screen.filledIconSize = iconSize;
+            for (const button of screen.appButtons ?? []) {
                 if (button.get_parent() === screen.dock)
                     screen.dock.remove_child(button);
             }
             conceal(screen.tooltip);
-            screen.hoverAnimationUpdates.clear();
             const widgets = this._takeDockWidgets(screen);
             screen.dock.destroy_all_children();
-            screen.appButtons = [];
             screen.shortcutMenus = [];
             screen.desktopButton = null;
             screen.trashButton = null;
             screen.folderButtons = [];
+            this._fillDockApps(screen, apps, iconSize, iconPadding);
+            this._addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding);
+            this._locationShortcuts?.(screen, iconSize);
+            for (const uri of dockFolders)
+                this._addDockFolder(screen, uri, iconSize, iconPadding);
+            for (const kind of ['recent', 'downloads'] as const) {
+                if (this._settings.get_boolean(`dock-smart-${kind}`))
+                    this._addDockSmartStack(screen, kind, iconSize, iconPadding);
+            }
+            for (const folder of appFolders)
+                this._addDockAppFolder(screen, folder, iconSize, iconPadding);
+            this._addDockWidgetInstances(screen, widgets, iconSize, iconPadding);
+        }
+
+        /** Puts the applications first in the Dock; the ones that are there already keep their button. */
+        _fillDockApps(screen, apps, iconSize, iconPadding) {
+            const existingAppButtons = new Map<string, any>();
+            for (const button of (screen.appButtons ?? []) as (any)[])
+                existingAppButtons.set(button.app.get_id(), button);
+            screen.appButtons = [];
+            const place = button => {
+                const index = screen.appButtons.push(button) - 1;
+                if (button.get_parent() === screen.dock)
+                    screen.dock.set_child_at_index(button, index);
+                else
+                    screen.dock.insert_child_at_index(button, index);
+            };
             for (const app of apps) {
                 const existingButton = existingAppButtons.get(app.get_id());
                 // An application icon cannot change size in place: its texture is replaced, and with it its animations.
@@ -117,8 +155,7 @@ export function withDockBuild(Base) {
                     existingButton._dockHoverAnimationUpdate?.(true);
                     if (existingButton._dockHoverAnimationUpdate)
                         screen.hoverAnimationUpdates.add(existingButton._dockHoverAnimationUpdate);
-                    screen.appButtons.push(existingButton);
-                    screen.dock.add_child(existingButton);
+                    place(existingButton);
                     this._positionNotificationBadge(existingButton);
                     this._positionTransferProgress(existingButton);
                     continue;
@@ -127,24 +164,10 @@ export function withDockBuild(Base) {
                     existingAppButtons.delete(app.get_id());
                     existingButton.destroy();
                 }
-                const button = this._createDockAppButton(screen, app, iconSize, iconPadding);
-                screen.appButtons.push(button);
-                screen.dock.add_child(button);
+                place(this._createDockAppButton(screen, app, iconSize, iconPadding));
             }
             for (const button of existingAppButtons.values())
                 button.destroy();
-
-            this._addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding);
-            this._locationShortcuts?.(screen, iconSize);
-            for (const uri of dockFolders)
-                this._addDockFolder(screen, uri, iconSize, iconPadding);
-            for (const kind of ['recent', 'downloads'] as const) {
-                if (this._settings.get_boolean(`dock-smart-${kind}`))
-                    this._addDockSmartStack(screen, kind, iconSize, iconPadding);
-            }
-            for (const folder of appFolders)
-                this._addDockAppFolder(screen, folder, iconSize, iconPadding);
-            this._addDockWidgetInstances(screen, widgets, iconSize, iconPadding);
         }
 
         _addDockLauncherAndShortcuts(screen, shortcuts, downloads, iconSize, iconPadding) {

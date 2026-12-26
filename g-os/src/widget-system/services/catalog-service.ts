@@ -1,15 +1,16 @@
 import GLib from 'gi://GLib';
-import St from 'gi://St';
 import Gio from 'gi://Gio';
-import { ResourceScope, signal, type GosWidgetRawContext, type GosWidgetResult, type ReadonlySignal } from 'gnome-extension-framework/runtime';
+import { ResourceScope, signal, watchFolder, type GosWidgetRawContext, type GosWidgetResult, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { ExtensionInfo } from '../../core/services/tokens.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import { buildCatalog, type Catalog, type CatalogEntry } from '../models/catalog.ts';
+import { collectionFolders, withCollections } from '../models/collections.ts';
 import { GioFileSystem } from './gio-file-system.ts';
 import { joinPath } from '../models/file-system.ts';
+import { WidgetStylesheets } from './widget-styles.ts';
 import { WidgetStore } from '../models/store.ts';
-import { bundledWidgetRoot, userWidgetRoot } from './paths.ts';
+import { bundledWidgetRoot, collectionRoots, userWidgetRoot } from './paths.ts';
 import type { WidgetInstancesService } from './instances-service.ts';
 import { createSimpleWidget } from '../models/simple-widget.ts';
 import { resolveFrameworkMarkers, usesFrameworkMarkers } from '../models/framework-markers.ts';
@@ -17,6 +18,8 @@ import { resolveFrameworkMarkers, usesFrameworkMarkers } from '../models/framewo
 export type CreateWidget = (context: GosWidgetRawContext & Record<string, any>) => GosWidgetResult;
 
 export { userWidgetRoot } from './paths.ts';
+
+const REFRESH_DELAY = 300;
 
 /**
  * The widget catalog: bundled and user widgets, highest compatible version of each id, and their `create`
@@ -31,9 +34,14 @@ export class WidgetCatalogService implements Service {
   /** Incremented each time a JavaScript module finishes loading, so surfaces can create pending views. */
   private readonly loadedSignal = signal(0);
   private readonly creators = new Map<string, CreateWidget>();
-  private readonly styles = new Map<string, () => void>();
+  private readonly styles = new WidgetStylesheets(this.fs);
   private readonly scope = new ResourceScope();
   private readonly extensionPath: string;
+  private readonly roots = collectionRoots();
+  /** The folders where the user adds choices, watched. */
+  private followed = new ResourceScope();
+  private packages: Catalog = { entries: new Map(), errors: [] };
+  private refreshing = 0;
   private generation = 0;
   private loads = 0;
   readonly catalog: ReadonlySignal<Catalog> = this.current;
@@ -51,8 +59,10 @@ export class WidgetCatalogService implements Service {
 
   stop(): void {
     this.generation++;
+    this.followed.dispose();
+    if (this.refreshing) GLib.source_remove(this.refreshing);
+    this.refreshing = 0;
     this.scope.dispose();
-    for (const unload of this.styles.values()) unload();
     this.styles.clear();
     this.creators.clear();
   }
@@ -79,8 +89,36 @@ export class WidgetCatalogService implements Service {
         this.instances.report(entry.manifest.id, error);
       }
     }
-    this.syncStyles(catalog);
-    this.current.set(catalog);
+    this.styles.sync(catalog);
+    this.packages = catalog;
+    this.refreshCollections();
+  }
+
+  /** Reads what the user added to the options of the widgets, and follows it: a face is drawn again as soon as it is saved. */
+  private refreshCollections(): void {
+    this.followed.dispose();
+    this.followed = new ResourceScope();
+    for (const name of collectionFolders(this.packages)) {
+      const folder = joinPath(this.roots.data, name);
+      try {
+        this.fs.makeDirectory(folder);
+        const inside = this.fs.list(folder).filter((entry) => entry.type === 'directory').map((entry) => joinPath(folder, entry.name));
+        for (const path of [folder, ...inside]) watchFolder(Gio.File.new_for_path(path), () => this.refreshSoon(), this.followed, Gio.FileMonitorFlags.WATCH_MOVES);
+      } catch (error) {
+        console.error(`g-os: ${folder}`, error);
+      }
+    }
+    this.current.set(withCollections(this.packages, this.fs, this.roots));
+  }
+
+  /** An editor or a copy writes several times: the folders are read once it is done. */
+  private refreshSoon(): void {
+    if (this.refreshing) GLib.source_remove(this.refreshing);
+    this.refreshing = GLib.timeout_add(GLib.PRIORITY_DEFAULT, REFRESH_DELAY, () => {
+      this.refreshing = 0;
+      this.refreshCollections();
+      return GLib.SOURCE_REMOVE;
+    });
   }
 
   private register(entry: CatalogEntry, generation: number): void {
@@ -114,26 +152,5 @@ export class WidgetCatalogService implements Service {
     const resolved = resolveFrameworkMarkers(source, (name) => this.fs.uri(joinPath(this.extensionPath, 'gef', `${name}.js`)));
     this.fs.writeTextAtomic(copy, resolved);
     return import(this.fs.uri(copy));
-  }
-
-  /** One stylesheet per widget id, the one of the version in use. */
-  private syncStyles(catalog: Catalog): void {
-    const theme = St.ThemeContext.get_for_stage(global.stage as any).get_theme();
-    const wanted = new Set<string>();
-    for (const entry of catalog.entries.values()) {
-      if (entry.manifest.css) wanted.add(this.fs.uri(joinPath(entry.directory, entry.manifest.css)));
-    }
-    for (const [uri, unload] of this.styles) {
-      if (!wanted.has(uri)) {
-        unload();
-        this.styles.delete(uri);
-      }
-    }
-    for (const uri of wanted) {
-      if (this.styles.has(uri)) continue;
-      const file = Gio.File.new_for_uri(uri);
-      theme.load_stylesheet(file);
-      this.styles.set(uri, () => theme.unload_stylesheet(file));
-    }
   }
 }

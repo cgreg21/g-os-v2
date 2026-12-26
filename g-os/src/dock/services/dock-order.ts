@@ -190,6 +190,7 @@ export function withDockOrder(Base) {
                 const wasCancelled = !success;
                 this._clearDockGroupPreview(screen);
                 screen.reorder = null;
+                this._forgetDockRest(screen);
                 if (state.dropMonitor)
                     DND.removeDragMonitor(state.dropMonitor);
                 for (const candidate of state.buttons) {

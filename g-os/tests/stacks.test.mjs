@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Calls, shownIn, stackOf, stackOnto, turned, unstack, updateInstance } from '../src/widget-system/models/stacks.ts';
-import { duplicateWidgetInstance, readWidgetInstances } from '../src/widget-system/models/instances.ts';
+import { duplicateWidgetInstance } from '../src/widget-system/models/free-cell.ts';
+import { readWidgetInstances } from '../src/widget-system/models/instances.ts';
 
 const widget = (id, column, more = {}) => ({ id, widget: 'clock', target: 'desktop', monitor: 'monitor-0', column, row: 1, anchor: 'tl',
   offsetX: 0, offsetY: 0, columns: 7, rows: 4, locked: false, foreground: false, enabled: true, dockSize: 0, config: { id }, ...more });

@@ -1254,7 +1254,7 @@
       },
       "desktop-icons-label-shadow": {
         "type": "b",
-        "default": false,
+        "default": true,
         "summary": "Ombre sous les textes des icônes du bureau"
       },
       "dock-icons-shadow": {

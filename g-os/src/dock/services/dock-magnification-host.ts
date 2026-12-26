@@ -59,7 +59,7 @@ export function withDockMagnification(Base) {
         /** Fills the Docks again when a change of margins, spacing or available space calls for another icon size. */
         _refitDocks() {
             if (this._screens.some(screen => screen.dock && this._fittedDockIconSize(screen) !== screen.dockIconSize))
-                this._queueDockRebuild();
+                this._queueDockRebuild(true);
         }
 
         _applyDockMetrics(screen) {
@@ -317,9 +317,10 @@ export function withDockMagnification(Base) {
             if (surface.width <= 0 || surface.height <= 0)
                 return;
             const horizontal = screen.position === 0;
-            const start = Math.round((horizontal ? surface.x : surface.y) + shift);
+            const glide = screen.dockGlideEdges ?? {start: 0, end: 0};
+            const start = Math.round((horizontal ? surface.x : surface.y) + shift + glide.start);
             const end = Math.round((horizontal ? surface.x + surface.width : surface.y + surface.height) +
-                shift + growth);
+                shift + growth + glide.end);
             const geometry = horizontal
                 ? {x: start, y: Math.round(surface.y), width: end - start, height: Math.round(surface.height)}
                 : {x: Math.round(surface.x), y: start, width: Math.round(surface.width), height: end - start};

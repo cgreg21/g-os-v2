@@ -4,8 +4,10 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { effect } from 'gnome-extension-framework/runtime';
 import { mountShellView, appear, disappear, fadeIn } from 'gnome-extension-framework/ui';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import type { CatalogEntry } from '../models/catalog.ts';
-import { nextWidgetGridCell, widgetMinimumSize, type WidgetInstance } from '../models/instances.ts';
+import { nextWidgetGridCell } from '../models/free-cell.ts';
+import { widgetMinimumSize, type WidgetInstance } from '../models/instances.ts';
 import type { Screen } from '../../core/services/screens-service.ts';
 import { newDockSize } from '../models/contract.ts';
 import { GalleryState } from '../models/gallery-state.ts';
@@ -49,6 +51,7 @@ export class WidgetGallery {
       return Clutter.EVENT_STOP;
     });
     this.actor = actor;
+    settleChildStyles(actor);
 
     const area = (target === 'dock' ? null : screen?.workArea) ?? Main.layoutManager.primaryMonitor
       ?? { x: 0, y: 0, width: GALLERY_WIDTH, height: GALLERY_HEIGHT };
@@ -62,6 +65,12 @@ export class WidgetGallery {
       state.rows();
       fadeIn(grid);
     }));
+  }
+
+  /** The gallery as it opens from the desktop, for `rehearsePanel`. */
+  panel(): St.Widget {
+    const state = new GalleryState(() => this.host.entries(), 'desktop');
+    return mountShellView(WidgetGalleryView, { state }).view.node as St.BoxLayout;
   }
 
   /** Closes the gallery: it fades out, then leaves the stage. A new gallery may open during the fade. */

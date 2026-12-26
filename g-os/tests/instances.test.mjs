@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { duplicateWidgetInstance, nextWidgetGridCell } from '../dist/widget-system/models/free-cell.js';
 import {
-  WIDGET_APPEARANCE_FIELDS, duplicateWidgetInstance, nextWidgetGridCell, readWidgetInstances, readWidgetState, removeWidgetState,
+  WIDGET_APPEARANCE_FIELDS, readWidgetInstances, readWidgetState, removeWidgetState,
   widgetConfiguration, widgetFields, widgetGridPlacement, widgetMinimumSize, withThemeCard, writeWidgetState,
 } from '../dist/widget-system/models/instances.js';
 
@@ -59,7 +60,7 @@ test('grid placement, minimum size and free cells', () => {
   assert.deepEqual(widgetGridPlacement(desktop({ column: 9, row: 1 }), area, 32), { x: 100 + 192, y: 50 + 32, width: 128, height: 96 });
   assert.equal(widgetMinimumSize(desktop({ columns: 1 }), { width: 200 }, 32).columns, 7);
   const instances = [desktop()];
-  assert.deepEqual(nextWidgetGridCell(instances, 'DP-1', 4, 3, 32, 320, 160), { column: 4, row: 0 });
+  assert.deepEqual(nextWidgetGridCell(instances, 'DP-1', 4, 3, 32, 320, 160), { column: 4, row: 0, areaWidth: 320, areaHeight: 160 });
   const copy = duplicateWidgetInstance(desktop({ locked: true }), instances, [{ id: 'DP-1', width: 320, height: 160 }], 32, 'b');
   assert.equal(copy.id, 'b');
   assert.equal(copy.locked, false);

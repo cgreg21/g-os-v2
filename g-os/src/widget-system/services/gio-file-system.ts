@@ -22,7 +22,7 @@ export class GioFileSystem implements WidgetFileSystem {
 
   list(path: string): WidgetFileEntry[] {
     const entries: WidgetFileEntry[] = [];
-    const enumerator = Gio.File.new_for_path(path).enumerate_children('standard::name,standard::type,standard::size', NOFOLLOW, null);
+    const enumerator = Gio.File.new_for_path(path).enumerate_children('standard::name,standard::type,standard::size,time::modified,time::modified-usec', NOFOLLOW, null);
     try {
       let info;
       while ((info = enumerator.next_file(null))) {
@@ -31,6 +31,7 @@ export class GioFileSystem implements WidgetFileSystem {
           name: info.get_name(),
           type: type === Gio.FileType.DIRECTORY ? 'directory' : type === Gio.FileType.REGULAR ? 'file' : 'other',
           size: info.get_size(),
+          modified: info.get_attribute_uint64('time::modified') * 1_000_000 + info.get_attribute_uint32('time::modified-usec'),
         });
       }
     } finally {

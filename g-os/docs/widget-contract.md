@@ -32,6 +32,7 @@ Chaque champ de `configuration` peut dire où et comment la fenêtre de configur
 | `subtitle` | Précision sous le titre (à côté du titre pour un champ de texte). |
 | `labels` | Textes affichés à la place des valeurs de `choices`, dans le même ordre. |
 | `pictures` | Pour un `select` : l'image de chaque valeur de `choices`, dans le même ordre (chemins dans le paquet). La fenêtre montre alors les images au lieu d'une liste. |
+| `collection` | Pour un `select` avec `pictures` : le dossier où l’utilisateur ajoute ses propres choix (voir « Choix ajoutés par l’utilisateur »). |
 | `section` | Onglet : `content` (Contenu) ou `appearance` (Apparence). Par défaut, les couleurs et les polices sont dans Apparence, le reste dans Contenu. |
 | `group` | Titre du groupe qui réunit les champs. |
 | `block` | Titre d'un bloc replié, pour une longue série de champs. |
@@ -41,6 +42,22 @@ Chaque champ de `configuration` peut dire où et comment la fenêtre de configur
 Sur le bureau, l'option commune « Couleurs des textes et des icônes » (`adaptive-colors`) laisse g-os remplacer le blanc, le noir et les gris du widget selon le fond d'écran. Une couleur vive est gardée, éclaircie ou foncée si elle devient illisible. Un champ `color` qui n'a de sens qu'avec l'option par défaut le dit par `"when": {"adaptive-colors": "Choisies"}` : le widget reçoit alors du blanc. Un dessin suit l'option s'il lit sa couleur dans le style de sa zone (`area.get_theme_node().get_foreground_color()`).
 
 La valeur enregistrée d'un champ caché est conservée. Une version de g-os qui ne connaît pas ces champs les ignore.
+
+## Choix ajoutés par l’utilisateur
+
+Une option peut recevoir des choix en plus de ceux du paquet, par exemple les cadrans de l’horloge analogique :
+
+```json
+{"key": "face", "type": "select", "choices": ["classic"], "pictures": ["assets/faces/classic/preview.png"],
+ "collection": {"folder": "faces", "file": "face.json", "options": {"info-top": "slots.top"}}}
+```
+
+- Chaque choix est un dossier de `~/.local/share/g-os-2/<folder>/`. Il contient le fichier `file`, un JSON avec un `name`, et si possible une image `preview.png`. Ce sont des données : g-os les trouve et les montre, le widget les lit.
+- `options` dit à quelles options du widget ces choix donnent un effet. Ici, `info-top`, qui attend certaines valeurs de `face` avec `when`, est aussi montrée pour un choix dont le JSON a une propriété `slots.top`.
+- La valeur de l’option est `user:<dossier>`, qui ne peut pas se confondre avec un choix du paquet.
+- `api.addedChoices?.(clé)` donne au widget la liste `{value, folder, picture}` : la valeur, l’adresse du dossier, et le chemin où le widget peut dessiner l’image d’un choix qui n’en a pas. `api.watchAddedChoices?.(clé, fonction)` donne la même liste tout de suite, puis à chaque changement.
+- g-os suit ces dossiers. Quand un fichier change, seuls les widgets qui montrent ce choix sont refaits.
+- Un choix supprimé laisse sa place au premier du paquet ; s’il revient, le widget le retrouve.
 
 ## Détails dans la barre supérieure
 

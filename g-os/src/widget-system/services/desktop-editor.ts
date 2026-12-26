@@ -1,4 +1,5 @@
 import type St from 'gi://St';
+import { slideFrom } from '../../common/services/slide-from.ts';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import type { LifecycleScope } from 'gnome-extension-framework/runtime';
@@ -230,12 +231,16 @@ export function attachDesktopEditor(widget: EditedWidget, lifecycle: LifecycleSc
   return {
     update(instance, next) {
       if (cancelTracking) return;
+      const before = layer.rect();
       saved = current = instance;
       if (next.x !== area.x || next.y !== area.y || next.width !== area.width || next.height !== area.height) {
         area = next;
         size = { width: area.width, height: area.height };
       }
       place(rectOf(current));
+      // Put somewhere else by a menu, the preferences or a change of screen, and not by the drag: it glides there.
+      const { x, y } = layer.rect();
+      for (const shown of [actor, standIn, overlay]) slideFrom(shown, before.x - x, before.y - y);
     },
   };
 }

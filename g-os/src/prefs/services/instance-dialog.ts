@@ -7,6 +7,8 @@ export {instanceChanges} from '../models/instance-changes.ts';
 
 /** Edits one instance in a dialog. The change is saved on "Enregistrer" only. */
 export function editInstance(m: PrefsModel, model: WidgetManagerModel, target: Target, monitors: Monitor[], instance: WidgetInstance): void {
+    // A face may have been added since the window was opened.
+    model.reload();
     const form = m.mount(InstanceEditor, {model, target, monitors, instance});
     openDialog(m, form.view.node, {
         title: model.entry(instance.widget)?.manifest.name ?? instance.widget, width: 720, height: 780,

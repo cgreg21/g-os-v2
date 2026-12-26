@@ -3,9 +3,11 @@ import Clutter from 'gi://Clutter';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {createMenuCard, createMenuHeader, createMenuRow} from '../models/menu-layout.ts';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
+import {onChange} from '../../common/models/on-change.ts';
 
 export class RadioStatusMenu {
     [key: string]: any;
+    private readonly rows = onChange();
     constructor(menu, icon, {toggle, title, openSettings, deviceChangeSignal = null}) {
         this.menu = menu; this.icon = icon; this.toggle = toggle; this.destroyed = false; this.cleanup = new ResourceScope(); this.client = toggle?._client;
         this.toolkit = {St, Clutter, PopupMenu};
@@ -29,7 +31,7 @@ export class RadioStatusMenu {
             this.cleanup.connect(this.client, deviceChangeSignal, () => this.refresh());
         if (this.client)
             this.cleanup.connect(this.client, 'device-removed', () => this.refresh());
-        this.cleanup.connect(menu, 'open-state-changed', () => this.refresh());
+        this.cleanup.connect(menu, 'open-state-changed', (_menu, open) => { if (open) this.refresh(); });
         this.refresh();
     }
     _deviceRow(device) {
@@ -59,13 +61,17 @@ export class RadioStatusMenu {
         const devices: any[] = enabled ? Array.from(this.client?.getDevices?.() ?? []) : [];
         const connected = Array.from(devices.filter(device => device.connected));
         const available = Array.from(devices.filter(device => !device.connected && device.connectable !== false)).slice(0, 4);
-        this.connectedSection.removeAll();
-        for (const device of connected)
-            this.connectedSection.addMenuItem(this._deviceRow(device));
+        const facts = [...connected, ...available].map(device => [device.get_object_path?.() ?? device.address, device.alias, device.icon,
+            device.connected, Number(device.batteryPercentage)]);
+        this.rows(facts, () => {
+            this.connectedSection.removeAll();
+            for (const device of connected)
+                this.connectedSection.addMenuItem(this._deviceRow(device));
+            this.otherItem.menu.removeAll();
+            for (const device of available)
+                this.otherItem.menu.addMenuItem(this._deviceRow(device));
+        });
         this.connectedSection.box.visible = connected.length > 0;
-        this.otherItem.menu.removeAll();
-        for (const device of available)
-            this.otherItem.menu.addMenuItem(this._deviceRow(device));
         this.otherItem.visible = available.length > 0;
         this.top.update({detail: !enabled ? 'Désactivé' : connected.length > 1 ? `${connected.length} appareils connectés`
             : connected.length === 1 ? '1 appareil connecté' : 'Aucun appareil'});

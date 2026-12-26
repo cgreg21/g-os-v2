@@ -2,6 +2,7 @@ import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
 import {fillWidgetDetails} from '../../widget-details/services/widget-details-menu.ts';
+import {addedRevision} from '../../widget-system/models/collections.ts';
 import {widgetConfiguration} from '../../widget-system/models/instances.ts';
 import {dockLength} from '../../widget-system/models/contract.ts';
 
@@ -64,7 +65,7 @@ export function withDockWidgetInstances(Base) {
             for (const instance of this._instances.instances.get().filter(value => value.enabled && value.target === 'dock')) {
                 const entry = this._catalog.entry(instance.widget);
                 const layoutKey = JSON.stringify([iconSize, iconPadding, screen.position, instance.dockSize === 1, instance.locked,
-                    entry?.manifest.version, entry?.directory, instance.config ?? {}]);
+                    entry?.manifest.version, entry?.directory, addedRevision(entry, instance.config ?? {}), instance.config ?? {}]);
                 let actor = existing.get(instance.id) ?? null;
                 existing.delete(instance.id);
                 if (actor && actor._dockWidgetLayoutKey !== layoutKey) {

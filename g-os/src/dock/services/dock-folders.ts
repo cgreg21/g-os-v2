@@ -233,7 +233,26 @@ export function withDockFolders(Base) {
                     icon: app.get_app_info?.().get_icon() ?? null}));
             const adapter = {get_uri: () => `app-folder:${id}`, view: current?.view ?? -1,
                 open: () => Main.overview.showApps()};
+            // A grid stays as it is from one opening to the next; a pile comes in again each time.
+            const from = JSON.stringify([current, this._dockSettingsRevision(), screen.monitor.width, screen.monitor.height,
+                files.map(({name, app, icon}) => [name, icon?.to_string(), isAppRunning(app)])]);
+            if (menu.filledFrom === from && !this._isDockFolderStack(adapter))
+                return;
+            menu.filledFrom = from;
             this._renderDockFolderMenu(menu, adapter, files, screen);
+        }
+
+        /** Changes with the settings of the Dock, which say how the items of a folder look. */
+        _dockSettingsRevision(): number {
+            if (this._dockSettingsChanges === undefined) {
+                this._dockSettingsChanges = 0;
+                this._scope.connect(this._settings, 'changed', (_settings, key: string) => {
+                    if (/^dock-|icon/.test(key))
+                        this._dockSettingsChanges++;
+                });
+                this._scope.add(() => { this._dockSettingsChanges = undefined; });
+            }
+            return this._dockSettingsChanges;
         }
 
         /** A folder shows the running dot while one of its applications runs, as an application icon does. */

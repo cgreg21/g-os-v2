@@ -90,7 +90,7 @@ export class WidgetList {
     }
 
     placement(instance: WidgetInstance): string {
-        return placementText(instance, this.target(), this.stackSize(instance));
+        return placementText(this.m().widgets.placed(instance), this.target(), this.stackSize(instance));
     }
 
     private stackSize(instance: WidgetInstance): number {

@@ -64,12 +64,17 @@ export function openIconMenu(source: St.Widget, items: DesktopItem[], actions: I
         menu.addAction('Éjecter', () => unmountDesktopItem(mount, true));
     else if (mount?.can_unmount())
         menu.addAction(items[0].category === 'network' ? 'Déconnecter' : 'Démonter', () => unmountDesktopItem(mount, false));
-    menu.open(true as any);
+    menu.open();
     return menu;
 }
 
 export function closeIconMenu(menu: PopupMenu.PopupMenu): void {
-    menu.close(0 as any);
     Main.panel.menuManager.removeMenu(menu);
-    menu.destroy();
+    if (!menu.actor.visible) {
+        menu.destroy();
+        return;
+    }
+    // It fades out first.
+    menu.connect('menu-closed', () => menu.destroy());
+    menu.close();
 }

@@ -845,7 +845,7 @@
       <summary>Ombre sous les icônes du bureau</summary>
     </key>
     <key name="desktop-icons-label-shadow" type="b">
-      <default>false</default>
+      <default>true</default>
       <summary>Ombre sous les textes des icônes du bureau</summary>
     </key>
     <key name="dock-icons-shadow" type="b">

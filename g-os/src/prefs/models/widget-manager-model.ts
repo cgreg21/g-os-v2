@@ -1,11 +1,12 @@
 import type Gio from 'gi://Gio';
 import {signal} from 'gnome-extension-framework/runtime';
 import {buildCatalog, type Catalog, type CatalogEntry} from '../../widget-system/models/catalog.ts';
+import {withCollections} from '../../widget-system/models/collections.ts';
 import {GioFileSystem} from '../../widget-system/services/gio-file-system.ts';
 import {WidgetStore} from '../../widget-system/models/store.ts';
-import {bundledWidgetRoot, userWidgetRoot} from '../../widget-system/services/paths.ts';
+import {bundledWidgetRoot, collectionRoots, userWidgetRoot} from '../../widget-system/services/paths.ts';
 import {readWidgetInstances, removeWidgetState, widgetMinimumSize, type Area, type WidgetInstance} from '../../widget-system/models/instances.ts';
-
+import {placedOn} from '../../widget-system/models/equivalent-place.ts';
 import {updateInstance} from '../../widget-system/models/stacks.ts';
 
 export type Target = 'desktop' | 'dock' | 'topbar';
@@ -37,7 +38,8 @@ export class WidgetManagerModel {
     }
 
     reload(): void {
-        this.current.set(buildCatalog([{origin: 'bundled', store: this.bundledStore}, {origin: 'user', store: this.userStore}]));
+        const packages = buildCatalog([{origin: 'bundled', store: this.bundledStore}, {origin: 'user', store: this.userStore}]);
+        this.current.set(withCollections(packages, new GioFileSystem(), collectionRoots()));
     }
 
     /** Tells the Shell to read the catalog again. */
@@ -69,6 +71,16 @@ export class WidgetManagerModel {
     instances(): WidgetInstance[] {
         return readWidgetInstances(this.settings.get_string('widget-instances'))
             .map(instance => widgetMinimumSize(instance, this.entry(instance.widget)?.manifest.minimum, this.grid()));
+    }
+
+    /** A desktop widget as it is on the present work area of its screen; as it is stored when the screen is not there. */
+    placed(instance: WidgetInstance): WidgetInstance {
+        const monitor = this.monitors().find(({id}) => id === instance.monitor);
+        const area = monitor?.workArea ?? monitor;
+        if (instance.target !== 'desktop' || !area?.width || !area.height)
+            return instance;
+        const there = this.instances().filter(one => one.target === 'desktop' && one.monitor === instance.monitor && (one.enabled || one.id === instance.id));
+        return placedOn(there, {width: area.width, height: area.height}, this.grid()).get(instance.id) ?? instance;
     }
 
     /** Saves the instances and forgets the state of the removed ones. */

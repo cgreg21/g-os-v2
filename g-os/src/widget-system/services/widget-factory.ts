@@ -118,7 +118,7 @@ export class WidgetFactory implements Service {
       const config = adaptive ? withoutChosenColors(fields, chosen) : chosen;
       let actor: St.Widget | undefined;
       // The card has no animated background any more: widgets that report a level keep their static card.
-      const api = createWidgetApi({ fs: this.catalog.fs, settings: this.settings, clock: this.clock, instances: this.instances, extensions: this.extensions },
+      const api = createWidgetApi({ fs: this.catalog.fs, catalog: this.catalog, settings: this.settings, clock: this.clock, instances: this.instances, extensions: this.extensions },
         { instance, entry, config, screen: options.screen, compact, setDynamicLevel: () => undefined, setEmpty: (value) => empty.set(value),
           setCalling: (value) => calling.set(value), launched: () => options.launched?.() }, scope);
       result = create({ api, instance, monitor, target: instance.target, config, ...options, orientation: Clutter.Orientation } as any) as any;

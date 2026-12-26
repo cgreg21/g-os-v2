@@ -9,13 +9,26 @@ import St from 'gi://St';
 export function settleChildStyles(actor: Clutter.Actor): void {
     const shown = actor.get_children().filter(child => child.visible);
     if (actor instanceof St.Widget && shown.length > 0) {
-        markChild(shown[0], 'first-child');
-        markChild(shown.at(-1)!, 'last-child');
+        for (const child of shown) {
+            markChild(child, 'first-child', child === shown[0]);
+            markChild(child, 'last-child', child === shown.at(-1));
+        }
     }
     shown.forEach(settleChildStyles);
 }
 
-function markChild(child: Clutter.Actor, state: string): void {
-    if (child instanceof St.Widget)
+/** The same for the only item of a menu that is already shown: call it before the item is added to the menu. */
+export function settleOnlyItem(item: Clutter.Actor): void {
+    settleChildStyles(item);
+    markChild(item, 'first-child', true);
+    markChild(item, 'last-child', true);
+}
+
+function markChild(child: Clutter.Actor, state: string, wanted: boolean): void {
+    if (!(child instanceof St.Widget) || child.has_style_pseudo_class(state) === wanted)
+        return;
+    if (wanted)
         child.add_style_pseudo_class(state);
+    else
+        child.remove_style_pseudo_class(state);
 }
