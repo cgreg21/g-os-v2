@@ -1,25 +1,20 @@
 import { clamp } from 'gnome-extension-framework/runtime';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
-import {mountActor, conceal, reveal} from 'gnome-extension-framework/ui';
-import {DockAppBadge} from '../components/dock-app-badge.ts';
-import {setNotificationBadgeCount} from './notification-badge.ts';
+import {conceal, reveal} from 'gnome-extension-framework/ui';
+import {addNotificationBadge, setNotificationBadgeCount} from './notification-badge.ts';
 
 /** Scale of a folder item's icon under the pointer: a small growth, as the Dock's own hover. */
 const HOVER_SCALE = 1.08;
 
-/** The count badge of an application in a folder: a corner of `stack`, as the Dock's application icons have. */
-export function addNotificationBadge(item: St.Button, stack: St.Widget, appId: string, counts: Map<string, number>, style: string): void {
-    const badge = mountActor<St.Label>(DockAppBadge, {});
-    badge.set_style(style);
-    badge.x_align = Clutter.ActorAlign.END;
-    badge.y_align = Clutter.ActorAlign.START;
-    stack.add_child(badge);
+/** The count badge of an application in a folder: on the corner of its icon, as the Dock's application icons have. */
+export function addFolderItemBadge(item: St.Button, stack: St.Widget, icon: St.Icon, appId: string, counts: Map<string, number>, style: string): void {
+    const badge = addNotificationBadge(stack, icon, style);
     Object.assign(item, {notificationBadge: badge, notificationAppId: appId});
     setNotificationBadgeCount(badge, counts.get(appId) ?? 0);
 }
 
-export function syncFolderItemBadges(actor: Clutter.Actor & {notificationAppId?: string; notificationBadge?: St.Label},
+export function syncFolderItemBadges(actor: Clutter.Actor & {notificationAppId?: string; notificationBadge?: St.Bin},
     counts: Map<string, number>): void {
     if (actor.notificationAppId !== undefined && actor.notificationBadge)
         setNotificationBadgeCount(actor.notificationBadge, counts.get(actor.notificationAppId) ?? 0);
@@ -45,12 +40,12 @@ export function attachFolderItemHover(item: St.Button, icon: St.Icon | null): vo
  * In a grid the names are truncated: the full name of the file or application appears in the Dock tooltip above
  * the item, as the Dock's own icons show theirs.
  */
-export function attachGridTooltip(item: St.Button, screen: any, name: string): void {
+export function attachGridTooltip(item: St.Button & {windowPreview?: {isOpen: boolean}}, screen: any, name: string): void {
     item.connect('notify::hover', () => {
         const tooltip = screen?.tooltip;
         if (!tooltip)
             return;
-        if (!item.hover) {
+        if (!item.hover || item.windowPreview?.isOpen) {
             conceal(tooltip);
             return;
         }

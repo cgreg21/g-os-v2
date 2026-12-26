@@ -5,15 +5,15 @@ import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {createMenuAnchor, createTaskScheduler} from 'gnome-extension-framework/ui';
 
 /**
- * Keeps a dock popup's arrow centred on its button while the dock is magnified: the arrow follows an anchor placed
- * from the button's untransformed position, instead of the magnified actor the popup would otherwise measure.
+ * Keeps a dock popup still while the dock is magnified: it points at an anchor placed from the button at rest, instead
+ * of the magnified actor the popup would otherwise follow. A menu stops the magnification: it opens right over the
+ * icon at rest. Something shown while the icon is magnified is over its largest size (`magnified`).
  * Does nothing when the dock is not at the bottom or has no magnification.
  */
 export function anchorDockMenu(menu: PopupMenu.PopupMenu & {_dockPositionAnchor?: St.Widget; _arrowAlignment: number},
-    screen: any, button: St.Widget, cleanup: ResourceScope, alignment = 0.5): void {
+    screen: any, button: St.Widget, cleanup: ResourceScope, {magnified = false} = {}): void {
     if (screen.position !== 0 || !screen.magnificationBackground)
         return;
-    menu._arrowAlignment = alignment;
     const anchor = createMenuAnchor();
     Main.uiGroup.add_child(anchor);
     menu._dockPositionAnchor = anchor;
@@ -33,14 +33,13 @@ export function anchorDockMenu(menu: PopupMenu.PopupMenu & {_dockPositionAnchor?
         const parent = button.get_parent();
         if (!parent)
             return false;
-        const [parentX] = parent.get_transformed_position();
+        const [parentX, parentY] = parent.get_transformed_position();
         const box = button.get_allocation_box();
         const x = parentX + box.x1;
         const width = box.x2 - box.x1;
-        // The popup sits above the icon itself, not above the dock: a magnified icon rises over the dock's top edge.
-        const [, iconTop] = button.get_transformed_position();
+        const rise = magnified ? (box.y2 - box.y1) * (screen.magnificationAmplitude ?? 0) : 0;
         const gap = 8 * St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const [valid, localX, localY] = Main.uiGroup.transform_stage_point(x, iconTop - gap);
+        const [valid, localX, localY] = Main.uiGroup.transform_stage_point(x, parentY + box.y1 - rise - gap);
         if (!valid || ![localX, localY, width].every(Number.isFinite))
             return false;
         anchor.set_position(localX, localY);

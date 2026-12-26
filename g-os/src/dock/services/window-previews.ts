@@ -1,15 +1,30 @@
+import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ResourceScope, clamp } from 'gnome-extension-framework/runtime';
 import {createWindowPreviewList} from '../components/window-preview-list.ts';
 import {previewRow} from './window-preview-rows.ts';
-import {createScrollBox, createTaskScheduler} from 'gnome-extension-framework/ui';
+import {createMenuAnchor, createScrollBox, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {anchorDockMenu} from './dock-menu-anchor.ts';
+import {PointerGrab} from './pointer-grab.ts';
+
+/** Time to go from a button to its preview, in ms. */
+const LEAVE = 200;
+/** From an item of a folder, the pointer may have to cross the other ones. */
+const LEAVE_FOLDER = 500;
+
+/** Where a preview opens. */
+export interface PreviewPlace {
+    /** The side of its arrow. */
+    readonly side: number;
+    /** The open folder that has the button; its preview goes over the whole folder, or beside the button. */
+    readonly folder: St.Widget | null;
+}
 
 export class DockWindowPreview {
     [key: string]: any;
-    constructor(button, screen, { uiGroup,
+    constructor(button, screen, {uiGroup, place, getApps, onEscape,
         getWindows, getDelay, allowed, activate, timestamp, onOpen, onClose}) {
-        Object.assign(this, {button, screen, uiGroup,
+        Object.assign(this, {button, screen, uiGroup, place, getApps, onEscape,
             getWindows, getDelay, allowed, activate, timestamp, onOpen, onClose});
         this.tasks = createTaskScheduler();
         this.menu = null;
@@ -19,7 +34,9 @@ export class DockWindowPreview {
         this.disposed = false;
         button.connect('notify::hover', () => this.updateHover());
         button.connect('clicked', () => this.close());
-        button.connect('menu-state-changed', (_button, open) => { if (open) this.close(); });
+        // Only the icons that GNOME makes have this signal.
+        if (button.app)
+            button.connect('menu-state-changed', (_button, open) => { if (open) this.close(); });
         button.connect('destroy', () => this.destroy());
     }
 
@@ -54,7 +71,7 @@ export class DockWindowPreview {
         this.tasks.cancel('hide');
         if (!this.isOpen || this._pointerInside())
             return;
-        this.tasks.timeout('hide', 200, () => {
+        this.tasks.timeout('hide', this.place.folder ? LEAVE_FOLDER : LEAVE, () => {
             if (!this.button.hover && !this._pointerInside())
                 this.close();
         });
@@ -63,9 +80,12 @@ export class DockWindowPreview {
     _ensureMenu() {
         if (this.menu)
             return;
-        this.menu = new PopupMenu.PopupMenu(this.button, 0.5, this.screen.popupSide);
+        this.menu = new PopupMenu.PopupMenu(this.button, 0.5, this.place.side);
         this.menuCleanup = new ResourceScope();
-        anchorDockMenu(this.menu, this.screen, this.button, this.menuCleanup);
+        if (!this.place.folder)
+            anchorDockMenu(this.menu, this.screen, this.button, this.menuCleanup, {magnified: true});
+        else if (this.place.side === St.Side.BOTTOM)
+            this._anchorOverFolder(this.menu, this.place.folder);
         this.menu.actor.add_style_class_name('g-os-popup');
         this.menu.actor.add_style_class_name('g-os-window-previews');
         this.menu.actor.reactive = true;
@@ -80,12 +100,36 @@ export class DockWindowPreview {
         });
         this.menu.connect('open-state-changed', (_menu, open) => {
             if (!open) {
+                this.grab?.release();
+                this.grab = null;
                 this._disconnectWindows();
                 this.menu.removeAll();
                 this.list = null;
                 this.onClose();
             }
         });
+    }
+
+    /**
+     * Points the menu over the folder, in line with the button: the preview hides none of the other items.
+     * The button stays the source of the menu, which disconnects itself from it when it is destroyed.
+     */
+    _anchorOverFolder(menu, folder) {
+        const anchor = createMenuAnchor();
+        this.uiGroup.add_child(anchor);
+        this.menuCleanup.add(() => anchor.destroy());
+        const [x] = this.button.get_transformed_position();
+        const [width] = this.button.get_transformed_size();
+        const [, y] = folder.get_transformed_position();
+        const [, left, top] = this.uiGroup.transform_stage_point(x, y);
+        anchor.set_position(left, top);
+        anchor.set_size(width, 1);
+        const open = menu.open.bind(menu);
+        menu.open = (...args) => {
+            const result = open(...args);
+            menu._boxPointer.setPosition(anchor, menu._arrowAlignment);
+            return result;
+        };
     }
 
     _disconnectWindows() {
@@ -130,8 +174,8 @@ export class DockWindowPreview {
                 });
             }
         }
-        if (typeof this.button.app?.connect === 'function')
-            this.windowCleanup.connect(this.button.app, 'windows-changed', () => this.refresh());
+        for (const app of this.getApps())
+            this.windowCleanup.connect(app, 'windows-changed', () => this.refresh());
         // No scrollbar unless the windows overflow the popup; then it floats over the thumbnails.
         const gap = 12;
         const contentWidth = windows.length * width + (windows.length - 1) * gap;
@@ -156,6 +200,8 @@ export class DockWindowPreview {
         if (this._render()) {
             this.onOpen();
             this.menu.open(0);
+            if (this.place.folder)
+                this.grab = new PointerGrab(this.menu.actor, () => this.onEscape());
         }
     }
 

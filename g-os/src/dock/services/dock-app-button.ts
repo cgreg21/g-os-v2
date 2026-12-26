@@ -2,10 +2,12 @@ import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
+import {anchorDockMenu} from './dock-menu-anchor.ts';
 import type St from 'gi://St';
-import {mountActor, mountShellView, conceal, createTaskScheduler} from 'gnome-extension-framework/ui';
-import {DockAppBadge} from '../components/dock-app-badge.ts';
+import {mountShellView, conceal} from 'gnome-extension-framework/ui';
+import {addNotificationBadge, followIcon} from './notification-badge.ts';
 import {DockTransferProgress} from '../components/dock-transfer-progress.ts';
 
 /** The Dock button of one application: the Shell AppIcon with its badge, progress bar, tooltip and menu. */
@@ -58,33 +60,17 @@ export function withDockAppButton(Base) {
                 return this._cycleAppWindowFromDock(app, delta)
                     ? Clutter.EVENT_STOP : Clutter.EVENT_PROPAGATE;
             });
-            button.notificationBadge = mountActor<St.Label>(DockAppBadge, {});
-            button.notificationBadge.set_style(this._dockBadgeStyle());
-            button.notificationBadge.set_pivot_point(0.5, 0.5);
+            button.notificationBadge = addNotificationBadge(button.get_child(), button.icon.icon, this._dockBadgeStyle());
             this._attachDockDot(button, button._dot);
-            button.get_child().add_child(button.notificationBadge);
-            const tasks = createTaskScheduler();
-            const placeIndicators = () => {
-                this._positionNotificationBadge(button);
-                this._positionTransferProgress(button);
-            };
-            const positionBadge = () => {
-                placeIndicators();
-                tasks.idleOnce('indicators', placeIndicators);
-            };
-            for (const signal of ['notify::allocation', 'notify::scale-x', 'notify::scale-y',
-                'notify::translation-x', 'notify::translation-y'])
-                button.icon.icon.connect(signal as any, positionBadge);
-            button.get_child().connect('notify::allocation', positionBadge);
-            button.notificationBadge.connect('notify::allocation', positionBadge);
-            button.connect('destroy', () => tasks.destroy());
             const progress = mountShellView(DockTransferProgress, {width: iconSize}).refs<{bar: St.Widget; fill: St.Widget}>();
             button.progressBar = progress.bar;
             button.progressFill = progress.fill;
             button.get_child().add_child(button.progressBar);
-            button.progressBar.connect('notify::allocation', positionBadge);
+            followIcon(button.progressBar, button.icon.icon, () => this._positionTransferProgress(button));
             this._attachTooltip(screen, button, () => this._appDescription(app, screen));
             let summarySignal = 0;
+            let menuAnchor: ResourceScope | null = null;
+            button.connect('destroy', () => menuAnchor?.dispose());
             const updateSummary = () => {
                 const count = this._windowsForDock(app).length;
                 if (!button.windowSummary) {
@@ -107,6 +93,10 @@ export function withDockAppButton(Base) {
                 }
                 conceal(screen.tooltip);
                 if (opened) {
+                    if (!menuAnchor) {
+                        menuAnchor = new ResourceScope();
+                        anchorDockMenu(button._menu, screen, button, menuAnchor);
+                    }
                     button._menu.actor.add_style_class_name('g-os-popup');
                     this._revealDock(screen);
                     updateSummary();

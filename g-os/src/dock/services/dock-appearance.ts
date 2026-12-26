@@ -4,7 +4,6 @@ import {edgeBorderStyle} from '../../common/models/edge-border.ts';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {DockWindowPreview} from './window-previews.ts';
 import {DockItem} from '../models/dock-item.ts';
 import {DOCK_BACKGROUND_CUSTOM, DOCK_BACKGROUND_TRANSPARENT, dockBackgroundHasColor, dockBackgroundStyle, dockBadgeStyle} from '../models/dock-background.ts';
 import {RoundedBackdrop} from '../../core/services/rounded-backdrop.ts';
@@ -42,30 +41,8 @@ export function withDockAppearance(Base) {
                 onFocusOut: () => update(),
                 onClick: () => conceal(screen.tooltip),
             });
-            if (button.app && this._settings.get_boolean('dock-window-previews')) {
-                button.windowPreview = new DockWindowPreview(button, screen, {
-                    uiGroup: Main.uiGroup,
-                    getWindows: () => this._windowsForDock(button.app),
-                    getDelay: () => this._settings.get_int('dock-window-preview-delay'),
-                    allowed: () => !screen.disposed && !screen.monitor.inFullscreen && !screen.reorder &&
-                        screen.dockContainer.visible !== false && !Main.overview.visible && Main.sessionMode?.currentMode !== 'unlock-dialog' &&
-                        !button._menu?.isOpen && !(screen.shortcutMenus ?? []).some(menu => menu.isOpen),
-                    activate: window => Main.activateWindow(window), timestamp: () => global.get_current_time(),
-                    onOpen: () => {
-                        for (const other of this._screens) {
-                            for (const candidate of other.appButtons ?? []) {
-                                if (candidate !== button)
-                                    candidate.windowPreview?.close();
-                            }
-                        }
-                        conceal(screen.tooltip);
-                        this._revealDock(screen);
-                    },
-                    onClose: () => { if (!screen.disposed) this._queueDockHide(screen); },
-                });
-                const overviewSignal = Main.overview.connect('showing', () => button.windowPreview.close());
-                button.connect('destroy', () => Main.overview.disconnect(overviewSignal));
-            }
+            if (button.app)
+                this._attachWindowPreview(screen, button, () => [button.app]);
         }
 
         /** Shows the tooltip of a Dock next to an actor: above it, or beside it for a vertical Dock. */

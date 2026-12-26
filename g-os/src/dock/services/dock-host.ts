@@ -10,6 +10,8 @@ import {withDockOrder} from './dock-order.ts';
 import {withDockFolders} from './dock-folders.ts';
 import {withDockFolderMenus} from './dock-folder-menus.ts';
 import {withDockPile} from './dock-pile.ts';
+import {withDockMenuPreparation} from './dock-menu-preparation.ts';
+import {withDockWindowPreviews} from './dock-window-previews.ts';
 import {withDockAppearance} from './dock-appearance.ts';
 import {withDockMagnification} from './dock-magnification-host.ts';
 import {withDockMenus} from './dock-menus.ts';
@@ -72,7 +74,7 @@ class DockHostBase {
 }
 
 const DockHostClass: any = [withDockVisibility, withDockMotion, withDockOrder, withDockFolders, withDockFolderMenus, withDockPile,
-    withDockAppearance, withDockMagnification, withDockMenus, withDockDownloads, withDockActivity, withDockGeometry,
+    withDockMenuPreparation, withDockWindowPreviews, withDockAppearance, withDockMagnification, withDockMenus, withDockDownloads, withDockActivity, withDockGeometry,
     withDockShortcuts, withDockWidgetInstances, withDockBuild, withDockAppButton, withDockScreens,
     withDockSettings].reduce<any>((base, part: any) => part(base), DockHostBase);
 

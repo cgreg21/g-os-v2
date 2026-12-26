@@ -1,4 +1,4 @@
-/* St CSS, loaded into the GNOME Shell theme. Desktop: a macOS-style calendar card. The month in red, the day
+/* St CSS, loaded into the GNOME Shell theme. Desktop: a macOS-style calendar card. The month in the accent colour, the day
  * large and light, the weekday quiet. The month view reuses the g-os calendar, styled in g-os (stylesheet.css). */
 .g-os-desktop-widget-calendar {
     spacing: 2px;
@@ -9,9 +9,9 @@
 .g-os-desktop-widget-month {
     font-size: 13px;
     font-weight: 700;
-    color: #ff453a;
+    color: st-lighten(-st-accent-color, 10%);
 }
-/* Red is hard to read on the accent colour. */
+/* The theme card has the accent colour itself. */
 .g-os-widget-background-theme .g-os-desktop-widget-month { color: rgba(245, 245, 247, 0.85); }
 
 .g-os-desktop-widget-day {

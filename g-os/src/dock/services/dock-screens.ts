@@ -38,7 +38,7 @@ export function withDockScreens(Base) {
                 lifecycle: new LifecycleScope(createTaskScheduler(), chrome),
                 dockAdjustmentCleanup: new ResourceScope(),
                 interactionDnd: this._layout.dnd(screenId(monitor)),
-                appButtons: [], shortcutMenus: [], folderButtons: []};
+                appButtons: [], shortcutMenus: [], folderButtons: [], windowPreviews: new Set()};
             screen.lifecycle.add(() => screen.dockAdjustmentCleanup.dispose());
             screen.tooltip = createDockTooltip();
             topChromeActor = screen.tooltip;

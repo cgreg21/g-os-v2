@@ -129,10 +129,8 @@ export class DockService implements Service {
 
     /** Closes the window previews opened from the Dock (before the window switcher shows). */
     closeWindowPreviews(): void {
-        for (const screen of this.host?._screens ?? []) {
-            for (const button of screen.appButtons ?? [])
-                button.windowPreview?.close();
-        }
+        for (const screen of this.host?._screens ?? [])
+            this.host!._closeWindowPreviews(screen);
     }
 
     /** Where the Dock is seen on a screen; null without a Dock there, or while it is hidden. */

@@ -32,10 +32,12 @@ export function withDockMenus(Base) {
                     return;
                 if (open) {
                     conceal(screen.tooltip);
+                    this._closeWindowPreviews(screen);
                     this._revealDock(screen);
                     onOpen(menu);
                 } else {
                     menu.pileShown = false;
+                    this._closeWindowPreviews(screen);
                     onClose();
                     this._finishDockMenu(screen);
                     this._queueDockHide(screen);
@@ -43,10 +45,9 @@ export function withDockMenus(Base) {
             });
             if (contextual)
                 DockItem.for(button, screen).setContextMenu(menu).bindContextMenu(menu, Clutter);
-            // Not the manager of the panel, which would open this menu when the pointer passes over the icon while one of its own is open.
-            this._menuManager ??= new PopupMenu.PopupMenuManager(Main.uiGroup);
+            // A manager of its own: a shared one opens this menu when the pointer passes over the icon while another is open.
             ownPopupMenu({
-                source: button, menu, uiGroup: Main.uiGroup, menuManager: this._menuManager,
+                source: button, menu, uiGroup: Main.uiGroup, menuManager: new PopupMenu.PopupMenuManager(Main.uiGroup),
                 onDestroy: () => {
                     disposed = true;
                     cleanup.dispose();

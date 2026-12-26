@@ -5,11 +5,12 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {registerShadowDragSource} from 'gnome-extension-framework/ui';
 import {folderViewOptions} from '../../common/models/app-folders.ts';
+import {settleChildStyles} from '../../common/services/child-styles.ts';
 import { folderBatches } from 'gnome-extension-framework/runtime';
 import {stackButtonContent} from '../components/button-stack.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {createDockFolderItem} from '../components/dock-folder-item.ts';
-import {addNotificationBadge, attachFolderItemHover, attachGridTooltip, syncFolderItemBadges} from './dock-folder-items.ts';
+import {addFolderItemBadge, attachFolderItemHover, attachGridTooltip, syncFolderItemBadges} from './dock-folder-items.ts';
 import {WAIT, type PileRow} from './dock-pile.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
 import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
@@ -23,7 +24,8 @@ const OPEN_FOLDER = 'Ouvrir le dossier';
 
 export function withDockFolderMenus(Base) {
     return class extends Base {
-        _openDockFolder(screen, button, folder) {
+        /** The menu of a folder of files, made once. */
+        _dockFolderMenu(screen, button, folder) {
             if (!button.folderMenu) {
                 let request: any = null;
                 let disposed = false;
@@ -50,7 +52,7 @@ export function withDockFolderMenus(Base) {
                     },
                 });
             }
-            button.folderMenu.open();
+            return button.folderMenu;
         }
 
         _openFolder(folder) {
@@ -82,6 +84,11 @@ export function withDockFolderMenus(Base) {
         /** Fills the popup of a folder: its items, then a message if there is one. A pile only shows its text after `delay`. */
         _renderDockFolderMenu(menu, folder, files, screen, message = files.length ? '' : 'Dossier vide', delay = 0) {
             menu.removeAll();
+            this._fillDockFolderMenu(menu, folder, files, screen, message, delay);
+            settleChildStyles(menu.box);
+        }
+
+        _fillDockFolderMenu(menu, folder, files, screen, message, delay) {
             const pile = this._isDockFolderStack(folder);
             const options = folderViewOptions(this._settings, pile ? 'pile' : 'grille',
                 folder.open ? folder.get_uri() : `folder:${folder.get_uri()}`);
@@ -170,7 +177,8 @@ export function withDockFolderMenus(Base) {
             button.folderEntryUri = file.uri;
             if (!file.app)
                 return;
-            addNotificationBadge(button, stack, file.app.get_id(), this._notificationCountsByApp(), this._dockBadgeStyle());
+            addFolderItemBadge(button, stack, icon, file.app.get_id(), this._notificationCountsByApp(), this._dockBadgeStyle());
+            this._attachFolderItemPreview(screen, button, file.app, menu, this._isDockFolderStack(folder));
             registerShadowDragSource({
                 controller: screen.interactionDnd,
                 actor: button,

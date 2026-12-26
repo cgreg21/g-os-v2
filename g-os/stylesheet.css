@@ -20,11 +20,12 @@
 .g-os-window-preview-header { spacing: 6px; }
 .g-os-window-preview-close { padding: 2px; }
 .g-os-notification-badge {
-	min-width: 14px;
-	min-height: 14px;
+	/* Without the padding: a single figure makes a disc of 18px. */
+	min-width: 10px;
+	min-height: 18px;
 	padding: 0 4px;
-	border-radius: 7px;
-	font-size: 9px;
+	border-radius: 9px;
+	font-size: 10px;
 	font-weight: bold;
 	color: #ffffff;
 }
@@ -37,10 +38,11 @@
 .g-os-dock-app-folder-tile { background-color: rgba(255, 255, 255, 0.14); border-radius: 12px; }
 .g-os-dock-app-folder-frame { border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 12px; }
 .g-os-dock-app-folder-badge {
-	min-width: 14px;
+	min-width: 10px;
+	min-height: 18px;
 	padding: 0 4px;
-	border-radius: 7px;
-	font-size: 9px;
+	border-radius: 9px;
+	font-size: 10px;
 	font-weight: bold;
 	color: #ffffff;
 	background-color: rgba(0, 0, 0, 0.6);
@@ -535,8 +537,8 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 .g-os-compact-pictures .g-os-compact-picture { margin: 0 0.1875em; }
 .g-os-compact-framed { background-color: rgba(255, 255, 255, 0.14); }
 .g-os-compact-alert { color: #ffb340; }
-.g-os-compact-caption { font-weight: 700; color: #ff453a; }
-/* Red is hard to read on the accent colour. */
+.g-os-compact-caption { font-weight: 700; color: st-lighten(-st-accent-color, 10%); }
+/* The theme card has the accent colour itself. */
 .g-os-widget-background-theme .g-os-compact-caption { color: rgba(245, 245, 247, 0.85); }
 .g-os-compact-text { font-weight: 600; font-feature-settings: "tnum"; }
 .g-os-compact-title { font-weight: bold; font-feature-settings: "tnum"; }
@@ -600,7 +602,7 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 
 /*
  * The month calendar (panel/components/month-calendar.gtpl), as in the macOS calendar: a quiet header, small
- * weekday headings, round day cells, today in the accent blue, the days of other months faded. Scoped to the
+ * weekday headings, round day cells, today in the accent colour, the days of other months faded. Scoped to the
  * component's own class, so the Shell's calendar keeps its theme.
  */
 .g-os-month-calendar .calendar-month-label {
@@ -639,9 +641,9 @@ StBin.g-os-widget-surface-topbar > * { padding: 0; }
 }
 .g-os-month-calendar .calendar-today,
 .g-os-month-calendar .calendar-today:hover {
-	color: #ffffff;
+	color: -st-accent-fg-color;
 	font-weight: 700;
-	background-color: #0a84ff;
+	background-color: -st-accent-color;
 }
 /* The theme card has the accent colour too. */
 .g-os-widget-background-theme .g-os-month-calendar .datemenu-today-button { color: rgba(245, 245, 247, 0.85); }

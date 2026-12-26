@@ -11,6 +11,9 @@ import { animationsEnabled } from 'gnome-extension-framework/ui';
 const laters = global.compositor.get_laters();
 
 
+/** Half of the height of a notification badge, and a margin. */
+const BADGE_OVERHANG = 10;
+
 export function withDockMagnification(Base) {
     return class extends Base {
         /**
@@ -83,6 +86,9 @@ export function withDockMagnification(Base) {
                     room: (limit - length) / 2,
                 });
             }
+            // The badge of the largest icon goes over its corner.
+            if (magnified)
+                fit = {...fit, crossHeadroom: fit.crossHeadroom + BADGE_OVERHANG};
             screen.magnificationPadding = fit.crossHeadroom * scale;
             screen.magnificationAxisPadding = fit.axisHeadroom * scale;
             screen.magnificationAmplitude = fit.amplitude;

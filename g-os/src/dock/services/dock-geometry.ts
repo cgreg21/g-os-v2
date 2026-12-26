@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Mtk from 'gi://Mtk';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {placeNotificationBadge} from './notification-badge.ts';
 
 const laters = global.compositor.get_laters();
 
@@ -12,24 +13,8 @@ export function withDockGeometry(Base) {
         _positionNotificationBadge(button) {
             // Folders showing a preview have no icon: their badge sits on the whole button instead.
             const icon = button.icon?.icon ?? button.get_child?.();
-            const container = button.get_child?.();
-            const badge = button.notificationBadge;
-            if (!icon || !container || !badge)
-                return;
-            const [iconX, iconY] = icon.get_transformed_position();
-            const [iconWidth, iconHeight] = icon.get_transformed_size();
-            if (iconWidth <= 0 || iconHeight <= 0)
-                return;
-            const [success, x, y] = container.transform_stage_point(iconX + iconWidth, iconY);
-            if (!success || !Number.isFinite(x) || !Number.isFinite(y))
-                return;
-            const [, width] = badge.get_preferred_width(-1);
-            const [, height] = badge.get_preferred_height(width);
-            const allocation = badge.get_allocation_box();
-            if (![width, height, allocation.x1, allocation.y1].every(Number.isFinite))
-                return;
-            badge.translation_x = x - allocation.x1 - width / 2;
-            badge.translation_y = y - allocation.y1 - height / 2;
+            if (icon && button.notificationBadge)
+                placeNotificationBadge(button.notificationBadge, icon);
         }
 
         _positionTransferProgress(button) {

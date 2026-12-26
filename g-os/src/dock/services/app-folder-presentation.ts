@@ -33,7 +33,8 @@ export function decorateAppFolder(button: St.Button, {stack, content: preview}: 
             setIconShadow(icon as St.Icon, true);
     }
     if (presentation.badge) {
-        stack.add_child(new St.Label({style_class: 'g-os-dock-app-folder-badge', text: String(apps.length),
+        const count = new St.Label({text: String(apps.length), x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
+        stack.add_child(new St.Bin({style_class: 'g-os-dock-app-folder-badge', child: count,
             x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.START}));
     }
     if (presentation.hover)

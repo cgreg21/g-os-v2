@@ -1,1 +1,3 @@
-<StLabel class="g-os-notification-badge" [xAlign]="1" [yAlign]="1" [visible]="false" />
+<StBin class="g-os-notification-badge" [visible]="false">
+  <StLabel [xAlign]="2" [yAlign]="2" />
+</StBin>

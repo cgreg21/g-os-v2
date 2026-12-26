@@ -14,7 +14,7 @@ export function withDockMotion(Base) {
 
         _dockHasFocus(screen) {
             const focus = global.stage.get_key_focus();
-            return (screen.appButtons ?? []).some(button => button.windowPreview?.isOpen) ||
+            return this._windowPreviewOpen(screen) ||
                 Boolean(focus && screen.dockContainer?.contains(focus));
         }
 
@@ -127,8 +127,7 @@ export function withDockMotion(Base) {
         }
 
         _hideDock(screen, immediate = false) {
-            for (const button of screen.appButtons ?? [])
-                button.windowPreview?.close();
+            this._closeWindowPreviews(screen);
             this._cancelDockHide(screen);
             screen.dockPeek = false;
             const dock = screen.dockContainer;

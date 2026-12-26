@@ -43,7 +43,7 @@ export function withDockBuild(Base) {
                 if (!screen.dock)
                     continue;
                 const menuOpen = (screen.appButtons ?? []).some(button => button._menu?.isOpen) ||
-                    (screen.appButtons ?? []).some(button => button.windowPreview?.isOpen) ||
+                    this._windowPreviewOpen(screen) ||
                     (screen.shortcutMenus ?? []).some(menu => menu.isOpen);
                 if (menuOpen || screen.reorder) {
                     screen.rebuildPending = true;
@@ -68,6 +68,7 @@ export function withDockBuild(Base) {
                 this._configureDockOrder(screen);
                 this._configureDockMagnification(screen);
                 this._setDockInteraction(screen, this._settings.get_int('dock-background-mode') !== 1);
+                this._queueDockMenuPreparation(screen);
             }
             this._positionDock();
             this._updateDockIconGeometries();

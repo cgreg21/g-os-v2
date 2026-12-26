@@ -3,6 +3,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { ownPopupMenu, ResourceScope, signal } from 'gnome-extension-framework/runtime';
+import { settleChildStyles } from '../../common/services/child-styles.ts';
 import { activateApp, openSettingsPanel } from '../../core/services/apps.ts';
 import { createMonthCalendar } from '../../panel/components/month-calendar.ts';
 import { createMenuHeader, type MenuHeaderOptions } from '../../panel/models/menu-layout.ts';
@@ -100,6 +101,7 @@ export function fillWidgetDetails(menu: PopupMenu.PopupMenu, deps: DetailsDepend
     if (!open || scope) return;
     scope = new ResourceScope();
     content.set_child(details.actor(scope, menu));
+    settleChildStyles(menu.box);
   });
   // Once it has faded away.
   menu.connect('menu-closed', () => {
