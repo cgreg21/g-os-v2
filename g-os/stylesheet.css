@@ -15,6 +15,9 @@
 	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 .g-os-dock-drop-mark { border-radius: 2px; background-color: -st-accent-color; box-shadow: 0 0 4px rgba(0, 0, 0, 0.55); }
+/* The name of an open folder of the applications, and the field that renames it: the folder has the size of what it holds. */
+.app-folder-dialog .folder-name-container .folder-name-label, .app-folder-dialog .folder-name-container .folder-name-entry { font-size: 1.2em; font-weight: 700; }
+.app-folder-dialog .folder-name-container .folder-name-entry { width: 14em; }
 .g-os-window-preview-list { spacing: 12px; }
 .g-os-window-preview { spacing: 8px; }
 .g-os-window-preview-header { spacing: 6px; }

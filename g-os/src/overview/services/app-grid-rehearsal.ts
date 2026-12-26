@@ -2,14 +2,13 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ControlsState } from 'resource:///org/gnome/shell/ui/overviewControls.js';
+import { ICON_SIZES } from '../models/folder-size.ts';
 import { settleChildStyles } from '../../common/services/child-styles.ts';
 
 /** The part of the height that GNOME leaves between the rows of the overview. */
 const SPACING = 0.02;
 /** The largest part of it that GNOME gives to its Dash. It keeps this place even when the Dash is hidden. */
 const DASH = 0.16;
-/** The sizes that GNOME tries for the icons, the largest first. */
-const ICON_SIZES = [96, 64, 48, 32, 24, 16];
 
 /** The widgets shown under an actor, parents first: the style of a parent is part of the ones of its children. */
 function* shownWidgets(actor: Clutter.Actor): Generator<St.Widget> {
