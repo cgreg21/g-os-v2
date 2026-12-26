@@ -24,3 +24,9 @@ export function glassLook(percent: { strength: number; brightness: number; satur
   const [strength, brightness, saturation, grain] = [percent.strength, percent.brightness, percent.saturation, percent.grain].map((value) => Math.max(0, value / 100)) as [number, number, number, number];
   return { tint: tint ?? PLAIN_GLASS.tint, strength: tint ? Math.min(1, strength) : 0, brightness, saturation, grain };
 }
+
+/** The look of each of `count` blurs that cover one another, so that together they have the one of a single blur. */
+export function sharedGlass(look: GlassLook, count: number): GlassLook {
+  const share = (factor: number) => factor ** (1 / count);
+  return { ...look, strength: 1 - share(1 - look.strength), brightness: share(look.brightness), saturation: share(look.saturation) };
+}

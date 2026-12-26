@@ -16,6 +16,7 @@ type Update = (bar: PanelBar) => void;
 
 const moveFrame: Update = (bar) => bar.updateFrame();
 const redrawBackground: Update = (bar) => bar.updateBackground();
+const fadeBlur: Update = (bar) => bar.updateFade();
 const showButtons: Update = (bar) => {
   const { settings } = bar.deps;
   bar.searchButton.visible = settings.bool('panel-show-search');
@@ -30,7 +31,7 @@ const foldItems: Update = (bar) => { finishDrag(bar, false); syncCollapse(bar); 
 
 /** What each key changes in a bar that is already there: a bar takes a third of a second to build again. */
 const LIVE: Readonly<Record<string, Update>> = {
-  'panel-height': applyMetrics,
+  'panel-height': (bar) => { applyMetrics(bar); bar.updateFade(); },
   'panel-text-scale': applyMetrics,
   'panel-font': applyMetrics,
   'panel-padding-horizontal': applyMetrics,
@@ -48,6 +49,9 @@ const LIVE: Readonly<Record<string, Update>> = {
   'panel-background-mode': redrawBackground,
   'panel-blur': redrawBackground,
   'panel-blur-radius': redrawBackground,
+  'panel-fade-blur': fadeBlur,
+  'panel-fade-blur-radius': fadeBlur,
+  'panel-fade-blur-reach': fadeBlur,
   'panel-floating': moveFrame,
   'panel-edge-margin': moveFrame,
   'panel-layout': reloadLayout,

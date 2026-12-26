@@ -372,6 +372,20 @@
       <default>12</default>
       <summary>Intensité du flou du Dock</summary>
     </key>
+    <key name="dock-fade-blur" type="b">
+      <default>false</default>
+      <summary>Rendre le fond d’écran de plus en plus flou vers le bord, derrière le Dock</summary>
+    </key>
+    <key name="dock-fade-blur-radius" type="i">
+      <range min="6" max="60"/>
+      <default>30</default>
+      <summary>Intensité du flou progressif derrière le Dock, au bord de l’écran</summary>
+    </key>
+    <key name="dock-fade-blur-reach" type="i">
+      <range min="0" max="300"/>
+      <default>60</default>
+      <summary>Étendue du flou progressif après le Dock, en pixels</summary>
+    </key>
     <key name="dock-padding-horizontal" type="i">
       <range min="0" max="48"/>
       <default>9</default>
@@ -531,6 +545,20 @@
       <range min="4" max="24"/>
       <default>12</default>
       <summary>Intensité du flou de la barre supérieure</summary>
+    </key>
+    <key name="panel-fade-blur" type="b">
+      <default>false</default>
+      <summary>Rendre le fond d’écran de plus en plus flou vers le bord, derrière la barre</summary>
+    </key>
+    <key name="panel-fade-blur-radius" type="i">
+      <range min="6" max="60"/>
+      <default>30</default>
+      <summary>Intensité du flou progressif derrière la barre, au bord de l’écran</summary>
+    </key>
+    <key name="panel-fade-blur-reach" type="i">
+      <range min="0" max="300"/>
+      <default>60</default>
+      <summary>Étendue du flou progressif après la barre, en pixels</summary>
     </key>
     <key name="panel-height" type="i">
       <range min="24" max="48"/>

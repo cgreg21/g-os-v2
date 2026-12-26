@@ -4,6 +4,7 @@ import GObject from 'gi://GObject';
 import Mtk from 'gi://Mtk';
 import {backdropPadding, backdropsPaused, countTextures, currentGlass, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {reducedSize} from '../models/backdrop-quality.js';
+import {sharedGlass, type GlassLook} from '../models/glass-look.js';
 import {logicalArea} from '../models/backdrop-areas.js';
 import {mainScreen, stageViewOf} from './stage-view.js';
 import type {TextMask} from './text-mask.js';
@@ -56,6 +57,10 @@ class RoundedBackdrop extends Clutter.Effect {
     skipCopies = false;
     /** Cuts the blur to the letters of the actor, a text, instead of its rectangle. */
     letters: TextMask | null = null;
+    /** Shows the blur progressively across the actor: `x * px + y * py + offset`, from 0 (nothing) to 1. */
+    ramp: {readonly x: number; readonly y: number; readonly offset: number} | null = null;
+    /** How many blurs, this one included, cover one another to make a single one: they share its look. */
+    layers = 1;
     level: number | null = null;
     version = 0;
     /**
@@ -222,6 +227,12 @@ class RoundedBackdrop extends Clutter.Effect {
         blur.node.paint(context);
     }
 
+    /** The chosen look, over the one of GNOME. */
+    private glass(): GlassLook {
+        const glass = currentGlass();
+        return sharedGlass({...glass, saturation: glass.saturation * this.look.saturation}, this.layers);
+    }
+
     private setUniform(name: string, value: number) {
         const uniform = this.uniforms.get(name);
         if (uniform?.value === value)
@@ -327,8 +338,8 @@ class RoundedBackdrop extends Clutter.Effect {
         this.setUniform('corner_bottom_right', this.cornerRadii?.[3] ?? this.cornerRadius);
         this.setUniform('pixel_scale', scale * width / localWidth);
         this.setUniform('surface_opacity', actor.get_paint_opacity() / 255);
-        const {tint, strength, brightness, saturation, grain} = currentGlass();
-        this.setUniform('saturation', this.look.saturation * saturation);
+        const {tint, strength, brightness, saturation, grain} = this.glass();
+        this.setUniform('saturation', saturation);
         this.setUniform('noise', this.look.noise * Math.min(1, grain));
         this.setUniform('grain', this.look.noise * Math.max(0, grain - 1));
         this.setUniform('brightness', brightness);
@@ -336,6 +347,9 @@ class RoundedBackdrop extends Clutter.Effect {
         this.setUniform('tint_green', tint[1] / 255);
         this.setUniform('tint_blue', tint[2] / 255);
         this.setUniform('tint_strength', strength);
+        this.setUniform('ramp_x', this.ramp?.x ?? 0);
+        this.setUniform('ramp_y', this.ramp?.y ?? 0);
+        this.setUniform('ramp_offset', this.ramp?.offset ?? 1);
 
         // Only the actor's own rectangle is shown: the pixels around it only feed the blur.
         const [left, top] = [x1 - sourceX, y1 - sourceY];

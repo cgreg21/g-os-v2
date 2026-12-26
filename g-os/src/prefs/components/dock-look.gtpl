@@ -34,6 +34,10 @@
     <GosFeatureRow key="dock-blur" title="Flou de l’arrière-plan" subtitle="Peut solliciter le processeur graphique.">
       <GosSpinRow key="dock-blur-radius" title="Intensité du flou" range="4 24 1" />
     </GosFeatureRow>
+    <GosFeatureRow key="dock-fade-blur" title="Flou progressif" subtitle="Derrière le Dock, le fond d’écran devient flou en allant vers le bord.">
+      <GosSpinRow key="dock-fade-blur-radius" title="Intensité au bord de l’écran" range="6 60 2" />
+      <GosSpinRow key="dock-fade-blur-reach" title="Étendue au-delà du Dock (px)" range="0 300 10" />
+    </GosFeatureRow>
     <GosSwitchRow key="dock-show-shadow" title="Ombre du Dock" />
     <GosSwitchRow key="dock-icons-shadow" title="Ombre sous les icônes" />
     <GosSwitchRow key="dock-text-shadow" title="Ombre sous les textes" subtitle="Les noms dans les piles." />

@@ -4,6 +4,8 @@ const withDock = (keys: string[], ...more: string[]): [string, string[]][] => ke
 export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-blur-radius', ['panel-blur']],
     ['menu-blur-radius', ['menu-blur']],
+    ...['radius', 'reach'].map((name): [string, string[]] => [`panel-fade-blur-${name}`, ['panel-fade-blur']]),
+    ...['radius', 'reach'].map((name): [string, string[]] => [`dock-fade-blur-${name}`, ['show-dock', 'dock-fade-blur']]),
     ['panel-border-width', ['panel-show-border']],
     ['panel-border-color', ['panel-show-border']],
     ['panel-edge-margin', ['panel-floating']],
@@ -47,7 +49,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['panel-show-battery-level', ['panel-show-battery']],
     ...withDock(['dock-background-mode', 'dock-icons-shadow', 'dock-text-shadow', 'dock-hover-highlight', 'dock-window-previews', 'dock-smart-recent', 'dock-smart-downloads', 'dock-smart-days', 'reserve-dock-space',
         'dock-position', 'icon-size', 'dock-icon-padding', 'dock-border-radius', 'dock-edge-margin', 'dock-item-spacing',
-        'dock-padding-top', 'dock-show-border', 'dock-show-shadow', 'dock-blur', 'dock-padding-horizontal',
+        'dock-padding-top', 'dock-show-border', 'dock-show-shadow', 'dock-blur', 'dock-fade-blur', 'dock-padding-horizontal',
         'dock-padding-bottom', 'dock-hover-animation', 'dock-autohide', 'dock-hide-when-covered', 'dock-cycle-windows',
         'show-running-apps', 'show-dock-shortcuts', 'dock-slide-duration', 'dock-slide-curve', 'dock-hover-duration',
         'dock-hover-strength', 'dock-magnify-icons', 'dock-magnify-max', 'dock-launch-animation',

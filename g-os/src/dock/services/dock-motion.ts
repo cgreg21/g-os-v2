@@ -1,6 +1,7 @@
 import { conceal, animationsEnabled } from 'gnome-extension-framework/ui';
 import {panelInset} from '../../panel/models/panel-placement.ts';
 import {dockGap, dockReservation} from '../models/dock-reservation.ts';
+import {EdgeFade} from '../../blur/services/edge-fade.ts';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -232,6 +233,7 @@ export function withDockMotion(Base) {
                 const y = monitor.y + panelHeight + 12 + (availableHeight - height) / 2;
                 this._setDockPosition(screen, Math.round(x), Math.round(y), animate);
                 this._positionDockReservation(screen, {width, height});
+                this._positionDockFade(screen, {width, height});
                 if (screen.edge) {
                     screen.edge.set_width(10);
                     screen.edge.set_height(Math.max(1, monitor.height - panelHeight));
@@ -250,12 +252,28 @@ export function withDockMotion(Base) {
                 Math.round(monitor.x + (monitor.width - width) / 2),
                 Math.round(monitor.y + monitor.height - height - margin), animate);
             this._positionDockReservation(screen, {width, height});
+            this._positionDockFade(screen, {width, height});
             if (screen.edge) {
                 screen.edge.set_width(monitor.width);
                 screen.edge.set_height(10);
                 screen.edge.set_position(monitor.x, monitor.y + monitor.height - 10);
             }
             }
+        }
+
+        /** The progressive blur of the wallpaper behind the Dock, which leaves with it. */
+        _positionDockFade(screen, container) {
+            const edge = (['bottom', 'left', 'right'] as const)[screen.position];
+            if (!screen.dockFade) {
+                screen.dockFade = new EdgeFade(screen.monitor.index, edge, screen.dockContainer);
+                screen.lifecycle.add(() => screen.dockFade.destroy());
+            }
+            screen.dockFade.sync(dockReservation(screen.monitor, screen.position,
+                this._dockSurfaceRectangle(screen, {x: 0, y: 0, ...container}), this._settings.get_int('dock-edge-margin')), {
+                enabled: this._settings.get_boolean('dock-fade-blur'),
+                radius: this._settings.get_int('dock-fade-blur-radius'),
+                reach: this._settings.get_int('dock-fade-blur-reach'),
+            });
         }
 
         /** Keeps windows clear of the dock background, whatever headroom the container adds around it. */

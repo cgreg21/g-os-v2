@@ -27,6 +27,10 @@
     <GosFeatureRow key="panel-blur" title="Flou de l’arrière-plan" subtitle="Peut solliciter le processeur graphique.">
       <GosSpinRow key="panel-blur-radius" title="Intensité du flou" range="4 24 1" />
     </GosFeatureRow>
+    <GosFeatureRow key="panel-fade-blur" title="Flou progressif" subtitle="Derrière la barre, le fond d’écran devient flou en allant vers le bord.">
+      <GosSpinRow key="panel-fade-blur-radius" title="Intensité au bord de l’écran" range="6 60 2" />
+      <GosSpinRow key="panel-fade-blur-reach" title="Étendue au-delà de la barre (px)" range="0 300 10" />
+    </GosFeatureRow>
     <GosFeatureRow key="menu-blur" title="Flou des menus" subtitle="Peut solliciter le processeur graphique.">
       <GosSpinRow key="menu-blur-radius" title="Intensité du flou des menus" range="4 24 1" />
     </GosFeatureRow>

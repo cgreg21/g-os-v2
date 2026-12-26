@@ -276,6 +276,18 @@ settings.set_boolean('dialog-blur', false);
 flush();
 check(!dialogBlur.sensitive, 'coupé, son intensité est grisée');
 settings.reset('dialog-blur');
+for (const [key, place] of [['panel', 'de la barre'], ['dock', 'du Dock']]) {
+  const page = descendants(window).find(child => child instanceof Adw.PreferencesPage && row(child, `Étendue au-delà ${place} (px)`));
+  const [reach, strength] = [row(page, `Étendue au-delà ${place} (px)`), row(page, 'Intensité au bord de l’écran')];
+  check(!reach.sensitive && !strength.sensitive && row(page, 'Flou progressif'), `le flou progressif ${place} est coupé au départ`);
+  settings.set_boolean(`${key}-fade-blur`, true);
+  flush();
+  reach.value = 120;
+  strength.value = 40;
+  flush();
+  check(reach.sensitive && settings.get_int(`${key}-fade-blur-reach`) === 120 && settings.get_int(`${key}-fade-blur-radius`) === 40, `son étendue et son intensité se règlent ${place}`);
+  for (const name of ['', '-reach', '-radius']) settings.reset(`${key}-fade-blur${name}`);
+}
 const correction = row(system, 'Corriger le sens');
 correction.selected = 2;
 check(correction.sensitive && settings.get_int('auto-rotate-correction') === 2, 'le sens de la rotation automatique se corrige');

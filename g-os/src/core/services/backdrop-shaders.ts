@@ -1,7 +1,8 @@
 import type Clutter from 'gi://Clutter';
 import type Cogl from 'gi://Cogl';
 
-// GLSL snippet and types of RoundedBackdrop: rounded corners, saturation, light, tint and grain of the blurred backdrop.
+// GLSL snippet and types of RoundedBackdrop: rounded corners, saturation, light, tint, grain and
+// progressive edge of the blurred backdrop.
 
 export const maskDeclarations = `
 uniform float surface_width;
@@ -24,6 +25,9 @@ uniform float tint_red;
 uniform float tint_green;
 uniform float tint_blue;
 uniform float tint_strength;
+uniform float ramp_x;
+uniform float ramp_y;
+uniform float ramp_offset;
 `;
 
 // The backdrop is opaque, or cut by the letters of a text, with its color already multiplied by alpha. The grain (an interleaved gradient noise)
@@ -55,7 +59,7 @@ vec2 cell = fract(floor(p * pixel_scale) * vec2(0.1031, 0.1030));
 cell += dot(cell, cell.yx + 33.33);
 color += (fract((cell.x + cell.y) * cell.x) - 0.5) * grain * cogl_color_out.a;
 cogl_color_out.rgb = clamp(color, vec3(0.0), vec3(cogl_color_out.a));
-cogl_color_out *= surface_opacity * (1.0 - smoothstep(-edge, edge, distance));
+cogl_color_out *= surface_opacity * (1.0 - smoothstep(-edge, edge, distance)) * smoothstep(0.0, 1.0, dot(p, vec2(ramp_x, ramp_y)) + ramp_offset);
 `;
 
 /** The pixels behind a backdrop, kept between frames: a frame only brings the damaged ones. */

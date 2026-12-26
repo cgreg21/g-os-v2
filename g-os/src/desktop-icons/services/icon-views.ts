@@ -3,6 +3,7 @@ import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { LifecycleScope, PositionDragSession, readRecord } from 'gnome-extension-framework/runtime';
 import {screenId} from '../../core/services/screens-service.js';
+import {placeOnWallpaper} from '../../core/services/wallpaper-layers.js';
 import type {SettingsService} from '../../core/services/settings-service.js';
 import type {LayoutService} from '../../core/services/layout-service.js';
 import type {DesktopWidgetsService} from '../../widget-system/services/desktop-widgets-service.js';
@@ -106,11 +107,7 @@ export class DesktopIconViews {
         scroll.add_action(contextClick);
         scroll.set_position(area.x, area.y);
         scroll.set_size(area.width, area.height);
-        const parent = (Main.layoutManager as any)._backgroundGroup;
-        parent.add_child(scroll);
-        const background = backgroundManagers()[monitor.index]?.backgroundActor;
-        if (background?.get_parent() === parent)
-            parent.set_child_above_sibling(scroll, background);
+        placeOnWallpaper(scroll, monitor.index);
         const view = {scroll, content, monitor};
         this.views.set(monitor.index, view);
         return view;

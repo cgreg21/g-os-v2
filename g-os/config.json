@@ -577,6 +577,29 @@
           "max": 24
         }
       },
+      "dock-fade-blur": {
+        "type": "b",
+        "default": false,
+        "summary": "Rendre le fond d’écran de plus en plus flou vers le bord, derrière le Dock"
+      },
+      "dock-fade-blur-radius": {
+        "type": "i",
+        "default": 30,
+        "summary": "Intensité du flou progressif derrière le Dock, au bord de l’écran",
+        "range": {
+          "min": 6,
+          "max": 60
+        }
+      },
+      "dock-fade-blur-reach": {
+        "type": "i",
+        "default": 60,
+        "summary": "Étendue du flou progressif après le Dock, en pixels",
+        "range": {
+          "min": 0,
+          "max": 300
+        }
+      },
       "dock-padding-horizontal": {
         "type": "i",
         "default": 9,
@@ -808,6 +831,29 @@
         "range": {
           "min": 4,
           "max": 24
+        }
+      },
+      "panel-fade-blur": {
+        "type": "b",
+        "default": false,
+        "summary": "Rendre le fond d’écran de plus en plus flou vers le bord, derrière la barre"
+      },
+      "panel-fade-blur-radius": {
+        "type": "i",
+        "default": 30,
+        "summary": "Intensité du flou progressif derrière la barre, au bord de l’écran",
+        "range": {
+          "min": 6,
+          "max": 60
+        }
+      },
+      "panel-fade-blur-reach": {
+        "type": "i",
+        "default": 60,
+        "summary": "Étendue du flou progressif après la barre, en pixels",
+        "range": {
+          "min": 0,
+          "max": 300
         }
       },
       "panel-height": {

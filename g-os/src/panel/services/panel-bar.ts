@@ -26,6 +26,7 @@ import { PANEL_BACKGROUND_THEME, applyMetrics, setupBlur } from '../models/metri
 import { createPanelBox, createPanelSpacer } from '../components/panel-frame.ts';
 import { createCollapseSlot } from '../components/collapse-slot.ts';
 import { panelPlacement, panelReservation } from '../models/panel-placement.ts';
+import { EdgeFade } from '../../blur/services/edge-fade.ts';
 
 /** In the theme mode, GNOME Shell's native panel classes let the active theme supply background, colors and borders. */
 const panelClass = (mode: number) =>
@@ -75,6 +76,8 @@ export class PanelBar {
   notificationButton: any;
   notificationController: any;
   searchButton: any;
+  /** The progressive blur of the wallpaper behind the bar. */
+  private fade: EdgeFade | null = null;
   /** Invisible strip at the top of the monitor that holds the work area for the bar, floating or not. */
   reservation: St.Widget | null = null;
   preferencesButton: any;
@@ -168,6 +171,9 @@ export class PanelBar {
     this.scope.add(() => this.blurScope?.dispose());
     setupBlur(this);
     applyMetrics(this);
+    this.fade = new EdgeFade(this.screen.index, 'top');
+    this.scope.add(() => this.fade?.destroy());
+    this.updateFade();
     this.glide.start();
   }
 
@@ -208,9 +214,20 @@ export class PanelBar {
     });
   }
 
+  /** The progressive blur keeps its size while a window is maximized: the window is above it. */
+  updateFade(): void {
+    const settings = this.deps.settings;
+    this.fade?.sync(panelReservation(this.screen, settings.int('panel-height'), settings.bool('panel-floating'), settings.int('panel-edge-margin')), {
+      enabled: settings.bool('panel-fade-blur'),
+      radius: settings.int('panel-fade-blur-radius'),
+      reach: settings.int('panel-fade-blur-reach'),
+    });
+  }
+
   /** The bar floats or not, or has another margin. */
   updateFrame(): void {
     this.place(true);
+    this.updateFade();
     this.publishReservation();
     applyMetrics(this);
   }

@@ -12,7 +12,7 @@ export interface Backdrop {
     enabled: boolean;
     /**
      * The place of its window in the stack; null out of the windows. A blur is kept while nothing changes behind it,
-     * whatever is painted above.
+     * whatever is painted above. Below 0 for those of the wallpaper, under every window.
      */
     level: number | null;
     /** Grows each time what is behind it may have changed. */
@@ -118,13 +118,15 @@ function redraw(changed: (backdrop: Backdrop, area: Area) => boolean): void {
 
 const reaches = (from: Backdrop, to: Backdrop): boolean => to.level === null || from.level !== null && from.level < to.level;
 
+const isWindow = (backdrop: Backdrop): boolean => backdrop.level !== null && backdrop.level >= 0;
+
 /**
  * A backdrop showed again a blur it had kept: it is redrawn a little later, in case something else than a window
  * changed behind it, such as the wallpaper or a widget. Those of the windows go together: one by one, they would
  * never stop.
  */
 export function refreshKeptLater(backdrop: Backdrop): void {
-    if (backdrop.level === null) {
+    if (!isWindow(backdrop)) {
         stale.set(backdrop, backdrop.version);
         shortRefresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, quality.keep, () => {
             shortRefresh = 0;
@@ -136,7 +138,7 @@ export function refreshKeptLater(backdrop: Backdrop): void {
     }
     refresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, KEEP, () => {
         refresh = 0;
-        redraw(backdrop => backdrop.level !== null);
+        redraw(isWindow);
         return GLib.SOURCE_REMOVE;
     });
 }
