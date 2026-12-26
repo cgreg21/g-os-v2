@@ -52,6 +52,7 @@ import { ExternalBrightnessService } from '../brightness/services/external-brigh
 import { BlurService } from '../blur/services/blur-service.ts';
 import { DebugRuntimeService } from '../debug/services/debug-runtime-service.ts';
 import { MenuStylesService } from '../core/services/menu-styles-service.ts';
+import { AppGridService } from '../overview/services/app-grid-service.ts';
 import type { Service } from './service.ts';
 
 interface ServiceEntry {
@@ -123,6 +124,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'desktop-icons', provide: DesktopIconsService,
     deps: [SettingsService, ScreensService, LayoutService, DesktopMenuService, DockService, DesktopWidgetsService] },
   { name: 'menu-styles', provide: MenuStylesService, deps: [] },
+  { name: 'app-grid', provide: AppGridService, deps: [] },
   { name: 'debug-runtime', provide: DebugRuntimeService, deps: [] },
   { name: 'blur', provide: BlurService, deps: [SettingsService, DesktopWidgetsService, GameModeService] },
 ];

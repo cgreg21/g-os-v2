@@ -24,6 +24,15 @@ function eachRectangle(region: Mtk.Region, visit: (rect: Mtk.Rectangle) => void)
         visit(iterator.rectangle);
 }
 
+/** Whether an actor and all those it is in are shown, whatever is mapped for the time of a copy. */
+function isShown(actor: Clutter.Actor | null): boolean {
+    for (let next = actor; next; next = next.get_parent()) {
+        if (!next.visible)
+            return false;
+    }
+    return true;
+}
+
 /**
  * Blurs what is behind an actor, within its rounded corners. Like GNOME's own blur of windows, it reads pixels
  * around the actor too, so that something coming close fades in instead of popping up at the edge.
@@ -68,7 +77,12 @@ class RoundedBackdrop extends Clutter.Effect {
             return;
         }
         registerBackdrop(this);
-        const redraw = () => redrawBackdrop(this);
+        // To paint a copy of a window that is not on the screen (the overview, a minimised one), the Shell maps the window for
+        // the time of the painting: asking for a frame there would ask for one at each frame, for as long as the copy shows.
+        const redraw = () => {
+            if (isShown(actor))
+                redrawBackdrop(this);
+        };
         this.tracked = {actor, signals: ['notify::allocation', 'notify::mapped'].map(signal => (actor as any).connect(signal, redraw))};
         this.tracked.signals.push(actor.connect('destroy', () => {
             // The actor drops its handlers itself.

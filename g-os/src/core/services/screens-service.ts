@@ -22,7 +22,8 @@ export function screenId(monitor: { index: number; connector?: string | null }):
 
 /**
  * The monitors as a gef signal. Monitor changes can arrive while Mutter is allocating chrome actors, so updates
- * are deferred to the next idle and coalesced: services rebuild their per-screen actors once per change.
+ * are deferred to the next idle and coalesced: services rebuild their per-screen actors once per change. The Dock gives its
+ * place back while the overview is open: this is not a change of the screens, or the desktop would be made again each time.
  */
 export class ScreensService implements Service {
   private readonly current = signal<readonly Screen[]>([]);
@@ -32,9 +33,14 @@ export class ScreensService implements Service {
 
   start(): void {
     this.refresh();
+    // The Shell makes its wallpapers again, even for screens that look the same.
     this.scope.connect(Main.layoutManager, 'monitors-changed', () => this.tasks.idle('monitors', () => this.refresh()));
-    this.scope.connect(global.display, 'workareas-changed', () => this.tasks.idle('monitors', () => this.refresh()));
-    this.scope.connect(global.display, 'in-fullscreen-changed', () => this.refresh());
+    const areas = () => this.tasks.idle('areas', () => {
+      if (!Main.overview.visible) this.refreshChanged();
+    });
+    this.scope.connect(global.display, 'workareas-changed', areas);
+    this.scope.connect(Main.overview, 'hidden', areas);
+    this.scope.connect(global.display, 'in-fullscreen-changed', () => this.refreshChanged());
   }
 
   stop(): void {
@@ -43,9 +49,18 @@ export class ScreensService implements Service {
   }
 
   private refresh(): void {
+    this.current.set(this.read());
+  }
+
+  private refreshChanged(): void {
+    const screens = this.read();
+    if (JSON.stringify(screens) !== JSON.stringify(this.current.get())) this.current.set(screens);
+  }
+
+  private read(): Screen[] {
     const layout = Main.layoutManager;
     const primary = layout.primaryIndex;
-    this.current.set(layout.monitors.map((monitor: any) => {
+    return layout.monitors.map((monitor: any) => {
       const area = layout.getWorkAreaForMonitor(monitor.index);
       return {
         id: screenId(monitor), index: monitor.index, primary: monitor.index === primary,
@@ -53,6 +68,6 @@ export class ScreensService implements Service {
         workArea: { x: area.x, y: area.y, width: area.width, height: area.height },
         inFullscreen: Boolean(monitor.inFullscreen),
       };
-    }));
+    });
   }
 }

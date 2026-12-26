@@ -16,8 +16,14 @@ const EFFECT = 'g-os-overview-blur';
 export class OverviewBlur {
   private readonly scope = new ResourceScope();
   private boxes: St.Widget[] = [];
+  /**
+   * Holds the place of the wallpapers, always shown: with a new first child at each opening, the overview would no longer
+   * be the first one, and the Shell would style again everything in it.
+   */
+  private readonly layer = new St.Widget();
 
   constructor(private readonly settings: SettingsService) {
+    Main.layoutManager.overviewGroup.insert_child_at_index(this.layer, 0);
     this.scope.connect(Main.overview, 'showing', () => this.sync());
     this.scope.connect(Main.overview, 'hidden', () => this.clear());
     this.scope.connect(Main.layoutManager, 'monitors-changed', () => {
@@ -39,6 +45,7 @@ export class OverviewBlur {
   destroy(): void {
     this.scope.dispose();
     this.clear();
+    this.layer.destroy();
   }
 
   private wallpaperOf({ x, y, width, height, index }: (typeof Main.layoutManager.monitors)[number]): St.Widget {
@@ -46,7 +53,7 @@ export class OverviewBlur {
     box.add_effect_with_name(EFFECT, new Shell.BlurEffect());
     wallpaperCopies.set(box, null);
     wallpaperCopies.set(box, new BackgroundManager({ container: box, monitorIndex: index, controlPosition: false }));
-    Main.layoutManager.overviewGroup.insert_child_at_index(box, 0);
+    this.layer.add_child(box);
     return box;
   }
 
