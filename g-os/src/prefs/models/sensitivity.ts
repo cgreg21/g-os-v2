@@ -15,6 +15,7 @@ export const DEPENDENCIES = new Map<string, string[]>([
     ['app-folder-blur-radius', ['app-folder-blur']],
     ['drop-terminal-autohide', ['drop-terminal-enabled']],
     ['drop-terminal', ['drop-terminal-enabled']],
+    ...['strength', 'speed', 'embers', 'rate', 'battery'].map((name): [string, string[]] => [`wallpaper-live-${name}`, ['wallpaper-live']]),
     ...['folder', 'interval', 'shuffled', 'period'].map((name): [string, string[]] => [`wallpaper-${name}`, ['wallpaper-enabled']]),
     ...['from', 'to', 'weekdays'].map((name): [string, string[]] => [`concentration-${name}`, ['concentration-scheduled']]),
     ...['auto-mode', 'dark-from', 'dark-to', 'auto-themes'].map((name): [string, string[]] => [`theme-${name}`, ['theme-auto']]),

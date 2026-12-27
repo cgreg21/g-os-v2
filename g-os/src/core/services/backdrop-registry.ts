@@ -129,7 +129,7 @@ const isWindow = (backdrop: Backdrop): boolean => backdrop.level !== null && bac
 export function refreshKeptLater(backdrop: Backdrop): void {
     if (!isWindow(backdrop)) {
         stale.set(backdrop, backdrop.version);
-        shortRefresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, quality.keep, () => {
+        shortRefresh ||= GLib.timeout_add(GLib.PRIORITY_DEFAULT, wallpaperMoves ? KEEP * 2 : quality.keep, () => {
             shortRefresh = 0;
             redraw(candidate => stale.get(candidate) === candidate.version);
             stale.clear();
@@ -151,7 +151,21 @@ export function redrawBackdrop(backdrop: Backdrop): void {
 
 /** Redraws the backdrops that read pixels of `area` (stage coordinates), among those that are above what changed. */
 export function redrawBackdropsOver(area: Area, above: (actor: Clutter.Actor) => boolean): void {
-    redraw((backdrop, sampled) => intersects(sampled, area) && above(backdrop.get_actor()!));
+    redrawBackdropsOverAll([area], above);
+}
+
+/** The same for what changed in several places at once. */
+export function redrawBackdropsOverAll(areas: readonly Area[], above: (actor: Clutter.Actor) => boolean): void {
+    redraw((backdrop, sampled) => areas.some(area => intersects(sampled, area)) && above(backdrop.get_actor()!));
+}
+
+/**
+ * While the wallpaper moves, whoever moves it redraws the blurs over it. The screen is then painted all the time: a blur that
+ * shows again what it had kept is no sign of a change behind it any more.
+ */
+let wallpaperMoves = false;
+export function setWallpaperMoves(moves: boolean): void {
+    wallpaperMoves = moves;
 }
 
 /** The quality of every blur (`blur-quality`). */

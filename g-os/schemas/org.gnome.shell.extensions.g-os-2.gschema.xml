@@ -1104,6 +1104,33 @@
       <default>50</default>
       <summary>Intensité de l’ombre des fenêtres Picture-in-Picture (%)</summary>
     </key>
+    <key name="wallpaper-live" type="b">
+      <default>false</default>
+      <summary>Animer les parties vives du fond d’écran</summary>
+    </key>
+    <key name="wallpaper-live-strength" type="i">
+      <range min="10" max="100"/>
+      <default>50</default>
+      <summary>Ampleur du mouvement du fond d’écran, en pour cent</summary>
+    </key>
+    <key name="wallpaper-live-speed" type="i">
+      <range min="10" max="100"/>
+      <default>50</default>
+      <summary>Vitesse du fond d’écran animé : 50 est la normale</summary>
+    </key>
+    <key name="wallpaper-live-embers" type="b">
+      <default>true</default>
+      <summary>Braises sur le fond d’écran animé</summary>
+    </key>
+    <key name="wallpaper-live-rate" type="i">
+      <range min="0" max="2"/>
+      <default>1</default>
+      <summary>Images par seconde du fond d’écran animé : 0 quinze, 1 vingt, 2 trente</summary>
+    </key>
+    <key name="wallpaper-live-battery" type="b">
+      <default>false</default>
+      <summary>Animer aussi le fond d’écran sur batterie</summary>
+    </key>
     <key name="wallpaper-enabled" type="b">
       <default>false</default>
       <summary>Changer de fond d’écran régulièrement</summary>

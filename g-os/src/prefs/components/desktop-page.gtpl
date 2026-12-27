@@ -45,6 +45,17 @@
       subtitle="Prend la plus proche des neuf couleurs de GNOME. La vôtre revient quand l’option est coupée." />
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Fond d’écran animé">
+    <GosFeatureRow key="wallpaper-live" title="Donner vie au fond d’écran"
+      subtitle="Les parties vives de votre image ondulent, le reste ne bouge pas. En pause derrière une fenêtre agrandie, dans la vue d’ensemble, pendant un jeu et en économie d’énergie.">
+      <GosSpinRow key="wallpaper-live-strength" title="Ampleur du mouvement (%)" range="10 100 5" />
+      <GosSpinRow key="wallpaper-live-speed" title="Vitesse" subtitle="50 : vitesse normale." range="10 100 5" />
+      <GosSwitchRow key="wallpaper-live-embers" title="Braises" subtitle="De petits points lumineux montent, de la couleur principale de l’image." />
+      <GosComboRow key="wallpaper-live-rate" title="Fluidité" subtitle="Plus d’images demandent plus au processeur graphique." choices="Économe (15 images par seconde)|Équilibrée (20)|Fluide (30)" />
+      <GosSwitchRow key="wallpaper-live-battery" title="Continuer sur batterie" />
+    </GosFeatureRow>
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Fonds d’écran tournants">
     <GosFeatureRow key="wallpaper-enabled" title="Changer de fond d’écran régulièrement"
       subtitle="Prend les images d’un dossier. Votre fond actuel revient quand l’option est coupée.">

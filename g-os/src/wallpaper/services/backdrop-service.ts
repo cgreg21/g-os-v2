@@ -1,5 +1,6 @@
 import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import Cogl from 'gi://Cogl';
+import type Clutter from 'gi://Clutter';
 import GdkPixbuf from 'gi://GdkPixbuf';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -104,8 +105,15 @@ export class BackdropService implements Service {
     const [x, y] = [area.x + area.width / 2, area.y + area.height / 2];
     const { monitors } = Main.layoutManager as any;
     const index = monitors.findIndex((one: Rect) => x >= one.x && x < one.x + one.width && y >= one.y && y < one.y + one.height);
-    const background = managers().find((manager) => manager._monitorIndex === index)?.backgroundActor?.content?.background;
-    if (!background) return null;
+    return (await this.shownOn(index))?.backdrop ?? null;
+  }
+
+  /** What a screen shows: its wallpaper, the file it comes from and the actor that draws it. */
+  async shownOn(index: number): Promise<{ readonly backdrop: Backdrop; readonly file: Gio.File; readonly actor: Clutter.Actor } | null> {
+    const { monitors } = Main.layoutManager as any;
+    const actor = managers().find((manager) => manager._monitorIndex === index)?.backgroundActor;
+    const background = actor?.content?.background;
+    if (!background || !monitors[index]) return null;
     const { x: left, y: top, width, height, geometry_scale: scale } = monitors[index];
     const [known, color] = Cogl.Color.from_string(background._settings.get_string('primary-color'));
     const style: number = background._file ? background._style : STYLE.NONE;
@@ -113,11 +121,12 @@ export class BackdropService implements Service {
     const file: Gio.File | undefined = background._animation?.keyFrameFiles?.[0] ?? background._file;
     const picture = style === STYLE.NONE || !file ? null : await this.picture(file);
     if (style !== STYLE.NONE && !picture) return null;
-    return {
+    const backdrop = {
       pixels: picture?.pixels ?? null, size: picture?.size ?? { width: 1, height: 1 }, style, scale: scale ?? 1,
       monitor: { x: left, y: top, width, height }, screen: { x: 0, y: 0, width: global.screen_width, height: global.screen_height },
-      color: known ? [color.red, color.green, color.blue] : [0, 0, 0],
+      color: known ? [color.red, color.green, color.blue] as const : [0, 0, 0] as const,
     };
+    return { backdrop, file: file ?? Gio.File.new_for_path('/'), actor };
   }
 
   /** Read once, until the file changes: GNOME Settings writes every wallpaper in the same one. */

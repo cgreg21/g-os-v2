@@ -1654,6 +1654,48 @@
         "default": 50,
         "summary": "Intensité de l’ombre des fenêtres Picture-in-Picture (%)"
       },
+      "wallpaper-live": {
+        "type": "b",
+        "default": false,
+        "summary": "Animer les parties vives du fond d’écran"
+      },
+      "wallpaper-live-strength": {
+        "type": "i",
+        "default": 50,
+        "summary": "Ampleur du mouvement du fond d’écran, en pour cent",
+        "range": {
+          "min": 10,
+          "max": 100
+        }
+      },
+      "wallpaper-live-speed": {
+        "type": "i",
+        "default": 50,
+        "summary": "Vitesse du fond d’écran animé : 50 est la normale",
+        "range": {
+          "min": 10,
+          "max": 100
+        }
+      },
+      "wallpaper-live-embers": {
+        "type": "b",
+        "default": true,
+        "summary": "Braises sur le fond d’écran animé"
+      },
+      "wallpaper-live-rate": {
+        "type": "i",
+        "default": 1,
+        "summary": "Images par seconde du fond d’écran animé : 0 quinze, 1 vingt, 2 trente",
+        "range": {
+          "min": 0,
+          "max": 2
+        }
+      },
+      "wallpaper-live-battery": {
+        "type": "b",
+        "default": false,
+        "summary": "Animer aussi le fond d’écran sur batterie"
+      },
       "wallpaper-enabled": {
         "type": "b",
         "default": false,

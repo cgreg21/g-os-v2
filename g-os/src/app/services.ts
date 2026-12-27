@@ -24,6 +24,7 @@ import { ClipboardService } from '../clipboard/services/clipboard-service.ts';
 import { ShortcutsHelpService } from '../shortcuts-help/services/shortcuts-help-service.ts';
 import { BackdropService } from '../wallpaper/services/backdrop-service.ts';
 import { GameModeService } from '../core/services/game-mode-service.ts';
+import { LivingWallpaperService } from '../wallpaper/services/living-wallpaper-service.ts';
 import { WallpaperService } from '../wallpaper/services/wallpaper-service.ts';
 import { AccessoryBatteryService } from '../accessories/services/accessory-battery-service.ts';
 import { ConcentrationService } from '../concentration/services/concentration-service.ts';
@@ -101,6 +102,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'widget-instances', provide: WidgetInstancesService, deps: [SettingsService] },
   { name: 'widget-api-extensions', provide: WidgetApiExtensions, deps: [] },
   { name: 'backdrop', provide: BackdropService, deps: [WidgetApiExtensions] },
+  { name: 'living-wallpaper', provide: LivingWallpaperService, deps: [SettingsService, BackdropService, GameModeService] },
   { name: 'widget-catalog', provide: WidgetCatalogService, deps: [EXTENSION, SettingsService, WidgetInstancesService] },
   { name: 'widget-factory', provide: WidgetFactory, deps: [SettingsService, ClockService, WidgetCatalogService, WidgetInstancesService, WidgetApiExtensions, LayoutService] },
   { name: 'widget-manager', provide: WidgetManagerBridge, deps: [EXTENSION, SettingsService, WidgetApiExtensions] },
