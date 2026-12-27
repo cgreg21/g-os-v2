@@ -7,6 +7,8 @@ export class DockFolderScroll {
     readonly content = input<Clutter.Actor | null>(null);
     readonly width = input(0);
     readonly height = input(0);
+    /** As high as its content, up to this height; 0 for none. */
+    readonly maxHeight = input(0);
     /** The scroll bar goes over the content instead of beside it. */
     readonly overlay = input(false);
 }

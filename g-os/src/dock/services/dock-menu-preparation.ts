@@ -1,7 +1,7 @@
 import St from 'gi://St';
 import * as AppMenu from 'resource:///org/gnome/shell/ui/appMenu.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {folderViewOptions} from '../../common/models/app-folders.ts';
+import {folderViewOptions} from '../../common/models/folder-views.ts';
 
 /** Time left to the Dock to settle after it is built, in ms. */
 const DELAY = 700;

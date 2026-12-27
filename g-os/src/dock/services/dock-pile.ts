@@ -50,25 +50,36 @@ export function withDockPile(Base) {
             this._alignDockPopup(menu, 0.5);
         }
 
-        /** Shows rows in an empty popup. They fade in from the Dock upwards, once for each time the popup opens. */
-        _renderDockPile(menu, screen, rows: readonly PileRow[], options: PileOptions, delay = 0) {
+        /** Takes the frame of a menu away: what is in it is straight over the desktop. */
+        _bareDockMenu(menu) {
             menu.pileClick ??= this._closeBetweenRows(menu);
             menu.pileClick.enabled = true;
             menu.actor.add_style_class_name(MENU_CLASS);
             menu.box.add_style_class_name(BOX_CLASS);
             // GNOME paints a popup in a picture of its own: the blur of the names would find nothing behind them there.
             menu.actor.offscreen_redirect = 0 as Clutter.OffscreenRedirect;
-            const {seen, scroll} = pileExtent(rows.length, options, screen.monitor.height);
-            const buttons = rows.map(row => this._createPileRow(menu, screen, row, options));
-            const list = createDockFolderGrid(buttons, 1, options.spacing, 0);
-            // The sides are part of the list, so that a scroll bar goes over the right one and leaves the icons where they are.
-            list.set_style(`${list.get_style()} padding: 0 ${PILE_MARGIN}px;`);
+        }
+
+        /** Puts a view in a popup without a frame. */
+        _addBareContent(menu, content: Clutter.Actor, margin = 0) {
             const section = new PopupMenu.PopupMenuSection();
-            section.box.set_style(`padding: ${PILE_MARGIN}px 0;`);
-            section.box.add_child(scroll > 0 ? createDockFolderScroll(list, 0, scroll, true) : list);
+            section.box.set_style(`padding: ${margin}px 0;`);
+            section.box.add_child(content);
             // Before the popup has it: a popup already shown would style all of it again for each change.
             settleOnlyItem(section.actor);
             menu.addMenuItem(section);
+            return section;
+        }
+
+        /** Shows rows in an empty popup. They fade in from the Dock upwards, once for each time the popup opens. */
+        _renderDockPile(menu, screen, rows: readonly PileRow[], options: PileOptions, delay = 0) {
+            this._bareDockMenu(menu);
+            const {seen, scroll} = pileExtent(rows.length, options, screen.monitor.height);
+            const buttons = rows.map(row => this._createPileRow(menu, screen, row, options).button);
+            const list = createDockFolderGrid(buttons, 1, options.spacing, 0);
+            // The sides are part of the list, so that a scroll bar goes over the right one and leaves the icons where they are.
+            list.set_style(`${list.get_style()} padding: 0 ${PILE_MARGIN}px;`);
+            const section = this._addBareContent(menu, scroll > 0 ? createDockFolderScroll(list, 0, scroll, true) : list, PILE_MARGIN);
             // A menu filled ahead has no place and no animation yet.
             if (!menu.isOpen)
                 return;
@@ -84,7 +95,7 @@ export function withDockPile(Base) {
             appearInTurn(buttons.slice(0, seen).reverse(), delay);
         }
 
-        _createPileRow(menu, screen, row: PileRow, options: PileOptions): St.Button {
+        _createPileRow(menu, screen, row: PileRow, options: PileOptions): {button: St.Button; picture: St.Widget} {
             const source = menu.sourceActor;
             const [x] = source.get_transformed_position();
             const [width] = source.get_transformed_size();
@@ -94,14 +105,18 @@ export function withDockPile(Base) {
                 nameRoom: nameRoom(screen.position === 0 ? x + width / 2 : Infinity, screen.monitor.x, options['icon-size']),
                 textShadow: this._settings.get_boolean('dock-text-shadow'),
             });
-            surface.connect('style-changed', () => this._blurPileName(surface));
-            surface.connect('notify::mapped', () => this._blurPileName(surface));
+            this._followPileSurface(surface);
             setIconShadow(icon, this._settings.get_boolean('dock-icons-shadow'));
             colorRunningDot(dot, this._settings.get_string('dock-running-dot-color'));
             if (row.open)
                 attachFolderItemHover(button, icon);
             row.decorate?.(button, icon, picture);
-            return button;
+            return {button, picture};
+        }
+
+        _followPileSurface(surface: St.Bin) {
+            surface.connect('style-changed', () => this._blurPileName(surface));
+            surface.connect('notify::mapped', () => this._blurPileName(surface));
         }
 
         /** The background of a name is the one of a menu, as for a grid: it has the same blur, if the theme lets it show through. */

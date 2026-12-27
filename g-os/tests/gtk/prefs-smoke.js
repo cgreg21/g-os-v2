@@ -238,7 +238,7 @@ flush();
 editFolderViewOptions(model, 'folder:file:///tmp', 'tmp', true, []);
 flush();
 const optionsDialog = dialogs().find(dialog => dialog.heading.startsWith('Options'));
-check(optionsDialog !== undefined && rows(optionsDialog).length === 12, `le dialogue d’options liste ${optionsDialog ? rows(optionsDialog).length : 0} options`);
+check(optionsDialog !== undefined && rows(optionsDialog).length === 8, `le dialogue d’options liste ${optionsDialog ? rows(optionsDialog).length : 0} options`);
 const textSize = optionsDialog && row(optionsDialog, 'Taille du texte (px)');
 if (textSize) {
     textSize.value = 20;
@@ -246,7 +246,7 @@ if (textSize) {
     optionsDialog.emit('response', 'save');
     flush();
     const stored = settings.get_value('dock-view-options').recursiveUnpack();
-    check(stored['folder:file:///tmp:pile']?.['text-size'] === 20, 'enregistrer les options écrit la valeur du dossier');
+    check(stored['folder:file:///tmp:grille']?.['text-size'] === 20, 'enregistrer les options écrit la valeur du dossier');
 }
 optionsDialog?.close();
 flush();

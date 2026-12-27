@@ -1,6 +1,8 @@
 import {Component, computed, input, signal} from 'gnome-extension-framework/runtime';
 import {DEFAULT_FOLDER_PRESENTATION, type AppFolder, type FolderPresentation} from '../../common/models/app-folders.ts';
+import {FOLDER_VIEWS} from '../../common/models/folder-views.ts';
 import type {PrefsModel} from '../models/model.ts';
+import {stringList} from '../services/host.ts';
 import {chooseImage, colorIconNames, ThemeIcons} from '../services/theme-icons.ts';
 
 const COUNTS = [1, 4, 6, 9];
@@ -14,6 +16,7 @@ export class AppFolderForm {
     readonly folder = input.required<AppFolder>();
     readonly name = signal('');
     readonly view = signal(0);
+    readonly views = stringList(['Par défaut', ...FOLDER_VIEWS.map(({title}) => title)]);
     /** A theme icon name, the URI of an image, or empty for the preview of the applications. */
     readonly icon = signal('');
     readonly previewIcon = 'view-grid-symbolic';

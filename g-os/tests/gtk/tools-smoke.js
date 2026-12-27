@@ -28,6 +28,11 @@ const flush = () => {
 
 Adw.init();
 const window = new Adw.PreferencesWindow({default_width: 1100, default_height: 1500});
+// Views that are already chosen: opening the window must show them, and leave them as they are.
+const [stored, uri] = [new GLib.Variant('a{si}', {'file:///tmp': 4, 'smart:recent': 2}), 'file:///tmp'];
+settings.set_int('dock-folder-view', 3);
+settings.set_strv('dock-folders', [uri]);
+settings.set_value('dock-folder-views', stored);
 fillPreferences(window, settings, extension);
 window.present();
 flush();
@@ -52,6 +57,19 @@ type(start, 'midi');
 check(settings.get_int('concentration-from') === 495 && start.has_css_class('error'), 'un autre texte est refusé, en rouge');
 type(start, '10:00');
 check(settings.get_int('concentration-from') === 600 && !start.has_css_class('error'), 'une heure corrigée est acceptée');
+
+const folders = page('folders-page');
+const views = row(folders, 'Affichage par défaut');
+check(views.model.get_n_items() === 9, `les dossiers du Dock ont ${views.model.get_n_items()} vues`);
+check(views.selected === 3 && row(folders, 'tmp').selected === 5 && settings.get_int('dock-folder-view') === 3
+    && settings.get_value('dock-folder-views').equal(stored), 'l’ouverture garde les vues déjà choisies');
+check(descendants(row(folders, 'Fichiers récemment ouverts')).find(child => child instanceof Gtk.DropDown)?.selected === 3, 'une pile automatique montre sa vue');
+views.selected = 2;
+flush();
+check(settings.get_int('dock-folder-view') === 2, 'la vue en liste se choisit par défaut');
+check(row(row(folders, 'Options : Liste'), 'Largeur (px)')?.value === 420 && !row(row(folders, 'Options : Pile'), 'Largeur (px)'), 'chaque vue a ses propres options');
+settings.reset('dock-folder-view');
+flush();
 
 check(row(desktop, 'Ville') && !row(desktop, 'Sombre à partir de'), 'le soleil demande une ville');
 settings.set_int('theme-auto-mode', 1);

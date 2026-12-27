@@ -4,22 +4,22 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {registerShadowDragSource} from 'gnome-extension-framework/ui';
-import {folderViewOptions} from '../../common/models/app-folders.ts';
+import {FOLDER_VIEWS, folderViewOptions, isBareView, NEWEST_FIRST, resolveView, storedView, type FolderView} from '../../common/models/folder-views.ts';
 import {settleChildStyles} from '../../common/services/child-styles.ts';
 import { folderBatches } from 'gnome-extension-framework/runtime';
-import {stackButtonContent} from '../components/button-stack.ts';
-import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
-import {createDockFolderItem} from '../components/dock-folder-item.ts';
-import {addFolderItemBadge, attachFolderItemHover, attachGridTooltip, syncFolderItemBadges} from './dock-folder-items.ts';
+import {isImage} from './cover-flow.ts';
+import {addFolderItemBadge, syncFolderItemBadges} from './dock-folder-items.ts';
 import {WAIT, type PileRow} from './dock-pile.ts';
 import {setNotificationBadgeCount} from './notification-badge.ts';
-import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
+import {isAppRunning} from './running-dot.ts';
 
 type DockFolderEntry = {name: string; uri: string; isDirectory: boolean; icon: Gio.Icon;
     size: number; modified: number};
 
 // Folder listings change outside the extension, so keep this cache deliberately short-lived.
 const DOCK_FOLDER_CACHE_TTL_MS = 2000;
+/** The views in rows: the windows of an application show beside them, and over the others. */
+const BESIDE: ReadonlySet<FolderView> = new Set(['pile', 'eventail', 'liste']);
 const OPEN_FOLDER = 'Ouvrir le dossier';
 
 export function withDockFolderMenus(Base) {
@@ -76,9 +76,22 @@ export function withDockFolderMenus(Base) {
             });
         }
 
-        _isDockFolderStack(folder) {
-            const view = folder.view ?? this._settings.get_value('dock-folder-views').deep_unpack()[folder.get_uri()];
-            return (view === 0 || view === 1 ? view : this._settings.get_int('dock-folder-view')) === 0;
+        /** The view of a folder that shows `files`, and its options. */
+        _dockFolderView(folder, files, screen): {view: FolderView; options: Record<string, number>} {
+            const chosen = storedView(folder.view ?? this._settings.get_value('dock-folder-views').deep_unpack()[folder.get_uri()]);
+            const {key} = FOLDER_VIEWS[chosen >= 0 ? chosen : this._settings.get_int('dock-folder-view')] ?? FOLDER_VIEWS[1]!;
+            const optionsOf = (view: FolderView) => folderViewOptions(this._settings, view, this._folderOptionsKey(folder));
+            const {limit} = optionsOf('automatique');
+            const view = resolveView(key, {apps: Boolean(folder.open), items: files.length, images: files.filter(isImage).length, side: screen.position !== 0, limit});
+            const options = optionsOf(view);
+            // The automatic view shows a pile because everything is in it.
+            if (key === 'automatique' && view === 'pile')
+                options['max-files'] = limit;
+            return {view, options};
+        }
+
+        _folderOptionsKey(folder): string {
+            return folder.open ? folder.get_uri() : `folder:${folder.get_uri()}`;
         }
 
         /** Fills the popup of a folder: its items, then a message if there is one. A pile only shows its text after `delay`. */
@@ -89,22 +102,47 @@ export function withDockFolderMenus(Base) {
         }
 
         _fillDockFolderMenu(menu, folder, files, screen, message, delay) {
-            const pile = this._isDockFolderStack(folder);
-            const options = folderViewOptions(this._settings, pile ? 'pile' : 'grille',
-                folder.open ? folder.get_uri() : `folder:${folder.get_uri()}`);
+            const {view, options} = this._dockFolderView(folder, files, screen);
             if (!folder.open && !folder.preserveOrder)
-                files = this._sortDockFolderFiles(files, options['sort-order']);
-            if (pile) {
-                this._renderDockPile(menu, screen, this._pileRows(menu, folder, files, screen, options, message), options, delay);
+                files = this._sortDockFolderFiles(files, view === 'date' ? NEWEST_FIRST : options['sort-order']);
+            menu.folderView = view;
+            if (isBareView(view)) {
+                this._fillBareMenu(menu, folder, files, screen, options, message, delay);
                 return;
             }
             this._clearDockPile(menu);
             if (this._hasOpenAction(folder))
                 this._addOpenFolderAction(menu, folder);
-            if (files.length > 0)
-                this._addFolderGrid(menu, folder, files, screen, options);
+            if (files.length > 0) {
+                const add = {grille: this._addFolderGrid, liste: this._addFolderList, galerie: this._addFolderGallery, date: this._addFolderDates,
+                    coverflow: this._addCoverFlow}[view];
+                add.call(this, menu, folder, files, screen, options);
+            }
             if (message)
                 menu.addMenuItem(new PopupMenu.PopupMenuItem(message, {reactive: false, can_focus: false}));
+        }
+
+        /** The pile, the fan and the arc. Applications that a fan or an arc has no room for are in a view that scrolls. */
+        _fillBareMenu(menu, folder, files, screen, options, message, delay) {
+            const rows = this._pileRows(menu, folder, files, screen, options, message);
+            if (menu.folderView === 'arc') {
+                // A message has no icon to show.
+                const items = rows.filter(row => row.open);
+                const arc = this._dockArc(menu, screen, items.length, options, !folder.open);
+                if (arc) {
+                    this._renderDockArc(menu, screen, items, options, arc);
+                    return;
+                }
+            }
+            const capacity = menu.folderView === 'eventail' ? this._fanCapacity(screen, options) : 0;
+            if (capacity >= rows.length || capacity > 0 && !folder.open) {
+                this._renderDockFan(menu, screen, rows.slice(0, capacity), options);
+                return;
+            }
+            // An arc has no option for the size of the names.
+            menu.folderView = 'pile';
+            const pile = {...folderViewOptions(this._settings, 'pile', this._folderOptionsKey(folder)), ...options};
+            this._renderDockPile(menu, screen, rows, pile, delay);
         }
 
         /** A folder of files can be opened in Files; a folder of applications, or one that is not there, cannot. */
@@ -130,8 +168,9 @@ export function withDockFolderMenus(Base) {
                 running: isAppRunning(file.app),
                 decorate: (button, icon, picture) => this._decorateFolderItem(button, icon, picture, file, folder, menu, screen),
             }));
+            // An arc shows no name: this one must not look like the folders inside.
             if (this._hasOpenAction(folder))
-                rows.unshift({name: folder.openLabel ?? OPEN_FOLDER, icon: 'folder', open: () => { menu.close(); this._openFolder(folder); }});
+                rows.unshift({name: folder.openLabel ?? OPEN_FOLDER, icon: menu.folderView === 'arc' ? 'folder-open-symbolic' : 'folder', open: () => { menu.close(); this._openFolder(folder); }});
             if (message)
                 rows.push({name: message});
             if (folder.retry)
@@ -139,46 +178,13 @@ export function withDockFolderMenus(Base) {
             return rows;
         }
 
-        _addFolderGrid(menu, folder, files, screen, options) {
-            const cellWidth = Math.max(72, options['icon-size'] + 20);
-            const cellHeight = Math.max(72, options['icon-size'] + options['text-size'] * 2 + 12);
-            const createItem = file => {
-                const {button, icon} = createDockFolderItem({file, iconSize: options['icon-size'],
-                    onOpen: file => this._openFolderItem(menu, file)});
-                attachFolderItemHover(button, icon);
-                attachGridTooltip(button, screen, file.name);
-                button.set_size(cellWidth, cellHeight);
-                const {stack} = stackButtonContent(button);
-                this._decorateFolderItem(button, icon, stack, file, folder, menu, screen);
-                if (file.app) {
-                    const dot = addRunningDot(stack);
-                    dot.visible = isAppRunning(file.app);
-                    colorRunningDot(dot, this._settings.get_string('dock-running-dot-color'));
-                }
-                return button;
-            };
-            const columns = options.columns;
-            const rowHeight = cellHeight + options['vertical-spacing'];
-            const rows = Math.max(1, Math.floor((screen.monitor.height - 240) / rowHeight));
-            const visibleFiles = folder.open ? files : files.slice(0, columns * options.rows);
-            const scrollHeight = visibleFiles.length > columns * rows ? rows * rowHeight : 0;
-            const gridWidth = columns * cellWidth + Math.max(0, columns - 1) * options['horizontal-spacing'] + 4;
-            const availableWidth = Math.max(96, screen.monitor.width - 96);
-            const scrollWidth = gridWidth > availableWidth ? availableWidth : 0;
-            const grid = createDockFolderGrid(visibleFiles.map(createItem), columns,
-                options['vertical-spacing'], options['horizontal-spacing']);
-            const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
-            item.add_child(scrollHeight || scrollWidth ? createDockFolderScroll(grid, scrollWidth, scrollHeight) : grid);
-            menu.addMenuItem(item);
-        }
-
-        /** What an item has in both views: an application shows its notifications, and can be dragged out of its folder. */
+        /** What an item has in every view: an application shows its notifications, and can be dragged out of its folder. */
         _decorateFolderItem(button, icon, stack, file, folder, menu, screen) {
             button.folderEntryUri = file.uri;
             if (!file.app)
                 return;
             addFolderItemBadge(button, stack, icon, file.app.get_id(), this._notificationCountsByApp(), this._dockBadgeStyle());
-            this._attachFolderItemPreview(screen, button, file.app, menu, this._isDockFolderStack(folder));
+            this._attachFolderItemPreview(screen, button, file.app, menu, BESIDE.has(menu.folderView));
             registerShadowDragSource({
                 controller: screen.interactionDnd,
                 actor: button,

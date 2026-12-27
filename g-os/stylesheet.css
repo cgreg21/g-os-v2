@@ -64,6 +64,23 @@
 .g-os-dock-pile-surface { min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
 .g-os-dock-pile-name { padding: 6px 12px; font-weight: 500; }
 
+/* The cover flow of a Dock folder. */
+.g-os-cover-flow { spacing: 2px; border-radius: 10px; }
+.g-os-cover { padding: 0; border-width: 0; background-color: transparent; box-shadow: none; }
+.g-os-cover-flow-name { font-weight: 600; max-width: 480px; }
+
+/* The other views of a Dock folder: list, by date, arc. */
+.g-os-dock-list-row { padding: 4px 10px; border-radius: 8px; }
+.g-os-dock-list-row:hover, .g-os-dock-list-row:focus { background-color: rgba(128, 128, 128, 0.22); }
+.g-os-dock-list-row > StBoxLayout { spacing: 10px; }
+.g-os-dock-list-detail { font-size: 0.88em; min-width: 5.6em; text-align: right; }
+.g-os-dock-list-size { min-width: 5em; }
+.g-os-dock-list-children { padding-left: 22px; }
+.g-os-dock-folder-pane { padding: 4px 8px 6px 8px; }
+.g-os-dock-folder-sections { spacing: 6px; }
+.g-os-dock-folder-section { font-weight: bold; padding: 8px 6px 0 6px; }
+.g-os-dock-arc-item { padding: 0; }
+
 .g-os-menu-status .popup-menu-content {
 	width: 320px;
 }

@@ -13,8 +13,8 @@ export function withDockWindowPreviews(Base) {
         }
 
         /** Previews the windows of an application of a folder, while the folder is open: over a grid, beside a row of a pile. */
-        _attachFolderItemPreview(screen, item, app, menu, pile: boolean) {
-            this._createWindowPreview(screen, item, () => [app], {side: pile ? St.Side.LEFT : St.Side.BOTTOM, folder: menu.actor},
+        _attachFolderItemPreview(screen, item, app, menu, beside: boolean) {
+            this._createWindowPreview(screen, item, () => [app], {side: beside ? St.Side.LEFT : St.Side.BOTTOM, folder: menu.actor},
                 () => menu.isOpen, () => menu.close());
         }
 

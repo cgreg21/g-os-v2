@@ -1,7 +1,7 @@
 <Flex direction="column" gap="12">
   <AdwPreferencesGroup>
     <AdwEntryRow title="Nom du dossier" [text]="name.get()" (textChange)="name.set($event)" />
-    <GosChoiceRow title="Ouverture" choices="Par défaut|Pile|Grille" [selected]="view.get()" (selectedChange)="view.set($event)" />
+    <GosChoiceRow title="Ouverture" [model]="views" [selected]="view.get()" (selectedChange)="view.set($event)" />
     <g-os-icon-row title="Icône du dossier" [subtitle]="icon.get() ? '' : 'Aperçu de ses applications'" [names]="iconNames.get()" [value]="icon.get()"
       [icon]="icon.get() || previewIcon" [custom]="icon.get() !== ''" (pick)="icon.set($event)" (browse)="chooseIcon()" (reset)="icon.set('')" />
   </AdwPreferencesGroup>

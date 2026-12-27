@@ -31,10 +31,15 @@ export function rowHeight(options: PileOptions): number {
   return Math.max(options['icon-size'], options['text-size'] + NAME_HEIGHT);
 }
 
+/** How many rows the screen has room for. */
+export function visibleRows(options: PileOptions, screenHeight: number): number {
+  return Math.max(1, Math.floor((screenHeight - HEADROOM) / (rowHeight(options) + options.spacing)));
+}
+
 /** How many rows are seen, and the height they scroll in: 0 when they all fit. A row cut in two tells that others follow. */
 export function pileExtent(rows: number, options: PileOptions, screenHeight: number): { seen: number; scroll: number } {
   const step = rowHeight(options) + options.spacing;
-  const room = Math.max(1, Math.floor((screenHeight - HEADROOM) / step));
+  const room = visibleRows(options, screenHeight);
   return rows <= room ? { seen: rows, scroll: 0 } : { seen: room, scroll: Math.round((room - 0.5) * step) + PILE_MARGIN };
 }
 

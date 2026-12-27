@@ -115,16 +115,15 @@ test('an instance form saves its screen and cell on the desktop, and its Dock si
   assert.equal(dock.column, undefined);
 });
 
-test('folder view options save the shown values without the excluded ones, and reset removes them', () => {
-  const settings = { 'dock-view-options': { 'folder:x:pile': { old: 1 } } };
+test('folder view options save the changed views without the excluded ones, and reset removes them', () => {
+  const settings = { 'dock-view-options': { 'folder:x:pile': { old: 1 }, 'folder:x:arc': { spacing: 4 }, 'folder:y:arc': { spacing: 5 } } };
   const m = { s: settings };
-  const shown = view => ({ 'text-size': 12, 'files-only': 1, view: view === 'pile' ? 1 : 2 });
-  storeFolderViewOptions(m, 'folder:x', 'save', shown, ['files-only']);
-  assert.deepEqual(settings['dock-view-options']['folder:x:pile'], { 'text-size': 12, view: 1 });
-  assert.deepEqual(settings['dock-view-options']['folder:x:grille'], { 'text-size': 12, view: 2 });
-  storeFolderViewOptions(m, 'folder:x', 'reset', shown, []);
-  assert.equal('folder:x:pile' in settings['dock-view-options'], false);
-  assert.equal('folder:x:grille' in settings['dock-view-options'], false);
+  storeFolderViewOptions(m, 'folder:x', 'save', { pile: { 'text-size': 12, 'files-only': 1 }, liste: { width: 300 } }, ['files-only']);
+  // A view that was not changed keeps following the defaults, or its own options.
+  assert.deepEqual(settings['dock-view-options'],
+    { 'folder:x:pile': { 'text-size': 12 }, 'folder:x:liste': { width: 300 }, 'folder:x:arc': { spacing: 4 }, 'folder:y:arc': { spacing: 5 } });
+  storeFolderViewOptions(m, 'folder:x', 'reset', {}, []);
+  assert.deepEqual(settings['dock-view-options'], { 'folder:y:arc': { spacing: 5 } });
 });
 
 test('the charts have the color of the text, to be read on any card', () => {

@@ -435,9 +435,9 @@
       <summary>Afficher les partages réseau dans le Dock</summary>
     </key>
     <key name="dock-folder-view" type="i">
-      <range min="0" max="1"/>
+      <range min="0" max="8"/>
       <default>1</default>
-      <summary>Mode d’ouverture des dossiers du Dock : pile ou grille</summary>
+      <summary>Vue des dossiers du Dock : pile, grille, liste, galerie, par date, éventail, arc, automatique ou coverflow</summary>
     </key>
     <key name="dock-app-folders" type="s">
       <default>'[]'</default>
@@ -445,11 +445,11 @@
     </key>
     <key name="dock-view-options" type="a{sa{si}}">
       <default>{}</default>
-      <summary>Options des vues Pile et Grille, par défaut et par dossier</summary>
+      <summary>Options des vues de dossier, par défaut et par dossier</summary>
     </key>
     <key name="dock-folder-views" type="a{si}">
       <default>{}</default>
-      <summary>Mode d'ouverture par dossier du Dock : pile ou grille</summary>
+      <summary>Vue de chaque dossier du Dock, comme dock-folder-view</summary>
     </key>
     <key name="widget-instances" type="s">
       <default>'[]'</default>

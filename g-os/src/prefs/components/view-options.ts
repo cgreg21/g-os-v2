@@ -1,9 +1,7 @@
 import Gtk from 'gi://Gtk';
 import {Component, input} from 'gnome-extension-framework/runtime';
-import {FOLDER_VIEW_OPTIONS} from '../../common/models/app-folders.ts';
+import {FOLDER_VIEW_OPTIONS, type FolderView} from '../../common/models/folder-views.ts';
 import {stringList} from '../services/host.ts';
-
-export type FolderView = 'pile' | 'grille';
 
 interface Option {
     key: string;
@@ -13,7 +11,7 @@ interface Option {
     adjustment: Gtk.Adjustment | null;
 }
 
-/** The option rows of a stack or grid view; `values` gives their current values, `changed` saves one. */
+/** The option rows of a view; `values` gives their current values, `changed` saves one. */
 @Component({selector: 'g-os-view-options', templateUrl: './view-options.gtpl'})
 export class ViewOptions {
     readonly view = input.required<FolderView>();

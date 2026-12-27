@@ -5,6 +5,7 @@ import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DEFAULT_FOLDER_PRESENTATION, readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
+import {isBareView, type FolderView} from '../../common/models/folder-views.ts';
 import {DockItem} from '../models/dock-item.ts';
 import {createDockButton} from './dock-buttons.ts';
 import {WAIT} from './dock-pile.ts';
@@ -25,7 +26,10 @@ type DockFolderButton = St.Button & {
     appFolderApps?: string[];
     notificationBadge?: St.Bin;
     refreshAppFolderActivity?: () => void;
-    folderMenu: PopupMenu.PopupMenu;
+    folderMenu: PopupMenu.PopupMenu & {
+        /** The view it shows now. */
+        folderView?: FolderView;
+    };
     /** What the menu of a smart stack shows, for `_renderDockFolderMenu`. */
     smartStack?: object;
     /** Makes the menu before it is asked for: see `withDockMenuPreparation`. */
@@ -143,7 +147,7 @@ export function withDockFolders(Base) {
                         const focused = rememberFocus();
                         this._renderDockFolderMenu(menu, adapter, result.files, screen, result.message ||
                             (result.files.length ? '' : `Aucun fichier au cours des ${days} derniers jours`));
-                        if (!this._isDockFolderStack(adapter))
+                        if (!isBareView(menu.folderView))
                             addReloadAction(menu, 'Actualiser');
                         populated = true;
                         restoreFocus(focused);
@@ -153,7 +157,7 @@ export function withDockFolders(Base) {
                         console.warn('G-OS pile intelligente :', error);
                         adapter.retry = () => void load();
                         this._renderDockFolderMenu(menu, adapter, [], screen, `Pile indisponible : ${errorMessage(error)}`);
-                        if (!this._isDockFolderStack(adapter))
+                        if (!isBareView(menu.folderView))
                             addReloadAction(menu, 'Réessayer');
                         populated = true;
                     } finally {
@@ -233,10 +237,10 @@ export function withDockFolders(Base) {
                     icon: app.get_app_info?.().get_icon() ?? null}));
             const adapter = {get_uri: () => `app-folder:${id}`, view: current?.view ?? -1,
                 open: () => Main.overview.showApps()};
-            // A grid stays as it is from one opening to the next; a pile comes in again each time.
+            // A menu stays as it is from one opening to the next; a pile comes in again each time.
             const from = JSON.stringify([current, this._dockSettingsRevision(), screen.monitor.width, screen.monitor.height,
                 files.map(({name, app, icon}) => [name, icon?.to_string(), isAppRunning(app)])]);
-            if (menu.filledFrom === from && !this._isDockFolderStack(adapter))
+            if (menu.filledFrom === from && !isBareView(menu.folderView))
                 return;
             menu.filledFrom = from;
             this._renderDockFolderMenu(menu, adapter, files, screen);

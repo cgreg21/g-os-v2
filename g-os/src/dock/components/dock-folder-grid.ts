@@ -32,3 +32,8 @@ export function createDockFolderGrid(items: readonly Clutter.Actor[], columns: n
 export function createDockFolderScroll(content: Clutter.Actor, width: number, height: number, overlay = false) {
     return mount(mountShellView(DockFolderScroll, {content, width, height, overlay})) as St.ScrollView;
 }
+
+/** A view as high as its content, that scrolls above `maxHeight`: its content may grow while it is shown. */
+export function createDockFolderPane(content: Clutter.Actor, maxHeight: number) {
+    return mount(mountShellView(DockFolderScroll, {content, width: 0, height: 0, maxHeight})) as St.ScrollView;
+}

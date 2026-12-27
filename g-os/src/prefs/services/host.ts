@@ -28,7 +28,7 @@ function assign<T extends object>(widget: T, props: Props): T {
  * - `GosScrolledList`: a vertical scrolled area (220 to 500 px high);
  * - `GosButton` (flat, centred) and `GosImage` (24 px, centred) for the suffixes of a row;
  * - `GosRowMenu [name]="key"`: the "⋯" button of a row, whose actions were registered under the key (row-menu.ts);
- * - `GosChoiceRow choices="a|b"` (or `[model]`) and `GosDropDown choices="a|b"`: a choice in a fixed list.
+ * - `GosChoiceRow choices="a|b"` (or `[model]`) and `GosDropDown` (the same): a choice in a fixed list.
  */
 export function createPrefsHost(model: PrefsModel) {
     const keyed = (create: (props: Props) => any, property: string) => function (props: Props) {
@@ -98,7 +98,7 @@ export function createPrefsHost(model: PrefsModel) {
                 return new Adw.ComboRow(choices ? {...props, model: Gtk.StringList.new(String(choices).split('|'))} : props);
             },
             GosDropDown: function ({choices, ...props}: Props) {
-                return new Gtk.DropDown({valign: Gtk.Align.CENTER, ...props, model: Gtk.StringList.new(String(choices).split('|'))});
+                return new Gtk.DropDown({valign: Gtk.Align.CENTER, ...props, ...(choices ? {model: stringList(String(choices).split('|'))} : {})});
             },
         } as any,
     });
