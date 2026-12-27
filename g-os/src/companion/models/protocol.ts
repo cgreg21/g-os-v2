@@ -12,6 +12,14 @@ export interface DeckButton {
   readonly title: string;
 }
 
+/** The deck shown while an application of the computer has the focus. */
+export interface AppDeck {
+  /** The desktop file of the application. */
+  readonly app: string;
+  readonly title: string;
+  readonly buttons: DeckButton[];
+}
+
 export type Request =
   | { t: 'media'; a: 'playPause' | 'previous' | 'next' }
   | { t: 'seek'; s: number }
@@ -19,6 +27,7 @@ export type Request =
   | { t: 'mute' | 'catalog' | 'clip' }
   | ({ t: 'run' } & DeckButton)
   | { t: 'deck'; buttons: DeckButton[] }
+  | ({ t: 'app-deck' } & AppDeck)
   | { t: 'copy' | 'text'; s: string }
   | { t: 'open'; url: string }
   | { t: 'move'; x: number; y: number }
@@ -31,6 +40,7 @@ export type Request =
 const KINDS: readonly unknown[] = ['app', 'action', 'url', 'keys'];
 const MEDIA: readonly unknown[] = ['playPause', 'previous', 'next'];
 const MAX_BUTTONS = 120;
+const MAX_DECKS = 100;
 const MAX_TEXT = 1024 * 1024;
 /** The farthest the pointer goes in one message, in pixels. */
 const FAR = 4000;
@@ -56,6 +66,21 @@ const readButtons = (values: readonly unknown[]): DeckButton[] => values.slice(0
 
 export const readDeck = (stored: string): DeckButton[] => readButtons(readList(stored));
 
+function readAppDeck(value: unknown): AppDeck | null {
+  if (!isRecord(value) || !Array.isArray(value.buttons)) return null;
+  const app = text(value.app, 200);
+  return app ? { app, title: text(value.title, 80) || app, buttons: readButtons(value.buttons) } : null;
+}
+
+export const readAppDecks = (stored: string): AppDeck[] =>
+  readList(stored).flatMap((value) => readAppDeck(value) ?? []).filter(({ buttons }) => buttons.length > 0).slice(0, MAX_DECKS);
+
+/** The decks once this one is saved. One without a button is removed: the general deck is shown again. */
+export const withAppDeck = (decks: readonly AppDeck[], { app, title, buttons }: AppDeck): AppDeck[] => {
+  const others = decks.filter((deck) => deck.app !== app);
+  return buttons.length > 0 ? [...others.slice(0, MAX_DECKS - 1), { app, title, buttons }] : others;
+};
+
 /** A message of the application; null when it is not one. */
 export function readRequest(message: unknown): Request | null {
   if (!isRecord(message)) return null;
@@ -70,6 +95,10 @@ export function readRequest(message: unknown): Request | null {
       return button && { t, ...button };
     }
     case 'deck': return Array.isArray(message.buttons) ? { t, buttons: readButtons(message.buttons) } : null;
+    case 'app-deck': {
+      const deck = readAppDeck(message);
+      return deck && { t, ...deck };
+    }
     case 'copy': case 'text': {
       const s = text(message.s, MAX_TEXT);
       return s ? { t, s } : null;

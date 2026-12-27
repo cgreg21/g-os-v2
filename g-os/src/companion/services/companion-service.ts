@@ -16,7 +16,7 @@ import type { ScreenToolsService } from '../../screen-tools/services/screen-tool
 import type { SearchService } from '../../search/services/search-service.ts';
 import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import { PairView } from '../components/pair-view.ts';
-import { deviceName, readDeck, readDevices, readRequest, type Request, type ServerEvent } from '../models/protocol.ts';
+import { deviceName, readAppDecks, readDeck, readDevices, readRequest, type Request, type ServerEvent, withAppDeck } from '../models/protocol.ts';
 import { CompanionActions } from './companion-actions.ts';
 import { CompanionNotices } from './companion-notices.ts';
 import { CompanionProcess } from './companion-process.ts';
@@ -26,10 +26,14 @@ import { RemoteInput } from './remote-input.ts';
 const ENABLED = 'companion-enabled';
 const DEVICES = 'companion-devices';
 const DECK = 'companion-deck';
+const APP_DECKS = 'companion-app-decks';
 const PAIRING = 'companion-pairing';
 const CODE_SIZE = 260;
 /** The code of the screen is worth nothing after this, in ms. */
 const PAIR_TIME = 180_000;
+/** A server that stops is started again, a little later each time; after a minute without trouble, the count is forgotten. */
+const RESTARTS = [500, 2000, 5000];
+const QUIET = 60_000;
 
 /**
  * The Android application that goes with g-os. A program of its own talks on the network; this service tells it the state
@@ -45,6 +49,7 @@ export class CompanionService implements Service {
   private readonly online = new Set<string>();
   private server: CompanionProcess | null = null;
   private state: CompanionState | null = null;
+  private restarts = 0;
 
   constructor(private readonly extension: ExtensionInfo, private readonly settings: SettingsService, private readonly media: MediaService,
     private readonly data: PanelDataService, desktop: DesktopToggleService, tools: ScreenToolsService, tiling: TilingService, search: SearchService) {
@@ -56,6 +61,7 @@ export class CompanionService implements Service {
     settings.watch([ENABLED], () => this.sync(), scope);
     settings.watch([DEVICES], () => this.server?.tell({ c: 'devices', devices: this.devices }), scope);
     settings.watch([DECK], () => this.send({ t: 'deck', buttons: this.deck }), scope);
+    settings.watch([APP_DECKS], () => this.send({ t: 'app-decks', decks: this.appDecks }), scope);
     settings.watch([PAIRING], () => this.askPairing(), scope);
     settings.setBool(PAIRING, false);
     this.sync();
@@ -70,6 +76,7 @@ export class CompanionService implements Service {
   }
 
   private get devices() { return readDevices(this.settings.string(DEVICES)); }
+  private get appDecks() { return readAppDecks(this.settings.string(APP_DECKS)); }
   private get deck() { return readDeck(this.settings.string(DECK)); }
 
   private sync(): void {
@@ -79,17 +86,28 @@ export class CompanionService implements Service {
     const downloads = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) ?? GLib.get_home_dir();
     try {
       this.server = new CompanionProcess(`${this.extension.path}/companion-server.js`, [folder, downloads, GLib.get_host_name()],
-        (event) => this.hear(event), () => {
-          this.end();
-          this.fail('Le serveur s’est arrêté.');
-        });
+        (event) => this.hear(event), () => this.restart());
       this.server.tell({ c: 'devices', devices: this.devices });
     } catch (error) {
       this.fail(error);
     }
   }
 
+  /** The server has stopped by itself. The devices come back alone once it is there again. */
+  private restart(): void {
+    this.end();
+    const wait = RESTARTS[this.restarts++];
+    if (wait === undefined) return this.fail('Le serveur s’est arrêté.');
+    console.warn('g-os: companion: the server stopped, started again');
+    this.tasks.timeout('restart', wait, () => {
+      this.sync();
+      this.tasks.timeout('quiet', QUIET, () => { this.restarts = 0; });
+    });
+  }
+
   private end(): void {
+    this.tasks.cancel('restart');
+    this.tasks.cancel('quiet');
     this.modal.close();
     this.leave();
     this.server?.end();
@@ -124,9 +142,11 @@ export class CompanionService implements Service {
       case 'online': {
         this.online.add(event.id);
         this.input.prepare();
-        this.state ??= new CompanionState(this.settings, this.media, this.data, (message) => this.send(message), (path) => this.server?.tell({ c: 'cover', path }));
+        this.state ??= new CompanionState(this.settings, this.media, this.data, (message) => this.send(message), (path) => this.server?.tell({ c: 'cover', path }),
+          (path, id) => this.server?.tell({ c: 'wallpaper', path, id }));
         this.send(this.state.all(), event.id);
-        return this.send({ t: 'deck', buttons: this.deck }, event.id);
+        this.send({ t: 'deck', buttons: this.deck }, event.id);
+        return this.send({ t: 'app-decks', decks: this.appDecks }, event.id);
       }
       case 'offline': {
         this.online.delete(event.id);
@@ -163,6 +183,7 @@ export class CompanionService implements Service {
       case 'brightness': return state.setBrightness(request.v);
       case 'run': return this.actions.run(request, state);
       case 'deck': return this.settings.setString(DECK, JSON.stringify(request.buttons));
+      case 'app-deck': return this.settings.setString(APP_DECKS, JSON.stringify(withAppDeck(this.appDecks, request)));
       case 'catalog': return this.send(this.actions.catalog(state), device);
       case 'copy': return St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, request.s);
       case 'clip': return St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_clipboard, text) => this.send({ t: 'clip', text: text ?? '' }, device));

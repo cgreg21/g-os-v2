@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { freeName, pairLink, safeName } from '../src/companion/models/server-names.ts';
-import { readDeck, readDevices, readLine, readRequest, webAddress } from '../dist/companion/models/protocol.js';
+import { readAppDecks, readDeck, readDevices, readLine, readRequest, webAddress, withAppDeck } from '../dist/companion/models/protocol.js';
 
 test('a message of the network is checked before it is obeyed', () => {
   assert.equal(readRequest(null), null);
@@ -27,6 +27,19 @@ test('the deck keeps only buttons that can be used', () => {
   assert.deepEqual(readDeck(JSON.stringify([app, { kind: 'command', value: 'rm' }, { kind: 'app' }, 3])), [app]);
   assert.deepEqual(readDeck('oups'), []);
   assert.equal(readRequest({ t: 'deck', buttons: Array(500).fill(app) }).buttons.length, 120);
+});
+
+test('each application may have its deck, and an empty one is removed', () => {
+  const buttons = [{ kind: 'keys', value: '<Primary>t', title: 'Onglet' }];
+  const firefox = { app: 'firefox.desktop', title: 'Firefox', buttons };
+  assert.deepEqual(readRequest({ t: 'app-deck', ...firefox, more: 1 }), { t: 'app-deck', ...firefox });
+  assert.equal(readRequest({ t: 'app-deck', buttons }), null);
+  assert.equal(readRequest({ t: 'app-deck', app: 'a.desktop' }), null);
+  assert.deepEqual(readAppDecks(JSON.stringify([firefox, { app: 'vide.desktop', buttons: [] }, 4])), [firefox]);
+  const files = { app: 'files.desktop', title: 'Fichiers', buttons };
+  const both = withAppDeck([firefox], files);
+  assert.deepEqual(both.map(({ app }) => app), ['firefox.desktop', 'files.desktop']);
+  assert.deepEqual(withAppDeck(both, { ...firefox, buttons: [] }), [files]);
 });
 
 test('devices are read with a name, and lines that are not events are left out', () => {

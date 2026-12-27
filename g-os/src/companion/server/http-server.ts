@@ -24,7 +24,7 @@ type Query = Readonly<Record<string, string>> | null;
 
 /**
  * Encrypted HTTP on the local network. `/pair` gives a token to who knows the secret of the QR code; everything else asks
- * for that token: `/ws` for the messages, `/files` to receive a file, `/icon` and `/cover` for the pictures.
+ * for that token: `/ws` for the messages, `/files` to receive a file, `/icon`, `/cover` and `/wallpaper` for the pictures.
  */
 export class HttpServer {
   readonly pictures: Pictures;
@@ -50,6 +50,7 @@ export class HttpServer {
     server.add_handler('/pair', (_server, message) => this.answerPair(message));
     early('/icon', (message, _device, query) => this.pictures.sendIcon(message, query?.name ?? ''));
     early('/cover', (message) => this.pictures.sendCover(message));
+    early('/wallpaper', (message, _device, query) => this.pictures.sendWallpaper(message, query?.id ?? ''));
     early('/files', (message, { id }, query) => {
       if (message.get_method() !== 'POST') return message.set_status(405, null);
       receiveFile(message, options.downloads, query?.name ?? '', (path) => options.tell({ e: 'file', id, path }));
@@ -115,6 +116,8 @@ export class HttpServer {
     const { tell } = this.options;
     connection.max_incoming_payload_size = MAX_MESSAGE;
     connection.keepalive_interval = 20;
+    // A device that left without a word is forgotten.
+    connection.keepalive_pong_timeout = 20;
     this.online.set(connection, id);
     connection.connect('message', (_connection, type, data) => {
       if (type !== Soup.WebsocketDataType.TEXT) return;

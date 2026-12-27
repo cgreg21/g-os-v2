@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
+import { crc32, deflateSync } from 'node:zlib';
 
 const PORT = 47911;
 const program = resolve(import.meta.dirname, '../dist/companion-server.js');
@@ -25,6 +26,22 @@ function call(path, { method = 'GET', token, body } = {}) {
     sent.on('error', failed);
     sent.end(body);
   });
+}
+
+/** A black PNG of this size. */
+function widePicture(width, height) {
+  const chunk = (type, data) => {
+    const named = Buffer.concat([Buffer.from(type), data]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(data.length);
+    sum.writeUInt32BE(crc32(named));
+    return Buffer.concat([size, named, sum]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8;
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.alloc((width + 1) * height))), chunk('IEND', Buffer.alloc(0))]);
 }
 
 test('pairing, rights, files and pictures', { skip, timeout: 30_000 }, async (t) => {
@@ -50,7 +67,7 @@ test('pairing, rights, files and pictures', { skip, timeout: 30_000 }, async (t)
   await next('ready');
   assert.equal(statSync(join(folder, 'data/key.pem')).mode & 0o077, 0);
   assert.equal((await call('/nulle-part')).status, 404);
-  for (const path of ['/ws', '/cover', '/icon?name=app:a', '/files']) assert.equal((await call(path)).status, 401, path);
+  for (const path of ['/ws', '/cover', '/wallpaper?id=a', '/icon?name=app:a', '/files']) assert.equal((await call(path)).status, 401, path);
   const pair = (secret) => call('/pair', { method: 'POST', body: JSON.stringify({ secret, name: 'Pixel' }) });
   assert.equal((await pair('')).status, 403);
 
@@ -78,6 +95,17 @@ test('pairing, rights, files and pictures', { skip, timeout: 30_000 }, async (t)
   assert.equal(readdirSync(files).length, 2);
 
   assert.equal((await call('/cover', { token })).status, 404);
+  // Wider than what is sent.
+  const picture = join(folder, 'fond.png');
+  writeFileSync(picture, widePicture(2400, 30));
+  order({ c: 'wallpaper', path: picture, id: 'un' });
+  const wallpaper = await call('/wallpaper?id=un', { token });
+  assert.equal(wallpaper.status, 200);
+  assert.equal(wallpaper.body.readUInt16BE(0), 0xffd8, 'JPEG');
+  assert.equal((await call('/wallpaper?id=ancien', { token })).status, 404);
+  assert.equal((await call(`/wallpaper?id=${encodeURIComponent(picture)}`, { token })).status, 404);
+  order({ c: 'wallpaper', path: '', id: '' });
+  assert.equal((await call('/wallpaper?id=', { token })).status, 404);
   const icon = call('/icon?name=action%3Aa', { token });
   const asked = await next('icon');
   assert.equal(asked.name, 'action:a');

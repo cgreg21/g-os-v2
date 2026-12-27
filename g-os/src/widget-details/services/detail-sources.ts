@@ -20,7 +20,7 @@ const NETWORK_SECONDS = 2;
 const APPLICATION_SECONDS = 2;
 
 /** The sensor of the processor, among the ones that are read. */
-function processorSensor(names: readonly string[]): string | undefined {
+export function processorSensor(names: readonly string[]): string | undefined {
   const types = names.map((name) => [name, readText(`/sys/class/thermal/${name}/type`).trim()] as const);
   return (types.find(([, type]) => type === 'x86_pkg_temp') ?? types.find(([, type]) => /cpu/i.test(type)))?.[0];
 }

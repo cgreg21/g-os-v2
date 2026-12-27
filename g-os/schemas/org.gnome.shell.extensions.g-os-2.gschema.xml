@@ -863,6 +863,10 @@
       <default>'[]'</default>
       <summary>Boutons du deck de l’application compagnon</summary>
     </key>
+    <key name="companion-app-decks" type="s">
+      <default>'[]'</default>
+      <summary>Decks de l’application compagnon propres à une application de l’ordinateur</summary>
+    </key>
     <key name="companion-pairing" type="b">
       <default>false</default>
       <summary>Demande d’affichage du code d’association, écrite par les préférences</summary>

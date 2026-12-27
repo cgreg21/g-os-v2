@@ -1284,6 +1284,11 @@
         "default": "[]",
         "summary": "Boutons du deck de l’application compagnon"
       },
+      "companion-app-decks": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Decks de l’application compagnon propres à une application de l’ordinateur"
+      },
       "companion-pairing": {
         "type": "b",
         "default": false,

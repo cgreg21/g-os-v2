@@ -1,16 +1,22 @@
 import Gio from 'gi://Gio';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Volume from 'resource:///org/gnome/shell/ui/status/volume.js';
 import { PowerDevices, ResourceScope } from 'gnome-extension-framework/runtime';
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import { CONCENTRATION } from '../../concentration/models/concentration.ts';
 import type { SettingsService } from '../../core/services/settings-service.ts';
 import type { MediaService } from '../../media/services/media-service.ts';
 import type { PanelDataService } from '../../panel/services/panel-data-service.ts';
+import { followSystem } from './companion-system.ts';
+import { CompanionWallpaper } from './companion-wallpaper.ts';
 
 const BATTERY = 2;
 const CHARGED = [1, 4];
+/** Between two windows, nothing has the focus for a moment. */
+const FOCUS_SETTLE = 200;
 
-type Section = 'audio' | 'screen' | 'power' | 'system' | 'media' | 'active';
+type Section = 'audio' | 'screen' | 'power' | 'system' | 'media' | 'active' | 'wallpaper' | 'focus';
 
 /** The state of the computer as the application shows it. It is only followed while a device is there, and only what changes is sent. */
 export class CompanionState {
@@ -19,6 +25,8 @@ export class CompanionState {
   private readonly desktop = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
   private readonly mixer = Volume.getMixerControl();
   private readonly power = new PowerDevices(Gio);
+  private readonly tracker = Shell.WindowTracker.get_default();
+  private readonly tasks = createTaskScheduler();
   private sink: any = null;
   private sinkScope = new ResourceScope();
   private cover = '';
@@ -26,7 +34,7 @@ export class CompanionState {
   private track = 0;
 
   constructor(private readonly settings: SettingsService, private readonly media: MediaService, data: PanelDataService,
-    private readonly send: (message: object) => void, private readonly setCover: (path: string) => void) {
+    private readonly send: (message: object) => void, private readonly setCover: (path: string) => void, setWallpaper: (path: string, id: string) => void) {
     const { scope } = this;
     this.listen(this.mixer, 'default-sink-changed', () => this.followSink());
     scope.add(() => this.sinkScope.dispose());
@@ -36,18 +44,22 @@ export class CompanionState {
     scope.add(() => this.power.dispose());
     this.power.connect('changed', () => this.showPower());
     this.showPower();
-    const system = data.data;
-    scope.add(system.subscribeSystem(() => {
-      if (!system.system) return;
-      const { memoryTotal, memoryUsed } = system.system;
-      this.show('system', { cpu: system.cpu === null ? null : Math.round(system.cpu), memory: Math.round(memoryUsed / memoryTotal * 100) });
-    }));
+    followSystem(data.data, (values) => this.show('system', values), scope);
+    scope.add(() => this.tasks.destroy());
+    this.listen(this.tracker, 'notify::focus-app', () => this.tasks.timeout('focus', FOCUS_SETTLE, () => this.showFocus()));
+    this.showFocus();
     scope.add(media.retain());
     scope.add(media.subscribe(() => this.showMedia()));
     this.showMedia();
     this.listen(this.desktop, 'changed::color-scheme', () => this.showActive());
     settings.watch([CONCENTRATION], () => this.showActive(), scope);
     this.showActive();
+    const wallpaper = new CompanionWallpaper((path, id) => {
+      // The server knows the picture before the devices ask for it.
+      setWallpaper(path, id);
+      this.show('wallpaper', { id });
+    });
+    scope.add(() => wallpaper.dispose());
   }
 
   dispose(): void {
@@ -126,6 +138,13 @@ export class CompanionState {
   private showPower(): void {
     const battery = this.power.list.find((device) => device.kind === BATTERY && device.power_supply && device.is_present);
     this.show('power', battery ? { percent: Math.round(battery.percentage), charging: CHARGED.includes(battery.state) } : null);
+  }
+
+  /** The application in use, so that the device shows its deck. A window without an application file has none. */
+  private showFocus(): void {
+    const app = this.tracker.focus_app as Shell.App | null;
+    const id = app?.get_id() ?? '';
+    this.show('focus', app && id.endsWith('.desktop') ? { id, title: app.get_name() } : null);
   }
 
   /** The deck lights the buttons of what is on. */

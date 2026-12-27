@@ -18,6 +18,7 @@ type Order =
   | { c: 'pair'; on: boolean }
   | { c: 'send'; id?: string; message: unknown }
   | { c: 'cover'; path: string }
+  | { c: 'wallpaper'; path: string; id: string }
   | { c: 'icon'; n: number; path: string };
 
 const [data = '', downloads = '', name = 'G-OS', port = `${PORT}`] = ARGV;
@@ -30,6 +31,7 @@ function obey(server: HttpServer, order: Order): void {
     case 'pair': return server.pair(order.on);
     case 'send': return server.send(order.message, order.id);
     case 'cover': return server.pictures.setCover(order.path);
+    case 'wallpaper': return server.pictures.setWallpaper(order.path, order.id);
     case 'icon': return server.pictures.iconFound(order.n, order.path);
   }
 }
