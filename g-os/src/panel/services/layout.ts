@@ -27,17 +27,10 @@ export function initializeLayout(bar: PanelBar): void {
     dnd?.registerTarget(zone as any, {
       handleDragOver: (source: any, _dragActor: unknown, x: number) => {
         const accepted = Boolean(layoutItemOf(bar, source));
-        if (bar.dropZone && bar.dropZone !== zone) bar.dropZone.remove_style_pseudo_class('drop');
-        bar.dropZone = accepted ? zone : null;
-        if (accepted) {
-          zone.add_style_pseudo_class('drop');
-          movePlaceholder(bar, group, x);
-        }
+        if (accepted) movePlaceholder(bar, group, x);
         return accepted ? DND.DragMotionResult.MOVE_DROP : DND.DragMotionResult.CONTINUE;
       },
       acceptDrop: (source: any, _dragActor: unknown, x: number) => {
-        zone.remove_style_pseudo_class('drop');
-        bar.dropZone = null;
         const id = layoutItemOf(bar, source);
         return id ? moveItem(bar, id, group, x) : false;
       },
@@ -111,7 +104,6 @@ export function finishDrag(bar: PanelBar, _success: boolean): void {
   if (!state) return;
   // Clear state first: destroy/remove signals may re-enter this function.
   bar.dragState = null;
-  clearDropZone(bar);
   state.actor._panelCollapseDragging = false;
   bar.dragPreview.finish();
   bar.glide.drop(state.actor);
@@ -133,7 +125,6 @@ function followDragTarget(bar: PanelBar, targetActor: any): void {
   for (const { zone } of bar.zones?.values() ?? []) {
     if (zone === targetActor || zone.contains(targetActor)) return;
   }
-  clearDropZone(bar);
   bar.dragPreview.returnHome();
 }
 
@@ -148,11 +139,6 @@ function layoutItemOf(bar: PanelBar, source: any): string | null {
   const item = source?._panelLayoutItem ?? source?.panelLayoutItem ?? source?._delegate?.panelLayoutItem ??
     source?.actor?._panelLayoutItem ?? source?.actor?._delegate?.panelLayoutItem;
   return item?.bar === bar && bar.items.has(item.id) ? item.id : null;
-}
-
-function clearDropZone(bar: PanelBar): void {
-  bar.dropZone?.remove_style_pseudo_class('drop');
-  bar.dropZone = null;
 }
 
 /** Puts every item in its zone, in the saved order. A zone already in order is left alone. */

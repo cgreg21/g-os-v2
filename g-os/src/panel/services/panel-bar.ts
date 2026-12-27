@@ -60,7 +60,6 @@ export class PanelBar {
   flush = false;
   dragState: any = null;
   dragPreview: any = null;
-  dropZone: any = null;
   blurTheme: St.BoxLayout | null = null;
   blurScope: ResourceScope | null = null;
   launcherIcon: any;

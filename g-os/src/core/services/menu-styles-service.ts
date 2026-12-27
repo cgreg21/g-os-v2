@@ -143,6 +143,11 @@ export class MenuStylesService implements Service {
 
   /** Works for a slice, then lets the frames and the events go first. */
   private work(): void {
+    // Something is being dragged, or a menu is open: its movement comes first.
+    if (Main.modalCount > 0) {
+      this.tasks.timeout('styles', SETTLE, () => this.work());
+      return;
+    }
     const end = GLib.get_monotonic_time() + SLICE;
     while (GLib.get_monotonic_time() < end) {
       if (!this.pass && !this.beginPass()) return;
