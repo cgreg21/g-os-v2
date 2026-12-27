@@ -52,18 +52,7 @@ export class MediaService implements Service {
             state: () => this.state(),
             action: (action) => this.action(action),
             cycle: () => this.cycle(),
-            retain: () => {
-                this.users++;
-                this.sync();
-                let released = false;
-                return () => {
-                    if (released)
-                        return;
-                    released = true;
-                    this.users--;
-                    this.sync();
-                };
-            },
+            retain: () => this.retain(),
             subscribe: (callback) => this.subscribe(callback),
             position: () => this.position(),
             progress: (scope) => createMediaProgress(this, scope),
@@ -116,6 +105,20 @@ export class MediaService implements Service {
             }
         }
         this.refresh();
+    }
+
+    /** Follows the players until the returned function is called. */
+    retain(): () => void {
+        this.users++;
+        this.sync();
+        let released = false;
+        return () => {
+            if (released)
+                return;
+            released = true;
+            this.users--;
+            this.sync();
+        };
     }
 
     subscribe(callback: () => void): () => void {

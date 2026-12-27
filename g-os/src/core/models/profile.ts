@@ -28,6 +28,7 @@ export const SESSION_KEYS: ReadonlySet<string> = new Set([
   'tiling-edge-turned-off', 'wallpaper-period', 'wallpaper-backup', 'tiling-saved-layouts', 'window-memory-places', 'app-rules', 'workspace-names', 'reminders',
   'reminders-icloud', 'reminders-icloud-links', 'reminders-icloud-state',
   'concentration-active', 'concentration-automatic', 'concentration-undo', 'accent-state', 'theme-auto-last', 'theme-place', 'picked-colors', 'clipboard-snippets',
+  'companion-enabled', 'companion-devices', 'companion-deck', 'companion-pairing',
 ]);
 
 

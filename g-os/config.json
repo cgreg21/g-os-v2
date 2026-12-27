@@ -1269,6 +1269,26 @@
         "default": "[]",
         "summary": "Claviers déjà rencontrés, pour les préférences"
       },
+      "companion-enabled": {
+        "type": "b",
+        "default": false,
+        "summary": "Accepter l’application compagnon Android sur le réseau local"
+      },
+      "companion-devices": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Téléphones et tablettes associés"
+      },
+      "companion-deck": {
+        "type": "s",
+        "default": "[]",
+        "summary": "Boutons du deck de l’application compagnon"
+      },
+      "companion-pairing": {
+        "type": "b",
+        "default": false,
+        "summary": "Demande d’affichage du code d’association, écrite par les préférences"
+      },
       "auto-rotate": {
         "type": "b",
         "default": true,

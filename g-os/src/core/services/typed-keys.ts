@@ -6,7 +6,7 @@ import type Meta from 'gi://Meta';
 /** Leaves the window the time to get the keyboard back once a menu or a list is closed. */
 const FOCUS_DELAY = 120;
 const MODIFIERS: Readonly<Record<string, number>> = {
-  Primary: Clutter.KEY_Control_L, Shift: Clutter.KEY_Shift_L, Alt: Clutter.KEY_Alt_L,
+  Primary: Clutter.KEY_Control_L, Shift: Clutter.KEY_Shift_L, Alt: Clutter.KEY_Alt_L, Super: Clutter.KEY_Super_L,
 };
 
 let keyboard: Clutter.VirtualInputDevice | null = null;
@@ -23,7 +23,7 @@ export function typeShortcut(accelerator: string): void {
   const key = (Clutter as unknown as Record<string, number>)[`KEY_${accelerator.replace(/<[^>]+>/g, '')}`];
   if (key === undefined) return;
   keyboard ??= global.stage.context.get_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
-  const keys = [...names.map((name) => MODIFIERS[name]!), key];
+  const keys = [...names.flatMap((name) => MODIFIERS[name] ?? []), key];
   const time = GLib.get_monotonic_time();
   for (const value of keys) keyboard.notify_keyval(time, value, Clutter.KeyState.PRESSED);
   for (const value of keys.reverse()) keyboard.notify_keyval(time, value, Clutter.KeyState.RELEASED);

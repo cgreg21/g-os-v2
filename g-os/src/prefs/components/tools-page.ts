@@ -4,12 +4,14 @@ import {Component, input} from 'gnome-extension-framework/runtime';
 import {ruleText} from '../../common/models/app-rules.ts';
 import {HANDY_APP} from '../../common/models/handy-window.ts';
 import type {Snippet} from '../../common/models/snippets.ts';
+import type {Device} from '../../companion/models/protocol.ts';
 import {SHORTCUTS} from '../../core/models/shortcuts.ts';
 import type {PrefsModel} from '../models/model.ts';
 import {addRule, editRule, removeRule, rulesOf} from '../services/app-rules.ts';
 import {chooseApp} from '../services/choose-app.ts';
 import {installedApp, type InstalledApp} from '../services/installed-apps.ts';
 import {titleWithShortcut} from '../services/shortcuts.ts';
+import {companionDevices, pairDevice, removeDevice} from '../services/companion-devices.ts';
 import {editSnippet, removeSnippet, snippetsOf} from '../services/snippets.ts';
 import {workspacesOf} from '../services/workspaces.ts';
 
@@ -47,6 +49,18 @@ export class ToolsPage {
 
     remove(index: number): void {
         removeSnippet(this.m(), index);
+    }
+
+    devices(): Device[] {
+        return companionDevices(this.m());
+    }
+
+    pairDevice(): void {
+        pairDevice(this.m());
+    }
+
+    removeDevice(id: string): void {
+        removeDevice(this.m(), id);
     }
 
     handy(): InstalledApp | null {

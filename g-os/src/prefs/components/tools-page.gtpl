@@ -56,6 +56,19 @@
     </GosFeatureRow>
   </AdwPreferencesGroup>
 
+  <AdwPreferencesGroup title="Compagnon Android">
+    <GosSwitchRow key="companion-enabled" title="Accepter les appareils associés"
+      subtitle="Télécommande, deck, pavé tactile, fichiers et notifications depuis un téléphone ou une tablette du même réseau. La connexion est chiffrée ; elle se coupe quand l’écran est verrouillé." />
+    <AdwActionRow title="Associer un appareil" subtitle="Affiche un code à scanner dans l’application G-OS Compagnon." [sensitive]="m().writable('companion-pairing')">
+      <GosButton label="Afficher le code…" (clicked)="pairDevice()" />
+    </AdwActionRow>
+    @for (device of devices(); track device.id) {
+      <AdwActionRow [useMarkup]="false" [title]="device.name" subtitle="Peut contrôler cet ordinateur">
+        <GosButton icon-name="user-trash-symbolic" tooltip-text="Ne plus accepter cet appareil" (clicked)="removeDevice(device.id)" />
+      </AdwActionRow>
+    }
+  </AdwPreferencesGroup>
+
   <AdwPreferencesGroup title="Mini-fenêtre" description="Garde une fenêtre en petit et en direct dans un coin : une vidéo, un appel, une compilation.">
     <g-os-shortcut-row [m]="m()" setting="mini-window" title="Réduire en mini-fenêtre"
       subtitle="Un clic dessus y revient. Glissez-la vers un autre coin, changez sa taille avec la molette." />
