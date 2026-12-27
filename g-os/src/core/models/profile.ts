@@ -24,7 +24,7 @@ export const STATE_KEY = 'widget-state';
 /** What belongs to this computer, this session or the work of the user, and not to the look of g-os: never saved, restored or reset. */
 export const SESSION_KEYS: ReadonlySet<string> = new Set([
   'widget-monitors', 'widget-stack-shown', 'widget-errors', 'widget-catalog-revision', 'widget-manager-request',
-  'window-button-layout-backup', 'background-apps-detected', 'panel-collapse-detected',
+  'window-button-layout-backup', 'background-apps-detected', 'panel-collapse-detected', 'keyboards-known', 'keyboard-layouts',
   'tiling-edge-turned-off', 'wallpaper-period', 'wallpaper-backup', 'tiling-saved-layouts', 'window-memory-places', 'app-rules', 'workspace-names', 'reminders',
   'concentration-active', 'concentration-automatic', 'concentration-undo', 'accent-state', 'theme-auto-last', 'theme-place', 'picked-colors', 'clipboard-snippets',
 ]);

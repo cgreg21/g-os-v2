@@ -37,3 +37,7 @@ declare module 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js' {
     display(current: number): void;
   }
 }
+
+declare module 'resource:///org/gnome/shell/misc/keyboardManager.js' {
+  export function getKeyboardManager(): { isLocked(): boolean };
+}

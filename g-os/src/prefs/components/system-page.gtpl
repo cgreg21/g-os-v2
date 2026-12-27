@@ -81,6 +81,8 @@
     <GosSwitchRow key="panel-show-workspaces" title="Afficher dans la barre supérieure" subtitle="L’espace en cours. Un clic montre les autres, la molette en change." />
   </AdwPreferencesGroup>
 
+  <g-os-keyboard-layouts [m]="m()" />
+
   <AdwPreferencesGroup title="Écran intégré">
     <GosFeatureRow key="auto-rotate" title="Rotation automatique" subtitle="L’écran suit la position de l’ordinateur, s’il a un capteur de mouvement. À couper pour le garder comme il est ; aussi dans le menu de l’écran.">
       <GosComboRow key="auto-rotate-correction" title="Corriger le sens" subtitle="Si l’image n’est pas droite une fois l’ordinateur tourné."

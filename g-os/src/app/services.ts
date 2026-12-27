@@ -52,6 +52,7 @@ import { DesktopIconsService } from '../desktop-icons/services/desktop-icons-ser
 import { CoverflowService } from '../switcher/services/coverflow-service.ts';
 import { ExternalBrightnessService } from '../brightness/services/external-brightness-service.ts';
 import { ScreenChangesService } from '../screen-changes/services/screen-changes-service.ts';
+import { KeyboardLayoutsService } from '../keyboards/services/keyboard-layouts-service.ts';
 import { AutoRotationService } from '../rotation/services/auto-rotation-service.ts';
 import { BlurService } from '../blur/services/blur-service.ts';
 import { DebugRuntimeService } from '../debug/services/debug-runtime-service.ts';
@@ -115,6 +116,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'search-shortcut', provide: SearchShortcutService, deps: [SettingsService, SearchService] },
   { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
   { name: 'screen-changes', provide: ScreenChangesService, deps: [] },
+  { name: 'keyboard-layouts', provide: KeyboardLayoutsService, deps: [SettingsService] },
   { name: 'auto-rotation', provide: AutoRotationService, deps: [SettingsService] },
   { name: 'tray', provide: TrayService, deps: [GameModeService] },
   { name: 'global-menu', provide: GlobalMenuService, deps: [SettingsService] },

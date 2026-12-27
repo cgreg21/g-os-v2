@@ -827,6 +827,18 @@
       <default>true</default>
       <summary>Flou derrière la bulle de volume et de luminosité</summary>
     </key>
+    <key name="keyboard-auto" type="b">
+      <default>true</default>
+      <summary>Appliquer à chaque clavier la disposition choisie avec lui</summary>
+    </key>
+    <key name="keyboard-layouts" type="a{ss}">
+      <default>{}</default>
+      <summary>Disposition de chaque clavier</summary>
+    </key>
+    <key name="keyboards-known" type="s">
+      <default>'[]'</default>
+      <summary>Claviers déjà rencontrés, pour les préférences</summary>
+    </key>
     <key name="auto-rotate" type="b">
       <default>true</default>
       <summary>L’écran intégré tourne avec l’ordinateur, d’après son capteur de mouvement</summary>
