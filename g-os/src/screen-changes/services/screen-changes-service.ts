@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import type Meta from 'gi://Meta';
-import Mtk from 'gi://Mtk';
 import St from 'gi://St';
 import System from 'system';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -9,6 +8,7 @@ import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { animationsEnabled, createTaskScheduler } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { readMonitors } from '../../core/services/display-config.ts';
+import { takePicture } from '../../core/services/screen-picture.ts';
 import { createScreenCover } from '../components/screen-cover.ts';
 import { centered, coverScale, quarterTurns, transformsOf, type Size } from '../models/screen-motion.ts';
 
@@ -188,20 +188,6 @@ const connectorsOf = (logical: Meta.LogicalMonitor): string[] => logical.get_mon
 
 /** Whether a screen that was lying is now standing, or the other way. */
 const onItsSide = (before: Size, after: Size): boolean => before.width > before.height !== after.width > after.height;
-
-/** What a screen shows, without the pointer, or null. */
-function takePicture(index: number): Clutter.Content | null {
-  const monitor = Main.layoutManager.monitors[index];
-  if (!monitor) return null;
-  const { x, y, width, height } = monitor;
-  try {
-    return (global.stage as Clutter.Stage).paint_to_content(new Mtk.Rectangle({ x, y, width, height }), global.display.get_monitor_scale(index),
-      null, Clutter.PaintFlag.NO_CURSORS);
-  } catch (error) {
-    console.warn('G-OS : image de l’écran impossible', error);
-    return null;
-  }
-}
 
 function show(actor: St.Widget, content: Clutter.Content, { width, height }: Size): void {
   actor.set_content(content);

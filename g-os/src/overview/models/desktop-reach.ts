@@ -20,6 +20,11 @@ export function shownArea(screen: Area, workArea: Area, share: number): Area {
   };
 }
 
+/** How much of the widgets and icons of the desktop is seen, from 1 to 0: they are gone halfway to the overview. */
+export function itemsShown(opened: number): number {
+  return Math.max(0, 1 - 2 * opened);
+}
+
 /** The same part, around a card that shows a work area at the size `card`: it goes past the card on the sides of the bars. */
 export function aroundCard(shown: Area, screen: Area, workArea: Area, card: { readonly width: number; readonly height: number }): Area {
   const [across, down] = [card.width / workArea.width, card.height / workArea.height];
