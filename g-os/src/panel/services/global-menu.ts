@@ -38,7 +38,7 @@ const menuBars = new WeakMap<Meta.Window, Accessible | null>();
  * for the others a menu composed from what the application can do.
  */
 export class GlobalMenu {
-  private readonly view: GlobalMenuView;
+  readonly view: GlobalMenuView;
   private readonly tasks = createTaskScheduler();
   private readonly registrarScope = new ResourceScope();
   private windowScope = new ResourceScope();
@@ -58,7 +58,7 @@ export class GlobalMenu {
     }
   }
 
-  get buttons(): readonly { readonly menu: any }[] { return this.view.buttons; }
+  get buttons(): readonly { readonly menu: any }[] { return this.view.all; }
 
   setWindow(focused: Meta.Window | null): void {
     // The menus of a dialog are those of the window it belongs to.
@@ -209,7 +209,7 @@ export class GlobalMenu {
     this.tasks.destroy();
     this.registrarScope.dispose();
     this.windowScope.dispose();
-    this.view.clear();
+    this.view.destroy();
     this.window = null;
   }
 }

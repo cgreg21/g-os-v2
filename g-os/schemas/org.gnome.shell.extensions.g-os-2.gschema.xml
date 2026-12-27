@@ -612,11 +612,15 @@
     </key>
     <key name="panel-collapse-items" type="as">
       <default>[]</default>
-      <summary>Éléments de la barre supérieure à masquer lorsqu’elle est repliée</summary>
+      <summary>Ancienne liste des éléments à replier, remplacée par la place de la flèche</summary>
+    </key>
+    <key name="panel-fold-by-place" type="b">
+      <default>false</default>
+      <summary>La flèche de la barre supérieure replie les éléments placés avant elle</summary>
     </key>
     <key name="panel-collapsed" type="b">
       <default>true</default>
-      <summary>Replier les éléments sélectionnés de la barre supérieure</summary>
+      <summary>Replier les éléments placés avant la flèche de la barre supérieure</summary>
     </key>
     <key name="panel-collapse-detected" type="a{ss}">
       <default>{}</default>

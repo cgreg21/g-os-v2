@@ -17,8 +17,9 @@ import { createStatusButtons } from './status-buttons.ts';
 import { createSession } from './session.ts';
 import { createIndicators } from './indicators.ts';
 import { PanelGlide } from './panel-glide.ts';
+import { BarRoomKeeper } from './bar-room-keeper.ts';
 import { adoptNativeItems, restoreNativeItems } from './native-items.ts';
-import { initializeLayout } from './layout.ts';
+import { initializeLayout, showFoldable, syncCollapse } from './layout.ts';
 import { syncTrayItems } from './tray-items.ts';
 import { syncBackgroundItems } from './background-items.ts';
 import { syncTopbarWidgets, type TopbarWidgetButton } from './topbar-widgets.ts';
@@ -50,6 +51,12 @@ export class PanelBar {
   /** The optional indicators, by layout id, with what they were made from and what releases them. */
   readonly indicators = new Map<string, { button: any; key: string; scope: ResourceScope }>();
   readonly glide = new PanelGlide(this);
+  readonly room = new BarRoomKeeper(this);
+  /** Widest text of the application title, and the width it gets when the bar is short of room. */
+  titleCap = Infinity;
+  titleRoom: number | null = null;
+  /** Items that go with the folded ones, before the arrow, for want of room. */
+  folding: readonly string[] = [];
   readonly statusButtons: any[] = [];
   nativeItems = new Map<string, { actor: any; parent: any; index: number }>();
   metrics: any = null;
@@ -116,6 +123,7 @@ export class PanelBar {
   moveTo(monitor: Screen): void {
     this.monitor = monitor;
     (Main.panel.menuManager as any).activeMenu?.close();
+    this.glide.settle();
     this.place();
     this.updateFade();
     this.publishReservation();
@@ -190,6 +198,7 @@ export class PanelBar {
     this.scope.add(() => this.fade?.destroy());
     this.updateFade();
     this.glide.start();
+    this.room.start();
   }
 
   /**
@@ -206,6 +215,7 @@ export class PanelBar {
     this.reservation?.set_position(reservation.x, reservation.y);
     this.reservation?.set_size(reservation.width, reservation.height);
     if (animate) this.slide(from, placement);
+    else this.rest();
   }
 
   /** Slides the bar from `from` to its frame, like the Dock slides to its edge: the same duration setting. */
@@ -215,8 +225,7 @@ export class PanelBar {
     const offsetY = from.y - to.y;
     const duration = this.deps.settings.int('dock-maximize-slide-duration') || 240;
     if (!animationsEnabled() || duration <= 0 || (offsetX === 0 && offsetY === 0)) {
-      this.panel.translation_x = 0;
-      this.panel.translation_y = 0;
+      this.rest();
       return;
     }
     this.panel.translation_x = offsetX;
@@ -226,7 +235,16 @@ export class PanelBar {
       translationY: 0,
       duration,
       mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
+      // A change of screen stops every animation where it is.
+      onStopped: (finished: boolean) => { if (!finished) this.rest(); },
     });
+  }
+
+  private rest(): void {
+    this.panel.remove_transition('translation-x');
+    this.panel.remove_transition('translation-y');
+    this.panel.translation_x = 0;
+    this.panel.translation_y = 0;
   }
 
   /** The progressive blur keeps its size while a window is maximized: the window is above it. */
@@ -275,6 +293,7 @@ export class PanelBar {
     const settings = this.deps.settings.settings;
     this.collapseButton = addButton(this, { iconName: 'pan-start-symbolic', accessibleName: 'Afficher les icônes repliées', visible: false });
     this.collapseButton.connect('clicked', () => {
+      if (this.deps.layout.editing.get()) return;
       if (!settings.set_boolean('panel-collapsed', !settings.get_boolean('panel-collapsed')))
         Main.notifyError('G-Os', 'Impossible de modifier le repli de la barre supérieure.');
     });
@@ -285,9 +304,12 @@ export class PanelBar {
       if (id === 'global-menu') for (const { menu } of this.globalMenu?.buttons ?? []) menu.close();
       const focus = global.stage.get_key_focus();
       if (focus && slot.contains(focus) && this.collapseButton.visible) this.collapseButton.grab_key_focus();
-    });
+    }, () => this.room.queue());
     this.collapse = collapse;
     this.scope.add(() => collapse.destroy());
+    this.scope.add(() => this.room.destroy());
+    this.scope.add(this.deps.layout.editing.subscribe(() => syncCollapse(this)));
+    this.scope.add(() => showFoldable(this, false));
   }
 
   private collectItems(): void {

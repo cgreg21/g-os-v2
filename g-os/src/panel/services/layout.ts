@@ -9,7 +9,7 @@ import {
 } from 'gnome-extension-framework/ui';
 import { errorMessage, resolveLinearInsertion, ownPopupMenu, bindContextMenu } from 'gnome-extension-framework/runtime';
 import { PANEL_LAYOUT_GROUPS, isWidgetLayoutId, normalizePanelLayout, placePanelLayoutEntry, resetPanelLayoutEntry, widgetLayoutId } from '../models/panel-layout.ts';
-import { isCollapsiblePanelItem } from '../models/panel-collapse.ts';
+import { ARROW, foldableIds, placeByArrow } from '../models/panel-fold.ts';
 import type { PanelBar } from './panel-bar.ts';
 import { createPanelZone } from '../components/panel-zone.ts';
 import { attachBarMenu, attachItemMenu } from './bar-menus.ts';
@@ -126,6 +126,7 @@ function followDragTarget(bar: PanelBar, targetActor: any): void {
     if (zone === targetActor || zone.contains(targetActor)) return;
   }
   bar.dragPreview.returnHome();
+  showFoldable(bar);
 }
 
 function movePlaceholder(bar: PanelBar, group: string, x: number): void {
@@ -133,6 +134,7 @@ function movePlaceholder(bar: PanelBar, group: string, x: number): void {
   if (!bar.dragState || !target) return;
   const { index } = resolveInsertion(target, x, [bar.dragState.placeholder]);
   bar.dragPreview.move(target.content, index);
+  showFoldable(bar);
 }
 
 function layoutItemOf(bar: PanelBar, source: any): string | null {
@@ -145,9 +147,10 @@ function layoutItemOf(bar: PanelBar, source: any): string | null {
 export function applyLayout(bar: PanelBar): void {
   if (!bar.zones) return;
   syncCollapse(bar);
+  const layout = bar.folding.length ? placeByArrow(bar.layout, bar.folding, true) : bar.layout;
   for (const group of PANEL_LAYOUT_GROUPS) {
     const content = bar.zones.get(group)!.content;
-    const actors = bar.layout
+    const actors = layout
       .filter((entry: string) => entry.startsWith(`${group}:`))
       .map((entry: string) => {
         const id = entry.slice(group.length + 1);
@@ -157,12 +160,17 @@ export function applyLayout(bar: PanelBar): void {
       .filter(Boolean);
     const current = content.get_children().filter((child: any) => child._panelLayoutItemId);
     if (current.length === actors.length && current.every((child: unknown, index: number) => child === actors[index])) continue;
-    for (const actor of actors) {
+    actors.forEach((actor: any, index: number) => {
       const parent = getActorParent(actor);
+      if (parent === content) {
+        content.set_child_at_index(actor, index);
+        return;
+      }
       if (parent) removeActorFromParent(actor, parent);
-    }
-    actors.forEach((actor: any, index: number) => content.insert_child_at_index(actor, index));
+      content.insert_child_at_index(actor, index);
+    });
   }
+  showFoldable(bar);
 }
 
 function moveItem(bar: PanelBar, id: string, group: string, x: number): boolean {
@@ -181,21 +189,36 @@ function moveItem(bar: PanelBar, id: string, group: string, x: number): boolean 
   return true;
 }
 
-/** Collapsed items, the collapse button, and the list of tray icons offered by the preferences. */
+/** Folds what comes before the arrow, or shows it: always while the layout is edited, to choose what goes there. */
 export function syncCollapse(bar: PanelBar): void {
   if (!bar.collapse) return;
   const raw = bar.deps.settings.settings;
-  const selected = raw.get_strv('panel-collapse-items').filter(isCollapsiblePanelItem);
-  const collapsed = raw.get_boolean('panel-collapsed');
+  const collapsed = raw.get_boolean('panel-collapsed') && !bar.deps.layout.editing.get();
   const button = bar.collapseButton;
-  button.visible = selected.length > 0;
   button.reactive = raw.is_writable('panel-collapsed');
   button.can_focus = button.reactive;
   button.panelIcon.icon_name = collapsed ? 'pan-start-symbolic' : 'pan-end-symbolic';
-  const label = collapsed ? 'Afficher les icônes repliées' : 'Masquer les icônes sélectionnées';
+  const label = collapsed ? 'Afficher les icônes repliées' : 'Replier les icônes placées avant la flèche';
   button.accessible_name = label;
   button.tooltip_text = label;
-  bar.collapse.configure(selected, collapsed, bar.items);
+  bar.collapse.configure(foldableIds(bar.layout), collapsed, bar.items);
+  showFoldable(bar);
   bar.publishDetected();
 }
 
+const FOLDABLE_OPACITY = 120;
+
+/** While the layout is edited, what the arrow folds is dimmed, and follows the arrow as it is dragged. */
+export function showFoldable(bar: PanelBar, editing = bar.deps.layout.editing.get()): void {
+  const held = bar.dragState?.id === ARROW ? bar.dragState.placeholder : null;
+  for (const { content } of bar.zones?.values() ?? []) {
+    const children = content.get_children();
+    const arrow = children.findIndex((child: any) => held ? child === held : child._panelLayoutItemId === ARROW);
+    children.forEach((child: any, index: number) => {
+      const item = bar.items.get(child._panelLayoutItemId);
+      if (!item || child._panelLayoutItemId === ARROW) return;
+      const opacity = editing && index < arrow ? FOLDABLE_OPACITY : 255;
+      if (item.opacity !== opacity) item.opacity = opacity;
+    });
+  }
+}

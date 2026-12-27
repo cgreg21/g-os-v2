@@ -3,6 +3,7 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { addShortcut } from 'gnome-extension-framework/ui';
+import { foldableIds, wholeLayout } from '../../panel/models/panel-fold.ts';
 import type { Service } from '../../app/service.ts';
 import { inPeriod } from '../../common/models/day-time.ts';
 import { CONCENTRATION } from '../models/concentration.ts';
@@ -85,7 +86,7 @@ export class ConcentrationService implements Service {
     if (settings.strv(UNDO).length > 0) return;
     const undo: string[] = [];
     if (notifications.get_boolean(BANNERS)) undo.push(BANNERS);
-    if (!settings.bool(COLLAPSED) && settings.strv('panel-collapse-items').length > 0) undo.push(COLLAPSED);
+    if (!settings.bool(COLLAPSED) && foldableIds(wholeLayout(settings.strv('panel-layout'))).length > 0) undo.push(COLLAPSED);
     // Written first: whatever happens next, what was changed is known.
     settings.setStrv(UNDO, undo);
     if (undo.includes(BANNERS)) notifications.set_boolean(BANNERS, false);

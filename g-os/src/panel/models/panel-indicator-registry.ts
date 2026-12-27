@@ -17,10 +17,11 @@ export const PANEL_INDICATOR_REGISTRY: readonly PanelItem[] = [
     item('application', 'Application active', 'left'),
     item('global-menu', 'Menu global', 'left'),
     item('clock', 'Date et heure', 'center'),
+    // It folds what comes before it in its zone: nothing, until the user moves it or puts items there.
+    item('collapse', 'Replier', 'right', false),
     item('search', 'Recherche'),
     item('preferences', 'Préférences'),
     item('notifications', 'Notifications'),
-    item('collapse', 'Replier', 'right', false),
     item('tray', 'Applications en arrière-plan', 'right', false),
     item('wifi', 'Réseau'),
     item('bluetooth', 'Bluetooth'),

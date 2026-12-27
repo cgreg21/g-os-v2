@@ -15,6 +15,8 @@ export interface GlobalMenuViewOptions {
   readonly uiGroup: Clutter.Actor;
   readonly stylePrefix: string;
   readonly getButtonMetrics: () => any;
+  /** The buttons have changed: the bar shares its room again. */
+  readonly onChange?: () => void;
 }
 
 /** A popup and the rows drawn in it. The rows are read again at each opening, and drawn again only if they changed. */
@@ -25,10 +27,14 @@ interface Popup {
   rows: MenuEntry[];
   signature: string;
   submenus: Map<number, Popup>;
+  /** The rows, when they do not come from the model. */
+  readonly entries?: () => MenuEntry[];
 }
 interface Button extends Popup {
   readonly button: any;
   readonly key: string;
+  readonly title: string;
+  readonly enabled: boolean;
 }
 
 const MARKS = { check: PopupMenu.Ornament.CHECK, radio: PopupMenu.Ornament.DOT } as const;
@@ -38,9 +44,33 @@ export class GlobalMenuView {
   buttons: Button[] = [];
   private groups: Readonly<Record<string, any>> = {};
   private shape = '';
+  /** How many menus have their own button; the others are in `more`. */
+  private kept = Infinity;
+  private readonly more: Button;
 
   constructor(private readonly options: GlobalMenuViewOptions) {
     options.container.hide();
+    this.more = this.createButton({ key: '', label: 'Autres menus', enabled: true, model: {}, openAction: '' }, 'view-more-horizontal-symbolic', () => this.buttons
+      .slice(this.kept).map(({ title, enabled, model, openAction }) => ({ kind: 'submenu', label: title, enabled, mark: '', accel: '', model, openAction })));
+    this.more.button.hide();
+  }
+
+  get all(): readonly Button[] { return [...this.buttons, this.more]; }
+
+  /** Width of each menu, shown or not, and of the button that holds those without a place. */
+  widths(): number[] { return this.buttons.map(({ button }) => Math.ceil(button.get_preferred_width(-1)[1])); }
+  moreWidth(): number { return Math.ceil(this.more.button.get_preferred_width(-1)[1]); }
+
+  /** Shows the first `count` menus, all of them without a count; the others go in one button. */
+  keep(count: number | null): void {
+    const kept = count ?? Infinity;
+    if (kept !== this.kept && this.more.menu.isOpen) this.more.menu.close();
+    this.kept = kept;
+    this.buttons.forEach(({ button, menu }, index) => {
+      if (index >= kept && menu.isOpen) menu.close();
+      button.visible = index < kept;
+    });
+    this.more.button.visible = this.buttons.length > kept;
   }
 
   /** Shows these menus. The buttons stay, and the open menu too, as long as the names are the same. */
@@ -53,36 +83,52 @@ export class GlobalMenuView {
       this.groups = groups;
       this.shape = shape;
       for (const menu of menus) this.addButton(menu);
+      this.keep(Number.isFinite(this.kept) ? this.kept : null);
       this.buttons.find(({ key }) => key === open)?.menu.open();
     } else {
       menus.forEach(({ model, openAction }, index) => Object.assign(this.buttons[index]!, { model, openAction }));
       this.refreshOpen();
     }
     this.options.container.visible = this.buttons.length > 0;
+    this.options.onChange?.();
   }
 
   /** Draws the open menu again if its rows changed. */
   refreshOpen(): void {
-    for (const button of this.buttons) if (button.menu.isOpen) this.fill(button);
+    for (const button of this.all) if (button.menu.isOpen) this.fill(button);
   }
 
   clear(): void {
     // Forgotten first: closing or destroying a popup can come back here.
     const buttons = this.buttons.splice(0);
     this.shape = '';
-    for (const { button, menu } of buttons) {
-      menu.close({ animate: false });
-      this.options.menuManager.removeMenu(menu);
-      menu.destroy();
-      button.destroy();
-    }
+    this.more.menu.close({ animate: false });
+    this.more.button.hide();
+    for (const button of buttons) this.remove(button);
     this.options.container.hide();
   }
 
-  private addButton({ key, label, enabled, model, openAction }: TopMenu): void {
+  destroy(): void {
+    this.clear();
+    this.remove(this.more);
+  }
+
+  private remove({ button, menu }: Button): void {
+    menu.close({ animate: false });
+    this.options.menuManager.removeMenu(menu);
+    menu.destroy();
+    button.destroy();
+  }
+
+  private addButton(menu: TopMenu): void {
+    this.buttons.push(this.createButton(menu));
+    this.options.container.set_child_above_sibling(this.more.button, null);
+  }
+
+  private createButton({ key, label, enabled, model, openAction }: TopMenu, iconName?: string, entries?: () => MenuEntry[]): Button {
     const { container, menuManager, uiGroup, stylePrefix } = this.options;
     const button = createPanelButton({
-      text: label, styleClass: `${stylePrefix}-global-menu-button`, accessibleName: label, canFocus: enabled, reactive: enabled,
+      ...(iconName ? { iconName } : { text: label }), styleClass: `${stylePrefix}-global-menu-button`, accessibleName: label, canFocus: enabled, reactive: enabled,
     }) as any;
     button.opacity = enabled ? 255 : 100;
     const metrics = this.options.getButtonMetrics();
@@ -94,12 +140,12 @@ export class GlobalMenuView {
     menu._boxPointer.bin.set_child(createScrollBox(menu.box, { hPolicy: 1, vPolicy: 1, overlay: true }));
     applyNativeMenuTheme(menu, `${stylePrefix}-popup`);
     menuManager.addMenu(menu);
-    const entry: Button = { button, key, menu, model, openAction, rows: [], signature: '', submenus: new Map() };
+    const entry: Button = { button, key, title: label, enabled, ...(entries && { entries }), menu, model, openAction, rows: [], signature: '', submenus: new Map() };
     this.fillOnOpen(entry);
     button.connect('clicked', () => menu.toggle());
     button.connect('popup-menu', () => menu.open());
     container.add_child(button);
-    this.buttons.push(entry);
+    return entry;
   }
 
   /** The Shell does not open an empty menu: its rows have to be there before. */
@@ -130,7 +176,7 @@ export class GlobalMenuView {
 
   private fill(popup: Popup): void {
     const { menu } = popup;
-    const rows = readMenuEntries(popup.model, this.groups);
+    const rows = popup.entries?.() ?? readMenuEntries(popup.model, this.groups);
     const signature = entriesSignature(rows);
     popup.rows = rows;
     if (signature === popup.signature && !menu.isEmpty()) {

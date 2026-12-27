@@ -71,7 +71,7 @@ export function syncGlobalMenu(bar: PanelBar): void {
   }
   bar.globalMenu = new GlobalMenu({
     container: bar.globalMenuBox, menuManager: Main.panel.menuManager, uiGroup: Main.uiGroup, stylePrefix: 'g-os',
-    getButtonMetrics: () => bar.metrics ?? null,
+    getButtonMetrics: () => bar.metrics ?? null, onChange: () => bar.room.queue(),
   }, sources);
   bar.globalMenu.setWindow(bar.deps.focus.focus.get().window);
 }

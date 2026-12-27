@@ -14,6 +14,8 @@ const SMALLEST_MOVE = 10;
 export class PanelGlide {
   /** Where each place of the bar is, from the left of the bar; a hidden one has none. */
   private readonly rests = new Map<Clutter.Actor, number>();
+  /** Items to place at once: their bar has another size. */
+  private readonly unsettled = new Set<Clutter.Actor>();
   private readonly watched = new WeakSet<Clutter.Actor>();
   /** Items that the user has just put where they are. */
   private readonly dropped = new WeakSet<Clutter.Actor>();
@@ -38,6 +40,21 @@ export class PanelGlide {
     this.dropped.add(item);
   }
 
+  /**
+   * The bar goes to another place with its screen, which has an animation of its own: its items take their new places
+   * at once. The Shell stops the animations at that moment, and would leave the items on their way.
+   */
+  settle(): void {
+    for (const { content } of this.bar.zones?.values() ?? []) {
+      for (const item of content.get_children()) {
+        for (const name of ['translation-x', 'translation-y', 'opacity']) item.remove_transition(name);
+        item.set_translation(0, 0, 0);
+        item.opacity = 255;
+        this.unsettled.add(item);
+      }
+    }
+  }
+
   private watch(item: Clutter.Actor): void {
     if (this.watched.has(item)) return;
     this.watched.add(item);
@@ -45,7 +62,10 @@ export class PanelGlide {
     item.connect('notify::visible', () => {
       if (!item.visible) this.rests.delete(item);
     });
-    item.connect('destroy', () => this.rests.delete(item));
+    item.connect('destroy', () => {
+      this.rests.delete(item);
+      this.unsettled.delete(item);
+    });
   }
 
   /** Called while the bar is laid out: the zones have their place before the items they hold. */
@@ -59,8 +79,9 @@ export class PanelGlide {
     const before = this.rests.get(item);
     this.rests.set(item, place);
     if (before === place) return;
+    const unsettled = this.unsettled.delete(item);
     // An item dragged by the user, or a bar that is not seen yet, moves at once.
-    const still = this.bar.dragState || !animationsEnabled() || !this.bar.panel.mapped;
+    const still = unsettled || this.bar.dragState || !animationsEnabled() || !this.bar.panel.mapped;
     if (before === undefined) {
       if (this.started && !still && !this.dropped.has(item)) this.appear(item);
       this.dropped.delete(item);
@@ -73,6 +94,7 @@ export class PanelGlide {
 
   private appear(item: Clutter.Actor): void {
     item.opacity = 0;
-    (item as any).ease({ opacity: 255, duration: DURATION, mode: Clutter.AnimationMode.EASE_OUT_QUAD });
+    (item as any).ease({ opacity: 255, duration: DURATION, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+      onStopped: () => { item.opacity = 255; } });
   }
 }

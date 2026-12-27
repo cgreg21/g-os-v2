@@ -39,6 +39,10 @@ import { syncNativeItems } from './native-items.js';
 import { syncTopbarWidgets } from './topbar-widgets.js';
 import { syncTrayItems } from './tray-items.js';
 import { syncBackgroundItems } from './background-items.js';
+import { adoptFoldPlace } from './fold-place.js';
+import { widgetLayoutId } from '../models/panel-layout.js';
+
+const FOLD_KEYS = new Set(['panel-collapse-items', 'panel-fold-by-place']);
 
 const geometry = (screens: readonly Screen[]) => JSON.stringify(screens.map(({ id, index, primary, x, y, width, height }) =>
   [id, index, primary, x, y, width, height]));
@@ -93,6 +97,7 @@ export class PanelService implements Service {
       panel.visible = this.nativePanel!.visible;
       panel.reactive = this.nativePanel!.reactive;
     });
+    adoptFoldPlace(this.settings);
     const cache = new GOSCache(256, 5 * 60 * 1000);
     this.scope.add(() => cache.clear());
     const settings = this.settings.settings;
@@ -114,6 +119,8 @@ export class PanelService implements Service {
       if (geometry(screens) !== this.shape) this.tasks.idle('screens', () => this.arrange(dependencies));
     }));
     const live = { settings: this.settings, bars: () => this.bars, later: (name: string, callback: () => void) => this.tasks.idle(name, callback), rebuild };
+    // A list of ticked items folded them before; a profile saved then brings it back.
+    this.settings.watch((key) => FOLD_KEYS.has(key), () => this.tasks.idle('fold', () => adoptFoldPlace(this.settings)), this.scope);
     this.settings.watch((key) => key.startsWith('panel-') || key === 'show-active-app', (key) => {
       applyPanelKey(live, key);
       if (key === 'panel-clock-format' || key === 'panel-show-clock') this.updateClocks();
@@ -197,11 +204,13 @@ export class PanelService implements Service {
     this.bars = [];
   }
 
-  /** Tray and background icons of every bar, offered by the preferences as items that can be collapsed. */
+  /** Widgets, tray and background icons of every bar, offered by the preferences as items that can be collapsed. */
   private publishDetected(): void {
+    const widgets = new Map(this.instances.instances.get()
+      .map(({ id, widget }) => [widgetLayoutId(id), this.catalog.entry(widget)?.manifest.name ?? widget]));
     const detected = Object.fromEntries(this.bars.flatMap((bar) => [...bar.items]
-      .filter(([id]) => /^(?:tray|background)-/.test(id))
-      .map(([id, actor]) => [id, actor.accessible_name || id]))
+      .filter(([id]) => /^(?:tray|background|widget)-/.test(id))
+      .map(([id, actor]) => [id, widgets.get(id) || actor.accessible_name || id]))
       .sort(([first], [second]) => first.localeCompare(second)));
     const settings = this.settings.settings;
     const saved = settings.get_value('panel-collapse-detected').deep_unpack();

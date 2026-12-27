@@ -11,5 +11,10 @@ export function slideFrom(actor: Clutter.Actor, x: number, y: number): void {
   const moving = animationsEnabled() && (left !== 0 || top !== 0);
   actor.translation_x = moving ? left : 0;
   actor.translation_y = moving ? top : 0;
-  if (moving) (actor as any).ease({ translation_x: 0, translation_y: 0, duration: DURATION, mode: Clutter.AnimationMode.EASE_OUT_CUBIC });
+  if (!moving) return;
+  (actor as any).ease({
+    translation_x: 0, translation_y: 0, duration: DURATION, mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+    // A change of screen stops every animation where it is: the actor would stay away from its place.
+    onStopped: (finished: boolean) => { if (!finished) actor.set_translation(0, 0, actor.translation_z); },
+  });
 }

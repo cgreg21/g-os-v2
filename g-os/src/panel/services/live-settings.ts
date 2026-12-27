@@ -55,7 +55,6 @@ const LIVE: Readonly<Record<string, Update>> = {
   'panel-floating': moveFrame,
   'panel-edge-margin': moveFrame,
   'panel-layout': reloadLayout,
-  'panel-collapse-items': foldItems,
   'panel-collapsed': foldItems,
   'background-app-icon-overrides': syncBackgroundItems,
   'show-active-app': syncAppTitleVisibility,
@@ -68,7 +67,7 @@ const LIVE: Readonly<Record<string, Update>> = {
 };
 
 /** Keys the bars write themselves, or that only another service reads. */
-const IGNORED = new Set(['panel-collapse-detected', 'background-apps-detected', 'panel-clock-format']);
+const IGNORED = new Set(['panel-collapse-detected', 'panel-collapse-items', 'panel-fold-by-place', 'background-apps-detected', 'panel-clock-format']);
 /** The optional indicators are made and removed: this waits for the services that follow the same keys. */
 const INDICATORS = new Set(['panel-weather-location', ...EXTRA_PANEL_INDICATORS.map(({ id }) => `panel-show-${id}`)]);
 

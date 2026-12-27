@@ -4,7 +4,7 @@ import { ResourceScope } from 'gnome-extension-framework/runtime';
 export const PANEL_COLLAPSE_ITEMS = COLLAPSIBLE_PANEL_INDICATORS;
 
 export function isCollapsiblePanelItem(id: string): boolean {
-    return PANEL_COLLAPSE_ITEMS.some(item => item.id === id) || /^(?:tray|background)-[A-Za-z0-9._-]+$/.test(id);
+    return PANEL_COLLAPSE_ITEMS.some(item => item.id === id) || /^(?:tray|background|widget)-[A-Za-z0-9._-]+$/.test(id);
 }
 
 /**
@@ -13,11 +13,18 @@ export function isCollapsiblePanelItem(id: string): boolean {
  */
 export class PanelCollapse {
     private readonly slots = new Map<string, {actor: any; slot: any; cleanup: ResourceScope}>();
-    private selected = new Set<string>();
+    private selected: ReadonlySet<string> = new Set<string>();
     private collapsed = true;
+    /** Items the bar has no room for. */
+    private crowded: ReadonlySet<string> = new Set<string>();
 
     constructor(private readonly createSlot: () => any,
-        private readonly onHidden: (id: string, slot: any, actor: any) => void = () => {}) {}
+        private readonly onHidden: (id: string, slot: any, actor: any) => void = () => {},
+        /** An item has come, gone or changed its state: the room of the bar has to be shared again. */
+        private readonly onChanged: () => void = () => {}) {}
+
+    get chosen(): ReadonlySet<string> { return this.selected; }
+    get folded(): boolean { return this.collapsed; }
 
     slot(id: string, actor: any): any {
         let entry: any = this.slots.get(id);
@@ -26,7 +33,10 @@ export class PanelCollapse {
             const slot = this.createSlot();
             entry = {actor, slot, cleanup: new ResourceScope()};
             this.slots.set(id, entry);
-            entry.cleanup.connect(actor, 'notify::visible', () => this.update(id));
+            entry.cleanup.connect(actor, 'notify::visible', () => {
+                this.update(id);
+                this.onChanged();
+            });
             entry.cleanup.connect(actor, 'destroy', () => this.remove(id));
         }
         if (actor.get_parent() !== entry.slot) {
@@ -46,13 +56,21 @@ export class PanelCollapse {
             else
                 this.update(id);
         }
+        this.onChanged();
+    }
+
+    /** Hides the items the bar has no room for, and shows the others again. */
+    crowd(ids: readonly string[]): void {
+        this.crowded = new Set(ids);
+        for (const id of this.slots.keys())
+            this.update(id);
     }
 
     private update(id: string): void {
         const entry = this.slots.get(id);
         if (!entry || entry.slot._panelCollapseDragging)
             return;
-        const visible = entry.actor.visible && !(this.collapsed && this.selected.has(id));
+        const visible = entry.actor.visible && !this.crowded.has(id) && !(this.collapsed && this.selected.has(id));
         if (entry.slot.visible && !visible)
             this.onHidden(id, entry.slot, entry.actor);
         entry.slot.visible = visible;

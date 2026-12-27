@@ -1,4 +1,3 @@
-import Gio from 'gi://Gio';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -6,8 +5,8 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { bindContextMenu, errorMessage, ownPopupMenu } from 'gnome-extension-framework/runtime';
 import { createMenuAnchor } from 'gnome-extension-framework/ui';
 import { appendLayoutAction } from '../../core/services/layout-menu.ts';
-import { isWidgetLayoutId, resetPanelLayoutEntry } from '../models/panel-layout.ts';
-import { isCollapsiblePanelItem } from '../models/panel-collapse.ts';
+import { isWidgetLayoutId, resetPanelLayoutEntry, widgetLayoutId } from '../models/panel-layout.ts';
+import { ARROW, foldableIds, placeByArrow } from '../models/panel-fold.ts';
 import { loadLayout } from './layout.ts';
 import type { PanelBar } from './panel-bar.ts';
 
@@ -42,6 +41,7 @@ export function attachItemMenu(bar: PanelBar, id: string, actor: any): void {
 
 function appendWidgetActions(bar: PanelBar, menu: PopupMenu.PopupMenu, instanceId: string): void {
   menu.addAction('Configurer ce widget', () => bar.deps.manager.open('topbar', bar.screen.id, instanceId));
+  appendFoldAction(bar, menu, widgetLayoutId(instanceId));
   menu.addAction('Retirer ce widget', attempt(() => {
     if (!bar.deps.instances.remove(instanceId)) throw new Error('Impossible de retirer ce widget');
   }));
@@ -49,8 +49,7 @@ function appendWidgetActions(bar: PanelBar, menu: PopupMenu.PopupMenu, instanceI
 
 function appendItemActions(bar: PanelBar, menu: PopupMenu.PopupMenu, id: string): void {
   const raw = bar.deps.settings.settings;
-  if (isCollapsiblePanelItem(id) && raw.is_writable('panel-collapse-items') && raw.is_writable('panel-collapsed'))
-    menu.addAction('Masquer cet élément', attempt(() => hideItem(raw, id)));
+  appendFoldAction(bar, menu, id);
   if (raw.is_writable('panel-layout')) {
     const usual = () => resetPanelLayoutEntry(loadLayout(bar), id);
     const reset = menu.addAction('Remettre à sa place', attempt(() => {
@@ -64,17 +63,24 @@ function appendItemActions(bar: PanelBar, menu: PopupMenu.PopupMenu, id: string)
   menu.addAction('Préférences de la barre', () => bar.deps.extension.openPreferences());
 }
 
-function hideItem(raw: Gio.Settings, id: string): void {
-  const writer = new Gio.Settings({ settings_schema: raw.settings_schema });
-  writer.delay();
-  try {
-    if (!writer.set_strv('panel-collapse-items', [...new Set([...raw.get_strv('panel-collapse-items'), id])]) ||
-      !writer.set_boolean('panel-collapsed', true)) throw new Error('Impossible de masquer cet élément');
-    writer.apply();
-  } catch (error) {
-    writer.revert();
-    throw error;
-  }
+/** Puts the item before the arrow of the bar, which folds it, or after it. */
+function appendFoldAction(bar: PanelBar, menu: PopupMenu.PopupMenu, id: string): void {
+  const raw = bar.deps.settings.settings;
+  if (id === ARROW || !raw.is_writable('panel-layout')) return;
+  const folded = () => foldableIds(loadLayout(bar)).includes(id);
+  const place = (fold: boolean) => attempt(() => {
+    if (!raw.set_strv('panel-layout', placeByArrow(loadLayout(bar), [id], fold))) throw new Error('Impossible de déplacer cet élément');
+    if (fold && raw.is_writable('panel-collapsed')) raw.set_boolean('panel-collapsed', true);
+  });
+  const hide = menu.addAction('Replier derrière la flèche', place(true));
+  const keep = menu.addAction('Toujours afficher', place(false));
+  menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
+    if (open) {
+      hide.visible = !folded();
+      keep.visible = folded();
+    }
+    return undefined;
+  });
 }
 
 /** Right click on an empty part of the bar: what concerns the bar as a whole. */

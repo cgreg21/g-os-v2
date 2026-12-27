@@ -56,25 +56,26 @@ test('a window row scales its clone to the full width of the preview, at the win
   assert.equal(untitled.hasSource, false);
 });
 
-test('collapsible items list the g-os indicators and the detected ones, with the selection', () => {
+test('collapsible items list the g-os indicators and the detected ones; those before the arrow are selected', () => {
   const items = collapsibleItems([], {});
   assert.ok(items.length > 0);
   assert.ok(items.every(item => item.selected === false));
-  const first = items[0].id;
-  assert.equal(collapsibleItems([first], {})[0].selected, true);
+  const placed = collapsibleItems(['right:sound', 'right:tray-app', 'right:widget-gone', 'right:collapse', 'right:wifi'], { 'tray-app': 'Appli' });
+  assert.deepEqual(placed.filter(item => item.selected).map(item => item.title), ['Son', 'Appli']);
 });
 
-test('toggling a collapsible item adds it once or removes it, and does nothing when read-only', () => {
-  const settings = { 'panel-collapse-items': ['a'] };
-  const m = { s: settings, writable: () => true };
-  setCollapsedItem(m, 'panel-collapse-items', 'b', true);
-  setCollapsedItem(m, 'panel-collapse-items', 'b', true);
-  assert.deepEqual(settings['panel-collapse-items'], ['a', 'b']);
-  setCollapsedItem(m, 'panel-collapse-items', 'a', false);
-  assert.deepEqual(settings['panel-collapse-items'], ['b']);
-  const locked = { s: { 'panel-collapse-items': ['a'] }, writable: () => false };
-  setCollapsedItem(locked, 'panel-collapse-items', 'b', true);
-  assert.deepEqual(locked.s['panel-collapse-items'], ['a']);
+test('toggling a collapsible item places it before or after the arrow, and does nothing when read-only', () => {
+  const m = { s: { 'panel-layout': [] }, writable: () => true };
+  const selected = () => collapsibleItems(m.s['panel-layout'], {}).filter(item => item.selected).map(item => item.id);
+  setCollapsedItem(m, 'panel-layout', 'wifi', true);
+  setCollapsedItem(m, 'panel-layout', 'wifi', true);
+  setCollapsedItem(m, 'panel-layout', 'sound', true);
+  assert.deepEqual(selected(), ['wifi', 'sound']);
+  setCollapsedItem(m, 'panel-layout', 'wifi', false);
+  assert.deepEqual(selected(), ['sound']);
+  const locked = { s: { 'panel-layout': [] }, writable: () => false };
+  setCollapsedItem(locked, 'panel-layout', 'wifi', true);
+  assert.deepEqual(locked.s['panel-layout'], []);
 });
 
 test('monitors add disconnected ones that still hold widgets, once', () => {

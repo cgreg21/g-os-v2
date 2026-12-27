@@ -38,8 +38,8 @@ export function applyMetrics(bar: PanelBar): void {
   }) };
   bar.panel.set_height(height);
   const labelWidth = Math.max(48, bar.screen.width - 360 - horizontalPadding * 2);
-  const appFontSize = calculatePanelLabelFontSize(metrics.fontSize, bar.appLabel.text?.length ?? 0, labelWidth);
   bar.metrics = metrics;
+  bar.titleCap = labelWidth;
   const mode = settings.int('panel-background-mode');
   const radius = Math.max(0, settings.int('panel-border-radius'));
   // Theme: the theme's colour (read from the hidden copy), faded a little. Custom: the chosen colour, or the theme's
@@ -69,7 +69,7 @@ export function applyMetrics(bar: PanelBar): void {
   bar.clock.set_style(`font-size: ${metrics.fontSize}px; ${fontFamily} padding: 0; ${textShadow}`);
   for (const button of bar.sized) applyPanelButtonMetrics(button, metrics);
   // The application label is the only width-constrained text: its fit comes after the shared button metrics.
-  bar.appLabel.set_style(`font-size: ${appFontSize}px; ${fontFamily} max-width: ${labelWidth}px; padding: 0; ${textShadow}`);
+  styleAppLabel(bar);
   for (const { content } of bar.zones?.values() ?? []) content.set_style(`spacing: ${metrics.itemSpacing}px;`);
   if (bar.globalMenuBox) {
     bar.globalMenuBox.y_align = Clutter.ActorAlign.FILL;
@@ -77,6 +77,15 @@ export function applyMetrics(bar: PanelBar): void {
     for (const button of bar.globalMenuBox.get_children()) applyPanelButtonMetrics(button, metrics);
   }
   applyTextShadow(bar.panel, textShadowed);
+  bar.room.queue();
+}
+
+/** The application title: smaller when its text is very long, and cut when the bar is short of room. */
+export function styleAppLabel(bar: PanelBar): void {
+  const { metrics, titleCap, titleRoom, appLabel } = bar;
+  if (!metrics) return;
+  const size = calculatePanelLabelFontSize(metrics.fontSize, appLabel.text?.length ?? 0, titleCap);
+  appLabel.set_style(`font-size: ${size}px; ${metrics.fontFamily} max-width: ${titleRoom ?? titleCap}px; padding: 0; ${metrics.textShadow}`);
 }
 
 /** Gives every text of the bar the shadow of `panel-text-shadow`, native items and widgets included. */

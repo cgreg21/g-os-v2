@@ -938,12 +938,17 @@
       "panel-collapse-items": {
         "type": "as",
         "default": [],
-        "summary": "Éléments de la barre supérieure à masquer lorsqu’elle est repliée"
+        "summary": "Ancienne liste des éléments à replier, remplacée par la place de la flèche"
+      },
+      "panel-fold-by-place": {
+        "type": "b",
+        "default": false,
+        "summary": "La flèche de la barre supérieure replie les éléments placés avant elle"
       },
       "panel-collapsed": {
         "type": "b",
         "default": true,
-        "summary": "Replier les éléments sélectionnés de la barre supérieure"
+        "summary": "Replier les éléments placés avant la flèche de la barre supérieure"
       },
       "panel-collapse-detected": {
         "type": "a{ss}",
