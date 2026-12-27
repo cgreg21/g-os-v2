@@ -13,10 +13,12 @@ export interface CoverPlace {
 const ANGLE = 58;
 const SCALE = 0.84;
 /** How many pictures show on each side of the one in the middle. */
-export const SIDE_COVERS = 4;
+export const SIDE_COVERS = 2;
 /** The first picture of a side is at this distance from the middle, and the next ones that much further, for a height of 1. */
-const FIRST = 1.02;
-const NEXT = 0.3;
+const FIRST = 0.92;
+const NEXT = 0.24;
+/** Left on each side, from the middle of the last picture. */
+const END = 0.42;
 
 /** The place of the picture `distance` steps after the one in the middle, or before it. */
 export function coverPlace(distance: number, height: number): CoverPlace {
@@ -35,7 +37,7 @@ export function coverPlace(distance: number, height: number): CoverPlace {
 
 /** The width that shows every picture of both sides. */
 export function coverFlowWidth(height: number): number {
-  return Math.round(2 * height * (FIRST + (SIDE_COVERS - 1) * NEXT + 0.55));
+  return Math.round(2 * height * (FIRST + (SIDE_COVERS - 1) * NEXT + END));
 }
 
 /** The size of a picture: as high as the view, unless it is very wide. */
