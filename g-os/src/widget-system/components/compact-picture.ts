@@ -6,7 +6,7 @@ import type St from 'gi://St';
 import {Component, computed, input, type DrawFunction, coverStyle} from 'gnome-extension-framework/runtime';
 import type {CompactPicture} from '../../../types/compact-view.js';
 import {drawRing, zoomed} from '../services/chart-drawing.ts';
-import {glyphSize, pictureTextSize, type PicturePlace} from '../models/compact-view.ts';
+import {glyphSize, pictureBox, pictureTextSize, textSize, type PicturePlace} from '../models/compact-view.ts';
 
 /** The picture of a widget in the bar or in the Dock: a cover, a ring, a page or an icon. */
 @Component({selector: 'g-os-compact-picture', templateUrl: './compact-picture.gtpl'})
@@ -79,14 +79,20 @@ export class CompactPictureView {
     }
 
     pictureStyle(): string {
-        return coverStyle(this.picture().cover ?? '', this.size() * this.zoom(), this.radius() * this.zoom());
+        const style = coverStyle(this.picture().cover ?? '', this.size(), this.radius());
+        return this.place() === 'line' ? style : `${style} ${pictureBox(this.size(), this.radius())}`;
     }
 
     captionStyle(): string {
-        return `font-size: ${Math.max(8, Math.round(this.size() * 0.2)) * this.zoom()}px;`;
+        return this.fontStyle(Math.max(8, Math.round(this.size() * 0.2)));
     }
 
     textStyle(): string {
-        return `font-size: ${pictureTextSize(this.text(), this.ringSize(), this.isRing() ? 'ring' : this.hasIcon() ? 'icon' : 'plain') * this.zoom()}px;`;
+        return this.fontStyle(pictureTextSize(this.text(), this.ringSize(), this.isRing() ? 'ring' : this.hasIcon() ? 'icon' : 'plain'));
+    }
+
+    /** The bar has a text size of its own. */
+    private fontStyle(pixels: number): string {
+        return this.place() === 'line' ? `font-size: ${pixels}px;` : textSize(pixels);
     }
 }

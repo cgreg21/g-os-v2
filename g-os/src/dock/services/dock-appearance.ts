@@ -104,11 +104,30 @@ export function withDockAppearance(Base) {
 
         /** The button's style: its padding, and the GNOME-style highlight while it is hovered or focused. */
         _styleDockButton(button, padding = this._settings.get_int('dock-icon-padding')) {
-            button.set_style(`padding: ${padding}px;${this._dockHighlightStyle(button)}`);
+            button.set_style(this._dockButtonStyle(this._isDockButtonLit(button), padding));
         }
 
-        _dockHighlightStyle(button) {
-            if (!this._settings.get_boolean('dock-hover-highlight') || !(button.hover || button.has_key_focus()))
+        _dockButtonStyle(lit: boolean, padding = this._settings.get_int('dock-icon-padding')) {
+            return `padding: ${padding}px;${lit ? this._dockHighlight() : ''}`;
+        }
+
+        _isDockButtonLit(button): boolean {
+            return button.hover || button.has_key_focus();
+        }
+
+        /**
+         * The highlight of a widget is an actor of its own, behind what the widget draws: the style of the button is the
+         * one of all that is in it, and would be computed again for each of its actors. The button hides the one of the theme.
+         */
+        _styleDockWidget(button) {
+            const own = this._settings.get_boolean('dock-hover-highlight')
+                ? ` background-color: transparent; border-radius: ${this._settings.get_int('dock-hover-highlight-radius')}px;` : '';
+            button.set_style(`padding: 0;${own}`);
+            button.dockHighlight.set_style(this._isDockButtonLit(button) ? this._dockHighlight() : '');
+        }
+
+        _dockHighlight(): string {
+            if (!this._settings.get_boolean('dock-hover-highlight'))
                 return '';
             const alpha = this._settings.get_int('dock-hover-highlight-opacity') / 100;
             const radius = this._settings.get_int('dock-hover-highlight-radius');
@@ -120,15 +139,21 @@ export function withDockAppearance(Base) {
                 return;
             let applied = '';
             const update = () => {
+                if (button.dockHighlight) {
+                    this._styleDockWidget(button);
+                    return;
+                }
                 if (!button.get_stage())
                     return;
-                const style = this._dockHighlightStyle(button);
+                const style = this._isDockButtonLit(button) ? this._dockHighlight() : '';
                 if (style === applied)
                     return;
                 applied = style;
                 this._styleDockButton(button);
             };
             button._dockHighlightUpdate = update;
+            if (button.dockHighlight)
+                update();
             screen.hoverAnimationUpdates.add(update);
             button.connect('notify::hover', () => update());
             button.connect('key-focus-in', () => update());

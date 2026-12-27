@@ -1,5 +1,6 @@
 import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import {DockItem} from '../models/dock-item.ts';
+import {emptyStyles} from '../../common/services/style-looks.ts';
 import {createDockWidgetFrame} from '../components/dock-widget-frame.ts';
 import {fillWidgetDetails} from '../../widget-details/services/widget-details-menu.ts';
 import {addedRevision} from '../../widget-system/models/collections.ts';
@@ -121,6 +122,7 @@ export function withDockWidgetInstances(Base) {
             standIn.set_size(actor.width - iconPadding * 2, actor.height - iconPadding * 2);
             viewport.add_child(standIn);
             actor.dockStandIn = standIn;
+            actor.dockWidgetBody = body;
             if (view.zoom) {
                 let current = 1;
                 actor.zoomDockWidget = (zoom: number) => {
@@ -131,11 +133,13 @@ export function withDockWidgetInstances(Base) {
                     placeZoomed(zoom);
                 };
             }
+            emptyStyles(actor);
             screen.dock.add_child(actor);
             view.onPresence(presence => {
                 body.visible = presence === 'widget';
                 standIn.visible = presence === 'icon';
                 actor.visible = presence !== 'absent';
+                this._queueDockRehearsal(screen);
                 this._tasks.idle('dock-presence', () => {
                     this._positionDock();
                     this._updateDockIconGeometries();

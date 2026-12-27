@@ -7,6 +7,8 @@ const LOWEST = 40;
 /** The paddings of the stylesheet, on both sides of the texts, and on both sides of a control. */
 const PADDING = 22;
 const CONTROL_MARGIN = 2;
+/** The size of the text of a view at rest, in the stylesheet. */
+const EM = 16;
 /** For a text alone, in a ring or under an icon: its room and its largest size, as shares of the picture. */
 const TEXT_ROOMS = {
   plain: { room: 0.84, largest: 0.5 },
@@ -58,6 +60,22 @@ export function pictureTextSize(text: string, size: number, place: keyof typeof 
   const room = size * TEXT_ROOMS[place].room;
   const longest = Math.max(1, ...lines.map((line) => [...line].length));
   return Math.max(8, Math.floor(Math.min(size * largest, room / (longest * CHARACTER), room / (lines.length * LINE))));
+}
+
+/** The classes of a compact view drawn `zoom` times larger, for the ones it has: to be set at once, each change styles it all. */
+export function zoomClasses(classes: string, zoom: number): string {
+  const others = classes.split(/\s+/).filter((name) => name && !name.startsWith('g-os-compact-zoom-'));
+  return [...others, ...zoom > 1 ? [`g-os-compact-zoom-${zoom}`] : []].join(' ');
+}
+
+/** A text size of the large format, for the `em` of the stylesheet: it grows with the view, and keeps its own style. */
+export function textSize(pixels: number): string {
+  return `font-size: ${pixels / EM}em;`;
+}
+
+/** The same for the size of a picture and its corners, over the ones in pixels. */
+export function pictureBox(size: number, radius: number): string {
+  return `width: ${size / EM}em; height: ${size / EM}em; border-radius: ${radius / EM}em;`;
 }
 
 /** The tooltip of the tile, and its name for a screen reader. */

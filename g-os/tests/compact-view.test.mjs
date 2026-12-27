@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compactName, compactSizes, glyphSize, pictureTextSize, primaryControl } from '../dist/widget-system/models/compact-view.js';
+import { compactName, compactSizes, glyphSize, pictureBox, pictureTextSize, primaryControl, textSize, zoomClasses } from '../dist/widget-system/models/compact-view.js';
 import { presenceOf } from '../dist/widget-system/models/presence.js';
 
 test('a picture fills the square format, and leaves a margin in the large one', () => {
@@ -55,4 +55,17 @@ test('the only button of the bar is the primary one, when it can be used', () =>
 test('a widget without data leaves its place, or its icon while the layout is edited', () => {
   assert.deepEqual([presenceOf(false, false), presenceOf(false, true)], ['widget', 'widget']);
   assert.deepEqual([presenceOf(true, false), presenceOf(true, true)], ['absent', 'icon']);
+});
+
+test('a zoom replaces the one before, and leaves the other classes', () => {
+  assert.equal(zoomClasses('g-os-compact g-os-compact-large', 2), 'g-os-compact g-os-compact-large g-os-compact-zoom-2');
+  assert.equal(zoomClasses('g-os-compact g-os-compact-zoom-2 g-os-widget-surface-dock', 3), 'g-os-compact g-os-widget-surface-dock g-os-compact-zoom-3');
+  assert.equal(zoomClasses('g-os-compact g-os-compact-zoom-4', 1), 'g-os-compact');
+  assert.equal(zoomClasses('', 1), '');
+});
+
+test('the texts of the large format are sizes of the em of the view', () => {
+  assert.equal(textSize(16), 'font-size: 1em;');
+  assert.equal(textSize(13), 'font-size: 0.8125em;');
+  assert.equal(pictureBox(40, 8), 'width: 2.5em; height: 2.5em; border-radius: 0.5em;');
 });

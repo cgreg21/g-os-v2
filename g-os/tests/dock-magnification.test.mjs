@@ -15,11 +15,12 @@ test('a still pointer polls the Dock instead of asking for frames, and leaving i
   };
   const actor = (x) => ({ x, y: 0, width: 50, height: 50, translation_x: 0, translation_y: 0, scale: 1,
     set_scale(value) { this.scale = value; } });
-  const actors = [actor(0), actor(50), actor(100)];
+  const actors = [actor(0), actor(50), actor(100), actor(400)];
+  const changed = new Set();
   const bounds = { x: 0, y: 0, width: 150, height: 50 };
   const magnification = new DockMagnification(
     { requestFrame: request('frame'), requestPoll: request('poll'), now: () => now, pointer: () => pointer },
-    { items: () => actors, surfaceChanged() {}, itemsChanged() {},
+    { items: () => actors, surfaceChanged() {}, itemsChanged: (items) => items.forEach((item) => changed.add(item)),
       layout: () => ({ bounds, surface: bounds, origin: [0, 0], amplitude: 1, reach: 100, duration: 100, allowed: true }) },
     false);
   const run = (count) => {
@@ -34,6 +35,12 @@ test('a still pointer polls the Dock instead of asking for frames, and leaving i
   run(60);
   assert.equal(magnification.intensity, 1);
   assert.ok(actors[1].scale > 1.5);
+  assert.equal(changed.size, 4);
+  changed.clear();
+  pointer = [80, 10];
+  run(1);
+  assert.ok(changed.has(actors[1]) && !changed.has(actors[3]));
+  run(1);
   asked.frame = 0;
   asked.poll = 0;
   run(10);
@@ -42,7 +49,7 @@ test('a still pointer polls the Dock instead of asking for frames, and leaving i
   pointer = [500, 500];
   run(200);
   assert.equal(next, null);
-  assert.deepEqual(actors.map((item) => item.scale), [1, 1, 1]);
+  assert.deepEqual(actors.map((item) => item.scale), [1, 1, 1, 1]);
 });
 
 test('a widget is magnified with the icons, which never overlap it', () => {

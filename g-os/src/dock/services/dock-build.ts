@@ -74,6 +74,7 @@ export function withDockBuild(Base) {
                 this._configureDockMagnification(screen);
                 this._setDockInteraction(screen, this._settings.get_int('dock-background-mode') !== 1);
                 this._queueDockMenuPreparation(screen);
+                this._queueDockRehearsal(screen);
             }
             this._positionDock();
             this._updateDockIconGeometries();

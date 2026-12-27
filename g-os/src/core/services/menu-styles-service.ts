@@ -7,10 +7,13 @@ import { ResourceScope } from 'gnome-extension-framework/runtime';
 import { createTaskScheduler } from 'gnome-extension-framework/ui';
 import type { Service } from '../../app/service.ts';
 import { settleChildStyles } from '../../common/services/child-styles.ts';
+import { isUserBusy } from '../../common/services/idle-work.ts';
 import { onPanelAdded, rehearsalOf, rehearsedPanels, type PanelBuilder } from '../../common/services/menu-rehearsal.ts';
 
 /** Menus are filled just after they are added, and many come together: wait for this long without a new one, in ms. */
 const SETTLE = 1500;
+/** Time left to what the user does, in ms. */
+const RETRY = 500;
 /** The longest time taken from a frame, in µs. */
 const SLICE = 4000;
 /** How long a rehearsal may wait for its data, in ms. */
@@ -143,9 +146,9 @@ export class MenuStylesService implements Service {
 
   /** Works for a slice, then lets the frames and the events go first. */
   private work(): void {
-    // Something is being dragged, or a menu is open: its movement comes first.
-    if (Main.modalCount > 0) {
-      this.tasks.timeout('styles', SETTLE, () => this.work());
+    // What moves comes first: some menus are filled all at once.
+    if (isUserBusy()) {
+      this.tasks.timeout('styles', RETRY, () => this.work());
       return;
     }
     const end = GLib.get_monotonic_time() + SLICE;

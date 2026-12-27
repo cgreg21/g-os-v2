@@ -4,6 +4,7 @@ import * as AppDisplay from 'resource:///org/gnome/shell/ui/appDisplay.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
+import {emptyStyles} from '../../common/services/style-looks.ts';
 import {anchorDockMenu} from './dock-menu-anchor.ts';
 import type St from 'gi://St';
 import {mountShellView, conceal} from 'gnome-extension-framework/ui';
@@ -67,6 +68,7 @@ export function withDockAppButton(Base) {
             button.progressFill = progress.fill;
             button.get_child().add_child(button.progressBar);
             followIcon(button.progressBar, button.icon.icon, () => this._positionTransferProgress(button));
+            emptyStyles(button);
             this._attachTooltip(screen, button, () => this._appDescription(app, screen));
             let summarySignal = 0;
             let menuAnchor: ResourceScope | null = null;

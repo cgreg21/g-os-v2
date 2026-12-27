@@ -6,6 +6,7 @@ import { CompactLarge } from '../components/compact-large.ts';
 import { CompactLine } from '../components/compact-line.ts';
 import { CompactPictureView } from '../components/compact-picture.ts';
 import { CompactSquare } from '../components/compact-square.ts';
+import { zoomClasses } from '../models/compact-view.ts';
 
 // The layouts use these two by their selector.
 registerShellComponent(CompactPictureView);
@@ -45,10 +46,7 @@ export class CompactHost implements Pick<CompactApi, 'compactFormat' | 'compact'
   setZoom(zoom: number): void {
     const { actor } = this;
     if (!actor) return;
-    for (const other of [2, 3, 4]) {
-      if (other === zoom) actor.add_style_class_name(`g-os-compact-zoom-${other}`);
-      else actor.remove_style_class_name(`g-os-compact-zoom-${other}`);
-    }
+    actor.style_class = zoomClasses(actor.style_class ?? '', zoom);
     this.mounted?.setZoom(zoom);
   }
 

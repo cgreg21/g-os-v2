@@ -6,6 +6,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {readAppFolders, writeAppFolders} from '../../common/models/app-folders.ts';
 import {DragSession, LinearReorderAdapter} from 'gnome-extension-framework/runtime';
 import {DockItem} from '../models/dock-item.ts';
+import {holdWidgetAtGrab} from './dock-widget-grab.ts';
 import {dockRemovalFor, isOutsideDock, type DockRemoval} from './dock-removal.ts';
 
 type DockReorderActor = Clutter.Actor & {
@@ -242,6 +243,7 @@ export function withDockOrder(Base) {
                     onBegin: () => {
                         cancelled = false;
                         screen.magnification?.reset();
+                        showContent();
                         const placement = new LinearReorderAdapter<DockReorderActor>(getButtons(), button,
                             screen.position === 0 ? 0 : 1);
                         const state: DockReorderState = {
@@ -324,6 +326,7 @@ export function withDockOrder(Base) {
                     },
                 },
             });
+            const showContent = holdWidgetAtGrab(button);
             screen.lifecycle.add(() => {
                 if (screen.reorder?.button === button)
                     finish(true);

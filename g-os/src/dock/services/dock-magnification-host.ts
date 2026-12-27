@@ -155,8 +155,8 @@ export function withDockMagnification(Base) {
                     screen.magnificationGrowth = growth;
                     this._updateMagnificationBackground(screen);
                 },
-                itemsChanged: () => {
-                    for (const actor of this._dockMagnificationItems(screen)) {
+                itemsChanged: items => {
+                    for (const actor of items as any[]) {
                         actor.zoomDockWidget?.(widgetZoom(actor.scale_x));
                         this._filterMagnifiedIcons(screen, actor);
                         this._syncDockMagnificationDecorations(actor);
@@ -196,7 +196,9 @@ export function withDockMagnification(Base) {
                     (button._dot.x + button._dot.width / 2)) * (1 - inverse);
                 button._dot.translation_y = runningDotOffset(button._dot) * inverse;
             }
-            this._positionNotificationBadge(button);
+            // It is placed again when it appears.
+            if (button.notificationBadge.visible)
+                this._positionNotificationBadge(button);
         }
 
         _dockMagnificationItems(screen) {

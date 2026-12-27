@@ -1,7 +1,7 @@
 import type St from 'gi://St';
 import {Component, computed, effect, input} from 'gnome-extension-framework/runtime';
 import type {CompactControl} from '../../../types/compact-view.js';
-import {compactSizes} from '../models/compact-view.ts';
+import {compactSizes, textSize} from '../models/compact-view.ts';
 import {CompactBase} from './compact-base.ts';
 import {createScrollingLabel} from './scrolling-label.ts';
 
@@ -50,10 +50,10 @@ export class CompactLarge extends CompactBase {
 
     titleStyle(): string {
         const {title, alone} = this.sizes();
-        return `font-size: ${(this.pictures().length ? title : alone) * this.zoom.get()}px;`;
+        return textSize(this.pictures().length ? title : alone);
     }
 
     detailStyle(): string {
-        return `font-size: ${this.sizes().detail * this.zoom.get()}px;`;
+        return textSize(this.sizes().detail);
     }
 }

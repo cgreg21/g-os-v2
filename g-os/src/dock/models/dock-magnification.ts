@@ -34,7 +34,8 @@ export interface DockMagnificationHost {
     /** Up-to-date geometry and settings, or null while the dock is hidden or gone. */
     layout(): DockMagnificationLayout | null;
     surfaceChanged(shift: number, growth: number): void;
-    itemsChanged(): void;
+    /** The items that have another scale or another place than before. */
+    itemsChanged(items: readonly MagnifiedActor[]): void;
 }
 
 export interface DockMagnificationClock {
@@ -187,7 +188,7 @@ export class DockMagnification {
     }
 
     private apply(items: readonly MagnifiedActor[], wave: MagnificationWave | null): boolean {
-        let changed = false;
+        const changed: MagnifiedActor[] = [];
         items.forEach((actor, index) => {
             const scale = wave?.scales[index] ?? 1;
             const shift = wave?.shifts[index] ?? 0;
@@ -200,7 +201,7 @@ export class DockMagnification {
             else
                 actor.translation_x = shift;
             this.applied.set(actor, {scale, shift});
-            changed = true;
+            changed.push(actor);
         });
         const surfaceShift = wave?.surfaceShift ?? 0;
         const surfaceGrowth = wave?.surfaceGrowth ?? 0;
@@ -209,8 +210,8 @@ export class DockMagnification {
             this.surfaceGrowth = surfaceGrowth;
             this.host.surfaceChanged(surfaceShift, surfaceGrowth);
         }
-        if (changed)
-            this.host.itemsChanged();
-        return changed;
+        if (changed.length > 0)
+            this.host.itemsChanged(changed);
+        return changed.length > 0;
     }
 }

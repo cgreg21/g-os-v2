@@ -12,6 +12,7 @@ import {WAIT} from './dock-pile.ts';
 import {createTextButton, mountShellView, createTaskScheduler} from 'gnome-extension-framework/ui';
 import {DockAppFolderButton} from '../components/dock-app-folder-button.ts';
 import {folderPreviewLayout} from '../models/folder-preview.ts';
+import {emptyStyles} from '../../common/services/style-looks.ts';
 import {addNotificationBadge} from './notification-badge.ts';
 import {isAppRunning} from './running-dot.ts';
 import {stackButtonContent} from '../components/button-stack.ts';
@@ -52,6 +53,7 @@ export function withDockFolders(Base) {
             button.prepareMenu = () => this._fillSampleMenu(this._dockFolderMenu(screen, button, folder), folder, screen);
             this._attachTooltip(screen, button, name);
             screen.folderButtons.push(button);
+            emptyStyles(button);
             screen.dock.add_child(button);
             return button;
         }
@@ -65,6 +67,7 @@ export function withDockFolders(Base) {
                 .configureActions({Clutter, onClick: () => this._smartStackMenu(screen, button, kind).open(), onScroll: () => false});
             button.prepareMenu = () => this._fillSampleMenu(this._smartStackMenu(screen, button, kind), button.smartStack, screen);
             this._attachTooltip(screen, button, title);
+            emptyStyles(button);
             screen.dock.add_child(button);
             return button;
         }
@@ -221,6 +224,7 @@ export function withDockFolders(Base) {
             this._updateAppFolderDot(button);
             item.configureActions({Clutter, onClick: () => this._appFolderMenu(screen, button, folder.id).open(), onScroll: () => false});
             button.prepareMenu = () => this._fillAppFolderMenu(this._appFolderMenu(screen, button, folder.id), folder.id, screen);
+            emptyStyles(button);
             screen.dock.add_child(button);
         }
 
