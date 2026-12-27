@@ -9,7 +9,7 @@ const project = resolve(import.meta.dirname, '..', '..');
 const stage = resolve(project, 'build', 'gtk-test');
 await rm(stage, {recursive: true, force: true});
 await stageShellExtension(project, stage, {allModules: true});
-for (const item of ['schemas', 'icons', 'terminal', 'stylesheet.css']) cpSync(join(project, item), join(stage, item), {recursive: true});
+for (const item of ['schemas', 'icons', 'terminal', 'icloud', 'stylesheet.css']) cpSync(join(project, item), join(stage, item), {recursive: true});
 const widgets = join(project, 'build', 'bundled-widgets');
 if (existsSync(widgets)) cpSync(widgets, join(stage, 'widgets'), {recursive: true});
 execFileSync('glib-compile-schemas', ['--strict', join(stage, 'schemas')], {stdio: 'inherit'});

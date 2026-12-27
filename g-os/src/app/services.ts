@@ -39,6 +39,7 @@ import { WorkspacesService } from '../workspaces/services/workspaces-service.ts'
 import { HandyWindowService } from '../handy-window/services/handy-window-service.ts';
 import { MiniWindowService } from '../mini-window/services/mini-window-service.ts';
 import { RemindersService } from '../reminders/services/reminders-service.ts';
+import { IcloudRemindersService } from '../reminders/services/icloud-reminders-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
 import { GlobalMenuService } from '../panel/services/global-menu-service.ts';
@@ -91,6 +92,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'wallpaper-accent', provide: WallpaperAccentService, deps: [SettingsService] },
   { name: 'screen-tools', provide: ScreenToolsService, deps: [SettingsService] },
   { name: 'reminders', provide: RemindersService, deps: [SettingsService, ClockService] },
+  { name: 'icloud-reminders', provide: IcloudRemindersService, deps: [EXTENSION, SettingsService, ClockService] },
   { name: 'clipboard', provide: ClipboardService, deps: [SettingsService, RemindersService] },
   { name: 'shelf', provide: ShelfService, deps: [EXTENSION, SettingsService] },
   { name: 'mini-window', provide: MiniWindowService, deps: [SettingsService] },

@@ -174,6 +174,18 @@
       <default>'[]'</default>
       <summary>Rappels à venir (JSON)</summary>
     </key>
+    <key name="reminders-icloud" type="b">
+      <default>false</default>
+      <summary>Synchroniser les rappels avec la liste « g-os » d’iCloud</summary>
+    </key>
+    <key name="reminders-icloud-links" type="s">
+      <default>'{}'</default>
+      <summary>Rappels déjà présents dans iCloud (JSON)</summary>
+    </key>
+    <key name="reminders-icloud-state" type="s">
+      <default>''</default>
+      <summary>État de la synchronisation des rappels avec iCloud</summary>
+    </key>
     <key name="show-dock" type="b">
       <default>true</default>
       <summary>Afficher le Dock</summary>

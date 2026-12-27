@@ -269,6 +269,21 @@
         "default": "[]",
         "summary": "Rappels à venir (JSON)"
       },
+      "reminders-icloud": {
+        "type": "b",
+        "default": false,
+        "summary": "Synchroniser les rappels avec la liste « g-os » d’iCloud"
+      },
+      "reminders-icloud-links": {
+        "type": "s",
+        "default": "{}",
+        "summary": "Rappels déjà présents dans iCloud (JSON)"
+      },
+      "reminders-icloud-state": {
+        "type": "s",
+        "default": "",
+        "summary": "État de la synchronisation des rappels avec iCloud"
+      },
       "show-dock": {
         "type": "b",
         "default": true,

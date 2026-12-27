@@ -8,11 +8,13 @@ export interface Reminder {
   /** In milliseconds since 1970: the time to come, or the one that is not answered yet. */
   readonly at: number;
   readonly repeat?: Repeat;
+  /** The same reminder in iCloud, once it is there too. */
+  readonly far?: string;
 }
 
 const isReminder = (value: any): value is Reminder =>
   Number.isInteger(value?.id) && typeof value.text === 'string' && value.text !== '' && Number.isFinite(value.at)
-  && (value.repeat === undefined || isRepeat(value.repeat));
+  && (value.repeat === undefined || isRepeat(value.repeat)) && (value.far === undefined || typeof value.far === 'string');
 
 /** The reminders of the settings, the next one first; those that cannot be read are left out. */
 export const readReminders = (text: string): Reminder[] => readList(text, isReminder).sort((a, b) => a.at - b.at);

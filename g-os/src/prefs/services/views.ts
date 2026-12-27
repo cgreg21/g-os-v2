@@ -10,6 +10,7 @@ import {ClockFormat} from '../components/clock-format.ts';
 import {KeyboardLayouts} from '../components/keyboard-layouts.ts';
 import {LauncherIcon} from '../components/launcher-icon.ts';
 import {PanelCollapse} from '../components/panel-collapse.ts';
+import {RemindersCloud} from '../components/reminders-cloud.ts';
 import {ViewOptions} from '../components/view-options.ts';
 import {WeatherLocation} from '../components/weather-location.ts';
 import {WidgetPicture} from '../components/widget-picture.ts';
@@ -36,7 +37,7 @@ export type Mount = <Instance>(type: new (...args: any[]) => Instance, inputs: R
 
 /** The components that templates use by selector (`<g-os-launcher-icon>`…). */
 const COMPONENTS: (new (...args: any[]) => object)[] = [
-    AppChecklist, BackgroundApps, ClockFormat, KeyboardLayouts, LauncherIcon, PanelCollapse, ViewOptions, WeatherLocation, ConfigField, FormGroupView, WidgetPicture, ColorRow, FontRow, IconRow,
+    AppChecklist, BackgroundApps, ClockFormat, KeyboardLayouts, LauncherIcon, PanelCollapse, RemindersCloud, ViewOptions, WeatherLocation, ConfigField, FormGroupView, WidgetPicture, ColorRow, FontRow, IconRow,
     ColorPicker, FontPicker, IconPicker, LauncherList, PictureChoice, SearchList, ShortcutRow, Swatch, TerminalThemePicker, TimeRow,
 ];
 

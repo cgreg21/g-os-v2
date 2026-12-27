@@ -10,7 +10,7 @@ const { uuid } = JSON.parse(readFileSync(join(project, 'metadata.json'), 'utf8')
 const stage = join(project, 'build', uuid);
 rmSync(stage, { recursive: true, force: true });
 await stageShellExtension(project, stage);
-for (const item of ['schemas', 'icons', 'terminal', 'nautilus', 'stylesheet.css']) cpSync(join(project, item), join(stage, item), { recursive: true });
+for (const item of ['schemas', 'icons', 'terminal', 'icloud', 'nautilus', 'stylesheet.css']) cpSync(join(project, item), join(stage, item), { recursive: true });
 execFileSync('glib-compile-schemas', ['--strict', join(stage, 'schemas')], { stdio: 'inherit' });
 const widgets = join(project, 'build', 'bundled-widgets');
 if (existsSync(widgets)) cpSync(widgets, join(stage, 'widgets'), { recursive: true });

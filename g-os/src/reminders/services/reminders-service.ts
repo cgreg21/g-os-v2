@@ -73,8 +73,8 @@ export class RemindersService implements Service {
   private read(): void {
     const reminders = readReminders(this.settings.string(REMINDERS));
     this.list.reminders.set(reminders);
-    // A reminder that is gone takes its notification away, and its number can be given again.
-    for (const id of this.shown.keys()) if (!reminders.some((reminder) => reminder.id === id)) this.hide(id);
+    // A reminder that is gone, or answered on another device, takes its notification away. Its number can be given again.
+    for (const [id, { at }] of [...this.shown]) if (!reminders.some((reminder) => reminder.id === id && reminder.at === at)) this.hide(id);
     this.check();
   }
 
