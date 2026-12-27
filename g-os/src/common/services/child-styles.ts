@@ -17,6 +17,20 @@ export function settleChildStyles(actor: Clutter.Actor): void {
     shown.forEach(settleChildStyles);
 }
 
+/**
+ * Fills an actor that is already shown. A widget that is seen has its style computed at each change, with all that is under
+ * it; one that is not has it once, when it comes back. Nothing is drawn meanwhile.
+ */
+export function whileHidden(actor: Clutter.Actor, fill: () => void): void {
+    const shown = actor.visible;
+    actor.hide();
+    try {
+        fill();
+    } finally {
+        actor.visible = shown;
+    }
+}
+
 /** The same for the only item of a menu that is already shown: call it before the item is added to the menu. */
 export function settleOnlyItem(item: Clutter.Actor): void {
     settleChildStyles(item);

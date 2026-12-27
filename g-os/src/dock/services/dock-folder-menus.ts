@@ -5,7 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {registerShadowDragSource} from 'gnome-extension-framework/ui';
 import {FOLDER_VIEWS, folderViewOptions, isBareView, NEWEST_FIRST, resolveView, storedView, type FolderView} from '../../common/models/folder-views.ts';
-import {settleChildStyles} from '../../common/services/child-styles.ts';
+import {settleChildStyles, whileHidden} from '../../common/services/child-styles.ts';
 import { folderBatches } from 'gnome-extension-framework/runtime';
 import {isImage} from './cover-flow.ts';
 import {addFolderItemBadge, syncFolderItemBadges} from './dock-folder-items.ts';
@@ -97,12 +97,19 @@ export function withDockFolderMenus(Base) {
         /** Fills the popup of a folder: its items, then a message if there is one. A pile only shows its text after `delay`. */
         _renderDockFolderMenu(menu, folder, files, screen, message = files.length ? '' : 'Dossier vide', delay = 0) {
             menu.removeAll();
-            this._fillDockFolderMenu(menu, folder, files, screen, message, delay);
-            settleChildStyles(menu.box);
+            const shown = this._dockFolderView(folder, files, screen);
+            const fill = () => {
+                this._fillDockFolderMenu(menu, folder, files, screen, shown, message, delay);
+                settleChildStyles(menu.box);
+            };
+            // The bare views measure what they show.
+            if (isBareView(shown.view))
+                fill();
+            else
+                whileHidden(menu.box, fill);
         }
 
-        _fillDockFolderMenu(menu, folder, files, screen, message, delay) {
-            const {view, options} = this._dockFolderView(folder, files, screen);
+        _fillDockFolderMenu(menu, folder, files, screen, {view, options}: {view: FolderView; options: Record<string, number>}, message, delay) {
             if (!folder.open && !folder.preserveOrder)
                 files = this._sortDockFolderFiles(files, view === 'date' ? NEWEST_FIRST : options['sort-order']);
             menu.folderView = view;
