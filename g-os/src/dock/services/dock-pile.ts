@@ -1,5 +1,7 @@
 import Clutter from 'gi://Clutter';
 import type Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import St from 'gi://St';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {settleOnlyItem} from '../../common/services/child-styles.ts';
@@ -8,7 +10,7 @@ import { appearInTurn } from 'gnome-extension-framework/ui';
 import {cornersOf, syncBlurSurface} from '../../blur/services/blur-surface.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {createDockPileRow} from '../components/dock-pile-row.ts';
-import {DOT_SPACE, iconAlignment, NAME_GAP, nameRoom, PILE_MARGIN, pileExtent, rowHeight, type PileOptions} from '../models/dock-pile.ts';
+import {DOT_SPACE, iconAlignment, NAME_GAP, nameFill, nameRoom, PILE_MARGIN, pileExtent, rowHeight, type PileOptions} from '../models/dock-pile.ts';
 import {attachFolderItemHover} from './dock-folder-items.ts';
 import {colorRunningDot} from './running-dot.ts';
 
@@ -22,6 +24,7 @@ export interface PileRow {
     readonly decorate?: (button: St.Button, icon: St.Icon, picture: St.Widget) => void;
 }
 
+const laters = global.compositor.get_laters();
 const MENU_CLASS = 'g-os-dock-pile-menu';
 const BOX_CLASS = 'g-os-dock-pile-box';
 /** A message that says to wait only shows if it lasts, in ms. */
@@ -41,6 +44,7 @@ export function withDockPile(Base) {
         _clearDockPile(menu) {
             menu.actor.remove_style_class_name(MENU_CLASS);
             menu.box.remove_style_class_name(BOX_CLASS);
+            menu.actor.offscreen_redirect = Clutter.OffscreenRedirect.ALWAYS;
             if (menu.pileClick)
                 menu.pileClick.enabled = false;
             this._alignDockPopup(menu, 0.5);
@@ -52,6 +56,8 @@ export function withDockPile(Base) {
             menu.pileClick.enabled = true;
             menu.actor.add_style_class_name(MENU_CLASS);
             menu.box.add_style_class_name(BOX_CLASS);
+            // GNOME paints a popup in a picture of its own: the blur of the names would find nothing behind them there.
+            menu.actor.offscreen_redirect = 0 as Clutter.OffscreenRedirect;
             const {seen, scroll} = pileExtent(rows.length, options, screen.monitor.height);
             const buttons = rows.map(row => this._createPileRow(menu, screen, row, options));
             const list = createDockFolderGrid(buttons, 1, options.spacing, 0);
@@ -68,8 +74,9 @@ export function withDockPile(Base) {
                 return;
             if (screen.position === 0) {
                 applyStyles(section.box);
-                const [, width] = menu.actor.get_preferred_width(-1);
-                this._alignDockPopup(menu, iconAlignment(width, options['icon-size']));
+                // Not the popup itself: a closed one has a fixed size, which it may not have left yet.
+                this._alignPile(menu, menu.box.get_preferred_width(-1)[1], options);
+                this._followPileWidth(menu, section.actor, options);
             }
             if (menu.pileShown)
                 return;
@@ -97,12 +104,16 @@ export function withDockPile(Base) {
             return button;
         }
 
-        /** The background of a name is the one of a menu: it has the same blur, if the theme lets it show through. */
+        /** The background of a name is the one of a menu, a little lighter: it has the same blur, if the theme lets it show through. */
         _blurPileName(surface: St.Bin) {
             if (!surface.mapped)
                 return;
+            const enabled = this._settings.get_boolean('menu-blur');
+            const fill = enabled ? nameFill(surface.get_theme_node().get_background_color()) : null;
+            if (fill)
+                surface.set_style(`background-color: ${fill};`);
             const node = surface.get_theme_node();
-            syncBlurSurface(surface, {name: 'g-os-pile-blur', node, enabled: this._settings.get_boolean('menu-blur'),
+            syncBlurSurface(surface, {name: 'g-os-pile-blur', node, enabled,
                 blurRadius: this._settings.get_int('menu-blur-radius'), corners: cornersOf(node), fill: 'translucent'});
         }
 
@@ -113,6 +124,32 @@ export function withDockPile(Base) {
             click.connect('recognize', () => menu.close());
             menu.actor.add_action(click);
             return click;
+        }
+
+        /** Puts the icons of a pile over the one of the Dock. */
+        _alignPile(menu, width: number, options: PileOptions) {
+            const alignment = iconAlignment(width, options['icon-size']);
+            if (alignment !== menu._arrowAlignment)
+                this._alignDockPopup(menu, alignment);
+        }
+
+        /**
+         * Texts change a little in width once they are on a screen and know its scale: the pile is put right for the next
+         * frame, while its rows still fade in.
+         */
+        _followPileWidth(menu, rows: Clutter.Actor, options: PileOptions) {
+            let later = 0;
+            rows.connect('notify::width', () => {
+                later ||= laters.add(Meta.LaterType.BEFORE_REDRAW, () => {
+                    later = 0;
+                    this._alignPile(menu, menu.box.width, options);
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
+            rows.connect('destroy', () => {
+                if (later)
+                    laters.remove(later);
+            });
         }
 
         /** Puts the point of a popup at `alignment`, from 0 to 1 along its width, over the icon of the Dock. */

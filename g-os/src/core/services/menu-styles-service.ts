@@ -87,7 +87,7 @@ export class MenuStylesService implements Service {
       root.remove_style_pseudo_class('last-child');
       this.hold(root);
     });
-    // Before whoever fills the menu or places it at its opening.
+    // Before the menu is shown. Whoever fills it may come first: they measure what is in the menu, not the menu.
     const opening = menu.connect('open-state-changed', (_menu: unknown, open: boolean) => {
       if (open) this.release(root);
       return undefined;
