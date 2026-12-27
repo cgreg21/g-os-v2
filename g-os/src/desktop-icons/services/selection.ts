@@ -6,7 +6,12 @@ import type {ResourceScope} from 'gnome-extension-framework/runtime';
 import type {DesktopItem} from './items.ts';
 import {createSelectionBand} from '../components/selection-band.ts';
 
-export type IconButton = St.Button & {desktopItem: DesktopItem; desktopGrid: Record<string, any>};
+export type IconButton = St.Button & {
+    desktopItem: DesktopItem;
+    desktopGrid: Record<string, any>;
+    nameLabel: St.Label;
+    nameColor: {set(color: string): void};
+};
 
 interface RubberBand {
     x: number;
@@ -27,6 +32,7 @@ export class DesktopSelection {
     constructor(
         private readonly buttons: () => Iterable<IconButton>,
         private readonly open: (item: DesktopItem) => void,
+        private readonly mark: (button: IconButton, selected: boolean) => void,
     ) {}
 
     has(id: string): boolean {
@@ -35,12 +41,8 @@ export class DesktopSelection {
 
     set(ids: Iterable<string>): void {
         this.ids = new Set(ids);
-        for (const button of this.buttons()) {
-            if (this.ids.has(button.desktopItem.id))
-                button.add_style_pseudo_class('selected');
-            else
-                button.remove_style_pseudo_class('selected');
-        }
+        for (const button of this.buttons())
+            this.mark(button, this.ids.has(button.desktopItem.id));
     }
 
     /** The selected items, once each (an icon is shown on every monitor). */

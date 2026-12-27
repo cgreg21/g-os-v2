@@ -62,7 +62,8 @@ export class DesktopIconsService implements Service {
             backgroundMenu: (index, x, y) => this.openBackgroundMenu(index, x, y),
         });
         this.views = views;
-        this.selection = new DesktopSelection(() => views.buttons.values(), openDesktopItem);
+        this.selection = new DesktopSelection(() => views.buttons.values(), openDesktopItem,
+            (button, selected) => views.mark(button, selected));
         scope.add(() => views.destroy());
         for (const signal of ['mount-added', 'mount-removed', 'mount-changed', 'volume-added', 'volume-removed', 'volume-changed'])
             scope.connect(this.volumes, signal, () => this.queueRefresh(true));
@@ -120,8 +121,7 @@ export class DesktopIconsService implements Service {
             for (const monitor of Main.layoutManager.monitors) {
                 items.forEach((item, index) => {
                     const button = views.create(item, monitor, index, saved);
-                    if (this.selection?.has(item.id))
-                        button.add_style_pseudo_class('selected');
+                    views.mark(button, this.selection?.has(item.id) ?? false);
                 });
             }
         }).catch(logError);

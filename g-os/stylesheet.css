@@ -61,7 +61,8 @@
 	background-image: none !important;
 	box-shadow: none !important;
 }
-.g-os-dock-pile-surface { min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
+/* The name of a selected desktop icon has the same look. */
+.g-os-dock-pile-surface, .g-os-desktop-icon-name-surface { min-width: 0 !important; padding: 0 !important; margin: 0 !important; }
 .g-os-dock-pile-name { padding: 6px 12px; font-weight: 500; }
 
 /* The cover flow of a Dock folder. */
@@ -285,8 +286,8 @@
 
 /* Rubber band drawn while selecting desktop icons. */
 .g-os-desktop-selection {
-	background-color: rgba(53, 132, 228, 0.2);
-	border: 1px solid rgba(53, 132, 228, 0.8);
+	background-color: st-transparentize(-st-accent-color, 0.8);
+	border: 1px solid st-transparentize(-st-accent-color, 0.2);
 	border-radius: 4px;
 }
 

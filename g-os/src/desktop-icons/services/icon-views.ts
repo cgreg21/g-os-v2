@@ -11,6 +11,7 @@ import {createFixedBox, createScrollBox, registerShadowDragSource, createTaskSch
 import {desktopIconGridPosition, desktopIconLayoutKey} from '../models/layout.js';
 import {createDesktopIcon} from '../components/desktop-icon.js';
 import type {DesktopItem} from './items.js';
+import {showSelectedName} from './selected-name.js';
 import type {IconButton} from './selection.js';
 
 type Monitor = (typeof Main.layoutManager.monitors)[number];
@@ -33,6 +34,8 @@ export const backgroundManagers = (): any[] => (Main.layoutManager as any)._bgMa
 export class DesktopIconViews {
     readonly buttons = new Map<string, IconButton>();
     private readonly views = new Map<number, View>();
+    /** What puts each selected icon back as it was. */
+    private readonly marks = new Map<IconButton, () => void>();
     private readonly tasks = createTaskScheduler();
 
     constructor(
@@ -86,6 +89,19 @@ export class DesktopIconViews {
         this.queueLayout();
         this.buttons.set(`${monitor.index}:${item.id}`, button);
         return button;
+    }
+
+    /** Shows an icon as selected, or not. */
+    mark(button: IconButton, selected: boolean): void {
+        const unmark = this.marks.get(button);
+        if (selected === Boolean(unmark))
+            return;
+        if (unmark) {
+            this.marks.delete(button);
+            unmark();
+        } else {
+            this.marks.set(button, showSelectedName(button, this.settings));
+        }
     }
 
     private view(monitor: Monitor): View {
@@ -209,6 +225,7 @@ export class DesktopIconViews {
         for (const button of this.buttons.values())
             button.destroy();
         this.buttons.clear();
+        this.marks.clear();
         for (const view of this.views.values())
             view.scroll.destroy();
         this.views.clear();

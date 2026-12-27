@@ -1,5 +1,6 @@
 import Gio from 'gi://Gio';
-import {Component, input} from 'gnome-extension-framework/runtime';
+import type St from 'gi://St';
+import {Component, input, signal} from 'gnome-extension-framework/runtime';
 import {gioIcon, mountShellView} from 'gnome-extension-framework/ui';
 import type {DesktopItem} from '../services/items.ts';
 import type {IconButton} from '../services/selection.ts';
@@ -26,6 +27,9 @@ export class DesktopIcon {
     /** Called when the label's style changes: the icons are placed again from their new heights. */
     readonly onRelayout = input<() => void>(() => {});
 
+    /** The colour of the name over the background of a selected icon; empty when it is straight on the wallpaper. */
+    readonly nameColor = signal('');
+
     horizontal(): boolean {
         return this.labelPosition() !== LABEL_BELOW;
     }
@@ -45,7 +49,8 @@ export class DesktopIcon {
 
     labelStyle(): string {
         const align = this.labelPosition() === LABEL_LEFT ? 'right' : this.horizontal() ? 'left' : 'center';
-        return `text-align: ${align}; text-shadow: ${this.labelShadow() ? LABEL_SHADOW : 'none'};`;
+        const color = this.nameColor.get();
+        return `text-align: ${align}; text-shadow: ${this.labelShadow() && !color ? LABEL_SHADOW : 'none'};${color ? ` color: ${color};` : ''}`;
     }
 }
 
@@ -54,5 +59,7 @@ export function createDesktopIcon(inputs: InputProps<Pick<DesktopIcon, 'item' | 
     'iconShadow' | 'labelShadow' | 'onRelayout'>>): IconButton {
     const view = mountShellView(DesktopIcon, inputs as Record<string, unknown>);
     const button = view.view.node as IconButton;
+    button.nameColor = view.instance.nameColor;
+    button.nameLabel = view.refs<{label: St.Label}>().label;
     return button;
 }
