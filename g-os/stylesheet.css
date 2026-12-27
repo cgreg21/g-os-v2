@@ -51,6 +51,9 @@
 	background-color: rgba(0, 0, 0, 0.6);
 }
 
+/* Behind the pictures of a screen that changes. */
+.g-os-screen-cover { background-color: #000000; }
+
 /* The pile of a Dock folder: the background that the theme gives to a menu goes behind each name, not behind the pile. */
 .g-os-dock-pile-menu { min-width: 0 !important; }
 .g-os-dock-pile-box {
