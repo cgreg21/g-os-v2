@@ -369,6 +369,15 @@ check(!ignored.sensitive, 'sans la mémoire des fenêtres, la liste est grisée'
 
 for (let tries = 0; tries < 100 && window.visible; tries++) {
     window.close();
+const items = page('panel-items'), [read, hide, compose] = ['Lire les menus des fenêtres', 'Masquer le menu dans la fenêtre', 'Composer un menu pour les autres'].map(title => row(items, title));
+check([read, hide, compose].every(option => option.active && option.sensitive), 'le menu global lit, masque et compose les menus au départ');
+read.active = false;
+flush();
+check(!settings.get_boolean('global-menu-read-windows') && !hide.sensitive && compose.sensitive, 'un menu qui n’est plus lu n’est plus masqué');
+settings.set_boolean('global-menu-enabled', false);
+flush();
+check(!read.sensitive && !compose.sensitive, 'sans menu global, ses options sont grisées');
+for (const key of ['global-menu-enabled', 'global-menu-read-windows']) settings.reset(key);
     GLib.usleep(20000);
     flush();
 }

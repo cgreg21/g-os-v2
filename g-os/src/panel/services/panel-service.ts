@@ -26,6 +26,7 @@ import type { TilingService } from '../../tiling/services/tiling-service.ts';
 import type { WorkspacesService } from '../../workspaces/services/workspaces-service.ts';
 import type { PanelDataService } from './panel-data-service.js';
 import type { TrayService } from './tray-service.js';
+import type { GlobalMenuService } from './global-menu-service.js';
 import type { PanelDependencies } from './context.js';
 import { PanelBar } from './panel-bar.js';
 import { PanelEdgeWatcher } from './panel-edge-watcher.js';
@@ -69,6 +70,7 @@ export class PanelService implements Service {
     private readonly notifications: NotificationSourcesService,
     private readonly data: PanelDataService,
     private readonly tray: TrayService,
+    private readonly globalMenu: GlobalMenuService,
     private readonly extensions: WidgetApiExtensions,
     private readonly factory: WidgetFactory,
     private readonly instances: WidgetInstancesService,
@@ -96,7 +98,7 @@ export class PanelService implements Service {
     const settings = this.settings.settings;
     const dependencies: PanelDependencies = {
       extension: this.extension, settings: this.settings, layout: this.layout, focus: this.focus, desktop: this.desktop,
-      desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, extensions: this.extensions,
+      desktopMenu: this.desktopMenu, data: this.data, tray: this.tray, globalMenu: this.globalMenu, extensions: this.extensions,
       factory: this.factory, instances: this.instances, catalog: this.catalog, manager: this.manager, tiling: this.tiling, reminders: this.reminders, search: this.search,
       miniWindow: this.miniWindow, workspaces: this.workspaces, rotation: this.rotation, cache,
       launcherIcon: () => launcherIcon(settings, 'panel', this.extension.dir),
@@ -112,7 +114,7 @@ export class PanelService implements Service {
       if (geometry(screens) !== this.shape) this.tasks.idle('screens', () => this.arrange(dependencies));
     }));
     const live = { settings: this.settings, bars: () => this.bars, later: (name: string, callback: () => void) => this.tasks.idle(name, callback), rebuild };
-    this.settings.watch((key) => key.startsWith('panel-') || key === 'show-active-app' || key.startsWith('global-menu-'), (key) => {
+    this.settings.watch((key) => key.startsWith('panel-') || key === 'show-active-app', (key) => {
       applyPanelKey(live, key);
       if (key === 'panel-clock-format' || key === 'panel-show-clock') this.updateClocks();
     }, this.scope);
@@ -122,7 +124,7 @@ export class PanelService implements Service {
     this.scope.add(this.tray.tray.subscribe(each(syncTrayItems)));
     this.scope.add(this.tray.background.subscribe(each(syncBackgroundItems)));
     this.scope.add(this.tray.gameMode.subscribe(each((bar) => bar.updateGameMode())));
-    this.scope.add(this.tray.registrar.subscribe(each((bar) => { syncGlobalMenu(bar); applyMetrics(bar); })));
+    this.scope.add(this.globalMenu.sources.subscribe(each((bar) => { syncGlobalMenu(bar); applyMetrics(bar); })));
     this.scope.add(this.focus.focus.subscribe(each((bar) => { updateAppTitle(bar); applyMetrics(bar); })));
     this.scope.add(this.notifications.revision.subscribe(each(updateNotifications)));
     // A widget is added, removed or configured, or its module has finished loading.

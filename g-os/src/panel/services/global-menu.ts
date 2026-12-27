@@ -1,366 +1,215 @@
 import Gio from 'gi://Gio';
-import St from 'gi://St';
-import Clutter from 'gi://Clutter';
-import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {removeActorFromParent, createScrollBox, createTaskScheduler} from 'gnome-extension-framework/ui';
-import {DbusMenuClient} from './dbus-menu-client.ts';
-import {alignMenuRows} from '../models/menu-rows.ts';
-import {applyPanelButtonMetrics} from '../models/panel-button-metrics.ts';
-import {createPanelButton} from '../components/panel-button.ts';
-import {applyNativeMenuTheme} from '../models/menu-theme.ts';
+import Meta from 'gi://Meta';
+import Shell from 'gi://Shell';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
-import {addMenuAccel} from '../components/menu-accel.ts';
+import { createTaskScheduler } from 'gnome-extension-framework/ui';
+import { readTopMenus, type TopMenu } from '../models/menu-entries.ts';
+import { reportAccessibility, type Accessible, type AccessibilityBus } from './accessibility-menus.ts';
+import { AccessibilityMenuClient } from './accessibility-menu-client.ts';
+import { AppMenuClient } from './app-menu-client.ts';
+import { DbusMenuClient } from './dbus-menu-client.ts';
+import { GlobalMenuView, type GlobalMenuViewOptions } from './global-menu-view.ts';
+import type { DbusMenuRegistrar } from './menu-registrar.ts';
+import type { MenuTreeClient } from './menu-tree-client.ts';
 
-export function removeGlobalMenuActor(actor, expectedParent) {
-    return expectedParent ? removeActorFromParent(actor, expectedParent) : false;
+export interface GlobalMenuSources {
+  readonly registrar: DbusMenuRegistrar | null;
+  readonly accessibility: AccessibilityBus | null;
+  /** Whether an application that gives no menu gets a composed one. */
+  readonly composed: boolean;
 }
 
-export function isGlobalMenuActionEnabled(group, action, target) {
-    if (!group?.has_action(action) || !group.get_action_enabled(action))
-        return false;
-    const parameter = group.get_action_parameter_type(action);
-    return parameter ? Boolean(target?.is_of_type(parameter)) : !target;
-}
+const GTK_SIGNALS = ['gtk-unique-bus-name', 'gtk-menubar-object-path', 'gtk-app-menu-object-path', 'gtk-application-object-path', 'gtk-window-object-path'];
+const ACTION_SIGNALS = ['action-added', 'action-removed', 'action-enabled-changed', 'action-state-changed'];
+/** Menus nested in the models of a GTK application that are followed. */
+const MOST_MODELS = 256;
+/** The previous menus stay this long at most while those of the new window are read. */
+const PATIENCE = 200;
+/** A window that has just opened may not have its menu bar yet. */
+const RETRIES = [700, 2500];
+const READ_AHEAD = 400;
 
-export class GtkGlobalMenu {
-    [key: string]: any;
+/** Menu bars already found, or known to be missing (null): a window keeps its own. */
+const menuBars = new WeakMap<Meta.Window, Accessible | null>();
 
-    constructor(container, { menuManager, uiGroup, registrar = null as any,
-        timestamp = () => 0, stylePrefix = 'g-os', getButtonMetrics = () => null}) {
-        Object.assign(this, {container, menuManager, uiGroup, registrar,
-            timestamp, stylePrefix, getButtonMetrics});
-        this.window = null;
-        this.windowCleanup = new ResourceScope();
-        this.registrarCleanup = new ResourceScope();
-        this.remoteSignals = [];
-        this.buttons = [];
-        this.models = [];
-        this.groups = {};
-        this.generation = 0;
-        this.tasks = createTaskScheduler();
-        this.watcher = 0;
-        this.disposed = false;
-        this.refreshing = false;
-        this.requestedMenu = null;
-        this.requestedSubmenus = new Set();
-        this.submenus = [];
-        this.dbusClient = null;
-        this.backend = null;
-        if (registrar) {
-            this.registrarCleanup.connect(registrar, 'changed', (_registrar, windowId) => {
-                if (registrar.windowId(this.window) === windowId)
-                    this._load();
-            });
-        }
-        container.hide();
+/**
+ * The menus of the focused window, in a bar. They come from the first source that has some: the models GTK
+ * applications and LibreOffice export, DBusMenu (Qt, Electron), the menu bar read on the accessibility bus, and
+ * for the others a menu composed from what the application can do.
+ */
+export class GlobalMenu {
+  private readonly view: GlobalMenuView;
+  private readonly tasks = createTaskScheduler();
+  private readonly registrarScope = new ResourceScope();
+  private windowScope = new ResourceScope();
+  private source = new ResourceScope();
+  private window: Meta.Window | null = null;
+  private entry: unknown = null;
+  private generation = 0;
+  private disposed = false;
+
+  constructor(options: GlobalMenuViewOptions, private readonly sources: GlobalMenuSources) {
+    this.view = new GlobalMenuView(options);
+    const { registrar } = sources;
+    if (registrar) {
+      this.registrarScope.connect(registrar as any, 'changed', () => {
+        if (this.window && registrar.getForWindow(this.window) !== this.entry) this.load();
+      });
     }
+  }
 
-    setWindow(window) {
-        if (window && typeof window.connect !== 'function')
-            window = null;
-        if (this.disposed || this.window === window)
-            return;
-        this._disconnectWindow();
-        this.window = window;
-        if (window) {
-            for (const signal of ['notify::gtk-unique-bus-name', 'notify::gtk-menubar-object-path',
-                'notify::gtk-app-menu-object-path', 'notify::gtk-application-object-path', 'notify::gtk-window-object-path'])
-                this.windowCleanup.connect(window, signal, () => this._load());
-            this.windowCleanup.connect(window, 'unmanaged', () => this.setWindow(null));
-        }
-        this._load();
-    }
+  get buttons(): readonly { readonly menu: any }[] { return this.view.buttons; }
 
-    _disconnectWindow() {
-        this.windowCleanup.dispose();
-        this.windowCleanup = new ResourceScope();
+  setWindow(focused: Meta.Window | null): void {
+    // The menus of a dialog are those of the window it belongs to.
+    const window = focused?.get_transient_for() ? focused.find_root_ancestor() : focused;
+    if (this.disposed || this.window === window) return;
+    this.windowScope.dispose();
+    this.windowScope = new ResourceScope();
+    this.window = window;
+    if (window) {
+      for (const name of GTK_SIGNALS) this.windowScope.connect(window, `notify::${name}`, () => this.load());
+      this.windowScope.connect(window, 'unmanaged', () => this.setWindow(null));
     }
+    this.load();
+  }
 
-    _clearButtons() {
-        // Clear ownership before invoking GNOME teardown: closing or destroying
-        // a popup may synchronously re-enter this cleanup path.
-        const buttons = this.buttons.splice(0);
-        this.submenus = [];
-        for (const {button, menu} of buttons) {
-            try {
-                menu.close({animate: false});
-            } catch {
-                // A menu may already be closing as its owning window disappears.
-            }
-            try {
-                this.menuManager.removeMenu(menu);
-            } catch {
-                // Menu-manager teardown can race with extension shutdown.
-            }
-            try {
-                menu.destroy();
-            } catch {
-                // Continue releasing the remaining global-menu actors.
-            }
-            removeGlobalMenuActor(button, this.container);
-            try {
-                button.destroy();
-            } catch {
-                // The button may already have been disposed by its parent.
-            }
-        }
-        this.container.hide();
-    }
+  private leaveSource(): void {
+    this.generation++;
+    for (const task of ['refresh', 'retry', 'ahead', 'patience']) this.tasks.cancel(task);
+    this.source.dispose();
+    this.source = new ResourceScope();
+    this.entry = null;
+  }
 
-    _clearRemote() {
-        this.generation++;
-        this.requestedMenu = null;
-        this.requestedSubmenus.clear();
-        this.tasks.cancel('refresh');
-        if (this.watcher)
-            Gio.bus_unwatch_name(this.watcher);
-        this.watcher = 0;
-        for (const [object, signal] of this.remoteSignals)
-            object.disconnect(signal);
-        this.remoteSignals = [];
-        this.dbusClient?.destroy();
-        this.dbusClient = null;
-        this.backend = null;
-        this.models = [];
-        this.groups = {};
-        this._clearButtons();
+  private load(): void {
+    this.leaveSource();
+    const { window } = this;
+    if (!window) {
+      this.view.clear();
+      return;
     }
+    const bus = window.get_gtk_unique_bus_name();
+    const menubar = window.get_gtk_menubar_object_path();
+    const applicationMenu = window.get_gtk_app_menu_object_path();
+    if (bus && (menubar || applicationMenu)) {
+      this.showModels(window, bus, applicationMenu, menubar);
+      return;
+    }
+    const entry = this.sources.registrar?.getForWindow(window);
+    if (entry) {
+      this.entry = entry;
+      this.showClient(new DbusMenuClient(entry.bus, entry.path, { timestamp: () => global.get_current_time() }));
+      return;
+    }
+    // The buttons of the previous window stay until these are ready: the bar does not blink.
+    this.tasks.timeout('patience', PATIENCE, () => this.view.clear());
+    void this.findMenuBar(window, 0);
+  }
 
-    _load() {
-        this._clearRemote();
-        const window = this.window;
-        const bus = window?.get_gtk_unique_bus_name?.();
-        const applicationMenu = window?.get_gtk_app_menu_object_path?.();
-        const menubar = window?.get_gtk_menubar_object_path?.();
-        if (this.disposed)
-            return;
-        if (!bus || (!applicationMenu && !menubar)) {
-            const entry = this.registrar?.getForWindow(window);
-            if (entry) {
-                this.dbusClient = new DbusMenuClient(entry.bus, entry.path,
-                    {timestamp: this.timestamp});
-                this.backend = 'dbusmenu';
-                this.groups.dbus = this.dbusClient.actions;
-                this.models = [{kind: 'menubar', model: this.dbusClient.model}];
-                this.watcher = Gio.bus_watch_name_on_connection(Gio.DBus.session, entry.bus,
-                    Gio.BusNameWatcherFlags.NONE, null, () => this._clearRemote());
-                this._refresh();
-            }
-            return;
-        }
-        this.backend = 'gtk';
-        const paths = {app: window.get_gtk_application_object_path?.(), win: window.get_gtk_window_object_path?.()};
-        for (const [prefix, path] of Object.entries(paths)) {
-            if (!path)
-                continue;
-            const group = Gio.DBusActionGroup.get(Gio.DBus.session, bus, path);
-            this.groups[prefix] = group;
-            for (const signal of ['action-added', 'action-removed', 'action-enabled-changed', 'action-state-changed'])
-                this.remoteSignals.push([group, group.connect(signal as any, () => this._queueRefresh())]);
-        }
-        for (const [kind, path] of [['application', applicationMenu], ['menubar', menubar]]) {
-            if (path)
-                this.models.push({kind, model: Gio.DBusMenuModel.get(Gio.DBus.session, bus, path)});
-        }
-        this.watcher = Gio.bus_watch_name_on_connection(Gio.DBus.session, bus,
-            Gio.BusNameWatcherFlags.NONE, null, () => this._clearRemote());
-        this._refresh();
+  private async findMenuBar(window: Meta.Window, attempt: number): Promise<void> {
+    const { accessibility } = this.sources;
+    const { generation } = this;
+    let bar = menuBars.get(window);
+    if (accessibility && bar === undefined) {
+      bar = null;
+      try {
+        bar = await accessibility.findMenuBar(window);
+      } catch (error) {
+        reportAccessibility(error);
+      }
+      if (this.disposed || generation !== this.generation) return;
+      if (bar || attempt === RETRIES.length) menuBars.set(window, bar);
+      else this.tasks.timeout('retry', RETRIES[attempt]!, () => void this.findMenuBar(window, attempt + 1));
     }
+    if (accessibility && bar) {
+      const client = new AccessibilityMenuClient(accessibility, bar);
+      const found = await client.load();
+      if (this.disposed || generation !== this.generation || !found) client.destroy();
+      if (this.disposed || generation !== this.generation) return;
+      if (found) {
+        this.source.dispose();
+        this.source = new ResourceScope();
+        this.showClient(client);
+        this.tasks.timeout('ahead', READ_AHEAD, () => void client.readAhead());
+        return;
+      }
+      menuBars.delete(window);
+    }
+    if (attempt === 0) this.compose(window);
+  }
 
-    _queueRefresh() {
-        this.tasks.idleOnce('refresh', () => this._refresh());
-    }
+  private compose(window: Meta.Window): void {
+    const app = this.sources.composed ? Shell.WindowTracker.get_default().get_window_app(window) : null;
+    if (app) this.showClient(new AppMenuClient(window, app));
+    else this.view.clear();
+    this.tasks.cancel('patience');
+  }
 
-    _attribute(model, index, name) {
-        return model.get_item_attribute_value(index, name, null);
-    }
+  private showClient(client: MenuTreeClient): void {
+    this.source.add(() => client.destroy());
+    const refresh = () => this.show([client.model], { dbus: client.actions });
+    this.source.connect(client.model as any, 'items-changed', () => this.tasks.idleOnce('refresh', refresh));
+    refresh();
+  }
 
-    _label(model, index) {
-        const text = this._attribute(model, index, 'label')?.deep_unpack();
-        return typeof text === 'string' ? text.replace(/__/g, '\u0000').replace(/_/g, '').replace(/\u0000/g, '_') : '';
+  private showModels(window: Meta.Window, bus: string, applicationMenu: string | null, menubar: string | null): void {
+    const { source } = this;
+    const groups: Record<string, Gio.DBusActionGroup> = {};
+    const paths = { app: window.get_gtk_application_object_path(), win: window.get_gtk_window_object_path() };
+    for (const [prefix, path] of Object.entries(paths)) {
+      if (!path) continue;
+      const group = Gio.DBusActionGroup.get(Gio.DBus.session, bus, path);
+      groups[prefix] = group;
+      for (const signal of ACTION_SIGNALS) source.connect(group, signal, () => this.tasks.idleOnce('rows', () => this.view.refreshOpen()));
+      group.list_actions();
     }
+    const model = (path: string | null) => path ? Gio.DBusMenuModel.get(Gio.DBus.session, bus, path) : null;
+    const application = model(applicationMenu), bar = model(menubar);
+    const watched = new Set<Gio.MenuModel>();
+    const refresh = () => {
+      for (const root of [application, bar]) if (root) this.watch(root, watched, () => this.tasks.idleOnce('refresh', refresh));
+      this.show(bar ? [bar] : [], groups, application);
+    };
+    refresh();
+  }
 
-    _watchModel(model, visited = new Set(), depth = 0) {
-        if (!model || visited.has(model) || visited.size >= 256 || depth > 8)
-            return;
-        visited.add(model);
-        if (!this.remoteSignals.some(([object]) => object === model))
-            this.remoteSignals.push([model, model.connect('items-changed', () => this._queueRefresh())]);
-        for (let index = 0; index < Math.min(model.get_n_items(), 128); index++) {
-            for (const link of ['section', 'submenu'])
-                this._watchModel(model.get_item_link(index, link), visited, depth + 1);
-        }
+  /** The content of a GTK model comes later, a menu at a time: each one is followed. */
+  private watch(model: Gio.MenuModel, watched: Set<Gio.MenuModel>, changed: () => void): void {
+    if (!watched.has(model)) {
+      if (watched.size >= MOST_MODELS) return;
+      watched.add(model);
+      this.source.connect(model, 'items-changed', changed);
     }
+    for (let index = 0; index < model.get_n_items(); index++) {
+      for (const link of ['section', 'submenu']) {
+        const nested = model.get_item_link(index, link);
+        if (nested) this.watch(nested, watched, changed);
+      }
+    }
+  }
 
-    _fill(menu, model, depth = 0) {
-        if (!model || depth > 8 || this.remainingItems <= 0)
-            return;
-        for (let index = 0; index < Math.min(model.get_n_items(), 128); index++) {
-            if (this.remainingItems-- <= 0)
-                break;
-            if (this._attribute(model, index, 'x-dbusmenu-type')?.deep_unpack() === 'separator') {
-                menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                continue;
-            }
-            const section = model.get_item_link(index, 'section');
-            if (section) {
-                if (index > 0)
-                    menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                this._fill(menu, section, depth + 1);
-                continue;
-            }
-            const label = this._label(model, index);
-            if (!label)
-                continue;
-            const submenu = model.get_item_link(index, 'submenu');
-            if (submenu) {
-                const item = new PopupMenu.PopupSubMenuMenuItem(label);
-                applyNativeMenuTheme(item.menu, `${this.stylePrefix}-popup-submenu`);
-                item.setSensitive(this._attribute(model, index, 'x-dbusmenu-enabled')?.deep_unpack() !== false);
-                const open = item.menu.open.bind(item.menu);
-                item.menu.open = (...args) => {
-                    if (typeof submenu.id === 'number')
-                        this.requestedSubmenus.add(submenu.id);
-                    submenu.aboutToShow?.();
-                    return open(...args);
-                };
-                item.menu.connect('open-state-changed', (_menu, open) => {
-                    if (!open && !this.refreshing)
-                        this.requestedSubmenus.delete(submenu.id);
-                });
-                this.submenus.push({menu: item.menu, model: submenu, reopen: open});
-                menu.addMenuItem(item);
-                this._fill(item.menu, submenu, depth + 1);
-                continue;
-            }
-            const item = new PopupMenu.PopupMenuItem(label);
-            const detailed = this._attribute(model, index, 'action')?.deep_unpack();
-            const target = this._attribute(model, index, 'target');
-            const separator = typeof detailed === 'string' ? detailed.indexOf('.') : -1;
-            const prefix = separator > 0 ? detailed.slice(0, separator) : '';
-            const action = separator > 0 ? detailed.slice(separator + 1) : '';
-            const group = this.groups[prefix];
-            const enabled = isGlobalMenuActionEnabled(group, action, target);
-            item.setSensitive(enabled);
-            if (enabled) {
-                const state = group.get_action_state(action);
-                if (state?.get_type_string() === 'b' && state.deep_unpack())
-                    item.setOrnament(this._attribute(model, index, 'x-dbusmenu-toggle-type')?.deep_unpack() === 'radio'
-                        ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK);
-                else if (target && state?.equal(target))
-                    item.setOrnament(PopupMenu.Ornament.DOT);
-            }
-            const accelerator = this._attribute(model, index, 'accel')?.deep_unpack();
-            if (typeof accelerator === 'string')
-                addMenuAccel(item, accelerator);
-            const generation = this.generation;
-            item.connect('activate', () => {
-                if (this.disposed || generation !== this.generation ||
-                    !isGlobalMenuActionEnabled(group, action, target))
-                    return;
-                group.activate_action(action, target ?? null);
-            });
-            menu.addMenuItem(item);
-        }
-        alignMenuRows(menu.box, Clutter);
+  private show(menubars: readonly any[], groups: Readonly<Record<string, any>>, application: Gio.MenuModel | null = null): void {
+    if (this.disposed) return;
+    const menus: TopMenu[] = menubars.flatMap((menubar) => readTopMenus(menubar));
+    if (application?.get_n_items()) menus.unshift({ key: 'application', label: 'Application', enabled: true, model: application, openAction: '' });
+    // Still empty: its answer is on its way.
+    if (!menus.length) {
+      if (this.view.buttons.length) this.tasks.timeout('patience', PATIENCE, () => this.view.clear());
+      return;
     }
+    this.tasks.cancel('patience');
+    this.view.show(menus, groups);
+  }
 
-    _addButton(label, model, enabled = true, key = label) {
-        const button = createPanelButton({
-            text: label, styleClass: `${this.stylePrefix}-global-menu-button`,
-            accessibleName: label, canFocus: enabled, reactive: enabled,
-        });
-        button.opacity = enabled ? 255 : 100;
-        const metrics = this.getButtonMetrics();
-        if (metrics)
-            applyPanelButtonMetrics(button, metrics);
-        const menu = new PopupMenu.PopupMenu(button, 0, St.Side.TOP);
-        this.uiGroup.add_child(menu.actor);
-        menu.actor.hide();
-        menu._boxPointer.bin.set_child(null);
-        menu._boxPointer.bin.set_child(createScrollBox(menu.box, {hPolicy: 1, vPolicy: 1, overlay: true}));
-        applyNativeMenuTheme(menu, `${this.stylePrefix}-popup`);
-        this.menuManager.addMenu(menu);
-        this._fill(menu, model);
-        const open = menu.open.bind(menu);
-        menu.open = (...args) => {
-            this.requestedMenu = key;
-            model.aboutToShow?.();
-            return open(...args);
-        };
-        menu.connect('open-state-changed', (_menu, open) => {
-            if (!open && !this.refreshing && this.requestedMenu === key)
-                this.requestedMenu = null;
-        });
-        button.connect('clicked', () => menu.toggle());
-        button.connect('popup-menu', () => menu.open());
-        this.container.add_child(button);
-        this.buttons.push({button, menu, label, key, reopen: open});
-    }
-
-    _refresh() {
-        if (this.disposed)
-            return;
-        this.generation++;
-        this.remainingItems = 4096;
-        const open = this.buttons.find(entry => entry.menu.isOpen)?.key ?? this.requestedMenu;
-        this.refreshing = true;
-        this._clearButtons();
-        const visited = new Set();
-        for (const {kind, model} of this.models) {
-            this._watchModel(model, visited);
-            if (model.get_n_items() === 0)
-                continue;
-            if (kind === 'application') {
-                this._addButton('Application', model, true, 'application');
-                continue;
-            }
-            const addItems = (section, path = '', ancestors = new Set(), depth = 0) => {
-                if (depth > 8 || ancestors.has(section) || this.buttons.length >= 32)
-                    return;
-                const nextAncestors = new Set(ancestors).add(section);
-                for (let index = 0; index < Math.min(section.get_n_items(), 128) && this.buttons.length < 32; index++) {
-                    const itemPath = `${path}/${index}`;
-                    const nested = section.get_item_link(index, 'section');
-                    if (nested) {
-                        addItems(nested, itemPath, nextAncestors, depth + 1);
-                        continue;
-                    }
-                    const label = this._label(section, index);
-                    const submenu = section.get_item_link(index, 'submenu');
-                    if (label && submenu)
-                        this._addButton(label, submenu,
-                            this._attribute(section, index, 'x-dbusmenu-enabled')?.deep_unpack() !== false,
-                            JSON.stringify([kind, itemPath, label]));
-                }
-            };
-            addItems(model);
-        }
-        for (let index = this.remoteSignals.length - 1; index >= 0; index--) {
-            const [object, signal] = this.remoteSignals[index];
-            if (typeof object.get_n_items === 'function' && !visited.has(object)) {
-                object.disconnect(signal);
-                this.remoteSignals.splice(index, 1);
-            }
-        }
-        if (this.buttons.length)
-            this.container.show();
-        this.refreshing = false;
-        this.buttons.find(entry => entry.key === open)?.reopen();
-        for (const {reopen, model} of this.submenus) {
-            if (this.requestedSubmenus.has(model.id) && model.get_n_items() > 0)
-                reopen(false);
-        }
-    }
-
-    destroy() {
-        if (this.disposed)
-            return;
-        this.disposed = true;
-        this.tasks.destroy();
-        this.registrarCleanup.dispose();
-        this._disconnectWindow();
-        this._clearRemote();
-        this.window = null;
-    }
+  destroy(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.leaveSource();
+    this.tasks.destroy();
+    this.registrarScope.dispose();
+    this.windowScope.dispose();
+    this.view.clear();
+    this.window = null;
+  }
 }

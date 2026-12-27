@@ -3,6 +3,7 @@ import GLib from 'gi://GLib';
 import {
   cleanName, freeName, mergeState, profileText, readProfile, SESSION_KEYS, STATE_KEY, stateOf, type Profile, type ProfileContent, type ProfileSettings,
 } from '../models/profile.ts';
+import { SettingsBatch } from '../../common/services/settings-batch.ts';
 import { GioFileSystem } from '../../widget-system/services/gio-file-system.ts';
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -23,37 +24,36 @@ export function currentSettings(settings: Gio.Settings): ProfileSettings {
 }
 
 /**
- * Gives g-os the configuration of a profile, in one go. Unknown keys, values this version refuses and locked keys are
+ * Gives g-os the configuration of a profile. Unknown keys, values this version refuses and locked keys are
  * left as they are. Returns how many values of the profile were left out.
  */
 export function applySettings(settings: Gio.Settings, profile: ProfileSettings): number {
   const schema = settings.settings_schema;
-  const target = Gio.Settings.new_full(schema, null, null);
-  target.delay();
+  const batch = new SettingsBatch(settings);
   let ignored = Object.keys(profile).filter((key) => !schema.has_key(key)).length;
   for (const key of schema.list_keys()) {
     if (SESSION_KEYS.has(key)) continue;
     const text = profile[key];
-    if (!target.is_writable(key)) {
+    if (!settings.is_writable(key)) {
       if (text !== undefined) ignored += 1;
       continue;
     }
     if (text === undefined) {
       // The content of the widgets is kept: it comes back with them.
-      if (key !== STATE_KEY) target.reset(key);
+      if (key !== STATE_KEY) batch.reset(key);
       continue;
     }
     try {
       const info = schema.get_key(key);
       const value = GLib.Variant.parse(info.get_value_type(), text, null, null);
       if (!info.range_check(value)) throw new Error(`Valeur refusée : ${key}`);
-      if (key === STATE_KEY) target.set_string(key, mergeState(value.unpack() as string, settings.get_string(key)));
-      else target.set_value(key, value);
+      if (key === STATE_KEY) batch.set(key, new GLib.Variant('s', mergeState(value.unpack() as string, settings.get_string(key))));
+      else batch.set(key, value);
     } catch {
       ignored += 1;
     }
   }
-  target.apply();
+  batch.apply();
   return ignored;
 }
 

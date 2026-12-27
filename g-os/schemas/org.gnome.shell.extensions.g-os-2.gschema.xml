@@ -941,7 +941,7 @@
     </key>
     <key name="global-menu-dbus-enabled" type="b">
       <default>true</default>
-      <summary>Activer DBusMenu et le registrar pour les applications X11 ou XWayland</summary>
+      <summary>Activer DBusMenu et son registre pour les applications Qt, Electron et LibreOffice</summary>
     </key>
     <key name="desktop-icons-shadow" type="b">
       <default>false</default>
@@ -953,6 +953,22 @@
     </key>
     <key name="dock-icons-shadow" type="b">
       <default>false</default>
+    <key name="global-menu-read-windows" type="b">
+      <default>true</default>
+      <summary>Lire la barre de menus des fenêtres par le bus d'accessibilité</summary>
+    </key>
+    <key name="global-menu-composed" type="b">
+      <default>true</default>
+      <summary>Composer un menu pour les applications qui n'en donnent pas</summary>
+    </key>
+    <key name="global-menu-hide-in-window" type="b">
+      <default>true</default>
+      <summary>Masquer dans les fenêtres la barre de menus affichée dans la barre supérieure</summary>
+    </key>
+    <key name="global-menu-previous-key-theme" type="s">
+      <default>''</default>
+      <summary>Thème de touches GTK à remettre quand les menus des fenêtres reviennent</summary>
+    </key>
       <summary>Ombre sous les icônes du Dock</summary>
     </key>
     <key name="dock-text-shadow" type="b">

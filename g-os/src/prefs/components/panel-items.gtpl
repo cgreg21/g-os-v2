@@ -2,8 +2,11 @@
   <AdwPreferencesGroup title="Applications">
     <g-os-launcher-icon [m]="m()" target="panel" title="Icône du lanceur d’applications" />
     <GosSwitchRow key="show-active-app" title="Nom de l’application active" />
-    <GosFeatureRow key="global-menu-enabled" title="Menu global" subtitle="Les menus des applications compatibles, dans la barre.">
-      <GosSwitchRow key="global-menu-dbus-enabled" title="Applications X11 et XWayland" subtitle="Par DBusMenu." />
+    <GosFeatureRow key="global-menu-enabled" title="Menu global" subtitle="Les menus de l’application active, dans la barre.">
+      <GosSwitchRow key="global-menu-dbus-enabled" title="Applications Qt, Electron et LibreOffice" subtitle="Elles envoient elles-mêmes leur menu." />
+      <GosSwitchRow key="global-menu-read-windows" title="Lire les menus des fenêtres" subtitle="Pour les applications GTK 3 et wxWidgets, par l’accessibilité." />
+      <GosSwitchRow key="global-menu-hide-in-window" title="Masquer le menu dans la fenêtre" subtitle="Quand il est dans la barre. Applications GTK 3, Qt et LibreOffice." />
+      <GosSwitchRow key="global-menu-composed" title="Composer un menu pour les autres" subtitle="Fichier, Édition, Affichage et Fenêtre, avec les raccourcis habituels." />
     </GosFeatureRow>
     <GosSwitchRow key="panel-show-search" title="Recherche" />
   </AdwPreferencesGroup>

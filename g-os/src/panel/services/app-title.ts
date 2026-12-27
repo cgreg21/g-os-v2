@@ -2,7 +2,7 @@ import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { AppMenu } from 'resource:///org/gnome/shell/ui/appMenu.js';
-import { GtkGlobalMenu } from './global-menu.ts';
+import { GlobalMenu } from './global-menu.ts';
 import { addMenuButton } from './buttons.ts';
 import { attachLayoutItem, applyLayout } from './layout.ts';
 import type { PanelBar } from './panel-bar.ts';
@@ -50,19 +50,18 @@ export function updateAppTitle(bar: PanelBar): void {
   bar.globalMenu?.setWindow(focus.window);
 }
 
-/** The menus of the focused GTK or D-Bus application, shown in the bar when "Menu global" is on. */
+/** The menus of the focused application, shown in the bar when "Menu global" is on. */
 export function syncGlobalMenu(bar: PanelBar): void {
-  const { settings, tray } = bar.deps;
-  const enabled = settings.bool('global-menu-enabled');
-  if (bar.globalMenu && enabled && bar.globalMenuRegistrar === tray.registrar.get()) return;
+  const sources = bar.deps.globalMenu.sources.get();
+  if (bar.globalMenuSources === sources) return;
+  bar.globalMenuSources = sources;
   bar.items.delete('global-menu');
   bar.globalMenu?.destroy();
   bar.globalMenuBox?.destroy();
   bar.globalMenu = null;
   bar.globalMenuBox = null;
-  if (!enabled) return;
+  if (!sources) return;
   bar.globalMenuBox = createGlobalMenuBox();
-  bar.globalMenuRegistrar = tray.registrar.get();
   if (bar.zones) {
     bar.items.set('global-menu', bar.globalMenuBox);
     attachLayoutItem(bar, 'global-menu', bar.globalMenuBox);
@@ -70,10 +69,9 @@ export function syncGlobalMenu(bar: PanelBar): void {
   } else {
     bar.panel.insert_child_at_index(bar.globalMenuBox, bar.panel.get_children().indexOf(bar.appButton.container) + 1);
   }
-  bar.globalMenu = new GtkGlobalMenu(bar.globalMenuBox, {
-    menuManager: Main.panel.menuManager, uiGroup: Main.uiGroup,
-    registrar: bar.globalMenuRegistrar, timestamp: () => global.get_current_time(), stylePrefix: 'g-os',
+  bar.globalMenu = new GlobalMenu({
+    container: bar.globalMenuBox, menuManager: Main.panel.menuManager, uiGroup: Main.uiGroup, stylePrefix: 'g-os',
     getButtonMetrics: () => bar.metrics ?? null,
-  } as any);
+  }, sources);
   bar.globalMenu.setWindow(bar.deps.focus.focus.get().window);
 }

@@ -40,6 +40,7 @@ import { MiniWindowService } from '../mini-window/services/mini-window-service.t
 import { RemindersService } from '../reminders/services/reminders-service.ts';
 import { PanelDataService } from '../panel/services/panel-data-service.ts';
 import { TrayService } from '../panel/services/tray-service.ts';
+import { GlobalMenuService } from '../panel/services/global-menu-service.ts';
 import { PanelService } from '../panel/services/panel-service.ts';
 import { NotificationPositionService } from '../panel/services/notification-position-service.ts';
 import { OsdService } from '../osd/services/osd-service.ts';
@@ -113,10 +114,11 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'external-brightness', provide: ExternalBrightnessService, deps: [SettingsService] },
   { name: 'screen-changes', provide: ScreenChangesService, deps: [] },
   { name: 'auto-rotation', provide: AutoRotationService, deps: [SettingsService] },
-  { name: 'tray', provide: TrayService, deps: [SettingsService, GameModeService] },
+  { name: 'tray', provide: TrayService, deps: [GameModeService] },
+  { name: 'global-menu', provide: GlobalMenuService, deps: [SettingsService] },
   { name: 'panel', provide: PanelService,
     deps: [EXTENSION, SettingsService, ScreensService, LayoutService, FocusService, DesktopToggleService, DesktopMenuService,
-      NotificationSourcesService, PanelDataService, TrayService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
+      NotificationSourcesService, PanelDataService, TrayService, GlobalMenuService, WidgetApiExtensions, WidgetFactory, WidgetInstancesService, WidgetManagerBridge,
       WidgetCatalogService, TilingService, RemindersService, MiniWindowService, WorkspacesService, SearchService, AutoRotationService] },
   { name: 'notification-position', provide: NotificationPositionService, deps: [SettingsService] },
   { name: 'dock', provide: DockService,

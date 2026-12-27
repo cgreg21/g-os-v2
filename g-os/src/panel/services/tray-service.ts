@@ -1,31 +1,25 @@
 import { ResourceScope, signal, type ReadonlySignal } from 'gnome-extension-framework/runtime';
 import type { Service } from '../../app/service.ts';
 import type { GameModeService } from '../../core/services/game-mode-service.ts';
-import type { SettingsService } from '../../core/services/settings-service.ts';
 import { StatusNotifierHost } from './status-notifier.ts';
 import { BackgroundAppsMonitor } from './background-apps.ts';
-import { DbusMenuRegistrar } from './menu-registrar.ts';
 
 /**
  * Session sources of the panel items, shared by the panels of every monitor: application indicators
- * (StatusNotifierItem), applications running in the background, GameMode, and the D-Bus menu registrar of the
- * global menu. Each change bumps a revision signal; the panels then refresh their icons.
+ * (StatusNotifierItem), applications running in the background and GameMode. Each change bumps a revision signal; the panels then refresh their icons.
  */
 export class TrayService implements Service {
   private readonly scope = new ResourceScope();
   private readonly trayRevision = signal(0);
   private readonly backgroundRevision = signal(0);
-  private readonly registrarSignal = signal<DbusMenuRegistrar | null>(null);
   readonly tray: ReadonlySignal<number> = this.trayRevision;
   readonly background: ReadonlySignal<number> = this.backgroundRevision;
   /** How many games asked for GameMode. */
   readonly gameMode: ReadonlySignal<number>;
-  /** Present while the global menu reads application menus over D-Bus. */
-  readonly registrar: ReadonlySignal<DbusMenuRegistrar | null> = this.registrarSignal;
   host!: StatusNotifierHost;
   backgroundApps!: BackgroundAppsMonitor;
 
-  constructor(private readonly settings: SettingsService, games: GameModeService) {
+  constructor(games: GameModeService) {
     this.gameMode = games.count;
   }
 
@@ -37,28 +31,9 @@ export class TrayService implements Service {
       source.start();
       this.scope.add(() => source.destroy());
     }
-    this.settings.watch(['global-menu-enabled', 'global-menu-dbus-enabled'], () => this.syncRegistrar(), this.scope);
-    this.syncRegistrar();
-    this.scope.add(() => {
-      this.registrarSignal.get()?.destroy();
-      this.registrarSignal.set(null);
-    });
   }
 
   stop(): void {
     this.scope.dispose();
-  }
-
-  private syncRegistrar(): void {
-    const wanted = this.settings.bool('global-menu-enabled') && this.settings.bool('global-menu-dbus-enabled');
-    const current = this.registrarSignal.get();
-    if (wanted === Boolean(current)) return;
-    current?.destroy();
-    let registrar: DbusMenuRegistrar | null = null;
-    if (wanted) {
-      registrar = new DbusMenuRegistrar();
-      registrar.start();
-    }
-    this.registrarSignal.set(registrar);
   }
 }

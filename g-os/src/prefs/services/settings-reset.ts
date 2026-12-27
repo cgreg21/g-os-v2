@@ -1,17 +1,17 @@
 import Adw from 'gi://Adw';
-import Gio from 'gi://Gio';
+import type Gio from 'gi://Gio';
+import {SettingsBatch} from '../../common/services/settings-batch.ts';
 import {SESSION_KEYS} from '../../core/models/profile.ts';
 import type {PrefsModel} from '../models/model.ts';
 
 /** Puts every key back to its default, except what g-os publishes about the session. */
 export function resetSettings(settings: Gio.Settings): void {
-    const defaults = Gio.Settings.new_full(settings.settings_schema, null, null);
-    defaults.delay();
+    const batch = new SettingsBatch(settings);
     for (const key of settings.settings_schema.list_keys()) {
-        if (!SESSION_KEYS.has(key) && defaults.is_writable(key))
-            defaults.reset(key);
+        if (!SESSION_KEYS.has(key) && settings.is_writable(key))
+            batch.reset(key);
     }
-    defaults.apply();
+    batch.apply();
 }
 
 /** Asks before putting every setting back to its default. */

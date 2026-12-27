@@ -3,7 +3,7 @@ import { setIconShadow } from '../../common/services/icon-shadow.ts';
 import { EXTRA_PANEL_INDICATORS } from '../models/indicator-types.ts';
 import { applyMetrics } from '../models/metrics.ts';
 import { finishDrag, reloadLayout, syncCollapse } from './layout.ts';
-import { syncAppTitleVisibility, syncGlobalMenu } from './app-title.ts';
+import { syncAppTitleVisibility } from './app-title.ts';
 import { syncClockVisibility } from './clock.ts';
 import { syncIndicators } from './indicators.ts';
 import { updateNotifications } from './notifications.ts';
@@ -57,7 +57,6 @@ const LIVE: Readonly<Record<string, Update>> = {
   'panel-layout': reloadLayout,
   'panel-collapse-items': foldItems,
   'panel-collapsed': foldItems,
-  'global-menu-enabled': (bar) => { syncGlobalMenu(bar); applyMetrics(bar); },
   'background-app-icon-overrides': syncBackgroundItems,
   'show-active-app': syncAppTitleVisibility,
   'panel-show-clock': syncClockVisibility,
@@ -69,7 +68,7 @@ const LIVE: Readonly<Record<string, Update>> = {
 };
 
 /** Keys the bars write themselves, or that only another service reads. */
-const IGNORED = new Set(['panel-collapse-detected', 'background-apps-detected', 'global-menu-dbus-enabled', 'panel-clock-format']);
+const IGNORED = new Set(['panel-collapse-detected', 'background-apps-detected', 'panel-clock-format']);
 /** The optional indicators are made and removed: this waits for the services that follow the same keys. */
 const INDICATORS = new Set(['panel-weather-location', ...EXTRA_PANEL_INDICATORS.map(({ id }) => `panel-show-${id}`)]);
 

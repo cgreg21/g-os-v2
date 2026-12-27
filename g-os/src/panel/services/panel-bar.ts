@@ -68,7 +68,7 @@ export class PanelBar {
   appButton: any;
   globalMenu: any = null;
   globalMenuBox: any = null;
-  globalMenuRegistrar: unknown = null;
+  globalMenuSources: unknown = null;
   clock: any;
   clockButton: any;
   calendarMenu: PopupMenu.PopupMenu | null = null;

@@ -3,6 +3,8 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import {MenuSignals} from './menu-signals.ts';
 import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
+import { pickMenu, sameApplication } from '../models/process-match.ts';
+import { busProcess, windowProcess } from './process-identity.ts';
 
 export const REGISTRAR_NAME = 'com.canonical.AppMenu.Registrar';
 export const REGISTRAR_PATH = '/com/canonical/AppMenu/Registrar';
@@ -19,6 +21,8 @@ export class DbusMenuRegistrar extends MenuSignals {
     constructor() {
         super();
         this.entries = new Map();
+        // Process of each application that registered a menu, by its name on the bus.
+        this.processes = new Map();
         this.owner = 0;
         this.subscription = 0;
         this.cleanup = new ResourceScope();
@@ -112,6 +116,19 @@ export class DbusMenuRegistrar extends MenuSignals {
         if (this.ownsName)
             this.exported?.emit_signal('WindowRegistered', new GLib.Variant('(uso)', [windowId, bus, path]));
         this.emit('changed', windowId);
+        this._identify(bus);
+    }
+
+    /** A Wayland window has no number known by everyone: its menu is found by its process. */
+    async _identify(bus) {
+        if (this.processes.has(bus))
+            return;
+        this.processes.set(bus, null);
+        const process = await busProcess(Gio.DBus.session, bus);
+        if (this.disposed || !this.processes.has(bus))
+            return;
+        this.processes.set(bus, process);
+        this.emit('changed', 0);
     }
 
     unregister(windowId, bus) {
@@ -127,6 +144,7 @@ export class DbusMenuRegistrar extends MenuSignals {
     }
 
     _dropSender(bus) {
+        this.processes.delete(bus);
         for (const [windowId, entry] of [...this.entries]) {
             if (entry.bus === bus)
                 this.unregister(windowId, bus);
@@ -151,7 +169,24 @@ export class DbusMenuRegistrar extends MenuSignals {
         return id > 0 && id <= 0xffffffff ? id : null;
     }
 
-    getForWindow(window) { return this.entries.get(this.windowId(window)) ?? null; }
+    getForWindow(window) {
+        if (!window || this.entries.size === 0)
+            return null;
+        if (window.get_client_type() === Meta.WindowClientType.X11)
+            return this.entries.get(this.windowId(window)) ?? null;
+        const own = windowProcess(window);
+        const isOurs = bus => {
+            const process = this.processes.get(bus);
+            return Boolean(process) && sameApplication(own, process);
+        };
+        const menus = [...this.entries.values()].filter(entry => isOurs(entry.bus));
+        if (menus.length < 2)
+            return menus[0] ?? null;
+        const windows = global.display.list_all_windows()
+            .filter(other => other.get_pid() === window.get_pid() && !other.get_transient_for())
+            .sort((a, b) => a.get_stable_sequence() - b.get_stable_sequence());
+        return pickMenu(menus, windows.indexOf(window), windows.length);
+    }
 
     _implementation() {
         const respond = (invocation, callback) => {
@@ -211,6 +246,8 @@ export class DbusMenuRegistrar extends MenuSignals {
                 }
             });
             proxy.call('GetMenus', null, Gio.DBusCallFlags.NONE, 3000, this.token, (source, reply) => {
+                if (scope.disposed)
+                    return;
                 try {
                     const [entries] = source.call_finish(reply).deep_unpack();
                     if (!this.disposed && !this.ownsName && this.external === proxy) {

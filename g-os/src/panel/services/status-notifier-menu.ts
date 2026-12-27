@@ -1,3 +1,4 @@
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -7,12 +8,16 @@ import {alignMenuRows} from '../models/menu-rows.ts';
 import {DbusMenuClient} from './dbus-menu-client.ts';
 import { ResourceScope } from 'gnome-extension-framework/runtime';
 
+/** Beyond, in µs, the user no longer expects the menu they asked for. */
+const PATIENCE = 1500000;
+
 export class StatusNotifierMenu {
     [key: string]: any;
 
     constructor(button: any, item: any) {
         this.button = button;
         this.path = item.properties.Menu;
+        this.openUntil = 0;
         this.client = new DbusMenuClient(item.bus, this.path,
             {timestamp: () => global.get_current_time()});
         this.menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.TOP);
@@ -87,13 +92,20 @@ export class StatusNotifierMenu {
             return;
         this.menu.removeAll();
         this.fill(this.menu, this.client.model);
+        if (GLib.get_monotonic_time() < this.openUntil)
+            this.open();
     }
 
     toggle(): void {
-        this.menu.toggle();
+        if (this.menu.isOpen)
+            this.menu.close();
+        else
+            this.open();
     }
 
+    /** The Shell does not open an empty menu: the first time, it opens once the application has given its rows. */
     open(): void {
+        this.openUntil = this.menu.isEmpty() ? GLib.get_monotonic_time() + PATIENCE : 0;
         this.menu.open();
     }
 

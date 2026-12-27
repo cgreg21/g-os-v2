@@ -18,6 +18,7 @@ import type { WorkspacesService } from '../../workspaces/services/workspaces-ser
 import type { WidgetManagerBridge } from '../../widget-system/models/manager-bridge.ts';
 import type { PanelDataService } from './panel-data-service.ts';
 import type { TrayService } from './tray-service.ts';
+import type { GlobalMenuService } from './global-menu-service.ts';
 
 /** Everything a panel of one monitor needs from the rest of g-os. */
 export interface PanelDependencies {
@@ -29,6 +30,7 @@ export interface PanelDependencies {
   readonly desktopMenu: DesktopMenuService;
   readonly data: PanelDataService;
   readonly tray: TrayService;
+  readonly globalMenu: GlobalMenuService;
   readonly extensions: WidgetApiExtensions;
   /** Top bar widgets: their views, their instances and the gallery that adds them. */
   readonly factory: WidgetFactory;

@@ -2,23 +2,18 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import { dbusProxy, ResourceScope } from 'gnome-extension-framework/runtime';
 import { DBUS_MENU_XML, decodeDbusMenuLayout } from './dbus-menu.ts';
-import { DbusMenuModel } from './dbus-menu-model.ts';
-import { DbusMenuActions } from './dbus-menu-actions.ts';
+import { MenuTreeClient } from './menu-tree-client.ts';
 
-export class DbusMenuClient {
+/** The menus an application gives on the session bus with DBusMenu: Qt and Electron, and the tray icons. */
+export class DbusMenuClient extends MenuTreeClient {
     [key: string]: any;
     constructor(bus, path, { timestamp}) {
+        super();
         Object.assign(this, {bus, path, timestamp});
-        this.nodes = new Map();
-        this.model = new DbusMenuModel(this, 0);
-        this.actions = new DbusMenuActions(this);
-        this.token = new Gio.Cancellable();
-        this.disposed = false;
         this.pending = false;
         this.dirty = false;
         this.proxy = null;
         this.cleanup = new ResourceScope();
-        this.signature = '';
         dbusProxy(Gio, {
             name: bus, path, interface: 'com.canonical.dbusmenu', xml: DBUS_MENU_XML, flags: Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES,
         }, this.cleanup).then(proxy => {
@@ -46,23 +41,23 @@ export class DbusMenuClient {
         this.pending = true;
         this.proxy.call('GetLayout', new GLib.Variant('(iias)', [0, 8, []]),
             Gio.DBusCallFlags.NONE, 3000, this.token, (proxy, result) => {
+                // The proxy is gone with the client: it cannot even give the answer.
+                if (this.disposed)
+                    return;
                 try {
                     const reply = proxy.call_finish(result);
                     if (!this.disposed && !this.dirty) {
                         if (reply.get_type_string() !== '(u(ia{sv}av))')
                             throw new Error('Unexpected DBusMenu GetLayout reply');
                         const [, layout] = reply.deep_unpack();
-                        this._apply(layout);
+                        this.apply(decodeDbusMenuLayout(layout).root);
+                        this.error = null;
                     }
                 } catch (error) {
                     if (!this.disposed && !this.dirty) {
                         this.error = String(error);
                         console.error('G-OS DBusMenu layout:', error);
-                        this._clearNodeModels();
-                        this.nodes.clear();
-                        this.signature = '';
-                        this.model.items = [];
-                        this.model.emit('items-changed');
+                        this.clearTree();
                     }
                 } finally {
                     this.pending = false;
@@ -74,37 +69,13 @@ export class DbusMenuClient {
             });
     }
 
-    _clearNodeModels(nodes = this.nodes) {
-        for (const node of nodes.values())
-            node.model?.clear();
-    }
-
-    _apply(layout) {
-        const {root, nodes} = decodeDbusMenuLayout(layout);
-        const signature = JSON.stringify(root);
-        if (signature === this.signature)
-            return;
-        this._clearNodeModels();
-        const populate = node => {
-            node.model = new DbusMenuModel(this, node.id,
-                node.children.filter(child => child.properties.visible !== false));
-            for (const child of node.children)
-                populate(child);
-        };
-        populate(root);
-        this.signature = signature;
-        this.nodes = nodes;
-        this.model.id = root.id;
-        this.model.items = root.model.items;
-        this.error = null;
-        this.model.emit('items-changed');
-    }
-
     aboutToShow(id) {
         if (!this.proxy || this.disposed)
             return;
         this.proxy.call('AboutToShow', new GLib.Variant('(i)', [id]),
             Gio.DBusCallFlags.NONE, 3000, this.token, (proxy, result) => {
+                if (this.disposed)
+                    return;
                 try {
                     const [update] = proxy.call_finish(result).deep_unpack();
                     if (update && !this.disposed)
@@ -122,6 +93,8 @@ export class DbusMenuClient {
         this.proxy.call('Event', new GLib.Variant('(isvu)',
             [id, 'clicked', new GLib.Variant('i', 0), this.timestamp() >>> 0]),
         Gio.DBusCallFlags.NONE, 3000, this.token, (proxy, result) => {
+            if (this.disposed)
+                return;
             try { proxy.call_finish(result); } catch (error) {
                 if (!this.disposed)
                     console.error('G-OS DBusMenu event:', error);
@@ -132,14 +105,8 @@ export class DbusMenuClient {
     destroy() {
         if (this.disposed)
             return;
-        this.disposed = true;
-        this.token.cancel();
+        super.destroy();
         this.cleanup.dispose();
         this.proxy = null;
-        this._clearNodeModels();
-        this.nodes.clear();
-        this.model.items = [];
-        this.model.clear();
-        this.actions.clear();
     }
 }
