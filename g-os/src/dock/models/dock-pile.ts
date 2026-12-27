@@ -13,11 +13,6 @@ export const DOT_SPACE = 16;
 export const PILE_MARGIN = 10;
 /** What a text needs above and below it, on its background. */
 const NAME_HEIGHT = 16;
-/**
- * The background of a menu hides nearly all of the blur behind something as small as a name. This one lets it show, and
- * a light text on a dark background still has a contrast of 4.5 over a white wallpaper.
- */
-const NAME_FILL = 0.7;
 /** Left free above the pile. */
 const HEADROOM = 200;
 
@@ -46,10 +41,4 @@ export function pileExtent(rows: number, options: PileOptions, screenHeight: num
 /** Where the icons are along the width of the popup, from 0 to 1: that point goes over the Dock icon. */
 export function iconAlignment(width: number, iconSize: number): number {
   return width > 0 ? (width - PILE_MARGIN - DOT_SPACE - iconSize / 2) / width : 0.5;
-}
-
-/** The background of a blurred name, from the colour of the theme (0 to 255 each); null to leave it as it is. */
-export function nameFill({ red, green, blue, alpha }: { red: number; green: number; blue: number; alpha: number }): string | null {
-  // A theme that wants no transparency has no blur either.
-  return alpha < 255 && alpha > Math.round(NAME_FILL * 255) ? `rgba(${red}, ${green}, ${blue}, ${NAME_FILL})` : null;
 }

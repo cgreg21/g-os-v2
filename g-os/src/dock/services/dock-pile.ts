@@ -10,7 +10,7 @@ import { appearInTurn } from 'gnome-extension-framework/ui';
 import {cornersOf, syncBlurSurface} from '../../blur/services/blur-surface.ts';
 import {createDockFolderGrid, createDockFolderScroll} from '../components/dock-folder-grid.ts';
 import {createDockPileRow} from '../components/dock-pile-row.ts';
-import {DOT_SPACE, iconAlignment, NAME_GAP, nameFill, nameRoom, PILE_MARGIN, pileExtent, rowHeight, type PileOptions} from '../models/dock-pile.ts';
+import {DOT_SPACE, iconAlignment, NAME_GAP, nameRoom, PILE_MARGIN, pileExtent, rowHeight, type PileOptions} from '../models/dock-pile.ts';
 import {attachFolderItemHover} from './dock-folder-items.ts';
 import {colorRunningDot} from './running-dot.ts';
 
@@ -104,16 +104,12 @@ export function withDockPile(Base) {
             return button;
         }
 
-        /** The background of a name is the one of a menu, a little lighter: it has the same blur, if the theme lets it show through. */
+        /** The background of a name is the one of a menu, as for a grid: it has the same blur, if the theme lets it show through. */
         _blurPileName(surface: St.Bin) {
             if (!surface.mapped)
                 return;
-            const enabled = this._settings.get_boolean('menu-blur');
-            const fill = enabled ? nameFill(surface.get_theme_node().get_background_color()) : null;
-            if (fill)
-                surface.set_style(`background-color: ${fill};`);
             const node = surface.get_theme_node();
-            syncBlurSurface(surface, {name: 'g-os-pile-blur', node, enabled,
+            syncBlurSurface(surface, {name: 'g-os-pile-blur', node, enabled: this._settings.get_boolean('menu-blur'),
                 blurRadius: this._settings.get_int('menu-blur-radius'), corners: cornersOf(node), fill: 'translucent'});
         }
 
