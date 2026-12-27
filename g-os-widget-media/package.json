@@ -1,6 +1,7 @@
 {
   "name": "g-os-widget-media",
   "version": "1.1.0",
+  "license": "0BSD",
   "repository": "github:cgreg21/g-os-widget-media",
   "private": true,
   "type": "module",

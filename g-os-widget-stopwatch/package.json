@@ -1,6 +1,7 @@
 {
   "name": "g-os-widget-stopwatch",
   "version": "1.0.0",
+  "license": "0BSD",
   "repository": "github:cgreg21/g-os-widget-stopwatch",
   "private": true,
   "type": "module",

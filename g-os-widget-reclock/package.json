@@ -1,6 +1,7 @@
 {
   "name": "g-os-widget-reclock",
   "version": "2.0.0",
+  "license": "GPL-3.0-only",
   "repository": "github:cgreg21/g-os-widget-reclock",
   "private": true,
   "type": "module",
@@ -8,7 +9,7 @@
     "build": "gef build",
     "check": "gef widget-check",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "package": "gef package",
+    "package": "gef package && cp LICENSE dist-widget/reclock/",
     "release": "npm run check && npm test && npm run package && gef widget-release"
   },
   "dependencies": {

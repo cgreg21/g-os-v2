@@ -60,3 +60,9 @@ Pour essayer le widget avec g-os 2 sans release, ajoutez dans le dépôt g-os un
 1. Vérifier que `widget.json` et `package.json` ont la même version.
 2. Pousser un tag `v<version>`. Le workflow `release.yml` construit `reclock-<version>.zip` et l'attache à la release GitHub, avec son SHA-256.
 3. Dans g-os, mettre à jour `widgets.lock.json` avec la version et le SHA-256.
+
+## Origine et licence
+
+Ce widget est un portage pour g-os de [KDE Modern reClock](https://github.com/YoannDev90/KDE-Modern-reClock), de YoannDev90, lui-même issu de [KDE Modern Clock](https://github.com/Prayag2/kde_modernclock), de Prayag Jain. Il a été réécrit en TypeScript avec gef et modifié depuis décembre 2026 : réglages par élément, verre dépoli, barre supérieure.
+
+Comme ces deux projets, il est sous licence [GPL-3.0](LICENSE), contrairement au reste de g-os.

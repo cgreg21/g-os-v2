@@ -1,6 +1,7 @@
 {
   "name": "g-os-widget-weather",
   "version": "1.0.0",
+  "license": "0BSD",
   "repository": "github:cgreg21/g-os-widget-weather",
   "private": true,
   "type": "module",
