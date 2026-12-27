@@ -12,8 +12,7 @@ import {addRunningDot, colorRunningDot, isAppRunning} from './running-dot.ts';
 
 interface CellLook {
     readonly iconSize: number;
-    /** Without one, the names have the size of the theme. */
-    readonly textSize?: number;
+    readonly textSize: number;
     readonly showName?: boolean;
     readonly width: number;
     readonly height: number;
@@ -29,6 +28,7 @@ export function withDockFolderGrids(Base) {
         _addFolderGrid(menu, folder, files, screen, options) {
             const look = {
                 iconSize: options['icon-size'],
+                textSize: options['text-size'],
                 width: Math.max(72, options['icon-size'] + 20),
                 height: Math.max(72, options['icon-size'] + options['text-size'] * 2 + 12),
             };
@@ -85,7 +85,7 @@ export function withDockFolderGrids(Base) {
             this._addFolderPane(menu, createDockFolderPane(createDockFolderSections(sections, options['text-size']), screen.monitor.height - HEADROOM));
         }
 
-        _createFolderCell(menu, folder, file, screen, {iconSize, textSize = 0, showName = true, width, height}: CellLook,
+        _createFolderCell(menu, folder, file, screen, {iconSize, textSize, showName = true, width, height}: CellLook,
             eachIcon: (icon: St.Icon, file) => void = () => {}) {
             const {button, icon} = createDockFolderItem({file, iconSize, textSize, showName,
                 onOpen: file => this._openFolderItem(menu, file)});

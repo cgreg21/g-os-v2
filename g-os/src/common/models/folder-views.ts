@@ -80,7 +80,7 @@ export const FOLDER_VIEW_OPTIONS: Record<FolderView, Record<string, FolderViewOp
         'sort-order': SORT,
     },
     grille: {
-        'text-size': number(TEXT, 10, 8, 32),
+        'text-size': number(TEXT, 12, 8, 32),
         'icon-size': number(ICONS, 36, 16, 96),
         'horizontal-spacing': number('Espace horizontal (px)', 8, 0, 48),
         'vertical-spacing': number('Espace vertical (px)', 8, 0, 48),

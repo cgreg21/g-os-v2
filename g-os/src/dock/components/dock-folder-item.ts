@@ -9,8 +9,7 @@ import type {InputProps} from 'gnome-extension-framework/runtime';
 export class DockFolderItem {
     readonly file = input<any>();
     readonly iconSize = input(48);
-    /** 0 keeps the size of the theme. */
-    readonly textSize = input(0);
+    readonly textSize = input(12);
     readonly showName = input(true);
     readonly onOpen = input<(file: any) => void>(() => {});
 
@@ -20,8 +19,8 @@ export class DockFolderItem {
 }
 
 /** Mounts a folder item; returns its button and its icon (destroying the button destroys the component). */
-export function createDockFolderItem(inputs: InputProps<Pick<DockFolderItem, 'file' | 'iconSize' | 'onOpen'>> &
-    Partial<InputProps<Pick<DockFolderItem, 'textSize' | 'showName'>>>) {
+export function createDockFolderItem(inputs: InputProps<Pick<DockFolderItem, 'file' | 'iconSize' | 'textSize' | 'onOpen'>> &
+    Partial<InputProps<Pick<DockFolderItem, 'showName'>>>) {
     const view = mountShellView(DockFolderItem, inputs as Record<string, unknown>);
     const button = view.view.node as St.Button & {folderEntryUri?: string};
     return {button, ...view.refs<{icon: St.Icon}>()};
