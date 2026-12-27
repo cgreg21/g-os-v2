@@ -53,6 +53,15 @@ export function pinPerWorkspace(
     if (!own) return original(id);
     return this.isFavorite(id) && save(own, this._getIds().filter((other: string) => other !== id));
   });
+  // GNOME takes the application out, then puts it back: the grid of the applications was made again twice, during a drop.
+  override('moveFavoriteToPos', function (original, id: string, position: number) {
+    if (!this.isFavorite(id)) return original(id, position);
+    const ids: string[] = this._getIds().filter((other: string) => other !== id);
+    ids.splice(position === -1 ? ids.length : position, 0, id);
+    const own = owner();
+    if (own) save(own, ids);
+    else global.settings.set_strv('favorite-apps', ids);
+  });
   override('_showNotification', function (original, title: string, body: string | null, undo: () => void) {
     const id = owner()?.id ?? null;
     original(title, body, () => {

@@ -147,6 +147,15 @@ export function withDockOrder(Base) {
                 this._settings.set_strv('dock-folders', folders);
         }
 
+        /** Puts an item at `index` among the others. */
+        _placeDockItem(screen, button, index: number) {
+            const next = screen.dock.get_children().filter(candidate => candidate.dockFocusKey && candidate !== button)[index] ?? null;
+            if (next)
+                screen.dock.set_child_below_sibling(button, next);
+            else
+                screen.dock.set_child_above_sibling(button, null);
+        }
+
         _attachDockReorder(screen, button, getButtons, commit) {
             if (!screen.dock._delegate) {
                 screen.interactionDnd.registerTarget(screen.dock, {
@@ -200,6 +209,9 @@ export function withDockOrder(Base) {
                     candidate.translation_y = 0;
                 }
                 button.opacity = 255;
+                // At once, or everything would be seen going back until the order is saved.
+                if (!wasCancelled && !state.grouped && state.targetIndex !== state.sourceIndex && !screen.disposed)
+                    this._placeDockItem(screen, button, state.targetIndex);
                 const removal = state.released && !state.accepted && isOutsideDock(screen, state.released)
                     ? dockRemovalFor(this, button) : null;
                 if (removal && !screen.disposed) {

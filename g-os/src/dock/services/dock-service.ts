@@ -70,7 +70,7 @@ export class DockService implements Service {
         host._startLauncherTracking();
         this.trackWindows(host, scope);
         this.watchSettings(host, scope);
-        scope.connect(host._favorites, 'changed', () => host._queueDockRebuild());
+        scope.connect(host._favorites, 'changed', () => host._queueDockRebuild(true));
         scope.connect(host._appSystem, 'app-state-changed', (_system: unknown, app: unknown) => host._handleAppStateChanged(app));
         scope.connect(host._appSystem, 'installed-changed', () => {
             host._normalizeDockAppFolders();

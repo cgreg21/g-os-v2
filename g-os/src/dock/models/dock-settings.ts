@@ -24,13 +24,17 @@ export function withDockSettings(Base) {
             const effective = new Set<string>(keys);
             if (effective.has('dock-position') && this._screens.every(screen => screen.position === this._settings.get_int('dock-position')))
                 effective.delete('dock-position');
+            if (effective.has('dock-folders') && this._sameDockFolders())
+                effective.delete('dock-folders');
             if (!effective.size)
                 return true;
             const effects = resolveSettingsEffects(effective);
             if (!effects)
                 return false;
             const paddingChanged = effects.has('dock-padding');
-            const rebuild = effects.has('dock-rebuild');
+            // Without an order, what is not an application goes back to its usual place.
+            const unordered = effects.has('dock-order') && this._settings.get_strv('dock-item-order').length === 0;
+            const rebuild = effects.has('dock-rebuild') || unordered;
             if (paddingChanged && this._screens.some(screen => screen.dock?.get_children().some(button => button.dockWidgetType)))
                 return false;
             for (const screen of this._screens) {
@@ -53,6 +57,9 @@ export function withDockSettings(Base) {
             if (rebuild) {
                 this._rebuildDock();
             } else {
+                // The items are the same ones: they only change places.
+                if (effects.has('dock-order'))
+                    this._queueDockRebuild(true);
                 if (effects.has('dock-hover')) {
                     for (const screen of this._screens) {
                         for (const update of screen.hoverAnimationUpdates)
@@ -69,6 +76,13 @@ export function withDockSettings(Base) {
             if (effects.has('active-app'))
                 this._updateDockActiveApp();
             return true;
+        }
+
+        /** The folders of the setting are those of the Docks, that have an order of their own. */
+        _sameDockFolders(): boolean {
+            const wanted = [...this._settings.get_strv('dock-folders')].sort().join('\n');
+            return this._settings.get_strv('dock-item-order').length > 0 && this._screens.every(screen =>
+                (screen.folderButtons ?? []).map(button => button.folderUri).filter(Boolean).sort().join('\n') === wanted);
         }
 
         /** The "Agrandissement" hover animation needs a viewport around the Dock; others do not. */

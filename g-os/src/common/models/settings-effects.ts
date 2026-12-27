@@ -1,4 +1,4 @@
-export type SettingsEffect = 'dock-metrics' | 'dock-padding' | 'dock-appearance' | 'dock-rebuild' |
+export type SettingsEffect = 'dock-metrics' | 'dock-padding' | 'dock-appearance' | 'dock-rebuild' | 'dock-order' |
     'dock-hover' | 'dock-position' | 'dock-geometries' | 'active-app' | 'panel-height' |
     'panel-metrics' | 'panel-layout' | 'panel-collapse' | 'global-menu' | 'background-icons' |
     'desktop-layout' | 'clock';
@@ -9,6 +9,7 @@ const appearance: readonly SettingsEffect[] = ['dock-appearance'];
 const rebuild: readonly SettingsEffect[] = ['dock-rebuild', 'active-app'];
 const rules: Readonly<Record<string, readonly SettingsEffect[]>> = {
     'icon-size': rebuild,
+    'dock-item-order': ['dock-order'],
     'dock-hover-animation': rebuild,
     'dock-hover-duration': ['dock-hover'],
     'dock-hover-strength': ['dock-hover'],
