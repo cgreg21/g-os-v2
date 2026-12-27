@@ -35,10 +35,18 @@ test('the look keeps the rim it is given, and none without it', () => {
 });
 
 test('a liquid glass keeps a part of the blur, and a flat one all of it', () => {
-  assert.equal(glassRadius(20, liquid), 5);
-  assert.equal(glassRadius(20, null), 20);
-  assert.equal(glassRadius(2, liquid), 1, 'never sharper than a pixel');
-  assert.equal(glassRadius(0, liquid), 0, 'a surface without blur gets none');
+  assert.equal(glassRadius(20, liquid, 32), 5);
+  assert.equal(glassRadius(20, null, 32), 20);
+  assert.equal(glassRadius(2, liquid, 32), 1, 'never sharper than a pixel');
+  assert.equal(glassRadius(0, liquid, 900), 0, 'a surface without blur gets none');
+});
+
+test('a large surface keeps more blur, for its texts', () => {
+  const [menu, window] = [glassRadius(20, liquid, 230), glassRadius(20, liquid, 460)];
+  assert.ok(menu > 5 && menu < window, `${menu}`);
+  assert.equal(window, 10);
+  assert.equal(glassRadius(20, liquid, 2000), 10, 'up to a point');
+  assert.equal(glassRadius(20, { ...liquid, blur: 0.8 }, 900), 20, 'and never more than a flat glass');
 });
 
 test('the rim is as soft as the centre allows, and never very soft', () => {

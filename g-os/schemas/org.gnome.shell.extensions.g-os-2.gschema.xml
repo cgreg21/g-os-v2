@@ -880,7 +880,7 @@
     </key>
     <key name="glass-liquid-blur" type="i">
       <range min="5" max="100"/>
-      <default>25</default>
+      <default>40</default>
       <summary>Part du flou que garde le verre liquide, en pour cent</summary>
     </key>
     <key name="glass-liquid-strength" type="i">

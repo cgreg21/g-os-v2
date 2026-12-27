@@ -173,7 +173,8 @@ class RoundedBackdrop extends Clutter.Effect {
 
     /** The radius of the blur that is shown: a liquid glass keeps a part of it. */
     get shownRadius(): number {
-        return glassRadius(this.blurRadius, this.liquid());
+        const [width, height] = this.letters ? [0, 0] : this.get_actor()?.get_size() ?? [0, 0];
+        return glassRadius(this.blurRadius, this.liquid(), Math.min(width, height));
     }
 
     /** The chosen look, over the one of GNOME. */

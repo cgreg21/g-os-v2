@@ -124,7 +124,7 @@
     <GosSpinRow key="glass-saturation" title="Vivacité des couleurs (%)" subtitle="0 : en noir et blanc." range="0 200 10" />
     <GosSpinRow key="glass-grain" title="Grain (%)" subtitle="0 : du verre lisse. 100 : le grain discret de GNOME. À partir de 400 : un aspect de papier." range="0 1000 50" />
     <GosFeatureRow key="glass-liquid" title="Verre liquide" subtitle="Les bords déforment ce qui est derrière, comme une vitre épaisse. Demande plus au processeur graphique.">
-      <GosSpinRow key="glass-liquid-blur" title="Flou du centre (%)" subtitle="Part du flou de chaque surface. Bas : un verre clair. 100 : un verre dépoli." range="5 100 5" />
+      <GosSpinRow key="glass-liquid-blur" title="Flou du centre (%)" subtitle="Bas : un verre clair. Haut : un verre dépoli. Les grandes surfaces, comme les fenêtres, en gardent jusqu’à deux fois plus." range="5 100 5" />
       <GosSpinRow key="glass-liquid-strength" title="Déformation (%)" range="0 100 5" />
       <GosSpinRow key="glass-liquid-width" title="Largeur du bord (px)" range="6 40 1" />
       <GosSpinRow key="glass-liquid-shine" title="Reflet (%)" range="0 100 5" />

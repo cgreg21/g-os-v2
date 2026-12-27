@@ -18,12 +18,22 @@ export interface Sides {
   readonly bottom: boolean;
 }
 
+/** The smaller side of a surface, in pixels: up to the first it is a bar or a button, from the second on a page that is read. */
+const SMALL = 60;
+const LARGE = 400;
+/** How many times more blur a large surface keeps than a small one. */
+const READING = 2;
+
 /**
- * The radius of the blur behind a surface. A liquid glass is nearly clear: with the whole blur, its rim, which bends the
- * picture and has to show it, looks like a frame around a frosted pane.
+ * The radius of the blur behind a surface whose smaller side is `side`. A liquid glass is nearly clear: with the whole blur, its
+ * rim, which bends the picture and has to show it, looks like a frame around a frosted pane. But a large surface has texts
+ * all over what is behind it: it keeps more of the blur, and never more than a flat glass.
  */
-export const glassRadius = (radius: number, liquid: Liquid | null): number =>
-  liquid && radius > 0 ? Math.max(1, radius * liquid.blur) : radius;
+export function glassRadius(radius: number, liquid: Liquid | null, side: number): number {
+  if (!liquid || radius <= 0) return radius;
+  const large = Math.min(1, Math.max(0, (side - SMALL) / (LARGE - SMALL)));
+  return Math.min(radius, Math.max(1, radius * liquid.blur * (1 + (READING - 1) * large)));
+}
 
 /** The softest the rim gets, in pixels, and its part of the blur of the centre. */
 const SOFTEST = 3;

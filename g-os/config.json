@@ -1324,7 +1324,7 @@
       },
       "glass-liquid-blur": {
         "type": "i",
-        "default": 25,
+        "default": 40,
         "summary": "Part du flou que garde le verre liquide, en pour cent",
         "range": {
           "min": 5,
