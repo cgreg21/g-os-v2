@@ -8,10 +8,8 @@ import {ResourceScope} from 'gnome-extension-framework/runtime';
 export function patchOverview(host): ResourceScope {
     const scope = new ResourceScope();
     const overview = Main.overview as any;
-    scope.connect(overview, 'showing', () => host._setDockReservationsRegistered(false));
     scope.connect(overview, 'hidden', () => {
         host._positionDock(false);
-        host._setDockReservationsRegistered(true);
         host._syncWorkspacesShortcuts();
     });
     const dash = overview.dash;

@@ -22,8 +22,8 @@ export function screenId(monitor: { index: number; connector?: string | null }):
 
 /**
  * The monitors as a gef signal. Monitor changes can arrive while Mutter is allocating chrome actors, so updates
- * are deferred to the next idle and coalesced: services rebuild their per-screen actors once per change. The Dock gives its
- * place back while the overview is open: this is not a change of the screens, or the desktop would be made again each time.
+ * are deferred to the next idle and coalesced: services rebuild their per-screen actors once per change. What changes the work
+ * area while the overview is open waits for its end: the desktop would be made again behind it.
  */
 export class ScreensService implements Service {
   private readonly current = signal<readonly Screen[]>([]);

@@ -53,6 +53,7 @@ import { AutoRotationService } from '../rotation/services/auto-rotation-service.
 import { BlurService } from '../blur/services/blur-service.ts';
 import { DebugRuntimeService } from '../debug/services/debug-runtime-service.ts';
 import { MenuStylesService } from '../core/services/menu-styles-service.ts';
+import { DesktopReachService } from '../overview/services/desktop-reach-service.ts';
 import { AppFolderSizeService } from '../overview/services/app-folder-size-service.ts';
 import { AppGridService } from '../overview/services/app-grid-service.ts';
 import type { Service } from './service.ts';
@@ -127,6 +128,7 @@ export const SERVICES: readonly ServiceEntry[] = [
   { name: 'desktop-icons', provide: DesktopIconsService,
     deps: [SettingsService, ScreensService, LayoutService, DesktopMenuService, DockService, DesktopWidgetsService] },
   { name: 'menu-styles', provide: MenuStylesService, deps: [] },
+  { name: 'desktop-reach', provide: DesktopReachService, deps: [] },
   { name: 'app-folder-size', provide: AppFolderSizeService, deps: [] },
   { name: 'app-grid', provide: AppGridService, deps: [] },
   { name: 'debug-runtime', provide: DebugRuntimeService, deps: [] },

@@ -287,25 +287,16 @@ export function withDockMotion(Base) {
                 this._dockSurfaceRectangle(screen, {x: 0, y: 0, ...container}), gap);
             reservation.set_size(strip.width, strip.height);
             reservation.set_position(strip.x, strip.y);
-            this._setDockReservationRegistered(screen, !Main.overview.visible);
+            this._registerDockReservation(screen);
         }
 
-        _setDockReservationsRegistered(registered) {
-            for (const screen of this._screens ?? [])
-                this._setDockReservationRegistered(screen, registered);
-        }
-
-        _setDockReservationRegistered(screen, registered) {
-            const reservation = screen.dockReservation;
-            if (!reservation || screen.dockReservationRegistered === registered)
+        /** Kept while the overview is open: without it, maximized windows would grow behind the overview, and shrink after it. */
+        _registerDockReservation(screen) {
+            if (screen.dockReservationRegistered)
                 return;
-            if (registered) {
-                screen.lifecycle.chrome?.add(reservation, {affectsStruts: true, trackFullscreen: true});
-                Main.layoutManager.uiGroup.set_child_below_sibling(reservation, screen.dockContainer);
-            } else {
-                screen.lifecycle.chrome?.remove(reservation);
-            }
-            screen.dockReservationRegistered = registered;
+            screen.lifecycle.chrome?.add(screen.dockReservation, {affectsStruts: true, trackFullscreen: true});
+            Main.layoutManager.uiGroup.set_child_below_sibling(screen.dockReservation, screen.dockContainer);
+            screen.dockReservationRegistered = true;
         }
 
     };
