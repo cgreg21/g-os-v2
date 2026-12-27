@@ -62,6 +62,7 @@ export class GlassStyle {
       brightness: settings.int('glass-brightness'), saturation: settings.int('glass-saturation'), grain: settings.int('glass-grain'),
     }, this.tint(chosen), settings.bool('glass-liquid') ? {
       strength: settings.int('glass-liquid-strength') / 100, width: settings.int('glass-liquid-width'), shine: settings.int('glass-liquid-shine') / 100,
+      blur: settings.int('glass-liquid-blur') / 100,
     } : null));
   }
 

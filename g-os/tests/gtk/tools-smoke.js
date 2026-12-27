@@ -271,7 +271,13 @@ const spared = descendants(blurred).find(child => child instanceof Adw.Preferenc
 check(opacity.sensitive && spared.subtitle === 'org.essai.Video' && ignored.subtitle === 'org.essai.Absente', 'le flou a sa propre liste d’applications');
 opacity.value = 70;
 check(settings.get_int('app-blur-opacity') === 70, 'l’opacité est enregistrée');
-for (const key of ['app-blur', 'app-blur-ignored', 'app-blur-opacity']) settings.reset(key);
+const [pane, paneOpacity] = ['Fond en verre liquide', 'Opacité du fond en verre'].map(title => row(system, title));
+check(!pane.sensitive && !paneOpacity.sensitive, 'le fond en verre demande le verre liquide');
+settings.set_boolean('glass-liquid', true);
+check(pane.sensitive && pane.active && paneOpacity.sensitive && paneOpacity.value === 70, 'il est alors actif, à 70 %');
+pane.active = false;
+check(!settings.get_boolean('app-blur-liquid') && !paneOpacity.sensitive, 'sans lui, son opacité est grisée');
+for (const key of ['app-blur', 'app-blur-ignored', 'app-blur-opacity', 'app-blur-liquid', 'glass-liquid']) settings.reset(key);
 const [dim, bubble] = ['Luminosité du fond', 'Position de la bulle'].map(title => row(system, title));
 check(dim.sensitive && dim.value === 60 && bubble.sensitive && bubble.selected === 7, 'le fond flouté et la bulle sont réglables, la bulle en bas');
 dim.value = 40;
@@ -295,7 +301,7 @@ flush();
 check(!dialogBlur.sensitive, 'coupé, son intensité est grisée');
 settings.reset('dialog-blur');
 const bend = row(system, 'Déformation (%)');
-check(!bend.sensitive && !row(system, 'Reflet (%)').sensitive && !row(system, 'Largeur du bord (px)').sensitive, 'le verre liquide est coupé au départ');
+check(!bend.sensitive && !row(system, 'Flou du centre (%)').sensitive && !row(system, 'Reflet (%)').sensitive && !row(system, 'Largeur du bord (px)').sensitive, 'le verre liquide est coupé au départ');
 settings.set_boolean('glass-liquid', true);
 flush();
 bend.value = 80;
@@ -363,12 +369,6 @@ check(games.active, 'g-os s’allège pendant un jeu');
 games.active = false;
 check(!settings.get_boolean('game-mode-light'), 'sauf si on le refuse');
 settings.reset('game-mode-light');
-settings.set_boolean('window-memory', false);
-flush();
-check(!ignored.sensitive, 'sans la mémoire des fenêtres, la liste est grisée');
-
-for (let tries = 0; tries < 100 && window.visible; tries++) {
-    window.close();
 const items = page('panel-items'), [read, hide, compose] = ['Lire les menus des fenêtres', 'Masquer le menu dans la fenêtre', 'Composer un menu pour les autres'].map(title => row(items, title));
 check([read, hide, compose].every(option => option.active && option.sensitive), 'le menu global lit, masque et compose les menus au départ');
 read.active = false;
@@ -378,6 +378,12 @@ settings.set_boolean('global-menu-enabled', false);
 flush();
 check(!read.sensitive && !compose.sensitive, 'sans menu global, ses options sont grisées');
 for (const key of ['global-menu-enabled', 'global-menu-read-windows']) settings.reset(key);
+settings.set_boolean('window-memory', false);
+flush();
+check(!ignored.sensitive, 'sans la mémoire des fenêtres, la liste est grisée');
+
+for (let tries = 0; tries < 100 && window.visible; tries++) {
+    window.close();
     GLib.usleep(20000);
     flush();
 }

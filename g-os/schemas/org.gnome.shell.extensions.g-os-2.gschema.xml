@@ -756,6 +756,15 @@
       <default>85</default>
       <summary>Opacité des fenêtres devant le flou, en pour cent</summary>
     </key>
+    <key name="app-blur-liquid" type="b">
+      <default>true</default>
+      <summary>Avec le verre liquide, seul le fond des fenêtres devient transparent</summary>
+    </key>
+    <key name="app-blur-liquid-opacity" type="i">
+      <range min="20" max="95"/>
+      <default>70</default>
+      <summary>Opacité du fond des fenêtres en verre liquide, en pour cent</summary>
+    </key>
     <key name="app-blur-corners" type="i">
       <range min="0" max="32"/>
       <default>15</default>
@@ -869,6 +878,11 @@
       <default>false</default>
       <summary>Donner aux flous des bords de verre épais, qui déforment ce qui est derrière</summary>
     </key>
+    <key name="glass-liquid-blur" type="i">
+      <range min="5" max="100"/>
+      <default>25</default>
+      <summary>Part du flou que garde le verre liquide, en pour cent</summary>
+    </key>
     <key name="glass-liquid-strength" type="i">
       <range min="0" max="100"/>
       <default>60</default>
@@ -939,20 +953,6 @@
       <default>180</default>
       <summary>Durée de transition du Cover Flow en millisecondes</summary>
     </key>
-    <key name="global-menu-dbus-enabled" type="b">
-      <default>true</default>
-      <summary>Activer DBusMenu et son registre pour les applications Qt, Electron et LibreOffice</summary>
-    </key>
-    <key name="desktop-icons-shadow" type="b">
-      <default>false</default>
-      <summary>Ombre sous les icônes du bureau</summary>
-    </key>
-    <key name="desktop-icons-label-shadow" type="b">
-      <default>true</default>
-      <summary>Ombre sous les textes des icônes du bureau</summary>
-    </key>
-    <key name="dock-icons-shadow" type="b">
-      <default>false</default>
     <key name="global-menu-read-windows" type="b">
       <default>true</default>
       <summary>Lire la barre de menus des fenêtres par le bus d'accessibilité</summary>
@@ -969,6 +969,20 @@
       <default>''</default>
       <summary>Thème de touches GTK à remettre quand les menus des fenêtres reviennent</summary>
     </key>
+    <key name="global-menu-dbus-enabled" type="b">
+      <default>true</default>
+      <summary>Activer DBusMenu et son registre pour les applications Qt, Electron et LibreOffice</summary>
+    </key>
+    <key name="desktop-icons-shadow" type="b">
+      <default>false</default>
+      <summary>Ombre sous les icônes du bureau</summary>
+    </key>
+    <key name="desktop-icons-label-shadow" type="b">
+      <default>true</default>
+      <summary>Ombre sous les textes des icônes du bureau</summary>
+    </key>
+    <key name="dock-icons-shadow" type="b">
+      <default>false</default>
       <summary>Ombre sous les icônes du Dock</summary>
     </key>
     <key name="dock-text-shadow" type="b">

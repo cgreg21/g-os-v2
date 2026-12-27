@@ -38,8 +38,10 @@
     <GosSwitchRow key="window-buttons-left" title="Boutons de fenêtre à gauche"
       subtitle="Certaines applications dessinent leurs propres boutons et ignorent ce réglage." />
     <GosFeatureRow key="app-blur" title="Flou derrière les applications"
-      subtitle="Rend leurs fenêtres un peu transparentes, texte compris, sauf en plein écran. Peut solliciter le processeur graphique.">
-      <GosSpinRow key="app-blur-opacity" title="Opacité des fenêtres" subtitle="En pour cent. Plus elle est basse, plus le flou se voit." range="50 95 1" />
+      subtitle="Rend leurs fenêtres un peu transparentes, sauf en plein écran. Peut solliciter le processeur graphique.">
+      <GosSwitchRow key="app-blur-liquid" title="Fond en verre liquide" subtitle="Seul le fond des fenêtres devient du verre : les textes et les images restent nets. Demande l’option Verre liquide, plus bas." />
+      <GosSpinRow key="app-blur-liquid-opacity" title="Opacité du fond en verre" subtitle="En pour cent. Plus elle est basse, plus le verre se voit." range="20 95 5" />
+      <GosSpinRow key="app-blur-opacity" title="Opacité des fenêtres" subtitle="Sans le verre liquide : textes compris, en pour cent." range="50 95 1" />
       <GosSpinRow key="app-blur-radius" title="Intensité du flou des applications" range="4 48 1" />
       <GosSpinRow key="app-blur-corners" title="Arrondi des fenêtres" subtitle="À augmenter si le flou dépasse dans les coins." range="0 32 1" />
       <AdwActionRow title="Applications à ignorer" [subtitle]="ignored('app-blur-ignored') || 'Aucune'" [subtitleLines]="2" [useMarkup]="false" [sensitive]="m().enabled('app-blur-ignored')">
@@ -122,6 +124,7 @@
     <GosSpinRow key="glass-saturation" title="Vivacité des couleurs (%)" subtitle="0 : en noir et blanc." range="0 200 10" />
     <GosSpinRow key="glass-grain" title="Grain (%)" subtitle="0 : du verre lisse. 100 : le grain discret de GNOME. À partir de 400 : un aspect de papier." range="0 1000 50" />
     <GosFeatureRow key="glass-liquid" title="Verre liquide" subtitle="Les bords déforment ce qui est derrière, comme une vitre épaisse. Demande plus au processeur graphique.">
+      <GosSpinRow key="glass-liquid-blur" title="Flou du centre (%)" subtitle="Part du flou de chaque surface. Bas : un verre clair. 100 : un verre dépoli." range="5 100 5" />
       <GosSpinRow key="glass-liquid-strength" title="Déformation (%)" range="0 100 5" />
       <GosSpinRow key="glass-liquid-width" title="Largeur du bord (px)" range="6 40 1" />
       <GosSpinRow key="glass-liquid-shine" title="Reflet (%)" range="0 100 5" />

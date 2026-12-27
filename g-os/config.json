@@ -1131,6 +1131,20 @@
           "max": 95
         }
       },
+      "app-blur-liquid": {
+        "type": "b",
+        "default": true,
+        "summary": "Avec le verre liquide, seul le fond des fenêtres devient transparent"
+      },
+      "app-blur-liquid-opacity": {
+        "type": "i",
+        "default": 70,
+        "summary": "Opacité du fond des fenêtres en verre liquide, en pour cent",
+        "range": {
+          "min": 20,
+          "max": 95
+        }
+      },
       "app-blur-corners": {
         "type": "i",
         "default": 15,
@@ -1308,6 +1322,15 @@
         "default": false,
         "summary": "Donner aux flous des bords de verre épais, qui déforment ce qui est derrière"
       },
+      "glass-liquid-blur": {
+        "type": "i",
+        "default": 25,
+        "summary": "Part du flou que garde le verre liquide, en pour cent",
+        "range": {
+          "min": 5,
+          "max": 100
+        }
+      },
       "glass-liquid-strength": {
         "type": "i",
         "default": 60,
@@ -1412,6 +1435,26 @@
           "max": 500
         }
       },
+      "global-menu-read-windows": {
+        "type": "b",
+        "default": true,
+        "summary": "Lire la barre de menus des fenêtres par le bus d'accessibilité"
+      },
+      "global-menu-composed": {
+        "type": "b",
+        "default": true,
+        "summary": "Composer un menu pour les applications qui n'en donnent pas"
+      },
+      "global-menu-hide-in-window": {
+        "type": "b",
+        "default": true,
+        "summary": "Masquer dans les fenêtres la barre de menus affichée dans la barre supérieure"
+      },
+      "global-menu-previous-key-theme": {
+        "type": "s",
+        "default": "",
+        "summary": "Thème de touches GTK à remettre quand les menus des fenêtres reviennent"
+      },
       "global-menu-dbus-enabled": {
         "type": "b",
         "default": true,
@@ -1435,26 +1478,6 @@
       "dock-text-shadow": {
         "type": "b",
         "default": true,
-      "global-menu-read-windows": {
-        "type": "b",
-        "default": true,
-        "summary": "Lire la barre de menus des fenêtres par le bus d'accessibilité"
-      },
-      "global-menu-composed": {
-        "type": "b",
-        "default": true,
-        "summary": "Composer un menu pour les applications qui n'en donnent pas"
-      },
-      "global-menu-hide-in-window": {
-        "type": "b",
-        "default": true,
-        "summary": "Masquer dans les fenêtres la barre de menus affichée dans la barre supérieure"
-      },
-      "global-menu-previous-key-theme": {
-        "type": "s",
-        "default": "",
-        "summary": "Thème de touches GTK à remettre quand les menus des fenêtres reviennent"
-      },
         "summary": "Ombre sous les noms des piles du Dock"
       },
       "dock-background-mode": {

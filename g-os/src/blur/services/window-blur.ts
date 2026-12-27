@@ -1,4 +1,5 @@
 import Meta from 'gi://Meta';
+import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import {ResourceScope} from 'gnome-extension-framework/runtime';
 import {isFirefoxPipWindow} from '../../core/models/pip-window.ts';
@@ -18,12 +19,14 @@ const isAppWindow = (window: Meta.Window): boolean => [NORMAL, DIALOG, MODAL_DIA
 
 /**
  * Blurs what is behind the windows of the applications (`app-blur*`), which do not ask for it: their content is
- * made translucent. A full screen window, and those of the ignored applications, stay as they are.
+ * made translucent, or its plain surfaces only with a liquid glass. A full screen window, and those of the ignored applications, stay as they are.
  */
 export class WindowBlurService {
     private active: ResourceScope | null = null;
     private readonly followed = new Map<Meta.Window, ResourceScope>();
     private readonly backdrops = new Map<Meta.WindowActor, WindowBackdrop>();
+
+    private readonly style = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
 
     constructor(private readonly settings: SettingsService) {}
 
@@ -37,6 +40,7 @@ export class WindowBlurService {
             scope.connect(global.display, 'window-created', (_display: unknown, window: unknown) => this.follow(window as Meta.Window));
             scope.connect(global.display, 'restacked', () => this.refresh());
             scope.connect(Shell.WindowTracker.get_default(), 'tracked-windows-changed', () => this.refresh());
+            scope.connect(this.style, 'changed::color-scheme', () => this.refresh());
             for (const actor of global.get_window_actors()) {
                 if (actor.meta_window)
                     this.follow(actor.meta_window);
@@ -88,6 +92,8 @@ export class WindowBlurService {
             radius: this.settings.int('app-blur-radius'),
             opacity: Math.round(this.settings.int('app-blur-opacity') * 2.55),
             corners: this.settings.int('app-blur-corners'),
+            glass: this.settings.bool('glass-liquid') && this.settings.bool('app-blur-liquid')
+                ? {opacity: this.settings.int('app-blur-liquid-opacity') / 100, light: this.style.get_string('color-scheme') !== 'prefer-dark'} : null,
         };
         for (const [level, actor] of actors.entries()) {
             if (wanted.has(actor))

@@ -8,7 +8,8 @@ import {intersects, linkedAreas, type Area} from '../models/backdrop-areas.js';
 
 /** What the registry needs from a blur effect. */
 export interface Backdrop {
-    blurRadius: number;
+    /** The radius of the blur, in the units of its actor, as it is shown. */
+    readonly shownRadius: number;
     enabled: boolean;
     /**
      * The place of its window in the stack; null out of the windows. A blur is kept while nothing changes behind it,
@@ -82,7 +83,7 @@ function sampledArea(backdrop: Backdrop): Area | null {
     const [width, height] = actor.get_transformed_size();
     if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0)
         return null;
-    const padding = backdropPadding(backdrop.blurRadius) + 4;
+    const padding = backdropPadding(backdrop.shownRadius) + 4;
     return {x: x - padding, y: y - padding, width: width + padding * 2, height: height + padding * 2};
 }
 

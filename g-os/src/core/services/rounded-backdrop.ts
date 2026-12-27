@@ -1,22 +1,15 @@
 import Clutter from 'gi://Clutter';
 import Cogl from 'gi://Cogl';
 import GObject from 'gi://GObject';
-import Mtk from 'gi://Mtk';
 import {backdropPadding, backdropsPaused, countTextures, currentGlass, currentQuality, redrawBackdrop, refreshKeptLater, registerBackdrop, unregisterBackdrop} from './backdrop-registry.js';
 import {reducedSize} from '../models/backdrop-quality.js';
-import {lens, type Liquid} from '../models/liquid-glass.js';
+import {glassRadius, lens, letterLens, type Liquid} from '../models/liquid-glass.js';
 import {sharedGlass, type GlassLook} from '../models/glass-look.js';
-import {logicalArea} from '../models/backdrop-areas.js';
+import {captureBackground} from './backdrop-capture.js';
 import {mainScreen, stageViewOf} from './stage-view.js';
 import type {TextMask} from './text-mask.js';
-import {maskSnippet, nativeBlurLook} from './backdrop-program.js';
-import {type Capture, type PixelRect} from './backdrop-shaders.js';
-
-function eachRectangle(region: Mtk.Region, visit: (rect: Mtk.Rectangle) => void): void {
-    const iterator = new Mtk.RegionIterator();
-    for (iterator.init(region); !iterator.at_end(); iterator.next())
-        visit(iterator.rectangle);
-}
+import {maskSnippet, nativeBlurLook, type Cut} from './backdrop-program.js';
+import {type Capture, type PixelRect, type Sheet} from './backdrop-shaders.js';
 
 /** Whether an actor and all those it is in are shown, whatever is mapped for the time of a copy. */
 function isShown(actor: Clutter.Actor | null): boolean {
@@ -34,7 +27,7 @@ function isShown(actor: Clutter.Actor | null): boolean {
 export const RoundedBackdrop = GObject.registerClass(
 class RoundedBackdrop extends Clutter.Effect {
     private outputPipeline: Cogl.Pipeline | null = null;
-    private outputLiquid = false;
+    private outputCut: Cut = 'flat';
     private textureWidth = 0;
     private textureHeight = 0;
     private uniforms = new Map<string, {location: number; value: number}>();
@@ -50,6 +43,11 @@ class RoundedBackdrop extends Clutter.Effect {
     skipCopies = false;
     /** Cuts the blur to the letters of the actor, a text, instead of its rectangle. */
     letters: TextMask | null = null;
+    /** Whether these letters have the rim of a liquid glass too, when it is on. */
+    thickLetters = false;
+    /** Leaves its glass to a `WindowGlass`, which lays it over the content of a window: `sheet`, null while there is none. */
+    held = false;
+    sheet: Sheet | null = null;
     /** Asked at each painting: the part of the actor that stays over the blur. The whole of it leaves the blur out. */
     tint: (() => number) | null = null;
     /** Shows the blur progressively across the actor: `x * px + y * py + offset`, from 0 (nothing) to 1. */
@@ -126,78 +124,19 @@ class RoundedBackdrop extends Clutter.Effect {
             Object.assign(capture, {x, y, usedWidth, usedHeight, valid: false, blurred: 0});
             capture.framebuffer.clear4f(Cogl.BufferBit.COLOR, 0, 0, 0, 0);
         }
-        const liquid = this.liquid() !== null;
-        if (!this.outputPipeline || this.outputLiquid !== liquid) {
-            this.outputLiquid = liquid;
+        const cut = this.liquid() ? this.letters ? 'letters' : this.held ? 'window' : 'liquid' : 'flat';
+        if (!this.outputPipeline || this.outputCut !== cut) {
+            this.outputCut = cut;
             this.uniforms.clear();
             this.outputPipeline = Cogl.Pipeline.new(cogl);
-            this.outputPipeline.add_snippet(maskSnippet(liquid));
+            this.outputPipeline.add_snippet(maskSnippet(cut));
         }
         this.outputPipeline.set_layer_texture(0, capture.output.get_texture());
-        if (liquid)
+        if (cut !== 'flat')
             this.outputPipeline.set_layer_texture(1, capture.framebuffer.get_texture());
         this.textureWidth = width;
         this.textureHeight = height;
         return capture;
-    }
-
-    /**
-     * Copies the pixels behind the actor. Damaged ones have just been painted, without the actor. The others
-     * come from the previous captures or, around the actor, from what the screen shows until the next frame.
-     */
-    private captureBackground(capture: Capture, inner: PixelRect, source: Cogl.Framebuffer, context: Clutter.PaintContext,
-        originX: number, originY: number, scale: number) {
-        const damage = context.get_redraw_clip();
-        const bounds = new Mtk.Rectangle({
-            x: capture.x, y: capture.y, width: capture.usedWidth, height: capture.usedHeight,
-        });
-        const remaining = Mtk.Region.create_rectangle(bounds);
-        const fresh = Mtk.Region.create_rectangle(bounds);
-        const copy = (region: Mtk.Region) => eachRectangle(region, rect => {
-            if (!source.blit(capture.framebuffer, rect.x, rect.y, rect.x - capture.x, rect.y - capture.y, rect.width, rect.height))
-                throw new Error('backdrop framebuffer copy failed');
-        });
-        let affected = true;
-        if (damage) {
-            const area = new Mtk.Rectangle(logicalArea(bounds, {width: source.get_width(), height: source.get_height()}, {originX, originY, scale}));
-            affected = damage.contains_rectangle(area) !== Mtk.RegionOverlap.OUT;
-            // Mutter rounds the clip outwards to logical pixels: with a fractional scale, the pixels at its edge may be
-            // old ones. Going from what is outside, the cuts between the rectangles of the clip are not edges.
-            const outside = Mtk.Region.create_rectangle(area);
-            outside.subtract(damage);
-            const inset = Number.isInteger(scale) ? 0 : scale;
-            eachRectangle(outside, rect => {
-                const left = Math.floor((rect.x - originX) * scale - inset);
-                const top = Math.floor((rect.y - originY) * scale - inset);
-                fresh.subtract_rectangle(new Mtk.Rectangle({
-                    x: left, y: top,
-                    width: Math.ceil((rect.x + rect.width - originX) * scale + inset) - left,
-                    height: Math.ceil((rect.y + rect.height - originY) * scale + inset) - top,
-                }));
-            });
-        }
-        copy(fresh);
-        remaining.subtract(fresh);
-        if (remaining.is_empty()) {
-            capture.valid = true;
-            return true;
-        }
-        // The blur spreads what changed beyond the damaged pixels: redraw everything it reads, once.
-        if (affected || !capture.valid)
-            redrawBackdrop(this);
-        if (!capture.valid) {
-            // Behind the actor itself the screen still shows the actor: wait for the next frame.
-            const rim = Math.ceil(scale * 2);
-            const behind = new Mtk.Rectangle({
-                x: inner.x + rim, y: inner.y + rim,
-                width: Math.max(1, inner.width - rim * 2), height: Math.max(1, inner.height - rim * 2),
-            });
-            if (remaining.contains_rectangle(behind) !== Mtk.RegionOverlap.OUT)
-                return false;
-            copy(remaining);
-            capture.valid = true;
-        }
-        return true;
     }
 
     /**
@@ -227,9 +166,14 @@ class RoundedBackdrop extends Clutter.Effect {
         blur.node.paint(context);
     }
 
-    /** The rim of the glass: a text or a progressive blur has none. */
+    /** The rim of the glass: a progressive blur has none, nor do most texts. */
     private liquid(): Liquid | null {
-        return !this.letters && !this.ramp ? currentGlass().liquid : null;
+        return (!this.letters || this.thickLetters) && !this.ramp ? currentGlass().liquid : null;
+    }
+
+    /** The radius of the blur that is shown: a liquid glass keeps a part of it. */
+    get shownRadius(): number {
+        return glassRadius(this.blurRadius, this.liquid());
     }
 
     /** The chosen look, over the one of GNOME. */
@@ -251,6 +195,7 @@ class RoundedBackdrop extends Clutter.Effect {
         const actor = this.get_actor();
         if (!actor)
             return;
+        this.sheet = null;
         const continuePainting = () => root.add_child(Clutter.ActorNode.new(actor, -1));
         const kept = backdropsPaused() ? 1 : this.tint?.() ?? null;
         if (kept === 1 || this.skipOpaque && actor.get_paint_opacity() === 255 || this.skipCopies && actor.is_in_clone_paint()) {
@@ -294,7 +239,7 @@ class RoundedBackdrop extends Clutter.Effect {
             continuePainting();
             return;
         }
-        const radius = this.blurRadius * scale;
+        const radius = this.shownRadius * scale;
         const padding = backdropPadding(radius);
         const sourceX = Math.max(0, x1 - padding);
         const sourceY = Math.max(0, y1 - padding);
@@ -316,7 +261,7 @@ class RoundedBackdrop extends Clutter.Effect {
                 return;
             } else {
                 Object.assign(capture, {blurred: radius, version: this.version});
-                if (!this.captureBackground(capture, inner, framebuffer, context, originX, originY, scale)) {
+                if (!captureBackground(capture, inner, framebuffer, context, view, () => redrawBackdrop(this))) {
                     continuePainting();
                     return;
                 }
@@ -360,7 +305,8 @@ class RoundedBackdrop extends Clutter.Effect {
         const liquid = this.liquid();
         if (liquid) {
             const sides = {left: x1 <= 0, top: y1 <= 0, right: x2 >= framebuffer.get_width(), bottom: y2 >= framebuffer.get_height()};
-            for (const [name, value] of Object.entries(lens(liquid, localWidth, localHeight, sides)))
+            for (const [name, value] of Object.entries(this.letters ? letterLens(liquid, this.letters.lineHeight, this.shownRadius)
+                : lens(liquid, localWidth, localHeight, sides, this.shownRadius)))
                 this.setUniform(name, value);
         }
 
@@ -372,11 +318,23 @@ class RoundedBackdrop extends Clutter.Effect {
         });
         // Over the whole rectangle, and multiplied by the blur: what Cogl does by itself with a second layer.
         if (this.letters)
-            this.outputPipeline!.set_layer_texture(1, this.letters.draw(outputBox, inner.width, inner.height, context));
-        const output = Clutter.PipelineNode.new(this.outputPipeline!);
-        root.add_child(output);
-        output.add_texture_rectangle(outputBox, left / this.textureWidth, top / this.textureHeight,
-            (left + inner.width) / this.textureWidth, (top + inner.height) / this.textureHeight);
+            this.outputPipeline!.set_layer_texture(liquid ? 2 : 1, this.letters.draw(outputBox, inner.width, inner.height, context));
+        if (this.letters && liquid) {
+            const rim = this.uniforms.get('lens_rim')!.value * scale;
+            this.outputPipeline!.set_layer_texture(3, this.letters.raise(rim, context));
+            this.setUniform('letters_width', inner.width);
+            this.setUniform('letters_height', inner.height);
+            this.setUniform('letters_reach', 0.6 * rim);
+        }
+        const crop = [left / this.textureWidth, top / this.textureHeight,
+            (left + inner.width) / this.textureWidth, (top + inner.height) / this.textureHeight] as const;
+        if (this.held && liquid) {
+            this.sheet = {pipeline: this.outputPipeline!, box: outputBox, crop, inner, view, set: (name, value) => this.setUniform(name, value)};
+        } else {
+            const output = Clutter.PipelineNode.new(this.outputPipeline!);
+            root.add_child(output);
+            output.add_texture_rectangle(outputBox, ...crop);
+        }
         root.add_child(Clutter.ActorNode.new(actor, kept === null ? -1 : Math.round(actor.get_paint_opacity() * kept)));
     }
 });

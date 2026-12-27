@@ -1,14 +1,20 @@
 import Cogl from 'gi://Cogl';
-import {liquidCode, liquidDeclarations, maskCode, maskDeclarations} from './backdrop-shaders.js';
+import {lettersCode, lettersDeclarations, liquidCode, liquidDeclarations, maskCode, maskDeclarations, windowCode, windowDeclarations} from './backdrop-shaders.js';
 
 /** Shared by every backdrop: Cogl compiles one program for each snippet object, even with the same source. */
-const snippets = new Map<boolean, Cogl.Snippet>();
+const snippets = new Map<Cut, Cogl.Snippet>();
 
-/** The program that cuts and colours a blur, with the rim of a thick glass or not. */
-export function maskSnippet(liquid: boolean): Cogl.Snippet {
-    const snippet = snippets.get(liquid) ?? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT,
-        liquid ? liquidDeclarations : maskDeclarations, liquid ? liquidCode : maskCode);
-    snippets.set(liquid, snippet);
+/** A flat glass, one with a thick rim, letters cut in a thick glass, and one laid over a window. */
+export type Cut = 'flat' | 'liquid' | 'letters' | 'window';
+const SOURCES: Readonly<Record<Cut, readonly [declarations: string, code: string]>> = {
+    flat: [maskDeclarations, maskCode], liquid: [liquidDeclarations, liquidCode], letters: [lettersDeclarations, lettersCode],
+    window: [windowDeclarations, windowCode],
+};
+
+/** The program that cuts and colours a blur. */
+export function maskSnippet(cut: Cut): Cogl.Snippet {
+    const snippet = snippets.get(cut) ?? Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, ...SOURCES[cut]);
+    snippets.set(cut, snippet);
     return snippet;
 }
 

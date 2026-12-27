@@ -52,7 +52,7 @@ export class BlurService implements Service {
         const scope = this.scope;
         this.settings.watch(['notification-blur', 'notification-blur-radius'], () => parts.notifications.sync(), scope);
         this.settings.watch(['menu-blur', 'menu-blur-radius'], () => parts.menus.sync(), scope);
-        this.settings.watch(['app-blur', 'app-blur-radius', 'app-blur-opacity', 'app-blur-corners', 'app-blur-ignored'], () => parts.windows.sync(), scope);
+        this.settings.watch(['app-blur', 'app-blur-radius', 'app-blur-opacity', 'app-blur-corners', 'app-blur-ignored', 'app-blur-liquid', 'app-blur-liquid-opacity', 'glass-liquid'], () => parts.windows.sync(), scope);
         this.settings.watch(['overview-blur', 'overview-blur-radius', 'overview-blur-brightness'], () => parts.overview.sync(), scope);
         this.settings.watch(['app-folder-blur', 'app-folder-blur-radius'], () => parts.folders.sync(), scope);
         this.settings.watch(['dialog-blur', 'dialog-blur-radius'], () => parts.dialogs.sync(), scope);
