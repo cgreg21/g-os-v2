@@ -132,7 +132,7 @@ function createScaleController(bar: PanelBar, menu: PopupMenu.PopupMenu, openSet
   let controller: DisplayScaleMenu | undefined;
   const service = new DisplayScaleService(() => controller?.refresh());
   controller = new DisplayScaleMenu(menu, {
-    monitor: { index: bar.screen.index, x: bar.screen.x, y: bar.screen.y, width: bar.screen.width, height: bar.screen.height },
+    monitor: () => bar.screen,
     scale: global.display.get_monitor_scale(bar.screen.index),
     getState: () => service.getState() ?? { serial: 0, monitors: [], logicalMonitors: [], properties: {} },
     refreshState: () => service.refresh(),

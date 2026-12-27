@@ -39,6 +39,8 @@ class DockHostBase {
     readonly _scope = new ResourceScope();
     readonly _tasks = createTaskScheduler();
     _screens: any[] = [];
+    /** The size of the icons that fitted last, by length of screen: one that turns goes from one to the other. */
+    readonly _dockIconSizes = new Map<number, number>();
     readonly _appSystem = Shell.AppSystem.get_default();
     readonly _favorites = AppFavorites.getAppFavorites();
     readonly _cache = new GOSCache(256, 5 * 60 * 1000);

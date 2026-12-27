@@ -88,7 +88,7 @@ export class PanelBar {
   closeOtherCalendars: ((bar: PanelBar) => void) | undefined;
   publishDetected: () => void = () => {};
 
-  constructor(readonly screen: Screen, readonly deps: PanelDependencies) {
+  constructor(private monitor: Screen, readonly deps: PanelDependencies) {
     const settings = deps.settings;
     this.panel = createPanelBox({ height: settings.int('panel-height'), reactive: true,
       styleClass: panelClass(settings.int('panel-background-mode')) });
@@ -106,6 +106,22 @@ export class PanelBar {
       this.reservation?.destroy();
     });
     this.build();
+  }
+
+  /** The monitor of the bar, as it is now. */
+  get screen(): Screen {
+    return this.monitor;
+  }
+
+  /** The monitor has another place or another size: it has turned, or its scale has changed. */
+  moveTo(monitor: Screen): void {
+    this.monitor = monitor;
+    (Main.panel.menuManager as any).activeMenu?.close();
+    this.place();
+    this.updateFade();
+    this.publishReservation();
+    syncTopbarWidgets(this);
+    applyMetrics(this);
   }
 
   dnd() {

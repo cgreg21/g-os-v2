@@ -1,4 +1,5 @@
 import St from 'gi://St';
+import type { Screen } from '../../core/services/screens-service.ts';
 import type { WidgetInstance } from '../../widget-system/models/instances.ts';
 import { attachWidgetDetails } from '../../widget-details/services/widget-details-menu.ts';
 import { widgetLayoutId } from '../models/panel-layout.ts';
@@ -18,9 +19,9 @@ export interface TopbarWidgetButton {
   readonly key: string;
 }
 
-/** What makes a top bar widget be built again: the bar height and its configuration. */
-function keyOf(instance: WidgetInstance, height: number): string {
-  return `${height}:${JSON.stringify(instance.config ?? {})}`;
+/** What makes a top bar widget be built again: the bar height, the monitor and its configuration. */
+function keyOf(instance: WidgetInstance, height: number, { x, y, width, height: down }: Screen): string {
+  return `${height}:${[x, y, width, down]}:${JSON.stringify(instance.config ?? {})}`;
 }
 
 function removeTopbarWidget(bar: PanelBar, instanceId: string): void {
@@ -47,7 +48,7 @@ export function syncTopbarWidgets(bar: PanelBar): void {
   let changed = false;
   for (const [instanceId, button] of [...bar.widgetButtons]) {
     const instance = wanted.find((value) => value.id === instanceId);
-    if (instance && button.key === keyOf(instance, height)) continue;
+    if (instance && button.key === keyOf(instance, height, bar.screen)) continue;
     removeTopbarWidget(bar, instanceId);
     changed = true;
   }
@@ -70,7 +71,7 @@ export function syncTopbarWidgets(bar: PanelBar): void {
     attachWidgetDetails(bar, item, instance);
     const layoutId = widgetLayoutId(instance.id);
     bar.items.set(layoutId, item);
-    bar.widgetButtons.set(instance.id, { item, layoutId, key: keyOf(instance, height) });
+    bar.widgetButtons.set(instance.id, { item, layoutId, key: keyOf(instance, height, bar.screen) });
     attachLayoutItem(bar, layoutId, item);
     changed = true;
   }

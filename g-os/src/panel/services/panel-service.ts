@@ -43,8 +43,8 @@ const geometry = (screens: readonly Screen[]) => JSON.stringify(screens.map(({ i
   [id, index, primary, x, y, width, height]));
 
 /**
- * The top bar: hides the Shell panel and shows one PanelBar per monitor. The bars are rebuilt when the
- * monitors or a structural setting change, and updated in place for the others (see live-settings.ts).
+ * The top bar: hides the Shell panel and shows one PanelBar per monitor. The bars are rebuilt when a structural setting
+ * changes, and updated in place for the others (see live-settings.ts). They follow a monitor that turns or changes its scale.
  */
 export class PanelService implements Service {
   private readonly scope = new ResourceScope();
@@ -109,7 +109,7 @@ export class PanelService implements Service {
 
     const rebuild = () => this.tasks.idle('rebuild', () => this.rebuild(dependencies));
     this.scope.add(this.screens.screens.subscribe((screens) => {
-      if (geometry(screens) !== this.shape) rebuild();
+      if (geometry(screens) !== this.shape) this.tasks.idle('screens', () => this.arrange(dependencies));
     }));
     const live = { settings: this.settings, bars: () => this.bars, later: (name: string, callback: () => void) => this.tasks.idle(name, callback), rebuild };
     this.settings.watch((key) => key.startsWith('panel-') || key === 'show-active-app' || key.startsWith('global-menu-'), (key) => {
@@ -151,8 +151,28 @@ export class PanelService implements Service {
 
   private rebuild(dependencies: PanelDependencies): void {
     this.destroyBars();
-    this.shape = geometry(this.screens.screens.get());
-    for (const screen of this.screens.screens.get()) {
+    this.arrange(dependencies);
+  }
+
+  /** One bar for each monitor. Making one takes long: those of the monitors that are still there only move. */
+  private arrange(dependencies: PanelDependencies): void {
+    const screens = this.screens.screens.get();
+    this.shape = geometry(screens);
+    const kept = new Map<Screen, PanelBar>();
+    // The others go first: they give back to the Shell what a new one takes.
+    for (const bar of this.bars) {
+      const screen = screens.find(({ id, index, primary }) => id === bar.screen.id && index === bar.screen.index && primary === bar.screen.primary);
+      if (screen) kept.set(screen, bar);
+      else bar.destroy();
+    }
+    this.bars = [];
+    for (const screen of screens) {
+      const same = kept.get(screen);
+      if (same) {
+        this.bars.push(same);
+        same.moveTo(screen);
+        continue;
+      }
       try {
         const bar = new PanelBar(screen, dependencies);
         bar.setFlush(this.pressed.has(screen.index));

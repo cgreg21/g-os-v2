@@ -9,7 +9,7 @@ import {currentLogicalMonitor, isBuiltIn} from '../../core/models/monitors-confi
 import {availableDisplayScales, connectorAtPosition, ORIENTATIONS, scaleLabel} from '../models/display-scale.ts';
 
 export interface DisplayScaleControllerOptions {
-    monitor: {x: number; y: number};
+    monitor: () => {x: number; y: number};
     /** Shown until the state is read. */
     scale: number;
     getState: () => any;
@@ -68,7 +68,7 @@ export class DisplayScaleMenu {
         if (this.destroyed)
             return;
         const state = this.options.getState();
-        const connector = connectorAtPosition(state, this.options.monitor);
+        const connector = connectorAtPosition(state, this.options.monitor());
         const logical = connector ? currentLogicalMonitor(state, connector) : null;
         const current = logical ? Number(logical[2]) : null;
         this.header.update({detail: current === null ? 'Indisponible' : scaleLabel(current)});

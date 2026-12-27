@@ -60,7 +60,8 @@ export function withDockBuild(Base) {
                 }
                 screen.rebuildPending = false;
                 // The size of the last build usually still fits: the Dock is filled again only for a new size.
-                screen.dockIconSize ??= this._settings.get_int('icon-size');
+                const length = screen.position === 0 ? screen.monitor.width : screen.monitor.height;
+                screen.dockIconSize ??= this._dockIconSizes.get(length) ?? this._settings.get_int('icon-size');
                 for (let pass = 1; ; pass++) {
                     this._fillDock(screen, screen.dockIconSize, content);
                     const fitted = this._fittedDockIconSize(screen);
@@ -68,6 +69,7 @@ export function withDockBuild(Base) {
                         break;
                     screen.dockIconSize = fitted;
                 }
+                this._dockIconSizes.set(length, screen.dockIconSize);
                 this._configureDockOrder(screen);
                 this._configureDockMagnification(screen);
                 this._setDockInteraction(screen, this._settings.get_int('dock-background-mode') !== 1);
